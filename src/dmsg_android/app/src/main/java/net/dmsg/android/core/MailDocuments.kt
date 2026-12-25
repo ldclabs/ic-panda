@@ -3,20 +3,8 @@ package net.dmsg.android.core
 import android.content.ContentResolver
 import android.net.Uri
 import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
-import java.util.Base64
 import net.dmsg.android.R
 import net.dmsg.android.platform.str
-
-internal fun EmailAttachment.verifiedBytes(): ByteArray {
-    val encoded = dataB64 ?: error("INTEGRITY_FAILED")
-    check(size <= EMAIL_NATIVE_ATTACHMENT_LIMIT && encoded.length.toULong() <= 4uL * ((size + 2uL) / 3uL)) { "INTEGRITY_FAILED" }
-    val bytes = try { Base64.getDecoder().decode(encoded.replace('-', '+').replace('_', '/')) }
-        catch (_: IllegalArgumentException) { error("INTEGRITY_FAILED") }
-    val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-    check(bytes.size.toULong() == size && digest.equals(sha256, ignoreCase = true)) { "INTEGRITY_FAILED" }
-    return bytes
-}
 
 internal fun VcardImportResult.description(): String = listOf(
     str(R.string.mail_imported) to imported, str(R.string.text_updated_9306ca8) to updated, str(R.string.mail_skipped) to skipped,
@@ -61,11 +49,8 @@ internal class MailDocuments(private val client: ClientController, private val r
                 client.safety.loadBlocks()
                 client.noticeText(result.description())
             } else client.perform({ core ->
-                val bytes = when {
-                    file == null -> core.contactsExportVcard().toByteArray()
-                    file.dataB64 != null -> file.verifiedBytes()
-                    else -> core.emailAttachmentBytes(file.emailId, file.index.toUInt())
-                }
+                val bytes = if (file == null) core.contactsExportVcard().toByteArray()
+                    else core.emailAttachmentBytes(file.emailId, file.index.toUInt())
                 try {
                     check(client.sessionCurrent(owner)) { "LOCKED" }
                     checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(bytes) }

@@ -974,7 +974,9 @@ async fn previews_verification_and_shared_editions() {
         )
         .unwrap();
     assert_eq!(note.file.mime, "text/markdown");
-    let preview = client.files_preview(&note.file.id, None).unwrap();
+    let preview = reading::preview(&client.hold(), &note.file.id, None)
+        .await
+        .unwrap();
     assert_eq!(preview.kind, "text");
     let head = crate::codec::unb64(preview.content_base64url.as_deref().unwrap()).unwrap();
     assert_eq!(head.len(), PREVIEW_TEXT);
@@ -996,7 +998,9 @@ async fn previews_verification_and_shared_editions() {
     assert_eq!(picture.file.mime, "image/png");
     let version = client.version(&picture.file.id, &picture.version).unwrap();
     let thumbnail = version.thumbnail.clone().unwrap();
-    let preview = client.files_preview(&picture.file.id, None).unwrap();
+    let preview = reading::preview(&client.hold(), &picture.file.id, None)
+        .await
+        .unwrap();
     assert_eq!((preview.kind, preview.thumbnail), ("image", true));
     let small = image::load_from_memory(
         &crate::codec::unb64(preview.content_base64url.as_deref().unwrap()).unwrap(),
@@ -1016,7 +1020,10 @@ async fn previews_verification_and_shared_editions() {
         .unwrap();
     assert_eq!(binary.file.mime, "application/octet-stream");
     assert_eq!(
-        client.files_preview(&binary.file.id, None).unwrap().kind,
+        reading::preview(&client.hold(), &binary.file.id, None)
+            .await
+            .unwrap()
+            .kind,
         "none"
     );
 
@@ -1092,8 +1099,8 @@ async fn previews_verification_and_shared_editions() {
     );
     // The thumbnail still previews, checked on its own; the file does not read.
     assert!(
-        client
-            .files_preview(&picture.file.id, None)
+        reading::preview(&client.hold(), &picture.file.id, None)
+            .await
             .unwrap()
             .thumbnail
     );
@@ -1146,8 +1153,8 @@ async fn previews_verification_and_shared_editions() {
     let _ = random_hex();
 }
 
-#[test]
-fn the_mount_primitives_look_up_read_copy_and_replace() {
+#[tokio::test]
+async fn the_mount_primitives_look_up_read_copy_and_replace() {
     use super::mount::Node;
     let dir = TempDir::new();
     let mut client = unlocked(&dir.0, false, None);
@@ -1255,7 +1262,13 @@ fn the_mount_primitives_look_up_read_copy_and_replace() {
     assert_ne!(original.chunks[0].digest, copied.chunks[0].digest);
     assert!(copied.thumbnail.is_some() && copied.thumbnail != original.thumbnail);
     assert_eq!(copied.origin, Origin::Mounted);
-    assert_eq!(client.files_preview(&copy.id, None).unwrap().kind, "image");
+    assert_eq!(
+        reading::preview(&client.hold(), &copy.id, None)
+            .await
+            .unwrap()
+            .kind,
+        "image"
+    );
     assert!(matches!(
         client.files_copy(&picture.id, ROOT, "picture (copy).png"),
         Err(Error::IdempotencyConflict)
@@ -1714,6 +1727,42 @@ async fn the_last_copy_of_a_released_version_stays_in_the_cloud() {
         client.deletable(std::slice::from_ref(&upload)),
         Err(Error::InvalidInput(_))
     ));
+}
+
+#[tokio::test]
+async fn an_image_kept_only_in_the_cloud_still_shows_its_thumbnail() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::new_rgb8(640, 400)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let picture = client
+        .files_write(ROOT, "picture.png", png.get_ref())
+        .unwrap();
+    let (id, version) = (&picture.file.id, &picture.version);
+    let mut record = client.version(id, version).unwrap();
+    record.backup = Some(Backup {
+        upload_id: random_hex(),
+        generation: 1,
+        backed_up_at: 7,
+        verified: true,
+    });
+    client.save_version(id, version, &record).unwrap();
+    assert_eq!(client.files_evict(id, None).unwrap().status, "cloud_only");
+    let bytes = reading::thumbnail_bytes(&client.hold(), id, None)
+        .await
+        .unwrap()
+        .unwrap();
+    let small = image::load_from_memory(&bytes).unwrap();
+    assert_eq!((small.width(), small.height()), (256, 160));
+
+    // Without a thumbnail there is nothing here to show, and nothing is fetched.
+    record.local = false;
+    record.thumbnail = None;
+    client.save_version(id, version, &record).unwrap();
+    let bytes = reading::thumbnail_bytes(&client.hold(), id, None).await;
+    assert!(bytes.unwrap().is_none());
 }
 
 #[test]

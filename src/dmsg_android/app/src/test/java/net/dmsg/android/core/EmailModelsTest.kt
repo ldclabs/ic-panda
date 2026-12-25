@@ -72,14 +72,15 @@ class EmailModelsTest {
         assertTrue(validMailRecipient("studio-71+tag@dmsg.net"))
     }
 
-    @Test fun exportedAttachmentsRequireBothTheDeclaredSizeAndDigest() {
-        val file = EmailAttachment("sample.txt", "text/plain", 5uL,
-            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "aGVsbG8")
-        assertEquals("hello", file.verifiedBytes().decodeToString())
-        for (bad in listOf(file.copy(size = 7uL), file.copy(sha256 = ""), file.copy(dataB64 = null),
-            file.copy(size = EMAIL_NATIVE_ATTACHMENT_LIMIT + 1uL), file.copy(dataB64 = "???"))) {
-            assertTrue(runCatching { bad.verifiedBytes() }.isFailure)
-        }
+    @Test fun attachmentsKeepThePositionTheirBytesAreReadByAndWhetherTheyAreHere() {
+        fun attachments(available: String) = parseEmailDetail(Json.parseToJsonElement(
+            """{"summary":{"email_id":"a"},"attachments":[{"filename":"a.txt","content_type":"text/plain","size":5,"sha256":"00"},
+                {"filename":"b.pdf","content_type":"application/pdf","size":7,"sha256":"11"}]$available}"""
+        )).attachments
+        val files = attachments(""","attachment_available":[true,false]""")
+        assertEquals(listOf("a" to 0, "a" to 1), files.map { it.emailId to it.index })
+        assertEquals(listOf(true, false), files.map { it.available })
+        assertEquals(listOf(false, false), attachments("").map { it.available })
     }
 
     @Test fun domainInstructionsUseTheReturnedHostsAndStatus() {

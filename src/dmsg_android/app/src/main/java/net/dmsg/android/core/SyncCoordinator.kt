@@ -69,6 +69,8 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                                 connection.value = connected
                                 if (connected) {
                                     client.safety.syncBlocks()
+                                    // Letters that arrived while the channel was down sent no hint.
+                                    client.letters.receive()
                                     if (running) {
                                         client.email.syncRemote(early = true)
                                         client.messages.recover(stamp)

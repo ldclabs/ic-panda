@@ -16,7 +16,6 @@ data class FileVersion(val id: String, val size: ULong, val sha256: String, val 
 fun LibraryFile.atVersion(v: FileVersion) = copy(version = v.id, mime = v.mime ?: (if (v.current) mime else "application/octet-stream"), size = v.size, sha256 = v.sha256, status = v.status, local = v.local, backup = v.backup)
 
 data class FileDetails(val file: LibraryFile, val versions: List<FileVersion>)
-data class Letter(val id: String, val sender: String, val text: String, val read: Boolean, val archived: Boolean, val state: String, val createdAt: ULong)
 data class Approval(val id: String, val digest: String, val kind: String, val state: String, val source: String, val risk: String, val expiresAt: ULong, val supported: Boolean)
 enum class AccessPage { WELCOME, SIGN_IN_ANOTHER, JOIN_ACCOUNT, PAIRING, RECOVERY, HANDOVER }
 
@@ -61,7 +60,6 @@ fun parseFileDetails(value: kotlinx.serialization.json.JsonElement): FileDetails
     })
 }
 fun parseApprovals(json: String) = Json.parseToJsonElement(json).arrayRows().map { Approval(it.required("id"), it.required("digest"), it.required("type"), it.required("state"), it.required("source"), it.required("risk"), it.requiredUnsigned("expires_at"), it.requiredFlag("mobile_supported")) }
-fun parseLetters(json: String) = Json.parseToJsonElement(json).arrayRows().map { Letter(it.required("order_id"), it.required("sender"), it.required("text"), it.requiredFlag("read"), it.requiredFlag("archived"), it.required("state"), it.requiredUnsigned("created_at")) }
 
 object LoginCallback {
     const val HOST = "dmsg.net"

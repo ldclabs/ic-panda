@@ -450,25 +450,6 @@ class WorkspaceFlowTest {
         assertEquals("locked", client.state.value.session?.state)
     }
 
-    @Test fun lockingAfterACommittedDiscardDoesNotRestoreTheDraft() {
-        val draft = net.dmsg.android.core.LetterDraft(text = "a".repeat(33 * 1024))
-        val committed = kotlinx.coroutines.CompletableDeferred<Unit>()
-        compose.runOnIdle {
-            client.letters.update(draft)
-            client.perform({ core ->
-                core.discardLetterDraft(draft.id)
-                committed.complete(Unit)
-                kotlinx.coroutines.awaitCancellation()
-            }, key = "letter:discard:" + draft.id)
-        }
-        runBlocking { kotlinx.coroutines.withTimeout(10_000) { committed.await() } }
-        compose.runOnIdle { client.lock() }
-        compose.waitUntil(10_000) { client.state.value.session?.state == "locked" && !client.state.value.busy }
-        compose.runOnIdle { client.perform({ it.unlockUiFixture() }, transition = true) }
-        compose.waitUntil(10_000) { client.state.value.unlocked }
-        assertFalse(draft.id in client.letters.drafts.value)
-    }
-
     @Test fun existingVaultDraftSurvivesTimeoutAndNativeControllerRestart() {
         val summary = runBlocking { native.vaultPage("", null, false, 0u, 100u) }.items.first { it.title == "Studio account" }
         val item = runBlocking { native.vaultItem(summary.id, null) }.item

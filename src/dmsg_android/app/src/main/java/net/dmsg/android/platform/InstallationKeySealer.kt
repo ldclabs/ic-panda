@@ -6,11 +6,8 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.File
-import java.util.UUID
-import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /** Installation-bound AES-256-GCM sealer backed by AndroidKeyStore for non-workspace sidecar stores. */
 internal class InstallationKeySealer(

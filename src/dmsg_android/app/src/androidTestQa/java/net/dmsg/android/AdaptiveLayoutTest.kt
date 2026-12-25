@@ -67,10 +67,12 @@ class AdaptiveLayoutTest {
     @Test fun tabletopUsesOneUnobstructedAreaAndLargeTextStacksLongValues() {
         var fold by mutableStateOf<WorkspaceFold?>(null)
         var bounds = ComposeRect.Zero
+        var rebuilt = false
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
                 DMsgTheme(false) { Box(Modifier.requiredSize(600.dp, 600.dp).onGloballyPositioned { bounds = it.boundsInWindow() }) {
                     FoldSafeWorkspace(fold, false) { Column(Modifier.fillMaxSize().testTag("safe-content")) {
+                        DisposableEffect(Unit) { onDispose { rebuilt = true } }
                         LabelValue("Complete account identifier", "aaaaa-bbbbb-ccccc-ddddd-eeeee-fffff-ggggg")
                     } }
                 } }
@@ -78,6 +80,7 @@ class AdaptiveLayoutTest {
         }
         compose.runOnIdle { fold = WorkspaceFold(Rect(bounds.left.toInt(), bounds.top.toInt() + 250, bounds.right.toInt(), bounds.top.toInt() + 300), false) }
         compose.onNodeWithTag("safe-content").assertHeightIsEqualTo(300.dp)
+        assertFalse("A posture change keeps what the person was typing", rebuilt)
         val label = compose.onNodeWithText("Complete account identifier", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val value = compose.onNodeWithText("aaaaa-bbbbb-ccccc-ddddd-eeeee-fffff-ggggg", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(value.top >= label.bottom)

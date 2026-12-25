@@ -40,15 +40,12 @@ internal data class WorkspaceFold(val bounds: Rect, val vertical: Boolean)
 
 /** Large text and tabletop mode use the larger unobstructed part of the window. */
 @Composable internal fun FoldSafeWorkspace(fold: WorkspaceFold?, dualPane: Boolean, content: @Composable () -> Unit) {
-    if (fold == null || (dualPane && fold.vertical)) {
-        Box(Modifier.fillMaxSize()) { content() }
-        return
-    }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Every posture shares this one layout: a branch without the insets would rebuild the content and lose what was typed.
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
-        val inset = with(density) {
+        val inset = if (fold == null || dualPane && fold.vertical) Modifier else with(density) {
             val width = maxWidth.toPx(); val height = maxHeight.toPx()
             if (fold.vertical) {
                 val left = (fold.bounds.left - origin.x).coerceIn(0f, width)

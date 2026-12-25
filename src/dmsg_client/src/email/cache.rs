@@ -503,7 +503,10 @@ impl Client {
                     Some(false) => false,
                     Some(true) => {
                         has_cid_html
-                            && body.content_ids.get(index).is_some_and(|cid| !cid.is_empty())
+                            && body
+                                .content_ids
+                                .get(index)
+                                .is_some_and(|cid| !cid.is_empty())
                             && att.size <= 4 * 1024 * 1024
                             && matches!(
                                 att.content_type.to_ascii_lowercase().as_str(),
@@ -517,12 +520,8 @@ impl Client {
                         .store
                         .chunk(&digest)?
                         .ok_or(Error::IntegrityFailed)?;
-                    let aad = self.email_attachment_aad(
-                        &mut device_buf,
-                        id,
-                        index,
-                        att.sha256.as_str(),
-                    );
+                    let aad =
+                        self.email_attachment_aad(&mut device_buf, id, index, att.sha256.as_str());
                     let plain = crate::crypto::open_bounded_with_cipher(
                         &keys.ldk_cipher,
                         &sealed,
@@ -555,7 +554,11 @@ impl Client {
     }
 
     /// Decrypt and verify one locally cached native email attachment by index without loading siblings.
-    pub fn email_attachment_bytes(&self, email_id: &str, index: usize) -> Result<Zeroizing<Vec<u8>>> {
+    pub fn email_attachment_bytes(
+        &self,
+        email_id: &str,
+        index: usize,
+    ) -> Result<Zeroizing<Vec<u8>>> {
         let keys = self.keys()?;
         if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
             return Err(Error::NotFound);

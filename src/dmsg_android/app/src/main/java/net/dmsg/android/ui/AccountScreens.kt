@@ -279,7 +279,7 @@ private fun approvalSource(source: String): String = when {
     LaunchedEffect(current?.id, current?.state) {
         if (current != null && current.state != "awaiting_user") scroll.scrollTo(0)
     }
-    LaunchedEffect(current?.id, current?.digest, current?.state) {
+    LaunchedEffect(current?.id, current?.digest, current?.state, state.epoch) {
         ready = false
         if (current != null && current.state == "awaiting_user") {
             kotlinx.coroutines.delay(1000)

@@ -1631,8 +1631,7 @@ impl Client {
             && self
                 .email_contact_allows_images(&cached.summary)
                 .unwrap_or(false);
-        let inline_mode =
-            selective_attachments.then_some(cached.summary.folder != "screener");
+        let inline_mode = selective_attachments.then_some(cached.summary.folder != "screener");
         let (body, available) = self
             .load_cached_email_body_selective(email_id, inline_mode)?
             .unwrap_or_else(|| {
@@ -1981,7 +1980,10 @@ mod tests {
         let pdf_bytes = b"%PDF-1.7-large-report-payload".to_vec();
         let body = CachedEmailBody {
             text: "Plain report".into(),
-            html: Some("<p><img src=\"cid:logo@cid\"><img src=\"https://cdn.example.org/hero.png\"></p>".into()),
+            html: Some(
+                "<p><img src=\"cid:logo@cid\"><img src=\"https://cdn.example.org/hero.png\"></p>"
+                    .into(),
+            ),
             attachments: vec![
                 EmailAttachment {
                     filename: "logo.png".into(),
@@ -2008,12 +2010,20 @@ mod tests {
 
         let stripped = client.email_reader_local(&email_id, false, true).unwrap();
         assert_eq!(stripped["blocked_remote_images"], json!(1));
-        assert!(stripped["sanitized_html"].as_str().unwrap().contains("data:image/png;base64,"));
+        assert!(
+            stripped["sanitized_html"]
+                .as_str()
+                .unwrap()
+                .contains("data:image/png;base64,")
+        );
         assert!(stripped["attachments"][0]["data_b64"].is_null());
         assert!(stripped["attachments"][1]["data_b64"].is_null());
         assert_eq!(stripped["attachment_available"], json!([true, true]));
         assert_eq!(
-            client.email_attachment_bytes(&email_id, 1).unwrap().as_slice(),
+            client
+                .email_attachment_bytes(&email_id, 1)
+                .unwrap()
+                .as_slice(),
             pdf_bytes.as_slice()
         );
 
@@ -2035,7 +2045,12 @@ mod tests {
         let allowed = client.email_reader_local(&email_id, false, true).unwrap();
         assert_eq!(allowed["contact_images_allowed"], json!(true));
         assert_eq!(allowed["blocked_remote_images"], json!(0));
-        assert!(allowed["sanitized_html"].as_str().unwrap().contains("https://cdn.example.org/hero.png"));
+        assert!(
+            allowed["sanitized_html"]
+                .as_str()
+                .unwrap()
+                .contains("https://cdn.example.org/hero.png")
+        );
     }
 
     #[test]

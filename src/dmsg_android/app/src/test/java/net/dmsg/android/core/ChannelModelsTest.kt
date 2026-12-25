@@ -43,6 +43,18 @@ class ChannelModelsTest {
         assertEquals(3uL, status.totalRecipients)
         assertEquals(2uL, status.pqRecipients)
     }
+    @Test fun unreadConversationsLeaveOutMutedArchivedAndLeftChannels() {
+        fun channel(id: String, unread: ULong, muted: Boolean = false, status: String = "active") = net.dmsg.core.ChannelItem(
+            id = id, name = id, unread = unread, draft = "", preview = "", lastAt = 1u,
+            muted = muted, status = status, canPublish = true, canInvite = false, pendingSends = 0u, readThrough = 0u, news = false,
+        )
+        assertEquals(2, unreadConversationCount(listOf(
+            channel("active", 2u),
+            channel("muted", 5u, muted = true),
+            channel("archived", 3u, status = "archived"),
+            channel("left", 4u, status = "left"),
+        )))
+    }
     @Test fun timelineRefreshPreservesPreviouslyLoadedOlderMessagesAndCursor() {
         fun message(seq: ULong) = net.dmsg.core.MessageItem(
             id = "m-$seq", sequence = seq, account = "040g2081040g2081040g", text = "msg $seq",

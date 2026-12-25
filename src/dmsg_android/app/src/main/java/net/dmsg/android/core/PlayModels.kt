@@ -1,7 +1,6 @@
 package net.dmsg.android.core
 
 import kotlinx.serialization.json.*
-import java.security.MessageDigest
 
 enum class PlayKind(val wire: String) { SUBSCRIPTION("subscription"), STORAGE("storage");
     companion object { fun parse(value: String) = entries.singleOrNull { it.wire == value } ?: error("INTEGRITY_FAILED") }

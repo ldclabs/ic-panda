@@ -33,19 +33,16 @@ import net.dmsg.android.ui.Motion
         1 -> colors.secondaryContainer to colors.onSecondaryContainer
         else -> colors.tertiaryContainer to colors.onTertiaryContainer
     }
-    var startedEmpty by remember(seed) { mutableStateOf(image == null) }
-    var transitionNeeded by remember(seed) { mutableStateOf(false) }
-    if (image != null && startedEmpty) transitionNeeded = true
-    if (image == null && !transitionNeeded) startedEmpty = true
+    // A picture that arrives after the initial fades in over it; one already here, or none, needs no transition.
+    val arrivesLater = remember(seed) { image == null }
     Box(modifier.size(size).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
-        if (!transitionNeeded) {
-            AvatarFace(image, icon, label, size, content)
-        } else {
-            // A picture that arrives after the initial fades in over it; one already loaded or static skips Transition overhead.
-            Crossfade(image, animationSpec = Motion.effects(), label = "avatar") { picture ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    AvatarFace(picture, icon, label, size, content)
-                }
+        if (image == null || !arrivesLater) AvatarFace(image, icon, label, size, content)
+        else {
+            // The first frame still shows the initial, which gives the fade something to start from.
+            var shown by remember { mutableStateOf<ImageBitmap?>(null) }
+            LaunchedEffect(image) { shown = image }
+            Crossfade(shown, animationSpec = Motion.effects(), label = "avatar") { picture ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AvatarFace(picture, icon, label, size, content) }
             }
         }
     }

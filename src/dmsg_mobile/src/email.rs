@@ -103,9 +103,9 @@ impl MobileEngine {
         allow_remote_images: bool,
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                get_email_for_reader(h, &email_id, allow_remote_images, false).await
-            })
+            Box::pin(
+                async move { get_email_for_reader(h, &email_id, allow_remote_images, false).await },
+            )
         })
         .await
     }
@@ -117,9 +117,9 @@ impl MobileEngine {
         allow_remote_images: bool,
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                get_email_for_reader(h, &email_id, allow_remote_images, true).await
-            })
+            Box::pin(
+                async move { get_email_for_reader(h, &email_id, allow_remote_images, true).await },
+            )
         })
         .await
     }

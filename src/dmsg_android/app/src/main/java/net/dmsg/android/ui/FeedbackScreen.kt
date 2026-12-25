@@ -4,7 +4,6 @@ import net.dmsg.android.ui.kit.*
 import net.dmsg.android.R
 import net.dmsg.android.platform.str
 import net.dmsg.android.platform.localizedNumber
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -14,7 +13,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.core.*
@@ -23,7 +21,8 @@ import net.dmsg.android.core.*
     val state by client.state.collectAsStateWithLifecycle()
     val report by client.feedback.report.state.collectAsStateWithLifecycle()
     val draft by client.feedback.draft.collectAsStateWithLifecycle()
-    val library by client.library.listing.state.collectAsStateWithLifecycle()
+    // The saved report names its screenshots. One just picked keeps its name here until that is saved.
+    val picked = remember { mutableStateMapOf<String, String>() }
     var attaching by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
@@ -76,7 +75,7 @@ import net.dmsg.android.core.*
                 form.files.forEach { id ->
                     val image = value?.screenshots?.find { it.file == id }
                     ListItem(
-                        headlineContent = { Text(image?.name ?: library.valueOrNull()?.files?.find { it.id == id }?.name ?: id) },
+                        headlineContent = { Text(image?.name ?: picked[id] ?: id) },
                         supportingContent = image?.url?.let { link ->
                             {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -93,7 +92,7 @@ import net.dmsg.android.core.*
                         }) else null,
                     )
                 }
-                if (editable) OutlinedButton(onClick = { client.library.browse("root", search = "", discarded = false); attaching = true }, enabled = form.files.size < 3, modifier = Modifier.fillMaxWidth()) {
+                if (editable) OutlinedButton(onClick = { attaching = true }, enabled = form.files.size < 3, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_add_screenshot_8363406))
                 }
             }
@@ -119,6 +118,7 @@ import net.dmsg.android.core.*
         fileFilter = { it.local && it.size <= 10uL * 1024u * 1024u && it.mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif") && it.id !in form.files },
     ) { file ->
         ListRow(file.name, supporting = fileSize(file.size), icon = Icons.Outlined.Image) {
+            picked[file.id] = file.name
             client.feedback.update(form.copy(files = form.files + file.id))
             attaching = false
         }

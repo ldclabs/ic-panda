@@ -144,10 +144,9 @@ data class EmailAttachment(
     val contentType: String,
     val size: ULong,
     val sha256: String,
-    val dataB64: String? = null,
     val emailId: String = "",
     val index: Int = 0,
-    val available: Boolean = dataB64 != null,
+    val available: Boolean = false,
 )
 
 data class EmailCloudAttachment(
@@ -490,16 +489,14 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
     }
     val attachments = (row["attachments"] as? JsonArray).orEmpty().mapIndexed { index, item ->
         val obj = item.objectValue()
-        val data = obj.text("data_b64")
         EmailAttachment(
             filename = obj.text("filename").orEmpty(),
             contentType = obj.text("content_type").orEmpty(),
             size = obj.unsigned("size") ?: 0uL,
             sha256 = obj.text("sha256").orEmpty(),
-            dataB64 = data,
             emailId = summary.emailId,
             index = index,
-            available = availableFlags?.getOrNull(index) ?: (data != null),
+            available = availableFlags?.getOrNull(index) == true,
         )
     }
     val cloudAttachments = (row["cloud_attachments"] as? JsonArray).orEmpty().map { item ->

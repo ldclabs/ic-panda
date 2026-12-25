@@ -131,10 +131,12 @@ pub async fn export<H: Hold>(
     .await
 }
 
-/// Build a preview with the same full-file integrity checks as the synchronous
-/// reader, without holding the client for the entire file.
+/// A preview of a version: an image's thumbnail, else the image itself up to
+/// [`MAX_PREVIEW_IMAGE`]; the first [`PREVIEW_TEXT`] bytes of a text; nothing
+/// for other types. What is read of the file is checked in full, without
+/// holding the client for all of it.
 /// # Errors
-/// As [`Client::files_preview`].
+/// As [`Client::files_export`].
 pub async fn preview<H: Hold>(h: &H, id: &str, version: Option<&str>) -> Result<Preview> {
     let (reading, thumbnail) = h
         .with(|c| {
@@ -195,15 +197,16 @@ pub async fn thumbnail_bytes<H: Hold>(
     let (reading, thumbnail) = h
         .with(|c| {
             let (_, record, manifest) = c.library_manifest(id, version)?;
-            if !manifest.mime.starts_with("image/") || !record.local {
+            if !manifest.mime.starts_with("image/") {
                 return Ok((None, None));
             }
-            if let Some(digest) = record.thumbnail
-                && let Some(bytes) = c.open_thumbnail(&manifest, &digest)?
+            // An image kept only in the cloud still has its thumbnail here.
+            if let Some(digest) = &record.thumbnail
+                && let Some(bytes) = c.open_thumbnail(&manifest, digest)?
             {
                 return Ok((None, Some(bytes)));
             }
-            if manifest.size <= MAX_PREVIEW_IMAGE {
+            if record.local && manifest.size <= MAX_PREVIEW_IMAGE {
                 return Ok((
                     Some(Reading {
                         manifest,

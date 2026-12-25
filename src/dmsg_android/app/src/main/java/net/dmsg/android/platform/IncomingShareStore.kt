@@ -8,8 +8,6 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
-import javax.crypto.Cipher
-import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 interface IncomingSealer {

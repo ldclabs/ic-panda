@@ -278,7 +278,7 @@ import kotlinx.coroutines.launch
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()
                                     }
-                                    "email-settings" -> WithScopedState(client, "email:") { live -> EmailSettingsScreen(client, live) }
+                                    "email-settings" -> WithScopedState(client, "email:", "account:mail-automation") { live -> EmailSettingsScreen(client, live) }
                                     "contacts" -> {
                                         if (selected.isEmpty()) WithScopedState(client, "contacts:") { live -> ContactsScreen(client, live, ::select, null) }
                                         else WithScopedState(client, "contacts:") { live -> ContactDetailScreen(client, live, selected) }

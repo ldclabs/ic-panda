@@ -208,6 +208,7 @@ class ClientController internal constructor(private val application: Application
             "read" -> messages.hintRead(resource)
             "approval", "connect" -> refresh("approvals")
             "inbox", "letter", "email" -> {
+                if (kind != "email") letters.receive()
                 email.browse(syncRemote = true)
                 if (kind != "email" || news) notices.refresh(receive = true)
             }
@@ -540,7 +541,9 @@ class ClientController internal constructor(private val application: Application
     private fun adopt(next: SessionSnapshot, pending: EditorDrafts? = null, draftError: String? = null) {
         val before = state.value.session
         if (!sessions.adopt(next)) return
-        if (before != null && !state.value.starting && pending == null && draftError == null && before.copy(sequence = next.sequence) == next) return
+        // Nothing new to show. A transition moves the epoch even when the session reads the same, and its work restarts below.
+        if (before != null && !state.value.starting && state.value.epoch == epoch && pending == null && draftError == null &&
+            before.copy(sequence = next.sequence) == next) return
         navigation.activate(next.account)
         if (next.state == "unlocked") mutableAccess.value = AccessPage.WELCOME
         val workspaceChanged = before != null && (before.account != next.account || before.deviceId != next.deviceId)
@@ -576,7 +579,7 @@ class ClientController internal constructor(private val application: Application
         if (!state.value.unlocked) return
         synchronization.setAutomatic(syncPreferences[state.value.session?.account] ?: true)
         synchronization.start(); fileWork.start(); systemExports.start()
-        // Every completed operation adopts a new snapshot and calls this again.
+        // This runs again after each transition and return to the foreground; a page already read is kept.
         if (messages.channels.state.value is ReadState.Idle) messages.browse()
         if (safety.blocked.state.value is ReadState.Idle) safety.loadBlocks()
         email.editors.load()
@@ -668,7 +671,10 @@ class ClientController internal constructor(private val application: Application
                 val failure = result.exceptionOrNull() ?: session?.exceptionOrNull()
                 if (failure != null) report(failure)
                 else {
-                    if (transition) mutable.update { it.copy(concealed = false) }
+                    if (transition && state.value.concealed) {
+                        mutable.update { it.copy(concealed = false) }
+                        startForegroundWork()
+                    }
                     try { apply(result.getOrThrow()) }
                     catch (error: Exception) { report(error) }
                 }

@@ -25,9 +25,9 @@ impl MobileEngine {
     /// Local-only bounded content/thumbnail preview; never restores a cloud copy.
     pub async fn file_preview(&self, id: String, version: String) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                dmsg_client::library::reading::preview(h, &id, Some(&version)).await
-            })
+            Box::pin(
+                async move { dmsg_client::library::reading::preview(h, &id, Some(&version)).await },
+            )
         })
         .await
     }

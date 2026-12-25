@@ -15,16 +15,9 @@ data class LetterDraft(val id: String = requestId(), val recipient: String = "",
     val valid: Boolean get() = validAccount(recipient) && text.isNotBlank() && bytes <= 6000 && (invitation.isNullOrEmpty() || invitation.matches(Regex("[0-9a-f]{64}")))
     fun input() = LetterDraftInput(id, recipient, text, invitation?.takeIf { it.isNotBlank() })
 }
-data class SentLetter(val id: String, val recipient: String, val text: String?, val createdAt: ULong?, val state: String, val error: String?, val pending: Boolean, val editable: Boolean)
 fun parseLetterDrafts(value: JsonElement) = value.arrayRows().map { LetterDraft(it.required("id"), it.required("recipient"), it.required("text"), it.text("invitation"), it.requiredUnsigned("updated_at")) }
-fun parseSentLetters(value: JsonElement) = value.arrayRows().map { SentLetter(it.required("id"), it.required("recipient"), it.text("text"), it.unsigned("created_at"), it.required("state"), it.text("error"), it.requiredFlag("pending"), it.requiredFlag("editable")) }
 
-internal fun unreadLetterCount(letters: List<Letter>, account: String?, blocked: Set<String>?): Int {
-    if (account == null || blocked == null) return 0
-    return letters.count { it.state == "visible" && !it.archived && !it.read && it.sender != account && it.sender !in blocked }
-}
-
-/** Retains historical private-letter drafts for read-only migration into Mail and draft lock flushing. */
+/** Private letters now live in Mail: this receives them and keeps their unfinished drafts through a lock. */
 class LetterCoordinator(private val client: ClientController) {
     val saved = ReadStore<List<LetterDraft>> { it.isEmpty() }
     private val mutable = MutableStateFlow<Map<String, LetterDraft>>(emptyMap())
@@ -32,6 +25,9 @@ class LetterCoordinator(private val client: ClientController) {
     private val dirty = mutableSetOf<String>()
     private val turns = mutableMapOf<String, Mutex>()
     private var revision = 0L
+
+    /** Mail lists the letters this device holds, and its own sync reads more of them only once there is one. */
+    fun receive() = client.perform({ it.inbox(true) }, key = "letter:inbox", replace = true, quiet = true, refreshSession = false) { client.email.browse() }
 
     fun loadSavedDrafts() {
         val started = revision
@@ -43,18 +39,10 @@ class LetterCoordinator(private val client: ClientController) {
 
     fun update(draft: LetterDraft) {
         client.activity()
-        if (client.isWorking("letter:discard:" + draft.id)) return
         mutable.value += draft.id to draft; dirty += draft.id; revision++
         client.perform({ it.saveLetterDraft(draft.id, draft.recipient, draft.text, draft.invitation?.takeIf(String::isNotBlank)) },
             key = "letter:save:" + draft.id, replace = true, serial = turns.getOrPut(draft.id) { Mutex() }, refreshSession = false) {
             if (mutable.value[draft.id] == draft) dirty -= draft.id
-        }
-    }
-
-    fun discard(id: String) {
-        client.perform({ it.discardLetterDraft(id) }, key = "letter:discard:" + id,
-            serial = turns.getOrPut(id) { Mutex() }, onError = { loadSavedDrafts() }) {
-            mutable.value -= id; dirty -= id; revision++; loadSavedDrafts()
         }
     }
 
@@ -65,9 +53,7 @@ class LetterCoordinator(private val client: ClientController) {
         revision++
     }
 
-    fun pending(): List<LetterDraftInput> = mutable.value.values.filter {
-        it.id in dirty && !client.isWorking("letter:discard:" + it.id)
-    }.map { it.input() }
+    fun pending(): List<LetterDraftInput> = mutable.value.values.filter { it.id in dirty }.map { it.input() }
 
     fun acknowledge(inputs: List<LetterDraftInput>) {
         inputs.forEach { input -> if (mutable.value[input.id]?.input() == input) dirty -= input.id }

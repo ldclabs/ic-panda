@@ -191,6 +191,8 @@ Cards pad their content by 16 dp; rows inside a section bring their own padding.
 | `SegmentedChoice` | Two or three exclusive choices, such as the theme or create/join; segments share the tallest label's height |
 | `RowIcon` | A row's leading icon on a tonal circle; the section may colour it |
 | `LabelValue`, `DetailCard` | A label with its value inside a card (`DetailCard` automatically applies `OnCard`) |
+| `LabeledCode` | An ID, digest or link in selectable `code()` text, with an optional label above it; a long digest can be split into groups of four |
+| `ConfirmDialog` | A question or notice with its confirm and cancel buttons; `destructive` colours what cannot be undone, `scrollable` fits long content |
 | `BrowseRow`, `BrowseIcon` | Compact rows of the vault, message and file lists, with a type glyph on a tonal square |
 | `Avatar` | A round avatar: the image, an icon (the profile glyph for an unnamed account), or the first letter, on a container tone chosen by the account ID |
 | `BrowseScopes`, `BrowseChoice`, `MenuChoice`, `SortMenu` | Filter chips that scroll sideways with fading edges, a chip that opens a menu of choices, and the sort chip |

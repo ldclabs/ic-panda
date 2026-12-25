@@ -5,7 +5,6 @@ import net.dmsg.android.core.*
 import java.io.File
 import java.net.URI
 import java.nio.file.Files
-import java.security.MessageDigest
 
 data class CipherPart(val slot: String, val size: Long, val digest: String, val url: String)
 data class CipherPlan(val id: String, val account: String, val device: String, val method: String, val upload: String, val expires: ULong, val parts: List<CipherPart>, val token: String? = null) {

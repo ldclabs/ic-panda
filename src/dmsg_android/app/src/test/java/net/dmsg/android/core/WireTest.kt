@@ -22,7 +22,7 @@ class WireTest {
             assertThrows(IllegalStateException::class.java) { parseFiles(input) }
         }
         assertTrue(parseFiles("{\"folders\":[],\"files\":[]}").second.isEmpty())
-        assertThrows(IllegalStateException::class.java) { parseLetters("{}") }
+        assertThrows(IllegalStateException::class.java) { parseApprovals("{}") }
         val wrong = Json.parseToJsonElement("{\"flag\":\"false\",\"text\":12}").objectValue()
         assertThrows(IllegalStateException::class.java) { wrong.flag("flag") }
         assertThrows(IllegalStateException::class.java) { wrong.required("text") }

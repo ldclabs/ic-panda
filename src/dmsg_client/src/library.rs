@@ -34,7 +34,6 @@ pub mod share;
 pub mod storage;
 
 use crate::client::Client;
-use crate::codec::b64;
 use crate::files::{CHUNK, FileManifest, export_manifest, read_chunk, read_file};
 use crate::now_ms;
 use crate::upload::random_hex;
@@ -773,61 +772,6 @@ impl Client {
             );
         }
         Ok((manifest.public(), bytes))
-    }
-
-    /// A preview of a version: an image's thumbnail, else the image itself
-    /// up to [`MAX_PREVIEW_IMAGE`]; the first [`PREVIEW_TEXT`] bytes of a
-    /// text; nothing for other types. The whole file is checked first.
-    ///
-    /// # Errors
-    /// As [`Self::files_export`].
-    pub fn files_preview(&mut self, id: &str, version: Option<&str>) -> Result<Preview> {
-        let (_, record, manifest) = self.library_manifest(id, version)?;
-        let mut preview = Preview {
-            kind: "none",
-            mime: manifest.mime.clone(),
-            size: manifest.size,
-            content_base64url: None,
-            thumbnail: false,
-        };
-        if manifest.mime.starts_with("image/") {
-            if let Some(digest) = &record.thumbnail
-                && let Some(thumbnail) = self.open_thumbnail(&manifest, digest)?
-            {
-                preview.kind = "image";
-                preview.mime = "image/png".into();
-                preview.thumbnail = true;
-                preview.content_base64url = Some(b64(&thumbnail));
-                return Ok(preview);
-            }
-            if manifest.size <= MAX_PREVIEW_IMAGE {
-                let mut bytes = Zeroizing::new(Vec::with_capacity(manifest.size as usize));
-                read_file(
-                    self.blobs()?,
-                    &manifest,
-                    MAX_PREVIEW_IMAGE,
-                    Some(&mut *bytes),
-                )?;
-                preview.kind = "image";
-                preview.content_base64url = Some(b64(&bytes));
-            }
-            return Ok(preview);
-        }
-        if is_text(&manifest.mime) && manifest.size <= MAX_PREVIEW_TEXT_FILE {
-            let mut head = Head {
-                bytes: Zeroizing::new(Vec::new()),
-                limit: PREVIEW_TEXT,
-            };
-            read_file(
-                self.blobs()?,
-                &manifest,
-                MAX_PREVIEW_TEXT_FILE,
-                Some(&mut head),
-            )?;
-            preview.kind = "text";
-            preview.content_base64url = Some(b64(&head.bytes));
-        }
-        Ok(preview)
     }
 
     /// A file's versions.

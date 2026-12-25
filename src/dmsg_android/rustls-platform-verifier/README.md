@@ -5,7 +5,9 @@
 - Upstream commit: `252e25161a91af476cbea620e29d277592d27ec7`
 - Matching Cargo crates: `rustls-platform-verifier 0.7.1`, `rustls-platform-verifier-android 0.2.0`
 
-The files under `src/main/` (`AndroidManifest.xml`, `java/org/rustls/platformverifier/CertificateVerifier.kt`, and `res/xml/network_security_config.xml`) are copied unchanged from `android/rustls-platform-verifier/src/main/` at the upstream commit above.
+The files under `src/main/` (`AndroidManifest.xml`, `java/org/rustls/platformverifier/CertificateVerifier.kt`, and `res/xml/network_security_config.xml`) are copied from `android/rustls-platform-verifier/src/main/` at the upstream commit above.
+
+`CertificateVerifier.kt` has one local change; the other two files are unchanged. dMsg checks several connections at the same time, so each check creates its own `CertificateFactory`, the cache of trusted roots is a concurrent set, and reads of the system key store take a lock. Apply it again after copying a newer upstream version.
 
 Licensed under Apache-2.0 OR MIT; both upstream license files (`LICENSE-APACHE` and `LICENSE-MIT`) are included verbatim.
 
