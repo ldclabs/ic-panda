@@ -20,6 +20,7 @@ struct AccountSecurityView: View {
     @State private var contentRecovery = "none"
     @State private var pqLock = false
     @State private var generatedKit: (card: GeneratedPqKit, qr: UIImage?)?
+    @State private var zoomingKit = false
     @State private var kitVerifyInput = ""
     @State private var kitVerified = false
     @State private var actionBusy = false
@@ -94,12 +95,16 @@ struct AccountSecurityView: View {
             .refreshable { await load(force: true) }
             .approvalDestination($request, receipts: receipts, model: model)
             .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
-            // Saving or printing the card means leaving the app, so only a lock or another account drops it.
-            .onChange(of: model.viewGeneration) { _, _ in clearGeneratedKit() }
+            // Saving or printing the card means leaving the app, so only leaving this screen,
+            // locking, or switching accounts drops it (enlarging the QR cover keeps it).
+            .onChange(of: model.viewGeneration) { _, _ in zoomingKit = false; clearGeneratedKit() }
             .onDisappear {
                 visible = false
                 if dirty {
                     model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled, contentRecovery: contentRecovery, pqLock: pqLock), generation: scope)
+                }
+                if !zoomingKit {
+                    clearGeneratedKit()
                 }
                 if passkeyBinding.working || passkeyBinding.hasPending || bindingInternetIdentity || resettingPasskey {
                     model.passkeyLogin.cancel(); model.webLogin.cancel(); model.engine?.cancelLogin()
@@ -253,7 +258,7 @@ struct AccountSecurityView: View {
                 if let (kit, qr) = generatedKit {
                     NoticeBar(text: String(localized: "Write down or print this card and store it offline. The secret seed is never saved on this device."))
                     if let qr {
-                        ZoomableQRCodeView(image: qr, label: String(localized: "PQ Recovery Kit (paper card)"), maxWidth: 220)
+                        ZoomableQRCodeView(image: qr, label: String(localized: "PQ Recovery Kit (paper card)"), maxWidth: 220, isZoomed: $zoomingKit)
                     }
                     FingerprintRow(title: "PQ Recovery Kit (paper card)", value: kit.cardText)
                     CopyButton("Copy", value: kit.cardText, centered: true)

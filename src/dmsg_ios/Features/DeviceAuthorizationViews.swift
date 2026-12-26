@@ -267,23 +267,28 @@ struct ZoomableQRCodeView: View {
     let image: UIImage
     let label: String
     var maxWidth: CGFloat = 240
-    @State private var zoomed = false
+    var isZoomed: Binding<Bool>?
+    @State private var localZoomed = false
 
-    init(image: UIImage, label: String, maxWidth: CGFloat = 240) {
+    private var zoomed: Binding<Bool> { isZoomed ?? $localZoomed }
+
+    init(image: UIImage, label: String, maxWidth: CGFloat = 240, isZoomed: Binding<Bool>? = nil) {
         self.image = image
         self.label = label
         self.maxWidth = maxWidth
+        self.isZoomed = isZoomed
     }
 
-    init?(text: String, label: String, maxWidth: CGFloat = 240) {
+    init?(text: String, label: String, maxWidth: CGFloat = 240, isZoomed: Binding<Bool>? = nil) {
         guard let rendered = QRCode.image(text) else { return nil }
         self.image = rendered
         self.label = label
         self.maxWidth = maxWidth
+        self.isZoomed = isZoomed
     }
 
     var body: some View {
-        Button { zoomed = true } label: {
+        Button { zoomed.wrappedValue = true } label: {
             Image(uiImage: image)
                 .interpolation(.none)
                 .resizable()
@@ -297,7 +302,7 @@ struct ZoomableQRCodeView: View {
         .accessibilityLabel(label)
         .accessibilityHint(Text("Tap to enlarge QR code"))
         .accessibilityIdentifier("qr.zoom.trigger")
-        .fullScreenCover(isPresented: $zoomed) {
+        .fullScreenCover(isPresented: zoomed) {
             NavigationStack {
                 GeometryReader { proxy in
                     let side = max(0, min(proxy.size.width, proxy.size.height) - 32)
@@ -319,7 +324,7 @@ struct ZoomableQRCodeView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { zoomed = false }
+                        Button("Close") { zoomed.wrappedValue = false }
                             .accessibilityIdentifier("qr.zoom.close")
                     }
                 }

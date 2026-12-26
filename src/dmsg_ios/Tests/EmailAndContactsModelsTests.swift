@@ -390,6 +390,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
         let mixed = try detail(#","attachment_available":[true,false]"#)
         XCTAssertTrue(mixed.canSaveAttachment(at: 0))
         XCTAssertFalse(mixed.canSaveAttachment(at: 1))
+        XCTAssertFalse(mixed.canSaveAttachment(at: -1))
+        XCTAssertFalse(try detail(#","attachment_available":[true,true,true]"#).canSaveAttachment(at: 2))
         XCTAssertFalse(try detail("").canSaveAttachment(at: 0))
     }
 

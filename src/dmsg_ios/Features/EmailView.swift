@@ -282,7 +282,8 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     }
 
     func canSaveAttachment(at index: Int) -> Bool {
-        attachmentAvailable.indices.contains(index) && attachmentAvailable[index] && attachments[index].size <= emailNativeAttachmentLimit
+        attachments.indices.contains(index) && attachmentAvailable.indices.contains(index)
+            && attachmentAvailable[index] && attachments[index].size <= emailNativeAttachmentLimit
     }
 }
 
