@@ -8,7 +8,6 @@ enum AccountSecurityPage { case overview, logins, recovery }
 struct AccountSecurityView: View {
     var page = AccountSecurityPage.overview
     @Environment(SessionModel.self) private var model
-    @Environment(\.isPresented) private var isPresented
     @State private var visible = true
     @State private var display = DisplayLoad()
     @State private var deviceDisplay = DisplayLoad()
@@ -95,19 +94,12 @@ struct AccountSecurityView: View {
             .refreshable { await load(force: true) }
             .approvalDestination($request, receipts: receipts, model: model)
             .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
-            .onChange(of: model.concealed) { _, concealed in
-                if concealed { clearGeneratedKit() }
-            }
-            .onChange(of: model.epoch) { _, _ in
-                clearGeneratedKit()
-            }
+            // Saving or printing the card means leaving the app, so only a lock or another account drops it.
+            .onChange(of: model.viewGeneration) { _, _ in clearGeneratedKit() }
             .onDisappear {
                 visible = false
                 if dirty {
                     model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled, contentRecovery: contentRecovery, pqLock: pqLock), generation: scope)
-                }
-                if !isPresented {
-                    clearGeneratedKit()
                 }
                 if passkeyBinding.working || passkeyBinding.hasPending || bindingInternetIdentity || resettingPasskey {
                     model.passkeyLogin.cancel(); model.webLogin.cancel(); model.engine?.cancelLogin()
@@ -249,7 +241,7 @@ struct AccountSecurityView: View {
                 set: { next in
                     contentRecovery = next
                     if next == "vetkd_classic" { pqLock = false }
-                    if next != "offline_pq_kit" { generatedKit = nil; kitVerifyInput = ""; kitVerified = false }
+                    if next != "offline_pq_kit" { clearGeneratedKit() }
                 }
             )) {
                 Text("None").tag("none")
@@ -394,7 +386,7 @@ struct AccountSecurityView: View {
                 )
             }
             guard let value, epoch == model.epoch && visible, !Task.isCancelled else { return }
-            generatedKit = nil; kitVerifyInput = ""; kitVerified = false
+            clearGeneratedKit()
             request = value
         } catch { if epoch == model.epoch && visible { model.report(error) } }
     }

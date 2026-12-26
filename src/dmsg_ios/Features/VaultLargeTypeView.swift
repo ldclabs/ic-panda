@@ -20,13 +20,10 @@ struct VaultLargeTypeView: View {
     @State private var reload = 0
     @State private var copiedAt: Date?
 
-    private var needsLiveCountdown: Bool {
-        target.field.kind == "otp" && !target.historical && value?.expires != nil
-    }
-
     var body: some View {
         Group {
-            if needsLiveCountdown {
+            // Only a one-time code expires, an earlier version's included.
+            if value?.expires != nil {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
                     contentView(at: timeline.date)
                 }

@@ -15,38 +15,22 @@ enum ConversationTimeline {
     static let groupGap: UInt64 = 5 * 60 * 1000
 
     static func rows(_ messages: [MessageItem], calendar: Calendar = .current) -> [ConversationRow] {
-        guard !messages.isEmpty else { return [] }
-        var dayIDs = [Int](repeating: 0, count: messages.count)
-        var currentDayID = 0
-        var windowStartMs: UInt64 = 0
-        var windowEndMs: UInt64 = 0
-        var hasWindow = false
-        for (index, message) in messages.enumerated() {
-            let ms = message.createdAtMs
-            if !hasWindow || ms < windowStartMs || ms >= windowEndMs {
-                let start = calendar.startOfDay(for: date(ms))
-                let startMs = UInt64(max(0, start.timeIntervalSince1970 * 1000))
-                let endMs: UInt64
-                if let next = calendar.date(byAdding: .day, value: 1, to: start) {
-                    endMs = UInt64(max(Double(startMs) + 1, next.timeIntervalSince1970 * 1000))
-                } else {
-                    endMs = startMs &+ 86_400_000
-                }
-                currentDayID = Int(bitPattern: UInt(truncatingIfNeeded: startMs))
-                windowStartMs = startMs
-                windowEndMs = endMs
-                hasWindow = ms >= windowStartMs && ms < windowEndMs
-            }
-            dayIDs[index] = currentDayID
+        // Neighbours mostly share a day, so the calendar is asked only where one ends.
+        var day: DateInterval?
+        let days = messages.map { message -> Date in
+            let sent = date(message.createdAtMs)
+            if let day, day.start <= sent, sent < day.end { return day.start }
+            day = calendar.dateInterval(of: .day, for: sent)
+            return day?.start ?? calendar.startOfDay(for: sent)
         }
         func grouped(_ index: Int) -> Bool {
             let earlier = messages[index - 1], later = messages[index]
-            return dayIDs[index - 1] == dayIDs[index] && earlier.account == later.account
+            return days[index - 1] == days[index] && earlier.account == later.account
                 && later.createdAtMs >= earlier.createdAtMs && later.createdAtMs - earlier.createdAtMs < groupGap
         }
         return messages.indices.map { index in
             ConversationRow(message: messages[index],
-                            startsDay: index == 0 || dayIDs[index - 1] != dayIDs[index],
+                            startsDay: index == 0 || days[index - 1] != days[index],
                             firstOfGroup: index == 0 || !grouped(index),
                             lastOfGroup: index == messages.count - 1 || !grouped(index + 1))
         }

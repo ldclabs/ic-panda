@@ -129,9 +129,6 @@ struct FileScreen: View {
                 .navigationDestination(isPresented: $showingDetails) { FileDetailView(file: file, historical: historical, previewed: true) }
                 .sheet(isPresented: $sharing) { if let opened { ShareSheet(items: [opened.url]) } }
                 .task(id: "\(file.id):\(file.current):\(file.canOpen):\(model.concealed)") { await open() }
-                .onChange(of: model.concealed) { _, concealed in
-                    if concealed { sharing = false; confirmShare = false; closeOpened() }
-                }
                 .onChange(of: model.epoch) { _, _ in
                     sharing = false; confirmShare = false; closeOpened()
                 }
@@ -148,12 +145,11 @@ struct FileScreen: View {
     }
 
     private func open() async {
-        if model.concealed || !previews { closeOpened(); return }
-        guard opened?.version != file.current else { return }
+        guard previews, !model.concealed, opened?.version != file.current else { return }
         let stamp = model.epoch
         do {
             let next = try await read()
-            guard stamp == model.epoch, !model.concealed, !Task.isCancelled else { next.close(); return }
+            guard stamp == model.epoch, !Task.isCancelled else { next.close(); return }
             if QLPreviewController.canPreview(next.url as NSURL) {
                 let previous = opened
                 opened = next

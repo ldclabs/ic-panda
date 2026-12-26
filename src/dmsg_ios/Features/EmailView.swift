@@ -214,7 +214,6 @@ struct EmailAttachmentData: Decodable, Equatable, Identifiable, Sendable {
     let contentType: String
     let size: UInt64
     let sha256: String
-    let dataB64: String?
     var id: String { "\(sha256):\(filename)" }
 }
 
@@ -242,6 +241,8 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let blockedRemoteImages: Int
     let contactImagesAllowed: Bool
     let attachments: [EmailAttachmentData]
+    /// Whether this device holds each attachment. The reader view leaves the bytes out; saving reads them.
+    let attachmentAvailable: [Bool]
     let cloudAttachments: [EmailCloudAttachmentData]
     let authResults: EmailAuthResults?
     let emailKeyGen: UInt64?
@@ -253,7 +254,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
-        case blockedRemoteImages, contactImagesAllowed, attachments, cloudAttachments, emailKeyGen, authResults
+        case blockedRemoteImages, contactImagesAllowed, attachments, attachmentAvailable, cloudAttachments, emailKeyGen, authResults
         case aiAttribution, structuredParts, pqmailSenderPinned, replyTo
     }
 
@@ -270,6 +271,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         contactImagesAllowed = try c.decodeIfPresent(Bool.self, forKey: .contactImagesAllowed) ?? false
         blockedRemoteImages = try c.decodeIfPresent(Int.self, forKey: .blockedRemoteImages) ?? 0
         attachments = try c.decodeIfPresent([EmailAttachmentData].self, forKey: .attachments) ?? []
+        attachmentAvailable = try c.decodeIfPresent([Bool].self, forKey: .attachmentAvailable) ?? []
         cloudAttachments = try c.decodeIfPresent([EmailCloudAttachmentData].self, forKey: .cloudAttachments) ?? []
         authResults = try c.decodeIfPresent(EmailAuthResults.self, forKey: .authResults)
         emailKeyGen = try c.decodeIfPresent(UInt64.self, forKey: .emailKeyGen)
@@ -277,6 +279,10 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         structuredParts = try c.decodeIfPresent([EmailStructuredPartData].self, forKey: .structuredParts) ?? []
         pqmailSenderPinned = try c.decodeIfPresent(Bool.self, forKey: .pqmailSenderPinned) ?? false
         replyTo = try c.decodeIfPresent([String].self, forKey: .replyTo) ?? []
+    }
+
+    func canSaveAttachment(at index: Int) -> Bool {
+        attachmentAvailable.indices.contains(index) && attachmentAvailable[index] && attachments[index].size <= emailNativeAttachmentLimit
     }
 }
 
@@ -883,7 +889,7 @@ private struct EmailDetailView: View {
                             Button { Task { await export(attachment, index: index) } } label: {
                                 attachmentLabel(attachment.filename, attachment.size, "square.and.arrow.down")
                             }
-                            .disabled(attachment.size > emailNativeAttachmentLimit || busy)
+                            .disabled(!detail.canSaveAttachment(at: index) || busy)
                         }
                         ForEach(detail.cloudAttachments) { cloud in
                             if let url = emailWebURL(cloud.shareUrl) {
@@ -1118,14 +1124,9 @@ private struct EmailDetailView: View {
         defer { busy = false }
         let epoch = model.epoch
         do {
-            let verified: MailDocument
-            if attachment.dataB64 != nil {
-                verified = try await Task.detached { try attachment.verifiedDocument() }.value
-            } else {
-                guard let engine = model.mailContactsEngine else { throw MobileError.Failure(code: "UNAVAILABLE") }
-                let bytes = try await engine.emailAttachmentBytes(emailId: emailId, index: UInt32(index))
-                verified = try await Task.detached { try attachment.verifiedDocument(bytes: bytes) }.value
-            }
+            guard let engine = model.mailContactsEngine else { throw MobileError.Failure(code: "UNAVAILABLE") }
+            let bytes = try await engine.emailAttachmentBytes(emailId: emailId, index: UInt32(index))
+            let verified = try await Task.detached { try attachment.verifiedDocument(bytes: bytes) }.value
             guard epoch == model.epoch, !model.concealed else { return }
             document = verified
             exportName = (attachment.filename as NSString).lastPathComponent

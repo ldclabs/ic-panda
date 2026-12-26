@@ -81,16 +81,18 @@ enum SeHybridCodec {
 /// Callbacks run on Rust worker queues. The mutex protects only the active
 /// prompt reference; it is never held while waiting for user interaction.
 final class AppleSecurity: Platform, @unchecked Sendable {
+    /// Remembers only success: a passing enclave failure must not leave new keys on P-256 until a restart.
     private final class HybridProbe: @unchecked Sendable {
         private let lock = NSLock()
-        private var checked: Bool?
+        private var verified = false
         func isSupported() -> Bool {
             guard SecureEnclave.isAvailable else { return false }
             if #available(iOS 26.0, *) {
-                if let cached = lock.withLock({ checked }) { return cached }
-                let supported = (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
-                lock.withLock { checked = supported }
-                return supported
+                if lock.withLock({ verified }) { return true }
+                if (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil {
+                    lock.withLock { verified = true }
+                    return true
+                }
             }
             return false
         }

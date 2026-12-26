@@ -108,8 +108,8 @@ final class NativeNotifications {
                 }
                 center.removeDeliveredNotifications(withIdentifiers: resolved.map { $0.request.identifier })
             }
+            // Read once per account, after the plans were made.
             var preferencesByAccount: [String: NoticePreferences] = [:]
-            if let account = model.session?.account { preferencesByAccount[account] = nextPreferences }
             for plan in batch.plans {
                 guard model.epoch == epoch, !Task.isCancelled else { return }
                 let current: NoticePreferences

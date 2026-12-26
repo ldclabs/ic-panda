@@ -178,7 +178,7 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
                       "automation": await mailbox.automation])
     }
     override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
-    override func emailGetForReader(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
+    override func emailReaderView(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-slow-first-read"), await mailbox.beginDetailRead() {
             try await Task.sleep(for: .seconds(30))
         }
@@ -203,10 +203,8 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         return try snapshot(["summary": summary, "reply_to": replyTo, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
                              "cc": ["team@studio.example"], "text": "The revised notes are ready for review.", "pqmail_sender_pinned": hiddenCopy,
                              "attachments": [["filename": "notes.txt", "content_type": "text/plain", "size": 5,
-                                              "data_b64": "SGVsbG8", "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"]]])
-    }
-    override func emailReaderView(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
-        try await emailGetForReader(emailId: emailId, allowRemoteImages: allowRemoteImages)
+                                              "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"]],
+                             "attachment_available": [true]])
     }
     override func emailAttachmentBytes(emailId: String, index: UInt32) async throws -> Data {
         guard index == 0, await summaries().contains(where: { $0["email_id"] as? String == emailId }) else {

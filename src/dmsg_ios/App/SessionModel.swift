@@ -208,7 +208,7 @@ final class SessionModel {
     @ObservationIgnored private var lifecycleGeneration: UInt64 = 0
     @ObservationIgnored var pushRouteGeneration: UInt64 = 0
     @ObservationIgnored var resolvingPushRoute: (route: String, epoch: UInt64)?
-    @ObservationIgnored private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier, timeout: Task<Void, Never>)?
+    @ObservationIgnored private var backgroundFinish: (operation: OperationToken, task: BackgroundTaskBox, timeout: Task<Void, Never>)?
     @ObservationIgnored var cursorReports: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var pendingCursorChannels: Set<String> = []
     @ObservationIgnored var hintFollowups: [String: Task<Void, Never>] = [:]
@@ -645,23 +645,17 @@ final class SessionModel {
     private func finishInBackground(_ engine: MobileEngine, vaultDrafts: [VaultDraftInput], pendingCursors: [String], mailDraft: EmailEditorCheckpoint?) {
         endBackgroundFinish()
         let operation = OperationToken(), syncing = automaticSyncEnabled
-        let box = BackgroundTaskBox()
-        let task = UIApplication.shared.beginBackgroundTask(withName: "dMsg finish") { [weak self] in
-            operation.cancel()
-            engine.suspend()
-            box.end()
-            Task { @MainActor [weak self] in self?.endBackgroundFinish() }
+        let task = BackgroundTaskBox("dMsg finish") { [weak self] in
+            operation.cancel(); engine.suspend(); self?.endBackgroundFinish()
         }
-        guard task != .invalid else { engine.suspend(); return }
-        box.adopt(task)
+        guard task.running else { engine.suspend(); return }
         let timeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(20))
-            guard !Task.isCancelled, let self, self.backgroundFinish?.task == task else { return }
-            self.endBackgroundFinish(); box.end(); engine.suspend()
+            guard !Task.isCancelled, let self, self.backgroundFinish?.task === task else { return }
+            self.endBackgroundFinish(); engine.suspend()
         }
         backgroundFinish = (operation, task, timeout)
         Task { [weak self] in
-            defer { box.end() }
             if let mailDraft {
                 do { _ = try await engine.saveEmailEditorCheckpoint(checkpoint: mailDraft) } catch { self?.reportBackground(error) }
             }
@@ -678,7 +672,7 @@ final class SessionModel {
             for channel in pendingCursors {
                 _ = try? await engine.reportChannelCursor(channel: channel, operation: operation)
             }
-            guard let self, self.backgroundFinish?.task == task else { return }
+            guard let self, self.backgroundFinish?.task === task else { return }
             self.endBackgroundFinish(); engine.suspend()
         }
     }
@@ -688,19 +682,14 @@ final class SessionModel {
         backgroundFinish = nil
         finish.timeout.cancel()
         finish.operation.cancel()
-        UIApplication.shared.endBackgroundTask(finish.task)
+        finish.task.end()
     }
 
-    private func startClosingTask(name: String, onExpire: (@Sendable () -> Void)? = nil, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
-        let box = BackgroundTaskBox()
-        let task = UIApplication.shared.beginBackgroundTask(withName: name) {
-            onExpire?()
-            box.end()
-        }
-        box.adopt(task)
+    private func startClosingTask(name: String, onExpire: (@MainActor @Sendable () -> Void)? = nil, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let task = BackgroundTaskBox(name, onExpire: onExpire)
         return Task { @MainActor in
-            defer { box.end() }
             await work()
+            task.end()
         }
     }
 
@@ -1021,42 +1010,23 @@ final class ChannelDraftStore {
     }
 }
 
-/// Thread-safe one-shot guard so UIKit expiration handlers always call
-/// `endBackgroundTask` synchronously before returning.
-final class BackgroundTaskBox: @unchecked Sendable {
-    private let lock = NSLock()
+/// Time to finish while leaving the foreground. It ends once, whichever comes first: the
+/// work or UIKit's expiry, whose handler must end it before returning.
+@MainActor
+final class BackgroundTaskBox {
     private var id = UIBackgroundTaskIdentifier.invalid
-    private var ended = false
+    var running: Bool { id != .invalid }
 
-    func adopt(_ task: UIBackgroundTaskIdentifier) {
-        let endImmediately: Bool = lock.withLock {
-            if ended { return task != .invalid }
-            id = task
-            return false
-        }
-        if endImmediately {
-            Self.finish(task)
+    init(_ name: String, onExpire: (@MainActor @Sendable () -> Void)? = nil) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) {
+            onExpire?()
+            self.end()
         }
     }
 
     func end() {
-        let current: UIBackgroundTaskIdentifier = lock.withLock {
-            ended = true
-            let value = id
-            id = .invalid
-            return value
-        }
-        Self.finish(current)
-    }
-
-    private static func finish(_ task: UIBackgroundTaskIdentifier) {
-        guard task != .invalid else { return }
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(task) }
-        } else {
-            DispatchQueue.main.sync {
-                MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(task) }
-            }
-        }
+        guard running else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

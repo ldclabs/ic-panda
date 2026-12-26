@@ -43,7 +43,6 @@ private struct BackupReceipt: Decodable { let receipt: BackupResult? }
 
 struct VaultBackupView: View {
     @Environment(SessionModel.self) private var model
-    @Environment(\.isPresented) private var isPresented
     private enum Step { case home, export, pick, preview, waiting, ready, done }
     @State private var step = Step.home
     @State private var id = ""
@@ -184,7 +183,8 @@ struct VaultBackupView: View {
             if phase == .background || phase == .protectedDataUnavailable { reset() }
         }
         .onDisappear {
-            if !isPresented && !choosing && !showApproval && !saving { reset() }
+            // Another tab or a picker only covers this page; leaving it ends the run.
+            if model.selectedTab == .vault && !choosing && !showApproval && !saving { reset() }
         }
     }
 

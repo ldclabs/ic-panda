@@ -39,6 +39,19 @@ final class ConversationTimelineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.firstOfGroup), [true, true])
     }
 
+    /// Cairo skips midnight on 2026-04-24: that day starts at 01:00 and the next one at 00:00.
+    func testADayWithoutMidnightDoesNotReachIntoTheNextOne() {
+        var cairo = Calendar(identifier: .gregorian)
+        cairo.timeZone = TimeZone(identifier: "Africa/Cairo")!
+        let friday: UInt64 = 1_777_021_200_000 // 12:00
+        let rows = ConversationTimeline.rows([
+            message("a", "lin", friday),
+            message("b", "lin", friday + (12 * 60 + 20) * minute),
+            message("c", "lin", friday + 21 * 60 * minute),
+        ], calendar: cairo)
+        XCTAssertEqual(rows.map(\.startsDay), [true, true, false])
+    }
+
     func testAMessageOlderThanThePreviousOneDoesNotJoinItsGroup() {
         let rows = ConversationTimeline.rows([
             message("a", "lin", noon),

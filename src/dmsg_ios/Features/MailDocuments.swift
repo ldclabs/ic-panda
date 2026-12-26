@@ -15,18 +15,6 @@ struct MailDocument: FileDocument {
 }
 
 extension EmailAttachmentData {
-    func verifiedDocument() throws -> MailDocument {
-        guard size <= emailNativeAttachmentLimit, var encoded = dataB64, encoded.utf8.count <= 4 * ((size + 2) / 3) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        encoded = encoded.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        encoded += String(repeating: "=", count: (4 - encoded.utf8.count % 4) % 4)
-        guard let bytes = Data(base64Encoded: encoded) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return try verifiedDocument(bytes: bytes)
-    }
-
     func verifiedDocument(bytes: Data) throws -> MailDocument {
         guard size <= emailNativeAttachmentLimit, bytes.count == size,
               SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() == sha256.lowercased() else {
@@ -194,10 +182,7 @@ private struct MailWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: Coordinator) {
-        coordinator.resizeTask?.cancel()
-        coordinator.resizeTask = nil
         coordinator.observation = nil
-        coordinator.boundsObservation = nil
         web.navigationDelegate = nil
         web.stopLoading()
     }
@@ -242,13 +227,13 @@ private struct MailWebView: UIViewRepresentable {
         var document = ""
         var size: DynamicTypeSize?
         var observation: NSKeyValueObservation?
-        var boundsObservation: NSKeyValueObservation?
-        var resizeTask: Task<Void, Never>?
-        private var lastWidth: CGFloat = 0
         init(openLink: @escaping (URL) -> Void) { self.openLink = openLink }
 
         // Fit ordinary messages in the parent list without running JavaScript.
         // Bound the surface for very long mail and let WebKit scroll the rest.
+        // WebKit never reports less than the view's own height, so a body that gets
+        // shorter after a rotation leaves space below it. Shrinking the view to
+        // measure again would lose the reader's place in the list.
         func fit(_ web: WKWebView, height: Binding<CGFloat>) {
             let scroll = web.scrollView
             observation = scroll.observe(\.contentSize, options: [.new]) { [weak self] scroll, _ in
@@ -259,28 +244,6 @@ private struct MailWebView: UIViewRepresentable {
                     scroll.isScrollEnabled = measured > limit
                     if height.wrappedValue != min(limit, max(1, measured)) {
                         height.wrappedValue = min(limit, max(1, measured))
-                    }
-                }
-            }
-            boundsObservation = scroll.observe(\.bounds, options: [.new]) { [weak self, weak web] scroll, _ in
-                Task { @MainActor [weak self, weak web, weak scroll] in
-                    guard let self, self.boundsObservation != nil, let web, let scroll else { return }
-                    let width = scroll.bounds.width
-                    guard width > 0 else { return }
-                    if self.lastWidth == 0 {
-                        self.lastWidth = width
-                    } else if abs(width - self.lastWidth) > 1 {
-                        self.lastWidth = width
-                        self.resizeTask?.cancel()
-                        self.resizeTask = Task { @MainActor [weak self, weak web, weak scroll] in
-                            try? await Task.sleep(for: .milliseconds(100))
-                            guard let self, !Task.isCancelled, let web, let scroll else { return }
-                            scroll.isScrollEnabled = false
-                            // Collapse viewport height once width settles so WebKit reports
-                            // the reflowed body height without reloading the HTML document.
-                            height.wrappedValue = 1
-                            web.setNeedsLayout()
-                        }
                     }
                 }
             }

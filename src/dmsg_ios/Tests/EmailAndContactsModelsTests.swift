@@ -367,15 +367,30 @@ final class EmailAndContactsModelsTests: XCTestCase {
             XCTAssertFalse(validContactEmail(value), value)
         }
         let hex = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
-        func attachment(_ bytes: String, _ size: UInt64, _ digest: String) -> EmailAttachmentData {
-            EmailAttachmentData(filename: "notes.txt", contentType: "text/plain", size: size, sha256: digest, dataB64: bytes)
+        let bytes = Data("Hello".utf8)
+        func attachment(_ size: UInt64, _ digest: String) -> EmailAttachmentData {
+            EmailAttachmentData(filename: "notes.txt", contentType: "text/plain", size: size, sha256: digest)
         }
-        XCTAssertEqual(try attachment("SGVsbG8", 5, hex).verifiedDocument().data, Data("Hello".utf8))
-        XCTAssertThrowsError(try attachment("SGVsbG8", 4, hex).verifiedDocument())
-        XCTAssertThrowsError(try attachment("SGVsbG8", 5, "wrong").verifiedDocument())
+        XCTAssertEqual(try attachment(5, hex).verifiedDocument(bytes: bytes).data, bytes)
+        XCTAssertThrowsError(try attachment(4, hex).verifiedDocument(bytes: bytes))
+        XCTAssertThrowsError(try attachment(5, "wrong").verifiedDocument(bytes: bytes))
         XCTAssertNil(emailWebURL("file:///private/example"))
         XCTAssertNil(emailWebURL("https://visible.example@other.example/"))
         XCTAssertNotNil(emailWebURL("https://studio.example/s/fixture#key"))
+    }
+
+    func testOnlyAttachmentsHeldOnThisDeviceCanBeSaved() throws {
+        func detail(_ availability: String) throws -> EmailDetailData {
+            try decoder.decode(EmailDetailData.self, from: Data(#"""
+            {"summary":{"email_id":"m","from":"Ada <ada@studio.example>"},"attachments":[
+              {"filename":"notes.txt","content_type":"text/plain","size":5,"sha256":"aa"},
+              {"filename":"scan.bin","content_type":"application/octet-stream","size":9,"sha256":""}]\#(availability)}
+            """#.utf8))
+        }
+        let mixed = try detail(#","attachment_available":[true,false]"#)
+        XCTAssertTrue(mixed.canSaveAttachment(at: 0))
+        XCTAssertFalse(mixed.canSaveAttachment(at: 1))
+        XCTAssertFalse(try detail("").canSaveAttachment(at: 0))
     }
 
     func testComposeAttachmentClassificationAndCloudPayloadEncoding() throws {

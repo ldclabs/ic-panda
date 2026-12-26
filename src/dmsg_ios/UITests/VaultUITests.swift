@@ -333,8 +333,9 @@ final class VaultUITests: XCTestCase {
         XCTAssertTrue(value.waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
         app.returnToForeground(showing: app.staticTexts.matching(identifier: "vault.detail.title"))
-        XCTAssertFalse(value.exists)
-        XCTAssertEqual(app.buttons["vault.copy.password"].value as? String, "Hidden value")
+        // The accessibility tree can trail the screen for a moment after coming back.
+        XCTAssertTrue(value.waitForNonExistence(timeout: 2))
+        XCTAssertEqual(app.buttons.matching(identifier: "vault.copy.password").firstMatch.value as? String, "Hidden value")
     }
 
     func testLargeTypeReadFailureCanRetryAndCancelWhileLoading() {
@@ -429,6 +430,11 @@ final class VaultUITests: XCTestCase {
         let expired = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Hidden value"), object: code)
         XCTAssertEqual(XCTWaiter.wait(for: [expired], timeout: 8), .completed)
         capture(app, "Historical code disappears when it expires")
+        openFieldMenu(app, "otp"); app.buttons["vault.enlarge.otp"].tap()
+        let large = app.staticTexts["vault.large.value"]
+        XCTAssertTrue(large.waitForExistence(timeout: 5))
+        XCTAssertTrue(large.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Expired"].firstMatch.exists)
     }
 
     func testDeletionLeavesNoEditableDetail() {
