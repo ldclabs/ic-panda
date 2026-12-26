@@ -1004,7 +1004,14 @@ impl Client {
         accounts: &[String],
     ) -> Result<std::collections::HashMap<String, String>> {
         self.keys()?;
-        let wanted: BTreeSet<_> = accounts.iter().collect();
+        let wanted: BTreeSet<String> = accounts
+            .iter()
+            .map(|a| a.trim().to_ascii_lowercase())
+            .filter(|a| !a.is_empty())
+            .collect();
+        if wanted.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
         let mut handles = std::collections::HashMap::new();
         for doc in self.sync_contact_search_cache()? {
             if !doc.deleted
@@ -3461,7 +3468,7 @@ mod tests {
                 .is_empty()
         );
         let handles = c
-            .contact_mail_handles(&[other, account_id.clone()])
+            .contact_mail_handles(&[other, format!("  {}  ", account_id.to_ascii_uppercase())])
             .unwrap();
         assert_eq!(handles.len(), 1);
         assert_eq!(handles[&account_id], "@ICPandaDAO");

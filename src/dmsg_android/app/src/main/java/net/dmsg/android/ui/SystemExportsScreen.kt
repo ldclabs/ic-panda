@@ -51,7 +51,7 @@ import net.dmsg.android.platform.*
                     if (failure == null) header?.let { LabelValue(str(R.string.text_items_802a927), localizedNumber(it.count)) }
                     Text(str(R.string.autofill_choose_at_login), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(
-                        onClick = { client.beginExternalInteraction(); context.startActivitySafely(client, Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))) },
+                        onClick = { context.startActivitySafely(client, Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -97,8 +97,7 @@ import net.dmsg.android.platform.*
                 Section {
                     ListRow(str(R.string.text_select_files_8b87cc5), icon = Icons.Outlined.FolderOpen, enabled = !busy) { choosing = true }
                     ListRow(str(R.string.text_authorize_five_minute_file_access_a93d55d), icon = Icons.Outlined.LockOpen, enabled = !busy && header != null) {
-                        client.beginExternalInteraction()
-                        context.startActivity(Intent(context, ExportAccessActivity::class.java).putExtra("files", true))
+                        context.startActivitySafely(client, Intent(context, ExportAccessActivity::class.java).putExtra("files", true))
                     }
                     ListRow(str(R.string.text_end_file_access_now_8128a6e), icon = Icons.Outlined.Lock, enabled = header != null) {
                         ExportFileAccess.lock()

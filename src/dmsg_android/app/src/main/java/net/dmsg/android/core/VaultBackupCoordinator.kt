@@ -82,7 +82,6 @@ class VaultBackupCoordinator(
 
     fun external(): Boolean {
         picker = client.currentStamp() ?: return false
-        client.beginExternalInteraction()
         return true
     }
 

@@ -378,7 +378,11 @@ import kotlinx.coroutines.launch
                                     "secret-share" -> SecretShareScreen(client, selected)
                                     "secret-import" -> SecretPackageScreen(client, page.channel, page.sequence, page.field)
                                     "secret-picker" -> SecretSnapshotPicker(client, page.channel.orEmpty())
-                                    "vault-import" -> VaultImportScreen(client) { passwordImport.launch(arrayOf("*/*")) }
+                                    "vault-import" -> VaultImportScreen(client) {
+                                        client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.vaultImport.result(null) }) {
+                                            passwordImport.launch(arrayOf("*/*"))
+                                        }
+                                    }
                                     "local-import" -> LocalImportScreen(client)
                                     "vault-backup" -> VaultBackupScreen(client)
                                     else -> EmptyState(str(R.string.text_choose_a_destination_f70f6ae), glyph = R.drawable.glyph_account)

@@ -60,11 +60,11 @@ internal val LocalMailPickers = staticCompositionLocalOf<MailPickers> { error("M
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { documents.result(it, importing = true) }
     val vcard = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/vcard")) { documents.result(it, importing = false) }
     val attachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { documents.result(it, importing = false) }
-    return remember(documents, open, vcard, attachment) {
+    return remember(client, documents, open, vcard, attachment) {
         MailPickers(
-            { if (documents.begin()) open.launch(arrayOf("text/vcard", "text/x-vcard", "text/directory", "application/octet-stream")) },
-            { if (documents.begin()) vcard.launch("contacts.vcf") },
-            { file -> if (documents.begin(file)) attachment.launch(IncomingShareStore.safeName(file.filename)) },
+            { if (documents.begin()) client.launchExternal("FILE_UNAVAILABLE", onFailure = documents::clear) { open.launch(arrayOf("text/vcard", "text/x-vcard", "text/directory", "application/octet-stream")) } },
+            { if (documents.begin()) client.launchExternal("FILE_UNAVAILABLE", onFailure = documents::clear) { vcard.launch("contacts.vcf") } },
+            { file -> if (documents.begin(file)) client.launchExternal("FILE_UNAVAILABLE", onFailure = documents::clear) { attachment.launch(IncomingShareStore.safeName(file.filename)) } },
         )
     }
 }

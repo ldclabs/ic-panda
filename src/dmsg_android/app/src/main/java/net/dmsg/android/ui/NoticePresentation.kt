@@ -40,7 +40,7 @@ val LocalNoticePermission = staticCompositionLocalOf<() -> Unit> { {} }
     return remember(client, context, launcher) {
         {
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                client.beginExternalInteraction(); launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                client.launchExternal { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
             } else client.notices.refresh(receive = true)
         }
     }

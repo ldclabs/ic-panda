@@ -2413,11 +2413,31 @@ class WorkspaceFlowTest {
     @Test fun failedBrowserLaunchKeepsImmediateBackgroundLock() {
         compose.runOnIdle {
             client.immediateLock(true)
+            assertTrue(client.transfers.beginImport("root"))
+            client.transfers.importResult(null)
+            assertTrue(client.mailDocuments.begin())
+            assertFalse(client.launchExternal("FILE_UNAVAILABLE", onFailure = client.mailDocuments::clear) {
+                throw android.content.ActivityNotFoundException()
+            })
+            assertEquals("FILE_UNAVAILABLE", client.state.value.error)
+            assertTrue(client.mailDocuments.begin())
+            client.mailDocuments.clear()
             client.launchExternal { throw android.content.ActivityNotFoundException() }
             assertEquals("UNAVAILABLE", client.state.value.error)
             client.background()
         }
         assertEquals("locked", runBlocking { native.sessionState() }.state)
+    }
+
+    @Test fun failedConcealedTransitionRevealsWorkspaceAndRestartsWork() {
+        compose.runOnUiThread {
+            client.beginExternalInteraction()
+            client.background()
+            client.foreground()
+            client.perform({ throw MobileException.Failure("CANCELLED") }, transition = true)
+        }
+        compose.waitUntil(10_000) { !client.state.value.concealed && client.state.value.error == "CANCELLED" }
+        assertTrue(client.state.value.unlocked)
     }
 
     @Test fun externalPickerResultWaitsForForegroundAndCannotCrossLock() {

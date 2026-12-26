@@ -188,9 +188,18 @@ class ClientController internal constructor(private val application: Application
     internal fun checkInactivity() { if (state.value.unlocked && !state.value.concealed && policy.shouldLock()) lock(false) }
     fun beginExternalInteraction() { activity(); externalUntil = SystemClock.elapsedRealtime() + 180_000 }
     /** A failed launch must not exempt the next background transition from immediate lock. */
-    internal fun launchExternal(launch: () -> Unit) {
-        runCatching(launch).onSuccess { beginExternalInteraction() }.onFailure { showError("UNAVAILABLE") }
-    }
+    internal fun launchExternal(
+        errorCode: String = "UNAVAILABLE",
+        onFailure: () -> Unit = {},
+        launch: () -> Unit,
+    ): Boolean = runCatching(launch)
+        .onSuccess { beginExternalInteraction() }
+        .onFailure {
+            externalUntil = 0L
+            onFailure()
+            showError(errorCode)
+        }
+        .isSuccess
     internal fun currentStamp(): SessionStamp? = sessions.fence.stamp()
     internal fun scopedHandle(): MobileEngine? = runCatching { sessions.handle() }.getOrNull()
     internal fun sessionCurrent(stamp: SessionStamp) = sessions.fence.current(stamp)
@@ -672,13 +681,16 @@ class ClientController internal constructor(private val application: Application
 
                 // A completion may start the next step with the same operation key.
                 operations.release(key, job)
+                if (transition && state.value.concealed && !prompts.isAuthenticating && !passkeys.isAuthenticating) {
+                    externalLoginReturn = false
+                    mutable.update { it.copy(concealed = false) }
+                    startForegroundWork()
+                    deviceTransfers.foreground()
+                    continueAfterLock()
+                }
                 val failure = result.exceptionOrNull() ?: session?.exceptionOrNull()
                 if (failure != null) report(failure)
                 else {
-                    if (transition && state.value.concealed) {
-                        mutable.update { it.copy(concealed = false) }
-                        startForegroundWork()
-                    }
                     try { apply(result.getOrThrow()) }
                     catch (error: Exception) { report(error) }
                 }

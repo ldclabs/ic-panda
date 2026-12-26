@@ -239,18 +239,20 @@ class PlayPurchaseCoordinator(private val client: ClientController, private val 
             if (!eligible || review != reviewRevision || mutable.value.selected != offer || client.state.value.session?.account != prepared.owner.account || mutable.value.beneficiary != prepared.owner.account) return@perform
             if (prepared.reviewedTerm != null && client.membership.plan.value()?.term != prepared.reviewedTerm) { failed("PLAY_PLAN_CHANGED"); return@perform }
             if (System.currentTimeMillis().toULong() >= prepared.expiry) { failed("EXPIRED"); return@perform }
-            client.beginExternalInteraction()
             val error = runCatching { billing.launch(activity, offer, prepared.owner, prepared.base, prepared.replacement) }.getOrElse { client.errorCode(it) }
-            if (error == null) mutable.value = mutable.value.copy(phase = PurchasePhase.CONFIRMING, canBuy = false)
-            else if (error == "cancelled") { mutable.value = mutable.value.copy(phase = PurchasePhase.IDLE, cancelled = true, canBuy = false); again = true }
+            if (error == null) {
+                client.beginExternalInteraction()
+                mutable.value = mutable.value.copy(phase = PurchasePhase.CONFIRMING, canBuy = false)
+            } else if (error == "cancelled") { mutable.value = mutable.value.copy(phase = PurchasePhase.IDLE, cancelled = true, canBuy = false); again = true }
             else failed(error)
             deferred()
         }
     }
     fun manage(activity: Activity) {
-        client.beginExternalInteraction()
         val url = playManagementUri(application.packageName, state.value.receipts, System.currentTimeMillis().toULong())
-        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url)) }.onFailure { failed("GOOGLE_UNAVAILABLE") }
+        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url)) }
+            .onSuccess { client.beginExternalInteraction() }
+            .onFailure { failed("GOOGLE_UNAVAILABLE") }
     }
     companion object { private const val SYNC = "play:sync"; private const val CHECKOUT = "play:checkout" }
 }

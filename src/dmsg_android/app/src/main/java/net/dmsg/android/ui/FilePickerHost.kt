@@ -35,7 +35,7 @@ private class ExportDocument : ActivityResultContract<LibraryFile, Uri?>() {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), client.transfers::captureResult)
     val export = rememberLauncherForActivityResult(remember { ExportDocument() }, client.transfers::exportResult)
     fun capture() { client.transfers.beginCapture()?.let { uri ->
-        runCatching { camera.launch(uri) }.onFailure { client.transfers.captureResult(false); client.showError("CAMERA_UNAVAILABLE") }
+        client.launchExternal("CAMERA_UNAVAILABLE", onFailure = { client.transfers.captureResult(false) }) { camera.launch(uri) }
     } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -45,21 +45,21 @@ private class ExportDocument : ActivityResultContract<LibraryFile, Uri?>() {
     }
     return remember(client, context, documents, photos, onePhoto, profilePhoto, camera, export, permission) {
         FilePickers(
-            documents = { runCatching { documents.launch(arrayOf("*/*")) }.onFailure { client.transfers.importResult(null); client.showError("FILE_UNAVAILABLE") } },
-            photos = { remaining -> runCatching {
+            documents = { client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.transfers.importResult(null) }) { documents.launch(arrayOf("*/*")) } },
+            photos = { remaining -> client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.transfers.importResult(null) }) {
                 val request = PickVisualMediaRequest.Builder().setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
                 if (remaining == 1) onePhoto.launch(request.build())
                 else {
                     if (remaining != null) request.setMaxItems(remaining)
                     photos.launch(request.build())
                 }
-            }.onFailure { client.transfers.importResult(null); client.showError("FILE_UNAVAILABLE") } },
+            } },
             camera = {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) capture()
-                else permission.launch(Manifest.permission.CAMERA)
+                else client.launchExternal("CAMERA_UNAVAILABLE", onFailure = { client.transfers.importResult(null) }) { permission.launch(Manifest.permission.CAMERA) }
             },
-            profilePhoto = { if (client.profile.beginPhoto()) runCatching { profilePhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { client.profile.photoResult(null); client.showError("FILE_UNAVAILABLE") } },
-            export = { file -> runCatching { export.launch(file) }.onFailure { client.transfers.exportResult(null); client.showError("FILE_UNAVAILABLE") } },
+            profilePhoto = { if (client.profile.beginPhoto()) client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.profile.photoResult(null) }) { profilePhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
+            export = { file -> client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.transfers.exportResult(null) }) { export.launch(file) } },
         )
     }
 }

@@ -4,7 +4,6 @@ import net.dmsg.android.ui.kit.*
 import net.dmsg.android.R
 import net.dmsg.android.platform.str
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -131,22 +130,25 @@ import java.util.concurrent.atomic.AtomicBoolean
             client.qr.image(context, request.id, uri)
         }
         if (request.scanning && !concealed) {
-            QrScanner(requestPermission = request.step == QrStep.CAMERA, beforePermission = { client.qr.permission(request.id) },
+            QrScanner(
+                requestPermission = request.step == QrStep.CAMERA,
+                launchPermission = { launch -> if (client.launchExternal(launch = launch)) client.qr.permission(request.id) },
                 readImage = {
                     if (client.qr.chooseImage(request.id)) {
-                        try { picker.launch(arrayOf("image/*")) }
-                        catch (_: ActivityNotFoundException) {
-                            client.qr.image(context, request.id, null)
-                            client.showError("FILE_UNAVAILABLE")
+                        client.launchExternal("FILE_UNAVAILABLE", onFailure = { client.qr.image(context, request.id, null) }) {
+                            picker.launch(arrayOf("image/*"))
                         }
                     }
-                }, close = client.qr::clear, decoded = { client.qr.cameraResult(request.id, it) })
+                },
+                close = client.qr::clear,
+                decoded = { client.qr.cameraResult(request.id, it) },
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun QrScanner(requestPermission: Boolean, beforePermission: () -> Unit, readImage: () -> Unit, close: () -> Unit, decoded: (String) -> Unit) {
+@Composable private fun QrScanner(requestPermission: Boolean, launchPermission: (() -> Unit) -> Unit, readImage: () -> Unit, close: () -> Unit, decoded: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
@@ -154,7 +156,7 @@ import java.util.concurrent.atomic.AtomicBoolean
     var front by remember { mutableStateOf(false) }
     val receive by rememberUpdatedState(decoded)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-    LaunchedEffect(Unit) { if (!allowed && requestPermission) { beforePermission(); permission.launch(Manifest.permission.CAMERA) } }
+    LaunchedEffect(Unit) { if (!allowed && requestPermission) launchPermission { permission.launch(Manifest.permission.CAMERA) } }
     DisposableEffect(lifecycle, context) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED }
         lifecycle.lifecycle.addObserver(observer)
@@ -234,7 +236,7 @@ import java.util.concurrent.atomic.AtomicBoolean
                         DetailCard {
                             Text(str(R.string.text_camera_access_is_unavailable_paste_the_code_choose_an_image_or_al_224dd63), style = MaterialTheme.typography.bodyMedium)
                             OutlinedButton(
-                                onClick = { beforePermission(); runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) } },
+                                onClick = { launchPermission { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) } },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Icon(Icons.Outlined.Settings, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_open_settings_214dbbf))

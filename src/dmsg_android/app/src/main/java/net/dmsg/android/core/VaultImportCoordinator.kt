@@ -32,7 +32,6 @@ class VaultImportCoordinator(private val client: ClientController, private val s
     fun begin(): Boolean {
         if (mutable.value?.pending != null || client.isWorking("vault:import-preview") || client.isWorking("vault:import-commit")) return false
         picker = client.currentStamp()?.takeIf { it.account != null } ?: return false
-        client.beginExternalInteraction()
         return true
     }
 

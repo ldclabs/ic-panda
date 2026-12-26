@@ -41,7 +41,6 @@ class FileTransferCoordinator(private val client: ClientController, private val 
         if (!client.accepts(stamp)) return false
         if (channel != null && (!client.messages.draftsReady.value || client.messages.composer(channel).attachments.size >= 10)) { client.showError("ATTACHMENT_LIMIT"); return false }
         importRequest = ImportRequest(stamp, folder, channel)
-        client.beginExternalInteraction()
         return true
     }
     fun importResult(uri: Uri?) = importResults(listOfNotNull(uri))
@@ -112,7 +111,6 @@ class FileTransferCoordinator(private val client: ClientController, private val 
         if (exportRequest != null) return false
         val stamp = client.currentStamp()?.takeIf(client::accepts) ?: return false
         exportRequest = ExportRequest(stamp, file)
-        client.beginExternalInteraction()
         return true
     }
     fun exportResult(uri: Uri?) {

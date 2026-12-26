@@ -5,10 +5,9 @@ import android.content.Intent
 import net.dmsg.android.core.ClientController
 
 internal fun Context.startActivitySafely(client: ClientController, intent: Intent, errorCode: String = "UNAVAILABLE"): Boolean =
-    runCatching { startActivity(intent); true }.getOrElse { client.showError(errorCode); false }
+    client.launchExternal(errorCode) { startActivity(intent) }
 
 internal fun Context.sharePlainText(client: ClientController, text: String) {
-    client.beginExternalInteraction()
     startActivitySafely(
         client,
         Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),

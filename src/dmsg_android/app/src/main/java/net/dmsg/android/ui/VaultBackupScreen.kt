@@ -175,13 +175,21 @@ private fun validBackupPassword(value: String, repeat: String): Boolean {
                     LabelValue(str(R.string.text_items_802a927), form.view["items"].toString())
                     LabelValue(str(R.string.text_attachments_be5733e), form.view["files"].toString())
                     Button({
-                        controller.prepareSave { save.launch("dmsg-vault-" + java.time.LocalDate.now() + ".dmsgvault") }
+                        controller.prepareSave {
+                            client.launchExternal("FILE_UNAVAILABLE", onFailure = { controller.destination(null) }) {
+                                save.launch("dmsg-vault-" + java.time.LocalDate.now() + ".dmsgvault")
+                            }
+                        }
                     }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_save_ec8e6d5)) }
                 }
             }
             "pick" -> item {
                 DetailCard {
-                    OutlinedButton({ if (controller.external()) pick.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton({
+                        if (controller.external()) client.launchExternal("FILE_UNAVAILABLE", onFailure = { controller.picked(null) }) {
+                            pick.launch(arrayOf("*/*"))
+                        }
+                    }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Outlined.FileOpen, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_choose_a_file_2916860))
                     }
                     form.input?.let { Text(it.substringAfterLast('/'), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }

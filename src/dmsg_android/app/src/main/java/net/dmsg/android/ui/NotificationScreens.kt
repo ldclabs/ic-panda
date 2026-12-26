@@ -53,7 +53,6 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
     val allowed = client.notices.system.allowed()
     val blockedChannels = remember(lifecycle, focused, allowed) { noticeCategories.filter(client.notices.system::channelBlocked) }
     fun openSystem(category: String? = null) {
-        client.beginExternalInteraction()
         context.startActivitySafely(client, client.notices.system.settings(category))
     }
     var advanced by remember { mutableStateOf(false) }

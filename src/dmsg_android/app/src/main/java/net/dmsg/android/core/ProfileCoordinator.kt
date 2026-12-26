@@ -153,7 +153,7 @@ class ProfileCoordinator(private val client: ClientController, private val paths
     fun beginPhoto(): Boolean {
         val stamp = client.currentStamp() ?: return false
         if (!client.accepts(stamp) || picker != null || uncertain || client.isWorking("profile:publish")) return false
-        picker = stamp; client.beginExternalInteraction(); return true
+        picker = stamp; return true
     }
     fun photoResult(uri: Uri?) {
         val stamp = picker ?: return; picker = null

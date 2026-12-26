@@ -34,13 +34,11 @@ class QrCoordinator(private val client: ClientController) {
 
     fun permission(id: Long) {
         val request = camera(id) ?: return
-        client.beginExternalInteraction()
         mutable.value = request.copy(step = QrStep.CAMERA_PROMPTED)
     }
 
     fun chooseImage(id: Long): Boolean {
         val request = camera(id) ?: return false
-        client.beginExternalInteraction()
         mutable.value = request.copy(step = QrStep.PICKING_IMAGE)
         return true
     }

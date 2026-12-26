@@ -20,7 +20,6 @@ internal class MailDocuments(private val client: ClientController, private val r
         val owner = client.currentStamp()?.takeIf(client::accepts) ?: return false
         stamp = owner
         attachment = file
-        client.beginExternalInteraction()
         return true
     }
 
