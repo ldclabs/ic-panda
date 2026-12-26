@@ -62,28 +62,6 @@ function staticAttr(node: any, name: string): string | null {
   return ''
 }
 
-function hasAccessibleLabel(node: any, ancestors: any[], hasForLabel: boolean): boolean {
-  if (
-    ancestors.some(
-      (a) =>
-        (a.type === 'RegularElement' && a.name === 'label') ||
-        (a.type === 'Component' && a.name === 'Field')
-    )
-  )
-    return true
-  const attrs = node.attributes ?? []
-  if (
-    attrs.some(
-      (a: any) =>
-        a.type === 'SpreadAttribute' ||
-        (a.type === 'Attribute' && (a.name === 'aria-label' || a.name === 'aria-labelledby'))
-    )
-  )
-    return true
-  if (hasForLabel && attrs.some((a: any) => a.type === 'Attribute' && a.name === 'id')) return true
-  return false
-}
-
 /** Source occurrences, not rendered instances; comments and example strings do not count. */
 export function inspectSvelte(source: string, file: string): Control[] {
   const controls: Control[] = []
@@ -95,16 +73,35 @@ export function inspectSvelte(source: string, file: string): Control[] {
       review
     })
   const ast = parse(source, { modern: true })
-  let hasForLabel = false
+  // Compare literal IDs and Svelte expressions separately, including the {id} shorthand.
+  function attrKey(node: any, name: string): string | undefined {
+    const attr = node.attributes?.find((a: any) => a.type === 'Attribute' && a.name === name)
+    if (!attr) return undefined
+    if (attr.value === true) return ''
+    const parts = Array.isArray(attr.value) ? attr.value : [attr.value]
+    return parts.map((part: any) => part.type === 'Text' ? part.data :
+      `{${source.slice(part.expression.start, part.expression.end)}}`).join('').trim()
+  }
+
+  const labels = new Set<string>()
   walk(ast, (node) => {
-    if (
-      node.type === 'RegularElement' &&
-      node.name === 'label' &&
-      node.attributes?.some((a: any) => a.type === 'Attribute' && a.name === 'for')
-    ) {
-      hasForLabel = true
+    if (node.type === 'RegularElement' && node.name === 'label') {
+      const target = attrKey(node, 'for')
+      if (target) labels.add(target)
     }
   })
+
+  function hasAccessibleLabel(node: any, ancestors: any[]): boolean {
+    if (attrKey(node, 'aria-label') || attrKey(node, 'aria-labelledby')) return true
+    const id = attrKey(node, 'id')
+    if (id && labels.has(id)) return true
+    return ancestors.some(parent => {
+      if (parent.type === 'RegularElement' && parent.name === 'label') return attrKey(parent, 'for') === undefined
+      if (parent.type !== 'Component' || parent.name !== 'Field') return false
+      const target = attrKey(parent, 'for')
+      return target === undefined || (!!id && target === id)
+    })
+  }
   walk(ast, (node, ancestors) => {
     if (node.type === 'RegularElement' && elements.has(node.name)) {
       let kind = node.name
@@ -113,10 +110,10 @@ export function inspectSvelte(source: string, file: string): Control[] {
         const type = rawType === null ? 'text' : rawType ? rawType.toLowerCase() : 'dynamic'
         kind = `input:${type}`
         const allowedType = textTypes.has(type)
-        const labelled = type === 'hidden' || hasAccessibleLabel(node, ancestors, hasForLabel)
+        const labelled = type === 'hidden' || hasAccessibleLabel(node, ancestors)
         add(node, !allowedType ? kind : labelled ? kind : `unlabelled:${kind}`, !allowedType || !labelled)
       } else if (kind === 'textarea') {
-        const labelled = hasAccessibleLabel(node, ancestors, hasForLabel)
+        const labelled = hasAccessibleLabel(node, ancestors)
         add(node, labelled ? kind : 'unlabelled:textarea', !labelled)
       } else {
         add(node, kind, true)

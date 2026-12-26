@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { SvelteMap } from 'svelte/reactivity'
   import { ContextMenu, DropdownMenu } from 'bits-ui'
   import { copyText, copyVaultSecret } from '../components/clipboard'
   import { readStorage, sliceRange, toggleChoice, writeStorage } from '../../shared/selection'
@@ -69,17 +68,16 @@
   const SORT_KEY = 'dmsg.vault.sort'
   /** Rows rendered at first and added each time the list's end comes into view. */
   const PAGE = 200
-  /** The most items the daemon lists at once. */
-  const ALL = 10_000
 
   /** The items without their notes, files and fields. The trash is read in full, with when each was deleted. */
   let entries = $state.raw<any[]>([])
   let trashed = $state.raw<any[]>([])
   let conflicts = $state.raw<any[]>([])
   let findings = $state.raw<any[]>([])
-  /** The items opened here in full, by ID. */
-  const details = new SvelteMap<string, any>()
-  let detailSeq = 0
+  /** Keep only the open item's full fields and notes. */
+  let detail = $state.raw<any>(null)
+  let detailError = $state.raw<unknown>(null)
+  let detailAttempt = $state(0)
   let templates = $state<Templates | null>(null)
   let scope = $state<Scope>(rememberedPlain<Scope>('vault.tag') ?? remembered<Scope>('vault.scope') ?? 'all')
   /** The tag whose Agent access is open. */
@@ -148,10 +146,11 @@
   const searchKey = $derived(trimmedQuery ? `${sessionKey}:${trash}:${scope}:${searchSortOverride}:${trimmedQuery}` : '')
   const answered = $derived(searchResult?.key === searchKey)
   const activeHits = $derived(answered ? searchResult!.hits : null)
-  let previousShown: any[] = []
+  const searching = $derived(!!trimmedQuery && !answered)
+  let previousShown: { scope: Scope; rows: any[] } | null = null
   const shown = $derived.by(() => {
-    // The list holds still until the daemon answers a search.
-    if (trimmedQuery && !answered) return previousShown
+    // Keep the list still while typing, but never give trash rows live item actions or vice versa.
+    if (searching) return previousShown?.scope === scope ? previousShown.rows : []
     const base = trash ? trashed : entries
     const kept = (entry: any) => editing && entry.id === selected
     const order = trimmedQuery && searchSortOverride !== 'relevance' ? searchSortOverride : sort
@@ -164,7 +163,7 @@
     } else {
       next = sorted(base.filter((entry) => kept(entry) || (inScope(entry, scope, flagged) && matches(entry.item, query))), order, trash)
     }
-    previousShown = next
+    previousShown = { scope, rows: next }
     return next
   })
   const listed = $derived(shown.slice(0, limit))
@@ -175,8 +174,8 @@
    */
   const current = $derived.by(() => {
     if (!selectedRow?.summaryOnly) return selectedRow
-    const detail = details.get(selectedRow.id)
-    return detail ? { ...detail, synced: selectedRow.synced, save_state: selectedRow.save_state } : null
+    if (detail?.id !== selectedRow.id || (detailError && !editing)) return null
+    return { ...detail, synced: selectedRow.synced, save_state: selectedRow.save_state }
   })
   const nearbyVaultEntry = $derived.by(() => {
     const active = nearby
@@ -270,11 +269,22 @@
     }
   })
 
+  /** The daemon caps each page at 10,000. Filters and search ranks cover the whole inventory. */
+  async function browse(params: Record<string, unknown>, active: () => boolean) {
+    const rows: any[] = []
+    while (active()) {
+      const page = await call<{ items: any[]; hasMore: boolean }>('vault/browse', { ...params, offset: rows.length, limit: 10_000 })
+      rows.push(...page.items)
+      if (!page.hasMore || !page.items.length) break
+    }
+    return rows
+  }
+
   const reload = single(async () => {
     const at = generation
     if (!valid(at)) return
     try {
-      const { items } = await call<{ items: any[] }>('vault/browse', { sort: 'updated', limit: ALL })
+      const items = await browse({ sort: 'updated' }, () => valid(at))
       if (!valid(at)) return
       entries = items.map(summaryToEntry)
       searchVersion += 1
@@ -299,9 +309,8 @@
     untrack(() => {
       generation += 1
       entries = trashed = conflicts = findings = []
-      previousShown = []
-      details.clear()
-      detailSeq += 1
+      previousShown = null
+      detail = detailError = null
       contentKey = checkedKey = ''
       editing = dirty = savingEdit = trashing = applyingTags = creating = importing = backingUp = comparing = false
       nearby = null
@@ -350,23 +359,22 @@
     const currentScope = scope
     const currentSort = searchSortOverride
     let cancelled = false
+    const active = () => !cancelled && valid(at) && req === searchSeq
     const timer = setTimeout(async () => {
       let hits: Map<string, VaultSearchMeta> | null = null
       try {
-        const { items } = await call<{ items: any[] }>('vault/browse', {
+        const items = await browse({
           trash: currentTrash,
           query: q,
           kind: currentScope.startsWith('type:') ? currentScope.slice(5) : null,
           favorites: currentScope === 'starred',
           tag: currentScope.startsWith('tag:') ? currentScope.slice(4) : null,
-          sort: currentSort,
-          // Every match: the list below shows only the items this page ranks.
-          limit: ALL
-        })
+          sort: currentSort
+        }, active)
         hits = new Map(items.map(({ id, titleSpans, subtitleSpans, matchField, matchValue }, rank) =>
           [id, { rank, titleSpans, subtitleSpans, matchField, matchValue }]))
       } catch { /* An earlier answer stays; without one the list matches what it shows. */ }
-      if (!cancelled && valid(at) && req === searchSeq && (hits || searchResult?.key !== key)) searchResult = { key, hits }
+      if (active() && (hits || searchResult?.key !== key)) searchResult = { key, hits }
     }, 60)
     return () => {
       cancelled = true
@@ -378,11 +386,20 @@
   $effect(() => {
     const row = selectedRow
     const at = generation
-    if (!row?.summaryOnly || !unlocked || untrack(() => details.get(row.id))?.revision === row.revision) return
-    const req = ++detailSeq
+    void detailAttempt
+    detailError = null
+    if (!row?.summaryOnly || !unlocked) {
+      detail = null
+      return
+    }
+    const kept = untrack(() => detail)
+    if (kept?.id !== row.id) detail = null
+    else if (kept.revision === row.revision) return
+    let cancelled = false
     void call('vault/show', { id: row.id })
-      .then((full) => { if (valid(at) && req === detailSeq) details.set(row.id, full) })
-      .catch((e) => { if (valid(at) && req === detailSeq && !closed(e, status)) toast(() => errorText(e)) })
+      .then((full) => { if (!cancelled && valid(at)) detail = full })
+      .catch((e) => { if (!cancelled && valid(at) && !closed(e, status)) detailError = e })
+    return () => { cancelled = true }
   })
 
   // A filter that no longer has items falls back to everything.
@@ -874,7 +891,7 @@
       <TargetMenu find={rowAt} resolve={(entry) => editing ? null : shown.find((e) => e.id === entry.id) ?? null} testid="vault-row-menu">
         {#snippet menu(entry)}{@render rowMenu(entry)}{/snippet}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <ul data-list bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('vault')} onkeydown={onListKey} data-testid="vault-list">
+      <ul data-list bind:this={list} inert={searching} aria-busy={searching} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('vault')} onkeydown={onListKey} data-testid="vault-list">
         {#if (trash ? trashError : error) || scope === 'health' && healthStatus === 'error'}
           <li class="py-2"><Notice tone="warn" testid="vault-list-error">
             <p>{(trash ? trashError : error) || t('loadFailed')}</p>
@@ -896,7 +913,7 @@
           />
         {:else}
           {#if !(trash ? trashError : error) && !(scope === 'health' && healthStatus === 'error')}
-          {#if loaded && (!trash || trashLoaded)}
+          {#if loaded && !searching && (!trash || trashLoaded)}
             <li class="grid justify-items-center gap-2 px-4 py-10 text-center" data-testid="vault-empty">
               {#if status?.account_kind !== 'local' && status?.sync_initialized === false && unlocked && !trash}
                 <Icon name="sync" class="text-faint" />
@@ -949,7 +966,13 @@
     </section>
     <PaneHandle name="vault" />
 
-    <div class="min-w-0 flex-1" use:arrive={selectedRow?.id}>
+    <div class="flex min-w-0 flex-1 flex-col" use:arrive={selectedRow?.id}>
+      {#if selectedRow && detailError && picked.length < 2}
+        <Notice class="mx-6 mt-5" tone="warn" testid="vault-detail-error">
+          {errorText(detailError) || t('loadFailed')}
+          {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={() => detailAttempt++}>{t('retry')}</button>{/snippet}
+        </Notice>
+      {/if}
       {#if picked.length > 1}
         <div class="grid h-full place-items-center p-8 text-body text-muted">{t('nSelected', { n: picked.length })}</div>
       {:else if current}
@@ -974,9 +997,9 @@
             onDuplicated={saved}
           />
         {/key}
-      {:else if selectedRow}
+      {:else if selectedRow && !detailError}
         <ul class="p-6"><Placeholder rows={3} testid="vault-detail-loading" /></ul>
-      {:else if loaded}
+      {:else if loaded && !selectedRow}
         <div class="grid h-full place-items-center p-8 text-center text-body text-faint">
           <p>{shown.length ? t('selectItem') : ''}</p>
         </div>

@@ -463,12 +463,15 @@
     if (ahead > 0 && ahead < PAGE) {
       const [next, added, box] = await Promise.all([
         call<any>('channel/show', { id }),
-        call<{ items: any[] } | null>('channel/messages_after', { id, after: tail, limit: PAGE }).catch(() => null),
+        call<{ items: { seq: number }[]; has_more: boolean }>('channel/messages_after', { id, after: tail, limit: PAGE }).catch(() => null),
         call<Outgoing[]>('channel/outbox', { id }).catch(() => [])
       ])
       if (!alive || selected !== id || openRequest !== request) return
-      // Fewer messages than sequences: some were edits or withdrawals. New keys open earlier messages.
-      if (added && added.items.length === next.message_cursor - tail && next.readable_epochs?.length === channel.readable_epochs?.length) {
+      // An ACK ahead of the sync cursor can make up the count of an edit or withdrawal.
+      // Append only a contiguous tail. New keys can also open earlier messages.
+      if (added && !added.has_more && added.items.length === next.message_cursor - tail &&
+        added.items.every((message, i) => message.seq === tail + i + 1) &&
+        next.readable_epochs?.length === channel.readable_epochs?.length) {
         messages = [...messages, ...added.items]
         channel = next
         outbox = box

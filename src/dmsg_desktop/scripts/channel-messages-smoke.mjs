@@ -309,6 +309,20 @@ try {
   await timeline.waitFor({ state: 'detached' })
   await focusAt(22 * minute)
   assert.equal(nameReads().length, freshCount, 'a different page does not refresh past participants')
+
+  // Sequence 65 edits message 2. A local ACK for 67 arrives before sync reaches 66.
+  // Counting rows alone would mistake the ACK for the edit.
+  await main.evaluate(() => { location.hash = '/channels' })
+  await main.locator('article[data-seq="64"]').waitFor()
+  messages[1].text = 'Edited while sending'
+  messages.push(row(67, account, 'Local acknowledgement'))
+  methods['channel/show'] = () => ({ ...channel, message_cursor: 65, latest_cursor: 67 })
+  methods['channel/list'] = () => [methods['channel/show']()]
+  emit('channel/changed')
+  await main.locator('article[data-seq="67"]').waitFor()
+  assert.ok(calls.some(c => c.method === 'channel/messages_after' && c.params.after === 64))
+  assert.ok((await own.innerText()).includes('Edited while sending'))
+
   assert.deepEqual(failures, [])
   console.log(`Channel Electron checks passed; screenshots: ${shots}`)
 } catch (error) {

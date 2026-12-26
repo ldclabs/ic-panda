@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { isRead, READ_METHODS } from '../src/shared/requests.ts'
 import { test } from 'node:test'
 import { WALLET_CREATION_PAUSED } from '../src/shared/principal.ts'
@@ -370,7 +371,7 @@ test('approval window RPC allowlist excludes sensitive main-window mutations and
 })
 
 test('WINDOW_METHODS and READ_METHODS expose no unreferenced or retired endpoints', () => {
-  const rendererRoot = new URL('../src/renderer', import.meta.url).pathname
+  const rendererRoot = fileURLToPath(new URL('../src/renderer', import.meta.url))
   const sources: string[] = []
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

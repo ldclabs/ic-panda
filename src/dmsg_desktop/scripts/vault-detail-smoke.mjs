@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { launchMockDesktop, waitFor } from './lib/harness.mjs'
+import { formMatrix, launchMockDesktop, waitFor } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', token = 'vault-detail-fixture', itemId = '44'.repeat(32)
 const SECRET = 'SYNTHETIC-KEY-ONLY\n' + 'ABCD0123456789'.repeat(18) + '\nEND-SYNTHETIC-KEY'
@@ -118,6 +118,22 @@ try {
     await fits()
     await main.screenshot({ path: join(shots, name) })
   }
+  await select()
+  // A failed detail read must be retryable even if the list never changes.
+  const readItem = methods['vault/show']
+  methods['vault/show'] = p => {
+    if (p.id === entries[1].id) throw Error('UNAVAILABLE')
+    return readItem(p)
+  }
+  await main.locator(`[data-id="${entries[1].id}"]`).click()
+  const retry = main.getByTestId('vault-detail-error').getByRole('button')
+  await retry.waitFor()
+  assert.equal(await main.getByTestId('vault-detail-loading').count(), 0)
+  await formMatrix(app, main, shots, 'vault-detail-error', '[data-testid="vault-detail-error"]')
+  methods['vault/show'] = readItem
+  await retry.focus()
+  await main.keyboard.press('Enter')
+  await main.getByTestId('vault-item-title').getByText('Second fixture', { exact: true }).waitFor()
   await select()
   assert.equal(await row('empty').count(), 0)
   await row('username').getByTestId('vault-field-value').click()
@@ -460,6 +476,13 @@ try {
   methods['vault/browse'] = browse
   await searchBox.fill('keep the complete value readable')
   await found([itemId])
+  // Simulate a small daemon page. Both the inventory and the search must include later pages.
+  methods['vault/browse'] = p => browse({ ...p, limit: 1 })
+  emit('vault/changed')
+  await waitFor(() => calls.some(c => c.method === 'vault/browse' && !c.params.query && c.params.offset === 2))
+  await searchBox.fill('example.test')
+  await found([itemId, entries[1].id])
+  methods['vault/browse'] = browse
   await searchBox.fill('')
 
   // The trash goes by when items were deleted, not by their last edit.
@@ -469,7 +492,17 @@ try {
   methods['vault/list'] = p => p.trash ? trash : listItems(p)
   await main.getByTestId('vault-scope-trash').click()
   await found(['aa'.repeat(32), '99'.repeat(32)])
+  await searchBox.fill('last')
+  await waitFor(() => calls.some(c => c.method === 'vault/browse' && c.params.trash && c.params.query === 'last'))
+  let releaseSearch
+  methods['vault/browse'] = p => p.query ? new Promise(resolve => { releaseSearch = () => resolve(browse(p)) }) : browse(p)
   await main.getByTestId('vault-scope-all').click()
+  await waitFor(() => releaseSearch)
+  assert.equal(await rows.count(), 0, 'trash rows cannot offer live item actions while a new scope loads')
+  assert.equal(await main.getByTestId('vault-inspector').count(), 0)
+  methods['vault/browse'] = browse
+  releaseSearch()
+  await searchBox.fill('')
 
   // A nearby share sends the version chosen for it, or asks to choose again once the item has another.
   await main.locator(`[data-id="${itemId}"]`).click()

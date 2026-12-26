@@ -18,10 +18,12 @@ export async function waitFor(predicate, { timeoutMs = 10000, intervalMs = 20, m
 }
 
 /** The daemon's `vault/browse` answer, for a mock that keeps whole items: summaries without notes, files and fields. */
-export function browseVault(entries, { query, kind, tag, favorites, sort } = {}) {
+export function browseVault(entries, { query, kind, tag, favorites, sort, offset = 0, limit = 200 } = {}) {
   const found = entries.filter(({ item }) => matches(item, query ?? '') && (!kind || item.type === kind) && (!tag || item.tags.includes(tag)) && (!favorites || item.favorite))
   return {
-    items: sorted(found, sort === 'title' ? 'title' : 'updated').map(({ id, revision, item, synced = true, save_state, conflict = false, deleted = false }) => ({
+    total: found.length,
+    hasMore: offset + limit < found.length,
+    items: sorted(found, sort === 'title' ? 'title' : 'updated').slice(offset, offset + limit).map(({ id, revision, item, synced = true, save_state, conflict = false, deleted = false }) => ({
       id, revision, kind: item.type, title: item.title, subtitle: line(item, () => ''), favorite: item.favorite, tags: item.tags,
       synced, saveState: save_state ?? (synced ? 'synced' : 'pending'), conflict, deleted, reserved: isManaged(item), createdAt: item.createdAt, updatedAt: item.updatedAt
     }))

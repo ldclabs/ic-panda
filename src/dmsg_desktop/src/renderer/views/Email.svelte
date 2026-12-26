@@ -82,7 +82,8 @@
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
   let items = $state.raw<any[]>([])
-  let activeQuickId = $state<string | null>(null)
+  let hoveredRow = $state<string | null>(null)
+  let focusedRow = $state<string | null>(null)
   let listedQuery = $state('')
   let counts = $state({ automation: undefined as { send: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
@@ -1602,8 +1603,12 @@
                 class="group relative"
                 data-id={item.email_id}
                 style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 4px;' : undefined}
-                onpointerenter={() => (activeQuickId = item.email_id)}
-                onfocusin={() => (activeQuickId = item.email_id)}
+                onpointerenter={() => (hoveredRow = item.email_id)}
+                onpointerleave={() => (hoveredRow = null)}
+                onfocusin={() => (focusedRow = item.email_id)}
+                onfocusout={(event) => {
+                  if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) focusedRow = null
+                }}
               >
                 <div
                   class={cn(
@@ -1688,7 +1693,7 @@
                   </button>
                 </div>
 
-                {#if !selecting && hasQuick && activeQuickId === item.email_id}
+                {#if !selecting && hasQuick && (hoveredRow === item.email_id || focusedRow === item.email_id)}
                   <div
                     role="group"
                     aria-label={t('moreActions')}

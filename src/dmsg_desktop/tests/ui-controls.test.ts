@@ -50,3 +50,14 @@ test('control inventory distinguishes actual markup from comments, themed text f
   )
   assert.equal(controls.filter((c) => !c.review).length, 3)
 })
+
+test('only a matching label names a control, including an ID supplied by Svelte', () => {
+  const controls = inspectSvelte(`
+    <label for="title">Title</label><input id="title">
+    <label for={id}>Body</label><textarea {id}></textarea>
+    <input id="other"><textarea id={other}></textarea>
+    <input {...props}><input aria-label="">
+    <Field label="Name" for="name"><input id="wrong"></Field>
+  `, 'fixture.svelte')
+  assert.deepEqual(controls.map(c => c.review), [false, false, true, true, true, true, true])
+})
