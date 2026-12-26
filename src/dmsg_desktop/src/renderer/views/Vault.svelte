@@ -272,9 +272,17 @@
   /** The daemon caps each page at 10,000. Filters and search ranks cover the whole inventory. */
   async function browse(params: Record<string, unknown>, active: () => boolean) {
     const rows: any[] = []
+    const seen = new Set<string>()
+    let offset = 0
     while (active()) {
-      const page = await call<{ items: any[]; hasMore: boolean }>('vault/browse', { ...params, offset: rows.length, limit: 10_000 })
-      rows.push(...page.items)
+      const page = await call<{ items: any[]; hasMore: boolean }>('vault/browse', { ...params, offset, limit: 10_000 })
+      offset += page.items.length
+      for (const item of page.items) {
+        if (typeof item?.id === 'string' && !seen.has(item.id)) {
+          seen.add(item.id)
+          rows.push(item)
+        }
+      }
       if (!page.hasMore || !page.items.length) break
     }
     return rows
@@ -891,7 +899,7 @@
       <TargetMenu find={rowAt} resolve={(entry) => editing ? null : shown.find((e) => e.id === entry.id) ?? null} testid="vault-row-menu">
         {#snippet menu(entry)}{@render rowMenu(entry)}{/snippet}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <ul data-list bind:this={list} inert={searching} aria-busy={searching} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('vault')} onkeydown={onListKey} data-testid="vault-list">
+      <ul data-list bind:this={list} aria-busy={searching} class="min-h-0 flex-1 overflow-y-auto px-2 pb-24" aria-label={t('vault')} onkeydown={onListKey} data-testid="vault-list">
         {#if (trash ? trashError : error) || scope === 'health' && healthStatus === 'error'}
           <li class="py-2"><Notice tone="warn" testid="vault-list-error">
             <p>{(trash ? trashError : error) || t('loadFailed')}</p>
@@ -966,7 +974,7 @@
     </section>
     <PaneHandle name="vault" />
 
-    <div class="flex min-w-0 flex-1 flex-col" use:arrive={selectedRow?.id}>
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col" use:arrive={selectedRow?.id}>
       {#if selectedRow && detailError && picked.length < 2}
         <Notice class="mx-6 mt-5" tone="warn" testid="vault-detail-error">
           {errorText(detailError) || t('loadFailed')}

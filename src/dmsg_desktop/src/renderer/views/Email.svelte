@@ -1604,10 +1604,10 @@
                 data-id={item.email_id}
                 style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 4px;' : undefined}
                 onpointerenter={() => (hoveredRow = item.email_id)}
-                onpointerleave={() => (hoveredRow = null)}
+                onpointerleave={() => { if (hoveredRow === item.email_id) hoveredRow = null }}
                 onfocusin={() => (focusedRow = item.email_id)}
                 onfocusout={(event) => {
-                  if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) focusedRow = null
+                  if (focusedRow === item.email_id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) focusedRow = null
                 }}
               >
                 <div

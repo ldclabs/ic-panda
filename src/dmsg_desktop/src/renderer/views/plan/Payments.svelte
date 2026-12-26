@@ -37,8 +37,8 @@
   let orders = $state<Record<string, any>>({})
   let catalog = $state<any>(null)
   /** The first purchase that may still be refunded. */
-  const now = $derived(nowSecond())
   let refundWindow = $state<{ order: string; until_ms?: number } | null>(null)
+  const now = $derived(refundWindow?.until_ms != null || checkouts?.length ? nowSecond() : Date.now())
   const refundable = $derived(refundWindow && (refundWindow.until_ms == null || refundWindow.until_ms > now) ? refundWindow.order : null)
   let payer = $state<any>(null)
   let payerReading = $state(false)

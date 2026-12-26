@@ -69,7 +69,7 @@
   let breakdownRevision = $state(0)
   let breakdown = $state<CloudBreakdown | null>(null)
 
-  const now = $derived(nowSecond())
+  const now = $derived(plan?.current || plan?.refund || refund ? nowSecond() : Date.now())
   const current = $derived(plan?.current ?? null)
   const membership = $derived(membershipState(plan, now))
   const pending = $derived(membership.pending || !!stale.plan)

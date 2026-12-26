@@ -228,7 +228,7 @@
   </div>
 {/snippet}
 
-<section class="@container flex h-full min-w-0 flex-col" aria-label={item.title} data-testid="vault-inspector">
+<section class="@container flex min-h-0 min-w-0 flex-1 flex-col" aria-label={item.title} data-testid="vault-inspector">
   <header class="flex flex-wrap items-start gap-3 px-6 pt-5 pb-4">
     <div class="flex min-w-[min(100%,12rem)] flex-1 items-start gap-3">
       <span class="grid size-9 shrink-0 place-items-center text-forest [&_svg]:size-5">

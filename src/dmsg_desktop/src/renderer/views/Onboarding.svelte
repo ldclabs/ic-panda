@@ -38,7 +38,7 @@
   let busy = $state(false)
   let alive = true
   let polling = false
-  const now = $derived(nowSecond())
+  const now = $derived(recovery?.pending?.this_device ? nowSecond() : Date.now())
   const recoverable = $derived(status?.state === 'pairing_required' || (status?.state === 'root_required' && !status.setup_pending))
   const canComplete = $derived(!!recovery && (recovery.ready || (recovery.pending?.this_device && now >= recovery.pending.execute_after) || (status?.state === 'root_required' && !status.setup_pending && recovery.member)))
   onDestroy(() => { alive = false })

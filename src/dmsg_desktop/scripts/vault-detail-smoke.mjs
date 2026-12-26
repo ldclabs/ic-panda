@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { formMatrix, launchMockDesktop, waitFor } from './lib/harness.mjs'
+import { browseVault, formMatrix, launchMockDesktop, waitFor } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', token = 'vault-detail-fixture', itemId = '44'.repeat(32)
 const SECRET = 'SYNTHETIC-KEY-ONLY\n' + 'ABCD0123456789'.repeat(18) + '\nEND-SYNTHETIC-KEY'
@@ -445,13 +445,23 @@ try {
   await notes.fill('Typed before the other device saved')
   const started = entries[0].revision, showItem = methods['vault/show']
   let releaseShow
-  methods['vault/show'] = async p => { await new Promise(resolve => { releaseShow = resolve }); return showItem(p) }
+  let failShowOnce = true
+  methods['vault/show'] = async p => {
+    if (failShowOnce) { failShowOnce = false; throw Error('UNAVAILABLE') }
+    await new Promise(resolve => { releaseShow = resolve })
+    return showItem(p)
+  }
   change({ title: 'Changed on another device' })
   await main.getByTestId('vault-list').getByText('Changed on another device', { exact: true }).waitFor()
+  await main.getByTestId('vault-detail-error').waitFor()
+  assert.equal(await notes.inputValue(), 'Typed before the other device saved')
+  assert.ok(await main.getByTestId('vault-inspector').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1), 'detail error banner above editor must not push inspector past viewport')
+  await main.getByTestId('vault-detail-error').getByRole('button').click()
   await waitFor(() => releaseShow)
   assert.equal(await notes.inputValue(), 'Typed before the other device saved')
   methods['vault/show'] = showItem
   releaseShow()
+  await main.getByTestId('vault-detail-error').waitFor({ state: 'detached' })
   await main.waitForTimeout(150)
   assert.equal(await notes.inputValue(), 'Typed before the other device saved')
   await save.click()
@@ -476,13 +486,23 @@ try {
   methods['vault/browse'] = browse
   await searchBox.fill('keep the complete value readable')
   await found([itemId])
-  // Simulate a small daemon page. Both the inventory and the search must include later pages.
-  methods['vault/browse'] = p => browse({ ...p, limit: 1 })
+  await searchBox.fill('')
+  // Simulate a small daemon page, including a boundary item shifted into the next page.
+  methods['vault/browse'] = p => browseVault(!p.query && p.offset >= 1 ? [entries[0], ...entries] : entries, { ...p, limit: 1 })
   emit('vault/changed')
-  await waitFor(() => calls.some(c => c.method === 'vault/browse' && !c.params.query && c.params.offset === 2))
+  await waitFor(() => calls.some(c => c.method === 'vault/browse' && !c.params.query && c.params.offset >= 3))
+  await found(entries.map(e => e.id))
   await searchBox.fill('example.test')
   await found([itemId, entries[1].id])
+  // Typing in the search box within the same scope keeps ArrowDown keyboard focus responsive while the query is in flight.
+  let releaseSameScope
+  methods['vault/browse'] = p => p.query === 'example.test!' ? new Promise(resolve => { releaseSameScope = () => resolve(browse(p)) }) : browse(p)
+  await searchBox.focus()
+  await searchBox.fill('example.test!')
+  await main.keyboard.press('ArrowDown')
+  await waitFor(() => main.evaluate(id => document.activeElement?.getAttribute('data-id') === id, itemId))
   methods['vault/browse'] = browse
+  releaseSameScope?.()
   await searchBox.fill('')
 
   // The trash goes by when items were deleted, not by their last edit.
