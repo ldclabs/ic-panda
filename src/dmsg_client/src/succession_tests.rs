@@ -377,3 +377,47 @@ async fn an_unreachable_wallet_hub_is_not_an_account_without_wallets() {
     client.config.wallet.hub = Some(Principal::from_slice(&[7; 10]));
     assert!(wallets(&client.hold()).await.is_err());
 }
+
+#[test]
+fn enroll_handover_keeps_approval_key_step_open_when_hardware_policy_is_active() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let account = client.account().unwrap().clone();
+    let old_id = hash(2);
+    let (packet, enroll_token) = client
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            7,
+            ControllerRole::Administrator,
+            None,
+            false,
+            None,
+            None,
+            None,
+            Some(old_id),
+            now_ms() + APPROVAL_MS,
+        )
+        .unwrap();
+    let id = client
+        .ensure_enroll_succession_task(Side::Successor, &packet, &enroll_token, old_id)
+        .unwrap();
+
+    // Under an active hardware policy, an EnrollPacket without a pre-attached
+    // approval key must NOT auto-settle `Step::ApprovalKey` and trap `Step::Revoke`.
+    let mut protected = client.succession(&id).unwrap();
+    protected.record(Step::Authorize, json!({"account_version": 8}), 10);
+    assert!(protected.settle_unneeded(true, true, true, 11));
+    assert!(!protected.steps.contains_key(&Step::ApprovalKey));
+    assert!(protected.available().contains(&Step::ApprovalKey));
+    assert!(!protected.available().contains(&Step::Revoke));
+
+    // Once hardware policy is off, `Step::ApprovalKey` auto-settles cleanly.
+    let mut unprotected = client.succession(&id).unwrap();
+    unprotected.record(Step::Authorize, json!({"account_version": 8}), 10);
+    assert!(unprotected.settle_unneeded(false, true, true, 11));
+    assert_eq!(
+        unprotected.steps[&Step::ApprovalKey].evidence["auto"],
+        json!(true)
+    );
+}

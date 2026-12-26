@@ -300,16 +300,39 @@ impl Task {
             return Ok((token.approval_key, token.cosigner));
         }
         let enroll: crate::account::EnrollPacket = decode(&raw, crate::account::MAX_ENROLL_TOKEN)?;
-        Ok((enroll.approval_key, enroll.cosigner))
+        let cosigner = enroll
+            .cosigner
+            .as_ref()
+            .map(|c| c.to_successor(enroll.account));
+        Ok((enroll.approval_key, cosigner))
+    }
+
+    /// Whether this task started from a unified `dmsg-device-enroll/1` packet
+    /// rather than a dedicated `dmsg-succession/1` token.
+    fn is_enroll_packet(&self) -> bool {
+        unb64(&self.token)
+            .ok()
+            .and_then(|raw| {
+                decode::<crate::account::EnrollPacket>(&raw, crate::account::MAX_ENROLL_TOKEN).ok()
+            })
+            .is_some_and(|pkt| pkt.format == crate::account::DEVICE_ENROLL)
     }
 
     /// Settle the steps with nothing to do once the successor joined.
-    fn settle_unneeded(&mut self, no_wallets: bool, nothing_local: bool, now: u64) -> bool {
+    fn settle_unneeded(
+        &mut self,
+        hardware_policy_active: bool,
+        no_wallets: bool,
+        nothing_local: bool,
+        now: u64,
+    ) -> bool {
         if self.cancelled_at_ms.is_some() || !self.steps.contains_key(&Step::Authorize) {
             return false;
         }
         let mut changed = false;
-        if self.new_keys().is_ok_and(|(key, _)| key.is_none()) {
+        if self.new_keys().is_ok_and(|(key, _)| key.is_none())
+            && (!self.is_enroll_packet() || !hardware_policy_active)
+        {
             changed |= self.record(
                 Step::ApprovalKey,
                 json!({"auto": true, "approval_key": null}),
@@ -922,10 +945,14 @@ async fn views<H: Hold>(h: &H, trim: bool) -> Result<Json> {
         let nothing_local = trim
             && c.local_only()
                 .is_ok_and(|only| only.pending_sync == 0 && only.unbacked_versions == 0);
+        let hardware_policy_active = info
+            .hardware_policy
+            .contains(&HardwarePurpose::AccountControl);
         for task in &mut tasks {
             let mut changed = task.observe(&info, now);
             if trim {
-                changed |= task.settle_unneeded(no_wallets, nothing_local, now);
+                changed |=
+                    task.settle_unneeded(hardware_policy_active, no_wallets, nothing_local, now);
             }
             if changed {
                 c.save_succession(task)?;
@@ -972,8 +999,16 @@ pub async fn run<H: Hold>(h: &H, source: &str, id: Hash, step: Step) -> Result<J
             accept(h, source, &task.token, &hex::encode(*task.successor)).await
         }
         (side, Step::ApprovalKey) => {
-            // The successor has no hardware for one.
+            // The successor has no hardware for one, unless a unified 1-step join
+            // reached a hardware-protected account without pre-enrolling a key.
             let Some(key) = token_approval_key else {
+                ensure(
+                    !task.is_enroll_packet()
+                        || !info
+                            .hardware_policy
+                            .contains(&HardwarePurpose::AccountControl),
+                    Error::InvalidInput(crate::approval_key::APPROVAL_KEY_REQUIRED.into()),
+                )?;
                 return record(h, id, step, json!({"approval_key": null})).await;
             };
             // Under a policy that guards account control, only a device

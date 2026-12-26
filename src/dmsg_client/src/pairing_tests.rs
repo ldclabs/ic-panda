@@ -20,6 +20,7 @@ fn receiver(client: &Client) -> Receiver {
             submit_token: Hash::new([72; 32]),
             binding: None,
             replaces: None,
+            approval_key_required: false,
             single_enroll: false,
         },
         generation: client.session_generation,
@@ -597,8 +598,8 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
     }
 }
 
-#[test]
-fn a_join_request_with_every_field_fits_a_qr_code() {
+#[tokio::test]
+async fn a_join_request_with_every_field_fits_a_qr_code() {
     let dir = TempDir::new();
     let mut client = unlocked(&dir.0, false, None);
     let label = "\u{754c}".repeat(26);
@@ -627,6 +628,219 @@ fn a_join_request_with_every_field_fits_a_qr_code() {
     assert!(packet.pq_kem.is_some() && packet.legacy_fallback.is_some());
     assert_eq!(packet.label.as_ref(), Some(&label));
     crate::qr::png_data(&token).unwrap();
+
+    // A self-handover join request carrying X-Wing KEM, P-256 approval key,
+    // P-256 wallet cosigner, pending auth, replaces and maximum UTF-8 hints
+    // also fits inside a single QR code and verifies end-to-end.
+    let device_id = client.workspace.meta.device_id;
+    let hw_key = p256::ecdsa::SigningKey::from_slice(&[5; 32]).unwrap();
+    let hw_pub: serde_bytes::ByteBuf = hw_key
+        .verifying_key()
+        .to_sec1_point(true)
+        .as_bytes()
+        .to_vec()
+        .into();
+    let hw_msg = dmsg_protocol::approval_key_message(account.home, &account.id, device_id, &hw_pub);
+    let hw_sig: p256::ecdsa::Signature =
+        p256::ecdsa::signature::Signer::sign(&hw_key, hw_msg.as_slice());
+    let approval_key = dmsg_types::user::ApprovalKeyInput {
+        public_key: hw_pub,
+        proof: dmsg_types::P256Signature::new(hw_sig.normalize_s().to_bytes().into()),
+    };
+
+    client.wallet_cosigner_create("e-123456", false).unwrap();
+    let member = dmsg_types::wallet::MemberId::Account(account.id);
+    let cosigner_input = client.wallet_cosigner_keys().unwrap()[0].input(member.clone());
+    let cosign_digest =
+        dmsg_protocol::wallet::possession_digest(&member, &cosigner_input.public_key);
+    let cosign_sig = client
+        .prepare_cosign(&cosigner_input.public_key)
+        .unwrap()
+        .sign(vec![cosign_digest])
+        .await
+        .unwrap()
+        .remove(0);
+    let cosigner = crate::wallet::rotate::Successor {
+        input: cosigner_input,
+        possession: dmsg_types::wallet::CosignerSig {
+            cosigner: 0,
+            digest_index: 0,
+            signature: cosign_sig.into(),
+            authenticator_data: None,
+            client_data_json: None,
+        },
+    };
+
+    // 1) Even with maximum UTF-8 device hints and an unbound `pending_auth`,
+    //    `pq_kem + approval_key + replaces` fits inside a single QR code.
+    let (ak_packet, ak_token) = client
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            u64::MAX,
+            ControllerRole::Administrator,
+            None,
+            true,
+            Some(approval_key.clone()),
+            None,
+            Some(dmsg_types::user::PendingAuthBinding {
+                principal: Principal::from_slice(&[88; 29]),
+                nonce: Hash::new([0x33; 32]),
+            }),
+            Some(Hash::new([0xaa; 32])),
+            now_ms() + account::APPROVAL_MS,
+        )
+        .unwrap();
+    assert!(ak_packet.pq_kem.is_some() && ak_packet.approval_key.is_some());
+    crate::qr::png_data(&ak_token).unwrap();
+
+    // 2) Full self-handover carrying `pq_kem + approval_key + cosigner` ALSO
+    //    fits inside a single QR code under all inputs (both unbound with
+    //    maximum UTF-8 hints and linked-login with normal hints).
+    let (full_packet, full_token) = client
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            u64::MAX,
+            ControllerRole::Administrator,
+            None,
+            true,
+            Some(approval_key.clone()),
+            Some(cosigner.clone()),
+            Some(dmsg_types::user::PendingAuthBinding {
+                principal: Principal::from_slice(&[88; 29]),
+                nonce: Hash::new([0x33; 32]),
+            }),
+            Some(Hash::new([0xaa; 32])),
+            now_ms() + account::APPROVAL_MS,
+        )
+        .unwrap();
+    assert!(
+        full_packet.pq_kem.is_some()
+            && full_packet.approval_key.is_some()
+            && full_packet.cosigner.is_some()
+            && full_packet.legacy_fallback.is_none()
+    );
+    crate::qr::png_data(&full_token).unwrap();
+    let (decoded, decoded_pq) = account::EnrollPacket::decode_checked(
+        &full_token,
+        account.home,
+        &account.id,
+        Some(now_ms()),
+    )
+    .unwrap();
+    assert_eq!(decoded, full_packet);
+    assert!(decoded_pq.is_some());
+    assert_eq!(decoded.cosigner.unwrap().to_successor(account.id), cosigner);
+
+    client
+        .set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+        .unwrap();
+    let (linked_packet, linked_qr_token) = client
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            u64::MAX,
+            ControllerRole::Administrator,
+            None,
+            true,
+            Some(approval_key),
+            Some(cosigner),
+            None,
+            Some(Hash::new([0xaa; 32])),
+            now_ms() + account::APPROVAL_MS,
+        )
+        .unwrap();
+    assert_eq!(linked_packet.label.as_deref(), Some("iPhone 17 Pro"));
+    assert_eq!(linked_packet.platform.as_deref(), Some("iOS"));
+    crate::qr::png_data(&linked_qr_token).unwrap();
+}
+
+#[test]
+fn direct_unlock_settles_self_handover_and_writable_waiting_workspace_stores_pq_keys() {
+    let old_dir = TempDir::new();
+    let new_dir = TempDir::new();
+    let old = unlocked(&old_dir.0, false, None);
+    let account = old.account().unwrap().clone();
+    let old_id = old.workspace.meta.device_id;
+
+    // Create a provisional waiting workspace under `accounts/<account>/`, then
+    // switch `new` to a separate login slot to verify `waiting_workspace_mut`
+    // writes PQ keys without hitting `SQLITE_READONLY`.
+    let mut new = Client::open(old.config.clone(), &new_dir.0, None).unwrap();
+    new.select(crate::client::Slot::Account(account.id))
+        .unwrap();
+    assert!(new.workspace.provisional());
+    let waiting_device_id = new.workspace.meta.device_id;
+    let login_principal = Principal::from_slice(&[77; 29]);
+    new.select(crate::client::Slot::Login(login_principal))
+        .unwrap();
+    new.keys = Some(new.workspace.unlock_provisional().unwrap());
+
+    let now = now_ms();
+    let (packet, token) = new
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            2,
+            ControllerRole::Administrator,
+            None,
+            true,
+            None,
+            None,
+            None,
+            Some(old_id),
+            now + account::APPROVAL_MS,
+        )
+        .unwrap();
+    assert_eq!(packet.device.device_id, waiting_device_id);
+    assert!(packet.pq_kem.is_some());
+
+    // Simulate direct unlock (`prepare_join_with_state` -> `settle_joined_handover`)
+    // on the account workspace without going through `poll_join_progress`.
+    new.select(crate::client::Slot::Account(account.id))
+        .unwrap();
+    new.keys = Some(new.workspace.unlock_provisional().unwrap());
+    let nonce = new.binding_nonce(account.home, &account.id).unwrap();
+    new.save_active_join(&account::ActiveJoinRecord {
+        home: account.home,
+        account: account.id,
+        handle: None,
+        principal: login_principal,
+        nonce: Some(nonce),
+        replaces: Some(old_id),
+        approval_key: None,
+        cosigner: None,
+        device_id: waiting_device_id,
+        token,
+        code: packet.comparison_code(),
+        expires_at: now + account::APPROVAL_MS,
+    })
+    .unwrap();
+
+    let mut security = crate::testing::account_state(&old).security;
+    security.devices.insert(
+        waiting_device_id,
+        dmsg_types::user::Device {
+            input: packet.device.clone(),
+            added_at: now,
+            added_by: Some(old_id),
+            revoked_at: None,
+            next_sequence: 0,
+        },
+    );
+    new.settle_joined_handover(&security, std::iter::empty())
+        .unwrap();
+    assert!(new.load_active_join().unwrap().is_none());
+    assert_eq!(new.pending_binding_nonce(&account.id).unwrap(), None);
+    let tasks: Vec<crate::succession::Task> = new
+        .workspace
+        .private_after(new.keys().unwrap(), "succession:", "", 16)
+        .unwrap();
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].side, crate::succession::Side::Successor);
+    assert_eq!(tasks[0].predecessor, old_id);
+    assert_eq!(tasks[0].successor, waiting_device_id);
 }
 
 #[test]

@@ -49,8 +49,10 @@ impl InvitationHost {
         }
         let session = Unlocked::new(h).await?;
         let mut quota_view = None;
+        let mut approval_key_required = false;
         if with_login || single_enroll {
             let state = crate::account::refreshed(&session).await?;
+            approval_key_required = !state.info.hardware_policy.is_empty();
             let route = session.with(|c| c.invitation_route(&state)).await?;
             if route["route"] != "approve" {
                 return Ok(route);
@@ -74,8 +76,16 @@ impl InvitationHost {
                 quota_view = Some(quota);
             }
         }
-        let receiver =
-            Arc::new(Receiver::register(&session, with_login, single_enroll, replaces).await?);
+        let receiver = Arc::new(
+            Receiver::register(
+                &session,
+                with_login,
+                single_enroll,
+                replaces,
+                approval_key_required,
+            )
+            .await?,
+        );
         let mut view = receiver.view()?;
         if let Some(quota) = quota_view {
             view["route"] = json!("approve");

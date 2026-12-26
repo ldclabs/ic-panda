@@ -44,13 +44,17 @@ struct DeviceQuotaView: Decodable {
 struct PairView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var activeJoin: DesktopPairingView.ActiveJoin?
+    @State private var replaceTarget = ""
     @State private var token: String?
     @State private var expires = Date.distantPast
     @State private var qrImage: UIImage?
+    @State private var readyToUnlock = false
     @State private var needsLogin = false
     @State private var paused = false
     @State private var checking = false
     private var preparing: Bool { model.session?.state == "root_required" }
+
     var body: some View {
         List {
             HStack(spacing: 12) {
@@ -60,22 +64,53 @@ struct PairView: View {
                     Text("Your existing device makes the final decision.").font(.subheadline).foregroundStyle(.secondary)
                 }
             }.listRowBackground(Color.clear)
-            if preparing {
+            if readyToUnlock {
+                NoticeBar(text: String(localized: "Device approved. Confirm your identity to unlock your workspace."))
+                SettingsAction("Unlock workspace") { Task { paused = false; readyToUnlock = false; await refresh() } }.disabled(checking)
+            } else if preparing {
                 NoticeBar(text: String(localized: "Approved. Preparing your vault…"))
             } else {
                 Button { model.showingJoinAccount = true } label: {
                     Label("Open an existing account", systemImage: "person.crop.circle")
                 }.accessibilityIdentifier("pair.desktop")
+                if activeJoin?.quota?.quotaFull == true && replaceTarget.isEmpty {
+                    NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
+                }
                 if let token {
-                    if let image = qrImage { ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code")) }
-                    FingerprintRow(title: "Device ID", value: groupedFingerprint(model.session?.deviceId ?? ""))
-                    LabeledContent("Expires") { Text(expires, style: .relative) }
-                    ShareLink(item: token) { SettingsActionLabel("Share pairing request", systemImage: "square.and.arrow.up") }
-                    SettingsAction("Refresh") { Task { await request() } }
-                    CopyButton("Copy pairing request", value: token, centered: true)
+                    Section {
+                        if let image = qrImage { ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code")) }
+                        if let code = activeJoin?.code {
+                            FingerprintRow(title: "Comparison code", value: code)
+                        }
+                        FingerprintRow(title: "Device ID", value: groupedFingerprint(activeJoin?.deviceId ?? model.session?.deviceId ?? ""))
+                        if let used = activeJoin?.quota?.deviceCount, let limit = activeJoin?.quota?.deviceLimit {
+                            LabeledContent("Devices", value: String(localized: "\(used) of \(limit) devices active"))
+                        }
+                        LabeledContent("Expires") { Text(expires, style: .relative) }
+                        ShareLink(item: token) { SettingsActionLabel("Share pairing request", systemImage: "square.and.arrow.up") }
+                        SettingsAction("Refresh") { Task { await request() } }
+                        CopyButton("Copy pairing request", value: token, centered: true)
+                    } footer: {
+                        if activeJoin?.code != nil {
+                            Text("Check that both devices show the same code before approving.")
+                        }
+                    }
+                    if activeJoin?.quota?.quotaFull == true, let devices = activeJoin?.quota?.replaceableDevices, !devices.isEmpty {
+                        Section("Replaces device") {
+                            Picker("Choose a device to replace", selection: Binding(
+                                get: { replaceTarget },
+                                set: { next in replaceTarget = next; Task { await request() } }
+                            )) {
+                                Text("Add as a new device").tag("")
+                                ForEach(devices) { dev in
+                                    Text(replaceableLabel(dev)).tag(dev.deviceId)
+                                }
+                            }
+                        }
+                    }
                 } else if model.engine != nil { ProgressView().frame(maxWidth: .infinity) }
             }
-            if paused {
+            if paused && !readyToUnlock {
                 SettingsAction("Unlock workspace") { Task { paused = false; await refresh() } }.disabled(checking)
             }
             if needsLogin {
@@ -84,35 +119,96 @@ struct PairView: View {
                     Task { if await model.login(usingInternetIdentity: true) { needsLogin = false } }
                 }.disabled(model.busy)
             }
-            if !preparing { NoticeBar(text: String(localized: "On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.")) }
+            if !preparing && !readyToUnlock {
+                NoticeBar(text: String(localized: "On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically."))
+            }
             NavigationLink("All devices lost?") { RecoveryView() }
         }.privateScreen().navigationTitle("Join account")
             .task(id: model.epoch) { await watch() }
             .onChange(of: model.session?.state) {
-                if model.session?.state == "logged_out" || (model.session?.state == "locked" && !paused && !needsLogin) { dismiss() }
+                if model.session?.state == "logged_out" || (model.session?.state == "locked" && !paused && !needsLogin && !readyToUnlock) { dismiss() }
             }
+    }
+
+    private func replaceableLabel(_ dev: DesktopPairingView.ReplaceableDevice) -> String {
+        let base = dev.label ?? deviceRoleTitle(dev.role)
+        let plat = dev.platform.map { " (\($0))" } ?? ""
+        return "\(base)\(plat) · \(dev.deviceId.prefix(8))"
     }
 
     private func watch() async {
         guard model.engine != nil else { return }
         if model.session?.state == "pairing_required" { await request() }
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
             if model.showingJoinAccount { continue }
-            if model.session?.state == "pairing_required" && !paused && expires <= .now { await request() }
-            if !needsLogin && !paused && ["pairing_required", "root_required"].contains(model.session?.state ?? "") { await refresh() }
+            if !needsLogin && !paused && !readyToUnlock && ["pairing_required", "root_required"].contains(model.session?.state ?? "") {
+                await poll()
+            }
         }
     }
 
     private func request() async {
+        guard let engine = model.engine else { return }
+        let epoch = model.epoch
         do {
-            if let result = try await model.engine?.pairRequest() {
-                // Pairing is available before a content root is opened.
-                token = try CoreJSON.decode(String.self, from: result.json); expires = .now.addingTimeInterval(270)
-                qrImage = token.flatMap(QRCode.image)
+            let replaces = replaceTarget.isEmpty ? nil : replaceTarget
+            let snapshot = try await engine.activeJoinRequest(target: model.session?.account, replaces: replaces)
+            guard epoch == model.epoch else { return }
+            let next: DesktopPairingView.ActiveJoin = try model.decode(snapshot)
+            activeJoin = next
+            if next.stage == "ready_to_unlock" {
+                if next.autoUnlock == true {
+                    await refresh()
+                } else {
+                    readyToUnlock = true
+                    paused = true
+                }
+                return
             }
-        } catch { model.reportBackground(error) }
+            token = next.token
+            if let deadline = next.expiresAt {
+                expires = Date(timeIntervalSince1970: Double(deadline) / 1000)
+            } else {
+                expires = .now.addingTimeInterval(270)
+            }
+            qrImage = token.flatMap(QRCode.image)
+        } catch {
+            guard epoch == model.epoch else { return }
+            if let failure = error as? MobileError, case .Failure(let code) = failure, ["AUTH_REQUIRED", "LOGIN_EXPIRED"].contains(code) {
+                needsLogin = true
+            } else {
+                model.reportBackground(error)
+            }
+        }
+    }
+
+    private func poll() async {
+        guard !checking, let engine = model.engine else { return }
+        let epoch = model.epoch
+        do {
+            let snapshot = try await engine.pollJoinProgress(account: activeJoin?.account ?? model.session?.account)
+            guard epoch == model.epoch else { return }
+            let progress: DesktopPairingView.ActiveJoin = try model.decode(snapshot)
+            if progress.stage == "ready_to_unlock" {
+                if progress.autoUnlock == true {
+                    await refresh()
+                } else {
+                    readyToUnlock = true
+                    paused = true
+                }
+            } else if model.session?.state == "pairing_required" && expires <= .now {
+                await request()
+            }
+        } catch {
+            guard epoch == model.epoch else { return }
+            if let failure = error as? MobileError, case .Failure(let code) = failure, ["AUTH_REQUIRED", "LOGIN_EXPIRED"].contains(code) {
+                needsLogin = true
+            } else {
+                model.reportBackground(error)
+            }
+        }
     }
 
     private func refresh() async {

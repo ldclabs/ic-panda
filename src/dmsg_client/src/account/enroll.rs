@@ -32,6 +32,78 @@ pub const MAX_ENROLL_TOKEN: usize = 8192;
 const ACTIVE_JOIN_KEY: &str = "active-join";
 const QUOTA_QUERY_TIMEOUT: Duration = Duration::from_secs(3);
 
+/// Maximum base64url characters that fit a Version-40-L 8-bit QR code.
+const QR_MAX_TEXT_LEN: usize = 2953;
+
+/// Compact wire encoding of a P-256 raw wallet cosigner key inside an
+/// [`EnrollPacket`], omitting fixed `Account` member and empty WebAuthn fields
+/// so a full PQ + approval-key + cosigner request fits a single QR code.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnrollCosigner {
+    /// SEC1 compressed P-256 public key (33 bytes).
+    #[serde(rename = "k")]
+    pub public_key: serde_bytes::ByteBuf,
+    /// Whether backed by a non-exportable platform keystore.
+    #[serde(rename = "h")]
+    pub hardware: bool,
+    /// Local display label.
+    #[serde(rename = "l")]
+    pub label: String,
+    /// Raw 64-byte P-256 ECDSA possession signature over `possession_digest`.
+    #[serde(rename = "s")]
+    pub signature: dmsg_types::P256Signature,
+}
+
+impl EnrollCosigner {
+    /// Compress a validated [`SuccessorKey`] for `account`.
+    pub fn from_successor(account: AccountId, successor: &SuccessorKey) -> Result<Self> {
+        use dmsg_types::wallet::{CosignerEnvelope, CosignerKind};
+        ensure(
+            successor.input.member == MemberId::Account(account)
+                && successor.input.kind == CosignerKind::P256
+                && successor.input.envelope == CosignerEnvelope::Raw
+                && successor.possession.authenticator_data.is_none()
+                && successor.possession.client_data_json.is_none(),
+            Error::UnsupportedProtocol,
+        )?;
+        let sig: [u8; 64] = successor
+            .possession
+            .signature
+            .as_slice()
+            .try_into()
+            .map_err(|_| Error::IntegrityFailed)?;
+        Ok(Self {
+            public_key: successor.input.public_key.clone(),
+            hardware: successor.input.hardware,
+            label: successor.input.label.clone(),
+            signature: dmsg_types::P256Signature::new(sig),
+        })
+    }
+
+    /// Expand back into a full wallet [`SuccessorKey`] for `account`.
+    #[must_use]
+    pub fn to_successor(&self, account: AccountId) -> SuccessorKey {
+        use dmsg_types::wallet::{CosignerEnvelope, CosignerInput, CosignerKind, CosignerSig};
+        SuccessorKey {
+            input: CosignerInput {
+                member: MemberId::Account(account),
+                kind: CosignerKind::P256,
+                public_key: self.public_key.clone(),
+                envelope: CosignerEnvelope::Raw,
+                hardware: self.hardware,
+                label: self.label.clone(),
+            },
+            possession: CosignerSig {
+                cosigner: 0,
+                digest_index: 0,
+                signature: serde_bytes::ByteBuf::from(self.signature.as_slice().to_vec()),
+                authenticator_data: None,
+                client_data_json: None,
+            },
+        }
+    }
+}
+
 /// Optional classic signature allowing an upgraded client to fall back cleanly
 /// when talking to a pre-upgrade `dmsg_user` canister that lacks `EnrollDevice`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,7 +143,7 @@ pub struct EnrollPacket {
     pub approval_key: Option<ApprovalKeyInput>,
     /// Optional multisig wallet cosigner key for planned device succession.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cosigner: Option<SuccessorKey>,
+    pub cosigner: Option<EnrollCosigner>,
     /// Optional login Principal + challenge to bind in the same approval.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_auth: Option<PendingAuthBinding>,
@@ -97,6 +169,10 @@ pub(crate) struct ActiveJoinRecord {
     pub(crate) principal: Principal,
     pub(crate) nonce: Option<Hash>,
     pub(crate) replaces: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) approval_key: Option<ApprovalKeyInput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) cosigner: Option<SuccessorKey>,
     pub(crate) device_id: Hash,
     pub(crate) token: String,
     pub(crate) code: String,
@@ -123,7 +199,11 @@ pub fn enroll_comparison_code(
 pub(crate) type PendingPqProof = Option<(String, Vec<u8>)>;
 
 /// This device's workspace of `account`, while another one is selected.
-fn account_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
+fn account_workspace_with(
+    c: &Client,
+    account: AccountId,
+    writable: bool,
+) -> Result<Option<Workspace>> {
     let slot = Slot::Account(account);
     if c.slot == slot {
         return Ok(None);
@@ -132,7 +212,11 @@ fn account_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>
     if !path.try_exists().map_err(crate::storage)? {
         return Ok(None);
     }
-    let store = Store::read_only(&path)?;
+    let store = if writable {
+        Store::open(&path)?
+    } else {
+        Store::read_only(&path)?
+    };
     let meta: Meta = store.meta(META)?.ok_or(Error::IntegrityFailed)?;
     ensure(
         meta.environment == c.workspace.meta.environment,
@@ -144,7 +228,12 @@ fn account_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>
 /// The workspace an earlier login left waiting to join `account`. Its device
 /// joins, not the one of the login's own workspace.
 pub(crate) fn waiting_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
-    Ok(account_workspace(c, account)?.filter(Workspace::provisional))
+    Ok(account_workspace_with(c, account, false)?.filter(Workspace::provisional))
+}
+
+/// Writable handle to [`waiting_workspace`] when enrolling keys into it.
+pub(crate) fn waiting_workspace_mut(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
+    Ok(account_workspace_with(c, account, true)?.filter(Workspace::provisional))
 }
 
 /// Whether this installation already is a device of the account through another
@@ -152,7 +241,7 @@ pub(crate) fn waiting_workspace(c: &Client, account: AccountId) -> Result<Option
 /// unless its own request was approved and only has to settle.
 pub(crate) fn joined_here(c: &Client, security: &Security) -> Result<bool> {
     let account = security.snapshot.account_id;
-    let Some(workspace) = account_workspace(c, account)? else {
+    let Some(workspace) = account_workspace_with(c, account, false)? else {
         return Ok(false);
     };
     Ok(!workspace.provisional()
@@ -249,7 +338,9 @@ impl EnrollPacket {
             None => None,
         };
         if let Some(cosigner) = &packet.cosigner {
-            cosigner.check(&MemberId::Account(packet.account))?;
+            cosigner
+                .to_successor(packet.account)
+                .check(&MemberId::Account(packet.account))?;
         }
         if let Some(auth) = &packet.pending_auth {
             dmsg_protocol::authenticated(auth.principal)?;
@@ -320,7 +411,7 @@ impl Client {
         replaces: Option<Hash>,
         expires_at: u64,
     ) -> Result<(EnrollPacket, String)> {
-        let mut target = waiting_workspace(self, account)?;
+        let mut target = waiting_workspace_mut(self, account)?;
         let mut temp_keys = target
             .as_ref()
             .map(Workspace::unlock_provisional)
@@ -387,27 +478,33 @@ impl Client {
             request_id,
         );
         let proof = Ed25519Signature::new(sign(&signing, pop_msg.as_slice()));
-        let legacy_msg = match replaces {
-            Some(pred) => successor_device_message(
-                home,
-                &account,
-                &device,
+        let legacy_fallback = (approval_key.is_none() && cosigner.is_none()).then(|| {
+            let legacy_msg = match replaces {
+                Some(pred) => successor_device_message(
+                    home,
+                    &account,
+                    &device,
+                    expected_version,
+                    request_id,
+                    pred,
+                ),
+                None => digest(
+                    "dmsg/add-device/v1",
+                    &(home, &account, &device, expected_version, request_id),
+                ),
+            };
+            LegacyEnrollFallback {
                 expected_version,
-                request_id,
-                pred,
-            ),
-            None => digest(
-                "dmsg/add-device/v1",
-                &(home, &account, &device, expected_version, request_id),
-            ),
-        };
-        let legacy_fallback = Some(LegacyEnrollFallback {
-            expected_version,
-            proof: Ed25519Signature::new(sign(&signing, legacy_msg.as_slice())),
-            predecessor: replaces,
+                proof: Ed25519Signature::new(sign(&signing, legacy_msg.as_slice())),
+                predecessor: replaces,
+            }
         });
+        let compact_cosigner = cosigner
+            .as_ref()
+            .map(|c| EnrollCosigner::from_successor(account, c))
+            .transpose()?;
         let hint = self.local_device_hint();
-        let packet = EnrollPacket {
+        let mut packet = EnrollPacket {
             format: DEVICE_ENROLL.into(),
             home,
             account,
@@ -417,14 +514,23 @@ impl Client {
             proof,
             pq_kem,
             approval_key,
-            cosigner,
+            cosigner: compact_cosigner,
             pending_auth,
             replaces,
             label: hint.label,
             platform: hint.platform,
             legacy_fallback,
         };
-        let token = packet.encode_token()?;
+        let mut token = packet.encode_token()?;
+        // Optional display hints never push a valid packet past QR capacity.
+        if token.len() > QR_MAX_TEXT_LEN && packet.platform.is_some() {
+            packet.platform = None;
+            token = packet.encode_token()?;
+        }
+        if token.len() > QR_MAX_TEXT_LEN && packet.label.is_some() {
+            packet.label = None;
+            token = packet.encode_token()?;
+        }
         Ok((packet, token))
     }
 
@@ -469,17 +575,46 @@ impl Client {
             .put_private(self.keys()?, ACTIVE_JOIN_KEY, record)
     }
 
-    /// Continue in the workspace of the account that approved this device: the
-    /// login's own workspace moves there, unless one already waits. Returns
-    /// whether unlocking it asks for presence.
-    fn enter_joined(&mut self, security: &Security) -> Result<bool> {
+    /// Drain any pending join records on the currently selected workspace and
+    /// create this device's `Side::Successor` handover task when the replaced
+    /// device approved its own replacement.
+    pub(crate) fn settle_joined_handover(
+        &self,
+        security: &Security,
+        extra_tokens: impl IntoIterator<Item = String>,
+    ) -> Result<()> {
         let account = security.snapshot.account_id;
-        let requests = [
+        let local = [
             crate::pairing::sent_enrollment(self, &account)?,
             self.load_active_join()?
                 .filter(|join| join.account == account)
                 .map(|join| join.token),
         ];
+        crate::pairing::clear_saved_invitation(self)?;
+        self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
+        self.forget_binding_nonce(&account)?;
+        for token in extra_tokens.into_iter().chain(local.into_iter().flatten()) {
+            if self.continue_handover(security, &token)? {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Continue in the workspace of the account that approved this device: the
+    /// login's own workspace moves there, unless one already waits. Returns
+    /// whether unlocking it asks for presence.
+    fn enter_joined(&mut self, security: &Security) -> Result<bool> {
+        let account = security.snapshot.account_id;
+        let requests: Vec<String> = [
+            crate::pairing::sent_enrollment(self, &account)?,
+            self.load_active_join()?
+                .filter(|join| join.account == account)
+                .map(|join| join.token),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         crate::pairing::clear_saved_invitation(self)?;
         self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
         self.forget_binding_nonce(&account)?;
@@ -489,11 +624,7 @@ impl Client {
         }
         self.located = Some((security.snapshot.home_user, account));
         self.observe(&account, security)?;
-        for token in requests.into_iter().flatten() {
-            if self.continue_handover(security, &token)? {
-                break;
-            }
-        }
+        self.settle_joined_handover(security, requests)?;
         self.join_needs_interactive_presence()
     }
 
@@ -704,6 +835,71 @@ pub async fn resolve_join_target<H: Hold>(h: &H, query: Option<&str>) -> Result<
     }))
 }
 
+async fn account_has_wallets<H: Hold>(h: &H, account: AccountId) -> bool {
+    let Ok(Some(hub)) = h.with(|c| Ok(c.config.wallet.hub)).await else {
+        return false;
+    };
+    let Ok(ic) = h.reader().await else {
+        return false;
+    };
+    tokio::time::timeout(
+        QUOTA_QUERY_TIMEOUT,
+        ic.query::<_, Vec<dmsg_types::wallet::WalletRecord>>(
+            hub,
+            "list_wallets_of",
+            (MemberId::Account(account),),
+        ),
+    )
+    .await
+    .ok()
+    .and_then(Result::ok)
+    .is_some_and(|records| !records.is_empty())
+}
+
+/// Prepare optional hardware approval and wallet cosigner keys when an enrollment
+/// request proposes replacing an administrator device capable of self-handover.
+pub(crate) async fn prepare_handover_keys_for_enroll<H: Hold>(
+    h: &H,
+    home: Principal,
+    account: AccountId,
+    security: &Security,
+    replaces: Option<Hash>,
+    need_approval_key: bool,
+    reused: Option<(Option<ApprovalKeyInput>, Option<SuccessorKey>)>,
+) -> Result<(Option<ApprovalKeyInput>, Option<SuccessorKey>)> {
+    let is_admin_replacement = replaces
+        .and_then(|target| security.active(&target).ok())
+        .is_some_and(|dev| {
+            dev.input.role == ControllerRole::Administrator
+                && dev.input.capabilities.contains(&Capability::RootManage)
+        });
+    if !is_admin_replacement {
+        return Ok((None, None));
+    }
+    let (cached_approval, cached_cosigner) = reused.unwrap_or((None, None));
+    let approval_key = match cached_approval {
+        Some(existing) => Some(existing),
+        None if need_approval_key => {
+            crate::approval_key::successor_key_for_enroll(
+                h,
+                home,
+                account,
+                &security.snapshot.issuer,
+            )
+            .await?
+        }
+        None => None,
+    };
+    let cosigner = match cached_cosigner {
+        Some(existing) => Some(existing),
+        None if account_has_wallets(h, account).await => {
+            crate::wallet::rotate::successor_for_enroll(h, account).await?
+        }
+        None => None,
+    };
+    Ok((approval_key, cosigner))
+}
+
 /// Generate (or reuse an unexpired) single-approval active join QR/token for
 /// `target` (`@handle`, 20-character `AccountId`, or omitted when the signed-in
 /// Passkey already belongs to the target account), optionally proposing to
@@ -743,7 +939,7 @@ pub async fn active_join_request<H: Hold>(
         security.active(&target_replace)?;
     }
     let need_binding = found.is_none();
-    let (joined_here, already_active) = session
+    let (joined_here, already_active, target_device_id) = session
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
             let target = waiting_workspace(c, account)?;
@@ -751,6 +947,7 @@ pub async fn active_join_request<H: Hold>(
             Ok((
                 need_binding && joined_here(c, &security)?,
                 security.active(&device_id).is_ok(),
+                device_id,
             ))
         })
         .await?;
@@ -768,59 +965,98 @@ pub async fn active_join_request<H: Hold>(
     let quota = account_device_quota(&session, home, &account, &security).await;
 
     let now = now_ms();
-    let record = session
+    let (cached_unexpired, reused_keys) = session
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
             c.observe(&account, &security)?;
             if found == Some((home, account)) {
                 c.located = Some((home, account));
             }
-            if let Some(existing) = c.load_active_join()?
-                && existing.home == home
+            let Some(existing) = c.load_active_join()? else {
+                return Ok((None, None));
+            };
+            if existing.home == home
                 && existing.account == account
                 && existing.principal == principal
                 && existing.nonce.is_some() == need_binding
                 && existing.replaces == replaces
                 && existing.expires_at > now.saturating_add(45_000)
             {
-                return Ok(existing);
+                return Ok((Some(existing), None));
             }
-            let nonce = need_binding
-                .then(|| c.binding_nonce(home, &account))
-                .transpose()?;
-            let pending_auth = nonce.map(|nonce| PendingAuthBinding { principal, nonce });
-            let expires_at = now + APPROVAL_MS;
-            let (packet, token) = c.create_enroll_packet(
-                home,
-                account,
-                security.snapshot.account_version,
-                ControllerRole::Administrator,
-                None,
-                // An account that keeps PQ keys only opens its root to devices with one.
-                security.pq.is_some(),
-                None,
-                None,
-                pending_auth,
-                replaces,
-                expires_at,
-            )?;
-            let code = packet.comparison_code();
-            let saved = ActiveJoinRecord {
-                home,
-                account,
-                handle: handle.clone(),
-                principal,
-                nonce,
-                replaces,
-                device_id: packet.device.device_id,
-                token,
-                code,
-                expires_at,
-            };
-            c.save_active_join(&saved)?;
-            Ok(saved)
+            let reused = (existing.home == home
+                && existing.account == account
+                && existing.device_id == target_device_id
+                && existing.replaces == replaces)
+                .then_some((existing.approval_key, existing.cosigner));
+            Ok((None, reused))
         })
         .await?;
+    let record = if let Some(existing) = cached_unexpired {
+        existing
+    } else {
+        let need_approval_key = if !need_binding && replaces.is_some() {
+            matches!(
+                ic.query::<_, Result<dmsg_types::user::AccountInfo>>(home, "get_account", (&account,))
+                    .await,
+                Ok(Ok(info)) if !info.hardware_policy.is_empty()
+            )
+        } else {
+            false
+        };
+        let (approval_key, cosigner) = prepare_handover_keys_for_enroll(
+            &session,
+            home,
+            account,
+            &security,
+            replaces,
+            need_approval_key,
+            reused_keys,
+        )
+        .await?;
+        let now = now_ms();
+        session
+            .with(|c| {
+                ensure(c.session_generation == generation, Error::Locked)?;
+                let nonce = need_binding
+                    .then(|| c.binding_nonce(home, &account))
+                    .transpose()?;
+                let pending_auth = nonce.map(|nonce| PendingAuthBinding { principal, nonce });
+                let expires_at = now + APPROVAL_MS;
+                let (packet, token) = c.create_enroll_packet(
+                    home,
+                    account,
+                    security.snapshot.account_version,
+                    ControllerRole::Administrator,
+                    None,
+                    // An account that keeps PQ keys only opens its root to devices with one.
+                    security.pq.is_some(),
+                    approval_key.clone(),
+                    cosigner.clone(),
+                    pending_auth,
+                    replaces,
+                    expires_at,
+                )?;
+                let code = packet.comparison_code();
+                let saved = ActiveJoinRecord {
+                    home,
+                    account,
+                    handle: handle.clone(),
+                    principal,
+                    nonce,
+                    replaces,
+                    approval_key,
+                    cosigner,
+                    device_id: packet.device.device_id,
+                    token,
+                    code,
+                    expires_at,
+                };
+                c.save_active_join(&saved)?;
+                Ok(saved)
+            })
+            .await?
+    };
 
     Ok(json!({
         "stage": "waiting_approval",

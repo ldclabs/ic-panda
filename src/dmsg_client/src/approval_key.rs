@@ -368,25 +368,13 @@ impl Client {
     /// Keep a new key, the newest last; past [`MAX_KEYS`] the oldest that
     /// is not `registered` goes.
     fn keep_approval_key(&self, key: LocalKey, registered: Option<Hash>) -> Result<()> {
-        let mut keys = self.local_approval_keys()?;
-        let mut discarded = Vec::new();
-        keys.push(key);
-        while keys.len() > MAX_KEYS {
-            match keys.iter().position(|k| Some(k.key_id) != registered) {
-                Some(at) => discarded.push(keys.remove(at)),
-                None => break,
-            }
-        }
-        self.workspace.put_private(self.keys()?, KEYS, &keys)?;
-        if let Some(hardware) = &self.approval_keys {
-            for key in discarded {
-                // Only after storage commits: a failed write keeps the old keys usable.
-                if keys.iter().all(|retained| retained.handle != key.handle) {
-                    let _ = hardware.delete_key(&key.handle);
-                }
-            }
-        }
-        Ok(())
+        keep_approval_key_in(
+            &self.workspace,
+            self.keys()?,
+            self.approval_keys.as_deref(),
+            key,
+            registered,
+        )
     }
 
     /// Keep what `info` says of this device's key and the policy, for
@@ -1333,9 +1321,46 @@ struct SuccessorTools {
 /// # Errors
 /// Returns `Error::Locked` when the device locks meanwhile, and
 /// `Error::Forbidden` when the person declines.
-pub(crate) async fn successor_key<H: Hold>(
+fn keep_approval_key_in(
+    workspace: &crate::workspace::Workspace,
+    keys: &crate::workspace::Keys,
+    hardware: Option<&dyn ApprovalKeys>,
+    key: LocalKey,
+    registered: Option<Hash>,
+) -> Result<()> {
+    let mut stored: Vec<LocalKey> = workspace.private(keys, KEYS)?.unwrap_or_default();
+    let mut discarded = Vec::new();
+    stored.push(key);
+    while stored.len() > MAX_KEYS {
+        match stored.iter().position(|k| Some(k.key_id) != registered) {
+            Some(at) => discarded.push(stored.remove(at)),
+            None => break,
+        }
+    }
+    workspace.put_private(keys, KEYS, &stored)?;
+    if let Some(hardware) = hardware {
+        for key in discarded {
+            // Only after storage commits: a failed write keeps the old keys usable.
+            if stored.iter().all(|retained| retained.handle != key.handle) {
+                let _ = hardware.delete_key(&key.handle);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Make and prove a new approval key for a provisional device about to join
+/// `account`, when this device has approval-key hardware. The person is asked
+/// once, and the key is kept in the provisional workspace joining `account`.
+///
+/// # Errors
+/// Returns `Error::Locked` when the device locks meanwhile, and
+/// `Error::Forbidden` when the person declines.
+pub(crate) async fn successor_key_for_enroll<H: Hold>(
     h: &H,
-    account: crate::workspace::AccountRef,
+    home: Principal,
+    account: AccountId,
+    issuer: &str,
 ) -> Result<Option<ApprovalKeyInput>> {
     let SuccessorTools {
         hardware,
@@ -1344,9 +1369,10 @@ pub(crate) async fn successor_key<H: Hold>(
     } = h
         .with(|c| {
             c.keys()?;
+            let waiting = crate::account::waiting_workspace(c, account)?;
             Ok(SuccessorTools {
                 hardware: c.approval_hardware().ok(),
-                device_id: c.workspace.meta.device_id,
+                device_id: waiting.as_ref().unwrap_or(&c.workspace).meta.device_id,
                 generation: c.session_generation(),
             })
         })
@@ -1358,7 +1384,11 @@ pub(crate) async fn successor_key<H: Hold>(
     let pending = PendingKey::new(hardware.clone(), &handle);
     let preparation = KeyRequestPreparation {
         hardware,
-        account,
+        account: crate::workspace::AccountRef {
+            id: account,
+            home,
+            issuer: issuer.into(),
+        },
         device_id,
         generation,
         pending,
@@ -1383,11 +1413,29 @@ pub(crate) async fn successor_key<H: Hold>(
     h.with(|c| {
         ensure(c.session_generation() == generation, Error::Locked)?;
         let public_key = preparation.key.public_key.clone();
-        c.keep_approval_key(preparation.key, None)?;
+        if let Some(ws) = crate::account::waiting_workspace_mut(c, account)? {
+            let keys = ws.unlock_provisional()?;
+            keep_approval_key_in(
+                &ws,
+                &keys,
+                c.approval_keys.as_deref(),
+                preparation.key,
+                None,
+            )?;
+        } else {
+            c.keep_approval_key(preparation.key, None)?;
+        }
         preparation.pending.kept = true;
         Ok(Some(ApprovalKeyInput { public_key, proof }))
     })
     .await
+}
+
+pub(crate) async fn successor_key<H: Hold>(
+    h: &H,
+    account: crate::workspace::AccountRef,
+) -> Result<Option<ApprovalKeyInput>> {
+    successor_key_for_enroll(h, account.home, account.id, &account.issuer).await
 }
 
 /// Ask to register the key another device of the account requested with

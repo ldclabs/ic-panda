@@ -14,7 +14,7 @@ use serde_json::{Value as Json, json};
 use std::{future::Future, pin::Pin, sync::Arc};
 use zeroize::Zeroizing;
 
-const COSIGNERS: &str = "wallet-cosigners";
+pub(crate) const COSIGNERS: &str = "wallet-cosigners";
 
 /// Test only a fresh, domain-separated local challenge. No signature is
 /// exported and no wallet or chain authorization is produced.

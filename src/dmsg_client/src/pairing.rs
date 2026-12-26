@@ -41,6 +41,8 @@ struct Invitation {
     binding: Option<BindingMailbox>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     replaces: Option<Hash>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    approval_key_required: bool,
     #[serde(skip)]
     single_enroll: bool,
 }
@@ -90,7 +92,10 @@ impl Invitation {
         invite.single_enroll = single_enroll;
         ensure(invite.binding.is_some() == dual, Error::IntegrityFailed)?;
         if !single_enroll {
-            ensure(invite.replaces.is_none(), Error::IntegrityFailed)?;
+            ensure(
+                invite.replaces.is_none() && !invite.approval_key_required,
+                Error::IntegrityFailed,
+            )?;
         }
         if let Some(login) = &invite.binding {
             ensure(login.invite_id != invite.invite_id, Error::IntegrityFailed)?;
@@ -134,15 +139,28 @@ impl Invitation {
 
     fn aad(&self) -> Vec<u8> {
         if self.single_enroll {
-            canonical(&(
-                ENROLL_INVITE_PREFIX,
-                self.home,
-                self.account,
-                &self.relay,
-                self.invite_id,
-                self.expires_at,
-                self.replaces,
-            ))
+            if self.approval_key_required {
+                canonical(&(
+                    ENROLL_INVITE_PREFIX,
+                    self.home,
+                    self.account,
+                    &self.relay,
+                    self.invite_id,
+                    self.expires_at,
+                    self.replaces,
+                    true,
+                ))
+            } else {
+                canonical(&(
+                    ENROLL_INVITE_PREFIX,
+                    self.home,
+                    self.account,
+                    &self.relay,
+                    self.invite_id,
+                    self.expires_at,
+                    self.replaces,
+                ))
+            }
         } else {
             canonical(&(
                 PREFIX,
@@ -212,12 +230,14 @@ impl Receiver {
         with_login: bool,
         single_enroll: bool,
         replaces: Option<Hash>,
+        approval_key_required: bool,
     ) -> Result<Self> {
         let h = Unlocked::new(h).await?;
         let security = refreshed_security(&h).await?;
         let receiver = h
             .with(|c| {
-                let own = security.active(&c.workspace.meta.device_id)?;
+                let own_id = c.workspace.meta.device_id;
+                let own = security.active(&own_id)?;
                 ensure(
                     own.input.role == ControllerRole::Administrator
                         && own.input.capabilities.contains(&Capability::RootManage),
@@ -242,6 +262,9 @@ impl Receiver {
                             submit_token: Hash::new(random_key()),
                         }),
                         replaces: single_enroll.then_some(replaces).flatten(),
+                        approval_key_required: single_enroll
+                            && approval_key_required
+                            && replaces == Some(own_id),
                         single_enroll,
                     },
                     generation: c.session_generation,

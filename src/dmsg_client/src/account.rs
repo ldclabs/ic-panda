@@ -37,12 +37,17 @@ use std::{collections::BTreeMap, time::Duration};
 
 mod enroll;
 mod prepared_approval;
+#[cfg(test)]
+pub(crate) use enroll::ActiveJoinRecord;
 pub use enroll::{
-    DEVICE_ENROLL, EnrollPacket, LegacyEnrollFallback, MAX_ENROLL_TOKEN, account_device_quota,
-    active_join_request, current_account_device_quota, enroll_comparison_code, poll_join_progress,
-    resolve_join_target,
+    DEVICE_ENROLL, EnrollCosigner, EnrollPacket, LegacyEnrollFallback, MAX_ENROLL_TOKEN,
+    account_device_quota, active_join_request, current_account_device_quota,
+    enroll_comparison_code, poll_join_progress, resolve_join_target,
 };
-pub(crate) use enroll::{enrolls_devices, joined_here, settle_join, waiting_workspace};
+pub(crate) use enroll::{
+    enrolls_devices, joined_here, prepare_handover_keys_for_enroll, settle_join, waiting_workspace,
+    waiting_workspace_mut,
+};
 pub(crate) use prepared_approval::reconcile_one as reconcile_prepared_approval;
 pub use prepared_approval::{
     HardwareAccountApproval, PreparedAccountApproval, PreparedAccountKey, ProvedAccountApproval,
@@ -2084,6 +2089,7 @@ impl Client {
         self.located = None;
         // A login's own workspace becomes the account's.
         self.adopt(&account)?;
+        self.settle_joined_handover(&state.security, std::iter::empty())?;
         let prepared = self.prepare_login_keys(secret)?;
         Ok((reference, prepared))
     }

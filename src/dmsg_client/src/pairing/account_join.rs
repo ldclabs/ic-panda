@@ -321,6 +321,16 @@ pub async fn account_invitation<H: Hold>(
         let reply = if let Some(existing) = saved.as_ref().filter(|d| d.single_enroll) {
             existing.clone()
         } else {
+            let (approval_key, cosigner) = crate::account::prepare_handover_keys_for_enroll(
+                &session,
+                invite.home,
+                invite.account,
+                &security,
+                invite.replaces,
+                invite.approval_key_required,
+                None,
+            )
+            .await?;
             session
                 .with(|c| {
                     check_login(c)?;
@@ -346,8 +356,8 @@ pub async fn account_invitation<H: Hold>(
                         ROLE,
                         None,
                         true,
-                        None,
-                        None,
+                        approval_key,
+                        cosigner,
                         pending_auth,
                         invite.replaces,
                         invite.expires_at,

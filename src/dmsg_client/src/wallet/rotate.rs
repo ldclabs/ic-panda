@@ -43,6 +43,76 @@ impl Successor {
     }
 }
 
+/// Create and prove a hardware cosigner key for a provisional device joining
+/// `account` when this device supports hardware cosigning, storing it in the
+/// provisional workspace that will join `account`.
+pub(crate) async fn successor_for_enroll<H: Hold>(
+    h: &H,
+    account: dmsg_types::AccountId,
+) -> Result<Option<Successor>> {
+    let bound = crate::hold::Session::new(h).await?;
+    let h = &bound;
+    let member = MemberId::Account(account);
+    let label = format!("e-{}", &hex::encode(crate::crypto::random_id())[..6]);
+    let prepared = h
+        .with(|c| {
+            let Some(platform) = c.cosign.clone() else {
+                return Ok(None);
+            };
+            let (public_key, handle) = match platform.create(&label) {
+                Ok(created) => created,
+                Err(Error::Unavailable(_)) => return Ok(None),
+                Err(err) => return Err(err),
+            };
+            let cosigner = cosign::LocalCosigner {
+                label: label.clone(),
+                public_key: public_key.into(),
+                backend: cosign::Backend::Platform {
+                    provider: platform.name().into(),
+                    handle: handle.clone(),
+                },
+                created_at: now_ms(),
+            };
+            if let Some(ws) = crate::account::waiting_workspace_mut(c, account)? {
+                let keys = ws.unlock_provisional()?;
+                let mut list: Vec<cosign::LocalCosigner> =
+                    ws.private(&keys, cosign::COSIGNERS)?.unwrap_or_default();
+                list.push(cosigner.clone());
+                ws.put_private(&keys, cosign::COSIGNERS, &list)?;
+            } else {
+                let mut list = c.wallet_cosigner_keys()?;
+                list.push(cosigner.clone());
+                c.workspace
+                    .put_private(c.keys()?, cosign::COSIGNERS, &list)?;
+            }
+            let signer = cosign::PreparedSigner::Platform {
+                provider: platform,
+                handle,
+            };
+            Ok(Some((cosigner.input(member.clone()), signer)))
+        })
+        .await?;
+    let Some((input, signer)) = prepared else {
+        return Ok(None);
+    };
+    let digest = possession_digest(&input.member, &input.public_key);
+    let signatures = signer.sign(vec![digest]).await?;
+    let signature = signatures
+        .into_iter()
+        .next()
+        .ok_or(Error::IntegrityFailed)?;
+    Ok(Some(Successor {
+        input,
+        possession: CosignerSig {
+            cosigner: 0,
+            digest_index: 0,
+            signature: signature.into(),
+            authenticator_data: None,
+            client_data_json: None,
+        },
+    }))
+}
+
 /// Prove possession of this device's cosigner key `label` as `member`'s,
 /// for a device whose keys hand over to it. A device that has not joined its
 /// account yet names the account's member itself.
