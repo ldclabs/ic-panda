@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Tebus"</string>
     <string name="promo_redeem_hint" formatted="false">"Masukkan kod promosi untuk melihat pratonton dan mengaktifkan manfaat keahlian pada akaun ini."</string>
     <string name="promo_redeem_title" formatted="false">"Tebus kod"</string>
+    <string name="qr_place_in_frame" formatted="false">"Letakkan kod QR di dalam bingkai."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Ketik untuk besarkan kod QR"</string>
+    <string name="qr_torch_off" formatted="false">"Matikan lampu suluh"</string>
+    <string name="qr_torch_on" formatted="false">"Hidupkan lampu suluh"</string>
     <string name="receive_closed" formatted="false">"Tiada sesiapa boleh menghantar surat baharu apabila penerimaan ditutup."</string>
     <string name="receive_free" formatted="false">"Sesiapa yang tidak anda sekat boleh menulis secara percuma."</string>
     <string name="receive_selected" formatted="false">"Hanya akaun terpilih atau orang yang mempunyai jemputan sah boleh menulis."</string>

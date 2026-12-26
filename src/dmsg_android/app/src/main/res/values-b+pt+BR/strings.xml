@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Resgatar"</string>
     <string name="promo_redeem_hint" formatted="false">"Digite um código promocional para visualizar e ativar benefícios de assinatura nesta conta."</string>
     <string name="promo_redeem_title" formatted="false">"Resgatar código"</string>
+    <string name="qr_place_in_frame" formatted="false">"Posicione o código QR dentro da moldura."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Toque para ampliar o código QR"</string>
+    <string name="qr_torch_off" formatted="false">"Desligar lanterna"</string>
+    <string name="qr_torch_on" formatted="false">"Ligar lanterna"</string>
     <string name="receive_closed" formatted="false">"Ninguém pode enviar novas cartas enquanto o recebimento estiver fechado."</string>
     <string name="receive_free" formatted="false">"Qualquer pessoa que você não bloqueou pode escrever de graça."</string>
     <string name="receive_selected" formatted="false">"Só contas selecionadas ou pessoas com um convite válido podem escrever."</string>

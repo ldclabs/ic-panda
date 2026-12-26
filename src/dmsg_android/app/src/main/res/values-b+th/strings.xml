@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"แลกสิทธิ์"</string>
     <string name="promo_redeem_hint" formatted="false">"ป้อนรหัสโปรโมชันเพื่อดูรายละเอียดและเปิดใช้งานสิทธิ์สมาชิกในบัญชีนี้"</string>
     <string name="promo_redeem_title" formatted="false">"แลกรหัส"</string>
+    <string name="qr_place_in_frame" formatted="false">"วางคิวอาร์โค้ดให้อยู่ในกรอบ"</string>
     <string name="qr_tap_to_enlarge" formatted="false">"แตะเพื่อขยายคิวอาร์โค้ด"</string>
+    <string name="qr_torch_off" formatted="false">"ปิดไฟฉาย"</string>
+    <string name="qr_torch_on" formatted="false">"เปิดไฟฉาย"</string>
     <string name="receive_closed" formatted="false">"เมื่อปิดรับจดหมาย จะไม่มีใครส่งจดหมายใหม่ถึงคุณได้"</string>
     <string name="receive_free" formatted="false">"ทุกคนที่คุณไม่ได้บล็อกส่งจดหมายได้ฟรี"</string>
     <string name="receive_selected" formatted="false">"เฉพาะบัญชีที่เลือกหรือผู้ที่มีคำเชิญที่ใช้ได้เท่านั้นที่ส่งจดหมายได้"</string>

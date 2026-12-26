@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Canjear"</string>
     <string name="promo_redeem_hint" formatted="false">"Introduce un código promocional para previsualizar y activar los beneficios de membresía en esta cuenta."</string>
     <string name="promo_redeem_title" formatted="false">"Canjear código"</string>
+    <string name="qr_place_in_frame" formatted="false">"Coloca el código QR dentro del marco."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Toca para ampliar el código QR"</string>
+    <string name="qr_torch_off" formatted="false">"Apagar linterna"</string>
+    <string name="qr_torch_on" formatted="false">"Encender linterna"</string>
     <string name="receive_closed" formatted="false">"Nadie puede enviarte cartas nuevas mientras la recepción esté cerrada."</string>
     <string name="receive_free" formatted="false">"Cualquier persona que no hayas bloqueado puede escribirte gratis."</string>
     <string name="receive_selected" formatted="false">"Solo pueden escribirte las cuentas seleccionadas o quienes tengan una invitación válida."</string>

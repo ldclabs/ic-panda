@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "À traiter",
   "device_quota_used_format": "%1$s sur %2$s appareils actifs",
   "join_show_phone_qr": "Afficher le QR de ce téléphone",
-  "join_signin_to_show_qr": "Connectez-vous d’abord, puis affichez le code QR de ce téléphone pour le scanner avec un appareil autorisé."
+  "join_signin_to_show_qr": "Connectez-vous d’abord, puis affichez le code QR de ce téléphone pour le scanner avec un appareil autorisé.",
+  "qr_torch_on": "Allumer la lampe torche",
+  "qr_torch_off": "Éteindre la lampe torche"
 }

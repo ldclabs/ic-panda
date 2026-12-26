@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Riscatta"</string>
     <string name="promo_redeem_hint" formatted="false">"Inserisci un codice promozionale per visualizzare in anteprima e attivare i vantaggi dell\'abbonamento su questo account."</string>
     <string name="promo_redeem_title" formatted="false">"Riscatta codice"</string>
+    <string name="qr_place_in_frame" formatted="false">"Posiziona il codice QR nel riquadro."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Tocca per ingrandire il codice QR"</string>
+    <string name="qr_torch_off" formatted="false">"Spegni torcia"</string>
+    <string name="qr_torch_on" formatted="false">"Accendi torcia"</string>
     <string name="receive_closed" formatted="false">"Nessuno può inviarti nuove lettere mentre la ricezione è chiusa."</string>
     <string name="receive_free" formatted="false">"Chiunque tu non abbia bloccato può scriverti gratuitamente."</string>
     <string name="receive_selected" formatted="false">"Possono scriverti solo gli account selezionati o chi dispone di un invito valido."</string>

@@ -3,20 +3,28 @@ package net.dmsg.android
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cameraswitch
+import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -212,6 +220,87 @@ class KitGalleryTest {
         for (variant in variants) {
             compose.runOnUiThread { current = variant }
             compose.mainClock.advanceTimeBy(450)
+            val image = compose.onRoot().captureToImage().asAndroidBitmap()
+            File(output, "${variant.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            image.recycle()
+        }
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (command in listOf("mkdir -p /sdcard/Download/dmsg-kit-gallery", "cp -r ${output.absolutePath}/. /sdcard/Download/dmsg-kit-gallery/")) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(shell.executeShellCommand(command)).use { it.readBytes() }
+        }
+    }
+
+    @Test fun qrScannerViewfinderRendersAcrossLooks() {
+        data class QrLook(
+            val name: String,
+            val dark: Boolean,
+            val rtl: Boolean,
+            val fontScale: Float,
+            val title: String,
+            val notice: String,
+            val guidance: String,
+            val readImage: String,
+            val pasteText: String,
+        )
+        val variants = listOf(
+            QrLook("qr-en-light", false, false, 1f, "Scan a QR code", "Scanned input stays in this draft until you review and save it.", "Place the QR code inside the frame.", "Read from an image", "Use pasted text"),
+            QrLook("qr-en-dark", true, false, 1f, "Scan a QR code", "Scanned input stays in this draft until you review and save it.", "Place the QR code inside the frame.", "Read from an image", "Use pasted text"),
+            QrLook("qr-zh-light", false, false, 1f, "扫描二维码", "扫描内容会留在草稿中，核对并保存后才会生效。", "将二维码放入框内。", "从图片读取", "使用粘贴文本"),
+            QrLook("qr-zh-dark", true, false, 1f, "扫描二维码", "扫描内容会留在草稿中，核对并保存后才会生效。", "将二维码放入框内。", "从图片读取", "使用粘贴文本"),
+            QrLook("qr-ar-rtl", false, true, 1f, "مسح رمز QR", "يبقى الإدخال الممسوح في هذه المسودة حتى تراجعه وتحفظه.", "ضع رمز QR داخل الإطار.", "القراءة من صورة", "استخدام النص الملصق"),
+            QrLook("qr-en-200", false, false, 2f, "Scan a QR code", "Scanned input stays in this draft until you review and save it.", "Place the QR code inside the frame.", "Read from an image", "Use pasted text"),
+        )
+        var current by mutableStateOf(variants.first())
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, current.fontScale),
+                LocalLayoutDirection provides if (current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                DMsgTheme(current.dark) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {
+                        Column(Modifier.fillMaxSize()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(current.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                                IconButton(onClick = {}) { Icon(Icons.Outlined.FlashlightOn, null) }
+                                IconButton(onClick = {}) { Icon(Icons.Outlined.Cameraswitch, null) }
+                            }
+                            Column(Modifier.weight(1f).fillMaxWidth().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Notice(current.notice)
+                                Surface(
+                                    Modifier.fillMaxWidth().weight(1f),
+                                    shape = MaterialTheme.shapes.large,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                ) {
+                                    QrViewfinderOverlay(Modifier.fillMaxSize())
+                                }
+                                Text(
+                                    current.guidance,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            BottomActionBar {
+                                OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Outlined.Image, null); Spacer(Modifier.width(8.dp)); Text(current.readImage)
+                                }
+                                TextButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(current.pasteText) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val output = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "kit-gallery")
+        output.mkdirs()
+        for (variant in variants) {
+            compose.runOnIdle { current = variant }
+            compose.waitForIdle()
             val image = compose.onRoot().captureToImage().asAndroidBitmap()
             File(output, "${variant.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
             image.recycle()

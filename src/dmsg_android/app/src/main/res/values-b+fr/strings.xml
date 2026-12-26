@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Utiliser"</string>
     <string name="promo_redeem_hint" formatted="false">"Saisissez un code promotionnel pour prévisualiser et activer les avantages d\'abonnement sur ce compte."</string>
     <string name="promo_redeem_title" formatted="false">"Utiliser un code"</string>
+    <string name="qr_place_in_frame" formatted="false">"Placez le QR code dans le cadre."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Touchez pour agrandir le code QR"</string>
+    <string name="qr_torch_off" formatted="false">"Éteindre la lampe torche"</string>
+    <string name="qr_torch_on" formatted="false">"Allumer la lampe torche"</string>
     <string name="receive_closed" formatted="false">"Personne ne peut vous écrire tant que la réception est désactivée."</string>
     <string name="receive_free" formatted="false">"Toute personne que vous n’avez pas bloquée peut vous écrire gratuitement."</string>
     <string name="receive_selected" formatted="false">"Seuls les comptes sélectionnés ou les personnes ayant une invitation valide peuvent vous écrire."</string>

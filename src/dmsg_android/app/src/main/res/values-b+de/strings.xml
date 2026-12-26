@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Einlösen"</string>
     <string name="promo_redeem_hint" formatted="false">"Gib einen Aktionscode ein, um Mitgliedschaftsvorteile für dieses Konto anzuzeigen und zu aktivieren."</string>
     <string name="promo_redeem_title" formatted="false">"Code einlösen"</string>
+    <string name="qr_place_in_frame" formatted="false">"Halte den QR-Code in den Rahmen."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Zum Vergrößern des QR-Codes tippen"</string>
+    <string name="qr_torch_off" formatted="false">"Taschenlampe ausschalten"</string>
+    <string name="qr_torch_on" formatted="false">"Taschenlampe einschalten"</string>
     <string name="receive_closed" formatted="false">"Bei geschlossenem Posteingang kann niemand neue Briefe senden."</string>
     <string name="receive_free" formatted="false">"Alle, die du nicht blockiert hast, können dir kostenlos schreiben."</string>
     <string name="receive_selected" formatted="false">"Nur ausgewählte Konten oder Personen mit gültiger Einladung können dir schreiben."</string>

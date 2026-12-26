@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"立即兑换"</string>
     <string name="promo_redeem_hint" formatted="false">"输入兑换码，预览并在当前账号激活对应会员权益。"</string>
     <string name="promo_redeem_title" formatted="false">"兑换码"</string>
+    <string name="qr_place_in_frame" formatted="false">"将二维码放入框内"</string>
     <string name="qr_tap_to_enlarge" formatted="false">"轻点放大二维码"</string>
+    <string name="qr_torch_off" formatted="false">"关闭手电筒"</string>
+    <string name="qr_torch_on" formatted="false">"打开手电筒"</string>
     <string name="receive_closed" formatted="false">"关闭收信后，任何人都无法发来新信。"</string>
     <string name="receive_free" formatted="false">"所有未被你屏蔽的人都可以免费来信。"</string>
     <string name="receive_selected" formatted="false">"只有选定账号或持有效邀请的人可以来信。"</string>

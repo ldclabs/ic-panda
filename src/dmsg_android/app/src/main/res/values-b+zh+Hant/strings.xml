@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"立即兌換"</string>
     <string name="promo_redeem_hint" formatted="false">"輸入促銷兌換碼，即可預覽並於此帳號啟用對應會員權益。"</string>
     <string name="promo_redeem_title" formatted="false">"兌換碼"</string>
+    <string name="qr_place_in_frame" formatted="false">"將 QR 碼置於框內"</string>
     <string name="qr_tap_to_enlarge" formatted="false">"輕點放大二維碼"</string>
+    <string name="qr_torch_off" formatted="false">"關閉手電筒"</string>
+    <string name="qr_torch_on" formatted="false">"開啟手電筒"</string>
     <string name="receive_closed" formatted="false">"關閉收信後，任何人都無法寄來新信。"</string>
     <string name="receive_free" formatted="false">"所有未被你封鎖的人都可以免費來信。"</string>
     <string name="receive_selected" formatted="false">"只有選定的帳號或持有效邀請的人可以來信。"</string>

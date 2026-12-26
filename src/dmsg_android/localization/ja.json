@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "対応が必要",
   "device_quota_used_format": "%1$s / %2$s 台のデバイスが有効",
   "join_show_phone_qr": "このスマートフォンの QR を表示",
-  "join_signin_to_show_qr": "先にサインインしてから、認証済みデバイスでスキャンするためのスマートフォンの QR コードを表示してください。"
+  "join_signin_to_show_qr": "先にサインインしてから、認証済みデバイスでスキャンするためのスマートフォンの QR コードを表示してください。",
+  "qr_torch_on": "ライトをオンにする",
+  "qr_torch_off": "ライトをオフにする"
 }

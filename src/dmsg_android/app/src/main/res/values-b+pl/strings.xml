@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Zrealizuj"</string>
     <string name="promo_redeem_hint" formatted="false">"Wpisz kod promocyjny, aby podejrzeć i aktywować korzyści subskrypcji na tym koncie."</string>
     <string name="promo_redeem_title" formatted="false">"Zrealizuj kod"</string>
+    <string name="qr_place_in_frame" formatted="false">"Umieść kod QR w ramce."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Stuknij, aby powiększyć kod QR"</string>
+    <string name="qr_torch_off" formatted="false">"Wyłącz latarkę"</string>
+    <string name="qr_torch_on" formatted="false">"Włącz latarkę"</string>
     <string name="receive_closed" formatted="false">"Gdy odbiór jest wyłączony, nikt nie może wysyłać nowych listów."</string>
     <string name="receive_free" formatted="false">"Każda niezablokowana osoba może pisać bezpłatnie."</string>
     <string name="receive_selected" formatted="false">"Mogą pisać tylko wybrane konta i osoby z ważnym zaproszeniem."</string>

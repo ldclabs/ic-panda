@@ -11339,5 +11339,17 @@
     "en": "Device approved. Confirm your identity to unlock your workspace.",
     "zh-Hans": "设备已获批准，请验证身份以解锁工作区。",
     "ios": "Device approved. Confirm your identity to unlock your workspace."
+  },
+  "qr_place_in_frame": {
+    "en": "Place the QR code inside the frame.",
+    "ios": "Place the QR code inside the frame."
+  },
+  "qr_torch_on": {
+    "en": "Turn on flashlight",
+    "zh-Hans": "打开手电筒"
+  },
+  "qr_torch_off": {
+    "en": "Turn off flashlight",
+    "zh-Hans": "关闭手电筒"
   }
 }

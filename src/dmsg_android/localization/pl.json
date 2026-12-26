@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "Wymaga działania",
   "device_quota_used_format": "Aktywne urządzenia: %1$s z %2$s",
   "join_show_phone_qr": "Pokaż kod QR tego telefonu",
-  "join_signin_to_show_qr": "Najpierw się zaloguj, a następnie pokaż kod QR tego telefonu do zeskanowania na autoryzowanym urządzeniu."
+  "join_signin_to_show_qr": "Najpierw się zaloguj, a następnie pokaż kod QR tego telefonu do zeskanowania na autoryzowanym urządzeniu.",
+  "qr_torch_on": "Włącz latarkę",
+  "qr_torch_off": "Wyłącz latarkę"
 }

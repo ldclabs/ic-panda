@@ -1179,5 +1179,7 @@
   "text_needs_attention_f50f34d": "待處理",
   "device_quota_used_format": "已啟用 %1$s / %2$s 台裝置",
   "join_show_phone_qr": "出示本機 QR 碼",
-  "join_signin_to_show_qr": "請先完成登入驗證，再產生此手機的 QR 碼供已授權裝置掃描。"
+  "join_signin_to_show_qr": "請先完成登入驗證，再產生此手機的 QR 碼供已授權裝置掃描。",
+  "qr_torch_on": "開啟手電筒",
+  "qr_torch_off": "關閉手電筒"
 }

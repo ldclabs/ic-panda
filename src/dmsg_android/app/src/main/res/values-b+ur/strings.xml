@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"استعمال کریں"</string>
     <string name="promo_redeem_hint" formatted="false">"اس اکاؤنٹ پر رکنیت کے فوائد کا پیش منظر دیکھنے اور انہیں فعال کرنے کے لیے پروموشنل کوڈ درج کریں۔"</string>
     <string name="promo_redeem_title" formatted="false">"کوڈ استعمال کریں"</string>
+    <string name="qr_place_in_frame" formatted="false">"QR کوڈ کو فریم کے اندر رکھیں۔"</string>
     <string name="qr_tap_to_enlarge" formatted="false">"QR کوڈ بڑا کرنے کے لیے ٹیپ کریں"</string>
+    <string name="qr_torch_off" formatted="false">"فلیش لائٹ آف کریں"</string>
+    <string name="qr_torch_on" formatted="false">"فلیش لائٹ آن کریں"</string>
     <string name="receive_closed" formatted="false">"وصولی بند ہو تو کوئی نیا خط نہیں بھیج سکتا۔"</string>
     <string name="receive_free" formatted="false">"جنہیں آپ نے بلاک نہیں کیا وہ سب مفت لکھ سکتے ہیں۔"</string>
     <string name="receive_selected" formatted="false">"صرف منتخب اکاؤنٹس یا درست دعوت نامہ رکھنے والے لوگ لکھ سکتے ہیں۔"</string>

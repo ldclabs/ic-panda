@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Tukarkan"</string>
     <string name="promo_redeem_hint" formatted="false">"Masukkan kode promo untuk melihat pratinjau dan mengaktifkan manfaat keanggotaan pada akun ini."</string>
     <string name="promo_redeem_title" formatted="false">"Tukarkan kode"</string>
+    <string name="qr_place_in_frame" formatted="false">"Posisikan kode QR di dalam bingkai."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Ketuk untuk memperbesar kode QR"</string>
+    <string name="qr_torch_off" formatted="false">"Matikan senter"</string>
+    <string name="qr_torch_on" formatted="false">"Nyalakan senter"</string>
     <string name="receive_closed" formatted="false">"Tidak ada yang dapat mengirim surat baru saat penerimaan ditutup."</string>
     <string name="receive_free" formatted="false">"Siapa pun yang tidak Anda blokir dapat menulis secara gratis."</string>
     <string name="receive_selected" formatted="false">"Hanya akun terpilih atau orang dengan undangan yang valid yang dapat menulis."</string>

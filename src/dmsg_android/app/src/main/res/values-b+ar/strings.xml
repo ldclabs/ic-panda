@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"استرداد"</string>
     <string name="promo_redeem_hint" formatted="false">"أدخل رمزًا ترويجيًا لمعاينة مزايا العضوية وتفعيلها على هذا الحساب."</string>
     <string name="promo_redeem_title" formatted="false">"استرداد الرمز"</string>
+    <string name="qr_place_in_frame" formatted="false">"ضع رمز QR داخل الإطار."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"اضغط لتكبير رمز QR"</string>
+    <string name="qr_torch_off" formatted="false">"إيقاف المصباح"</string>
+    <string name="qr_torch_on" formatted="false">"تشغيل المصباح"</string>
     <string name="receive_closed" formatted="false">"لا يمكن لأحد إرسال رسائل جديدة إليك ما دام الاستقبال مغلقًا."</string>
     <string name="receive_free" formatted="false">"يمكن لأي شخص لم تحظره مراسلتك مجانًا."</string>
     <string name="receive_selected" formatted="false">"يمكن للحسابات المحددة أو لمن لديهم دعوة صالحة فقط مراسلتك."</string>

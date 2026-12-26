@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Kullan"</string>
     <string name="promo_redeem_hint" formatted="false">"Bu hesapta üyelik avantajlarını önizlemek ve etkinleştirmek için bir promosyon kodu girin."</string>
     <string name="promo_redeem_title" formatted="false">"Kod kullan"</string>
+    <string name="qr_place_in_frame" formatted="false">"QR kodunu çerçevenin içine yerleştirin."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"QR kodu büyütmek için dokunun"</string>
+    <string name="qr_torch_off" formatted="false">"El fenerini kapat"</string>
+    <string name="qr_torch_on" formatted="false">"El fenerini aç"</string>
     <string name="receive_closed" formatted="false">"Mektup alımı kapalıyken kimse yeni mektup gönderemez."</string>
     <string name="receive_free" formatted="false">"Engellemediğiniz herkes ücretsiz yazabilir."</string>
     <string name="receive_selected" formatted="false">"Yalnızca seçili hesaplar veya geçerli daveti olan kişiler yazabilir."</string>

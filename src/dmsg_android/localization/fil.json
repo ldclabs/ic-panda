@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "Kailangan ng aksiyon",
   "device_quota_used_format": "%1$s sa %2$s device ang aktibo",
   "join_show_phone_qr": "Ipakita ang QR ng teleponong ito",
-  "join_signin_to_show_qr": "Mag-sign in muna, pagkatapos ay ipakita ang QR code ng teleponong ito para ma-scan ng awtorisadong device."
+  "join_signin_to_show_qr": "Mag-sign in muna, pagkatapos ay ipakita ang QR code ng teleponong ito para ma-scan ng awtorisadong device.",
+  "qr_torch_on": "I-on ang flashlight",
+  "qr_torch_off": "I-off ang flashlight"
 }

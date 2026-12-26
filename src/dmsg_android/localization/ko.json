@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "처리 필요",
   "device_quota_used_format": "활성 기기 %1$s / %2$s대",
   "join_show_phone_qr": "이 휴대폰 QR 표시",
-  "join_signin_to_show_qr": "먼저 로그인한 뒤 승인된 기기에서 스캔할 수 있도록 이 휴대폰의 QR 코드를 표시하세요."
+  "join_signin_to_show_qr": "먼저 로그인한 뒤 승인된 기기에서 스캔할 수 있도록 이 휴대폰의 QR 코드를 표시하세요.",
+  "qr_torch_on": "손전등 켜기",
+  "qr_torch_off": "손전등 끄기"
 }

@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"I-redeem"</string>
     <string name="promo_redeem_hint" formatted="false">"Maglagay ng promotional code upang i-preview at i-activate ang mga benepisyo ng membership sa account na ito."</string>
     <string name="promo_redeem_title" formatted="false">"I-redeem ang code"</string>
+    <string name="qr_place_in_frame" formatted="false">"Itapat ang QR code sa loob ng frame."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"I-tap para palakihin ang QR code"</string>
+    <string name="qr_torch_off" formatted="false">"I-off ang flashlight"</string>
+    <string name="qr_torch_on" formatted="false">"I-on ang flashlight"</string>
     <string name="receive_closed" formatted="false">"Walang makakapagpadala ng bagong liham habang sarado ang pagtanggap."</string>
     <string name="receive_free" formatted="false">"Maaaring sumulat nang libre ang sinumang hindi mo hinarangan."</string>
     <string name="receive_selected" formatted="false">"Ang mga napiling account o taong may wastong imbitasyon lang ang maaaring sumulat."</string>

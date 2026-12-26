@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Đổi mã"</string>
     <string name="promo_redeem_hint" formatted="false">"Nhập mã khuyến mãi để xem trước và kích hoạt quyền lợi hội viên cho tài khoản này."</string>
     <string name="promo_redeem_title" formatted="false">"Đổi mã"</string>
+    <string name="qr_place_in_frame" formatted="false">"Đặt mã QR vào trong khung."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Chạm để phóng to mã QR"</string>
+    <string name="qr_torch_off" formatted="false">"Tắt đèn pin"</string>
+    <string name="qr_torch_on" formatted="false">"Bật đèn pin"</string>
     <string name="receive_closed" formatted="false">"Không ai có thể gửi thư mới khi bạn đóng nhận thư."</string>
     <string name="receive_free" formatted="false">"Bất kỳ ai bạn chưa chặn đều có thể gửi thư miễn phí."</string>
     <string name="receive_selected" formatted="false">"Chỉ tài khoản đã chọn hoặc người có lời mời hợp lệ mới có thể gửi thư."</string>

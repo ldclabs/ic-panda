@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"사용하기"</string>
     <string name="promo_redeem_hint" formatted="false">"프로모션 코드를 입력해 이 계정의 멤버십 혜택을 미리 보고 활성화하세요."</string>
     <string name="promo_redeem_title" formatted="false">"코드 사용"</string>
+    <string name="qr_place_in_frame" formatted="false">"QR 코드를 프레임 안에 맞추세요."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"탭하여 QR 코드 확대"</string>
+    <string name="qr_torch_off" formatted="false">"손전등 끄기"</string>
+    <string name="qr_torch_on" formatted="false">"손전등 켜기"</string>
     <string name="receive_closed" formatted="false">"수신을 닫으면 아무도 새 편지를 보낼 수 없습니다."</string>
     <string name="receive_free" formatted="false">"차단하지 않은 사람은 누구나 무료로 편지를 보낼 수 있습니다."</string>
     <string name="receive_selected" formatted="false">"선택한 계정이나 유효한 초대를 받은 사람만 편지를 보낼 수 있습니다."</string>

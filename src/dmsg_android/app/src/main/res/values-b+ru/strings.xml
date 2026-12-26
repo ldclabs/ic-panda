@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Активировать"</string>
     <string name="promo_redeem_hint" formatted="false">"Введите промокод, чтобы проверить и активировать преимущества подписки для этого аккаунта."</string>
     <string name="promo_redeem_title" formatted="false">"Активировать код"</string>
+    <string name="qr_place_in_frame" formatted="false">"Поместите QR-код в рамку."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Нажмите, чтобы увеличить QR-код"</string>
+    <string name="qr_torch_off" formatted="false">"Выключить фонарик"</string>
+    <string name="qr_torch_on" formatted="false">"Включить фонарик"</string>
     <string name="receive_closed" formatted="false">"Пока приём закрыт, никто не может присылать вам новые письма."</string>
     <string name="receive_free" formatted="false">"Все, кого вы не заблокировали, могут писать вам бесплатно."</string>
     <string name="receive_selected" formatted="false">"Вам могут писать только выбранные аккаунты и люди с действующим приглашением."</string>

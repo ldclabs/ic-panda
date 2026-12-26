@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"Inwisselen"</string>
     <string name="promo_redeem_hint" formatted="false">"Voer een promotiecode in om lidmaatschapsvoordelen op dit account te bekijken en te activeren."</string>
     <string name="promo_redeem_title" formatted="false">"Code inwisselen"</string>
+    <string name="qr_place_in_frame" formatted="false">"Plaats de QR-code binnen het kader."</string>
     <string name="qr_tap_to_enlarge" formatted="false">"Tik om de QR-code te vergroten"</string>
+    <string name="qr_torch_off" formatted="false">"Zaklamp uitschakelen"</string>
+    <string name="qr_torch_on" formatted="false">"Zaklamp inschakelen"</string>
     <string name="receive_closed" formatted="false">"Zolang de ontvangst is gesloten, kan niemand nieuwe brieven sturen."</string>
     <string name="receive_free" formatted="false">"Iedereen die je niet hebt geblokkeerd, kan gratis schrijven."</string>
     <string name="receive_selected" formatted="false">"Alleen geselecteerde accounts en mensen met een geldige uitnodiging kunnen schrijven."</string>

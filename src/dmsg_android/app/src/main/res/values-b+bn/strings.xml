@@ -535,7 +535,10 @@
     <string name="promo_redeem_action" formatted="false">"রিডিম করুন"</string>
     <string name="promo_redeem_hint" formatted="false">"এই অ্যাকাউন্টে সদস্যপদ সুবিধা প্রিভিউ এবং সক্রিয় করতে একটি প্রোমোশনাল কোড লিখুন।"</string>
     <string name="promo_redeem_title" formatted="false">"কোড রিডিম করুন"</string>
+    <string name="qr_place_in_frame" formatted="false">"QR কোডটি ফ্রেমের মধ্যে রাখুন।"</string>
     <string name="qr_tap_to_enlarge" formatted="false">"QR কোড বড় করতে ট্যাপ করুন"</string>
+    <string name="qr_torch_off" formatted="false">"ফ্ল্যাশলাইট বন্ধ করুন"</string>
+    <string name="qr_torch_on" formatted="false">"ফ্ল্যাশলাইট চালু করুন"</string>
     <string name="receive_closed" formatted="false">"চিঠি গ্রহণ বন্ধ থাকলে কেউ নতুন চিঠি পাঠাতে পারবেন না।"</string>
     <string name="receive_free" formatted="false">"আপনি যাঁদের অবরুদ্ধ করেননি তাঁরা বিনামূল্যে লিখতে পারেন।"</string>
     <string name="receive_selected" formatted="false">"কেবল নির্বাচিত অ্যাকাউন্ট বা বৈধ আমন্ত্রণধারীরা চিঠি লিখতে পারেন।"</string>

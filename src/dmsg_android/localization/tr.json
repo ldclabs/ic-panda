@@ -1178,5 +1178,7 @@
   "text_needs_attention_f50f34d": "İşlem gerekiyor",
   "device_quota_used_format": "%2$s cihazdan %1$s tanesi etkin",
   "join_show_phone_qr": "Bu telefonun QR kodunu göster",
-  "join_signin_to_show_qr": "Önce oturum açın, ardından yetkili bir cihazla taramak için bu telefonun QR kodunu gösterin."
+  "join_signin_to_show_qr": "Önce oturum açın, ardından yetkili bir cihazla taramak için bu telefonun QR kodunu gösterin.",
+  "qr_torch_on": "El fenerini aç",
+  "qr_torch_off": "El fenerini kapat"
 }
