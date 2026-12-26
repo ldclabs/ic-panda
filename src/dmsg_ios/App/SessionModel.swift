@@ -179,7 +179,7 @@ final class SessionModel {
 
     var immediateBackgroundLock = false {
         didSet {
-            if immediateBackgroundLock != oldValue { persistPreferencesQuietly() }
+            if immediateBackgroundLock != oldValue { persistSettings() }
         }
     }
     /// Accounts whose security-alert prompt was set aside on this device.
@@ -398,7 +398,7 @@ final class SessionModel {
         guard unlocked, let account = session?.account else { return }
         let value = String(label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         deviceLabels[account + "/" + device] = value.isEmpty ? nil : value
-        persistPreferencesQuietly()
+        persistSettings()
     }
 
     func formDraft<T: Decodable>(_ key: String, as: T.Type) -> T? {
@@ -473,20 +473,20 @@ final class SessionModel {
     func setAutomaticSync(_ enabled: Bool) {
         guard let account = session?.account else { return }
         if enabled { manualSyncAccounts.remove(account) } else { manualSyncAccounts.insert(account); stopAutomaticSync(.disabled) }
-        persistPreferencesQuietly()
+        persistSettings()
     }
 
     func setNearbyDiscovery(_ enabled: Bool) {
         guard let account = session?.account else { return }
         if enabled { nearbyDiscoveryAccounts.insert(account) } else { nearbyDiscoveryAccounts.remove(account) }
-        persistPreferencesQuietly()
+        persistSettings()
     }
 
     /// "Not now" on the security-alert prompt; binding another login offers it again.
     func setNotificationSetupDismissed(_ dismissed: Bool, account: String) {
         guard notificationSetupDismissed.contains(account) != dismissed else { return }
         if dismissed { notificationSetupDismissed.insert(account) } else { notificationSetupDismissed.remove(account) }
-        persistPreferencesQuietly()
+        persistSettings()
     }
 
     private func makePreferences() -> LocalPreferences {
@@ -501,6 +501,13 @@ final class SessionModel {
 
     func writePreferences(at root: URL, syncAvatars: Bool = false) throws {
         try makePreferences().write(at: root, syncAvatars: syncAvatars)
+    }
+
+    private func persistSettings() {
+        guard let files else { return }
+        makePreferences().writeInBackground(at: files.root) { [weak self] error in
+            self?.report(error)
+        }
     }
 
     func persistPreferencesQuietly(syncAvatars: Bool = false) {

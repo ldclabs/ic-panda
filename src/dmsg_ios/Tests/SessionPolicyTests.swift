@@ -236,6 +236,18 @@ final class SessionPolicyTests: XCTestCase {
         }
     }
 
+    func testFailedBackgroundSettingsWriteReportsTheError() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data().write(to: root)
+        let failed = expectation(description: "The settings write reports a storage failure")
+        LocalPreferences(immediateBackgroundLock: true).writeInBackground(at: root) { error in
+            XCTAssertTrue(error is CocoaError)
+            failed.fulfill()
+        }
+        await fulfillment(of: [failed], timeout: 2)
+    }
+
     func testReadWaitsForQueuedBackgroundWrite() throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

@@ -47,6 +47,20 @@ final class SearchModelsTests: XCTestCase {
         XCTAssertEqual(model.vaultSort, "updated")
     }
 
+    @MainActor func testInterruptedLegacyDraftSelectionRestartsWhenVisible() {
+        let model = SessionModel()
+        model.loadFixtures()
+        model.lifecycle = .active
+        model.openLegacyDraft("draft-1")
+        XCTAssertEqual(model.pendingLegacyDraft, "draft-1")
+        model.background()
+        XCTAssertNil(model.pendingLegacyDraft)
+        model.lifecycle = .active
+        XCTAssertEqual(model.pendingLegacyDraft, "draft-1")
+        model.openGlobalChannelHit("channel-1")
+        XCTAssertNil(model.pendingLegacyDraft)
+    }
+
     @MainActor func testGlobalHitsReplaceThePreviousWorkspaceDestination() {
         let model = SessionModel()
         model.route.message = "old-channel"

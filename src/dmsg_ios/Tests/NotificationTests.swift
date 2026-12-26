@@ -475,6 +475,42 @@ final class NotificationTests: XCTestCase {
     }
 
     @MainActor
+    func testRemainingPlansRespectASettingChangedDuringDelivery() async {
+        let account = "040g2081040g2081040g"
+        let engine = await StubEmailSyncEngine.make(account: account)
+        let model = SessionModel()
+        model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked", account: account,
+            deviceId: "fixture-device", pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true,
+            loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil),
+            items: [], engine: engine)
+        model.lifecycle = .active
+        var results: [String: NotificationPresentationResult] = [:]
+        engine.onResult = { [weak engine] id, result in
+            results[id] = result
+            engine?.alertsEnabled = false
+        }
+        await model.notifications.refresh(model)
+        XCTAssertEqual(results["action"], .submitted)
+        XCTAssertEqual(results["message"], .suppressed)
+        XCTAssertEqual(model.notifications.presented?.deliveryId, "action")
+    }
+
+    @MainActor
+    func testBackgroundDeliveryStopsWhenTheAppResumesBetweenPlans() async {
+        let engine = await StubEmailSyncEngine.make(account: "040g2081040g2081040g")
+        let model = SessionModel()
+        model.lifecycle = .background
+        engine.alertsEnabled = false
+        var processed: [String] = []
+        engine.onResult = { id, _ in
+            processed.append(id)
+            model.lifecycle = .active
+        }
+        await model.notifications.deliverInBackground(model, engine: engine)
+        XCTAssertEqual(processed, ["action"])
+    }
+
+    @MainActor
     func testImmediateLockCanDeliverWithheldPushAfterClearingSession() async {
         let engine = await StubEmailSyncEngine.make(account: "040g2081040g2081040g")
         let model = SessionModel()
@@ -533,6 +569,9 @@ final class NotificationTests: XCTestCase {
 }
 
 private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
+    @MainActor var alertsEnabled = true
+    @MainActor var onResult: ((String, NotificationPresentationResult) -> Void)?
+
     private actor State {
         var account = ""
         var synced = false
@@ -587,7 +626,8 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
 
     override func notificationPreferences(selected: String?) async throws -> ObjectSnapshot {
         let account = await state.account
-        let json = #"{"global":{"revision":1,"enabled":true,"paused_until":null,"quiet_hours":null,"security_exception":false,"badge":"all"},"account":{"revision":1,"enabled":true,"categories":{"security":{"enabled":true,"sound":true},"action":{"enabled":true,"sound":false},"message":{"enabled":true,"sound":false},"service":{"enabled":true,"sound":false}},"agent_mail":{},"remote_revision":1},"account_id":"\#(account)","remote_supported":true,"global_pending_sync":false,"global_conflict":false,"account_conflict":false,"registration_required":false}"#
+        let enabled = await alertsEnabled
+        let json = #"{"global":{"revision":1,"enabled":\#(enabled),"paused_until":null,"quiet_hours":null,"security_exception":false,"badge":"all"},"account":{"revision":1,"enabled":true,"categories":{"security":{"enabled":true,"sound":true},"action":{"enabled":true,"sound":false},"message":{"enabled":true,"sound":false},"service":{"enabled":true,"sound":false}},"agent_mail":{},"remote_revision":1},"account_id":"\#(account)","remote_supported":true,"global_pending_sync":false,"global_conflict":false,"account_conflict":false,"registration_required":false}"#
         return ObjectSnapshot(generation: 1, json: json)
     }
 
@@ -600,7 +640,18 @@ private final class StubEmailSyncEngine: MobileEngine, @unchecked Sendable {
 
     override func notificationNext(context: NotificationPresentationContext) async throws -> ObjectSnapshot {
         if !context.foreground { await state.recordBackground(context.withheld) }
+        if await MainActor.run(body: { self.onResult != nil }) {
+            let account = await state.account
+            let plans = ["action", "message"].map { kind in
+                #"{"account":"\#(account)","system_id":"\#(kind)","delivery_id":"\#(kind)","category":"\#(kind)","target":{"kind":"summary","id":"\#(kind)"},"covered":[],"sound":false,"in_app":\#(context.foreground),"update":false}"#
+            }
+            return ObjectSnapshot(generation: 1, json: #"{"plans":[\#(plans.joined(separator: ","))],"remove":[]}"#)
+        }
         return ObjectSnapshot(generation: 1, json: #"{"plans":[],"remove":[],"next_due":null}"#)
+    }
+
+    override func notificationResult(selected: String, systemId: String, deliveryId: String, result: NotificationPresentationResult) async throws {
+        await MainActor.run { self.onResult?(deliveryId, result) }
     }
 
     func mailPasses() async -> [Bool] { await state.mailPasses }

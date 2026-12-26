@@ -68,10 +68,13 @@ struct LocalPreferences: Codable, Equatable, Sendable {
         try Self.writeQueue.sync { try persist(at: root, syncAvatars: syncAvatars) }
     }
 
-    func writeInBackground(at root: URL, syncAvatars: Bool = false) {
-        let snapshot = self
+    func writeInBackground(at root: URL, syncAvatars: Bool = false,
+                           onFailure: (@MainActor @Sendable (Error) -> Void)? = nil) {
         Self.writeQueue.async {
-            try? snapshot.persist(at: root, syncAvatars: syncAvatars)
+            do { try persist(at: root, syncAvatars: syncAvatars) }
+            catch {
+                if let onFailure { Task { @MainActor in onFailure(error) } }
+            }
         }
     }
 

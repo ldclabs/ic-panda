@@ -296,6 +296,9 @@ extension SessionModel {
         else { route.message = channelID }
     }
 
+    // Backgrounding invalidates the read. Keep the selection and restart it on return.
+    var pendingLegacyDraft: String? { unlocked && !concealed ? route.letterDraft : nil }
+
     func openLegacyDraft(_ id: String) {
         guard !localAccount else { return }
         selectedTab = .messages
