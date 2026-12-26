@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import net.dmsg.android.R
@@ -89,7 +90,7 @@ internal val grantableDeviceCapabilities = listOf(
         fun onError(code: String) { if (currentInput()) failed(code) }
         val current = view
         val phase = current?.text("stage")
-        if (advance && phase in setOf("waiting_device", "authorized") && state.session?.principal == current?.text("principal")) {
+        if (advance && phase in setOf("waiting_device", "waiting_root", "authorized") && state.session?.principal == current?.text("principal")) {
             client.perform({ it.pollJoinProgress(current?.text("account")).decode().objectValue() }, key = key, quiet = true, userInitiated = false, onError = ::onError) { progress ->
                 if (!currentInput()) return@perform
                 failure = null
@@ -100,6 +101,8 @@ internal val grantableDeviceCapabilities = listOf(
                         view = JsonObject(current + ("stage" to JsonPrimitive("ready_to_unlock")))
                         paused = true
                     }
+                } else if (progress.text("stage") == "waiting_root" && current != null && phase != "waiting_root") {
+                    view = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
                 } else if ((current?.unsigned("expires_at") ?: ULong.MAX_VALUE) <= System.currentTimeMillis().toULong()) {
                     failed("EXPIRED")
                 }
@@ -108,9 +111,15 @@ internal val grantableDeviceCapabilities = listOf(
             client.perform({ it.accountInvitation(input, if (advance) current?.text("principal") else null, advance && phase == "bind_login").decode().objectValue() },
                 key = key, quiet = true, onError = ::onError) { next ->
                 if (currentInput()) {
-                    view = next
                     failure = null
-                    if (next.text("stage") == "authorized" && state.unlocked && state.session?.account == next.text("account")) client.showAccountInvitation(false)
+                    if (next.text("stage") == "authorized" && state.unlocked && state.session?.account == next.text("account")) {
+                        client.showAccountInvitation(false)
+                    } else if (next.text("stage") == "authorized" && next.flag("single_enroll") && next.flag("needs_presence")) {
+                        view = JsonObject(next + ("stage" to JsonPrimitive("ready_to_unlock")))
+                        paused = true
+                    } else {
+                        view = next
+                    }
                 }
             }
         }
@@ -147,6 +156,8 @@ internal val grantableDeviceCapabilities = listOf(
                     activeJoin = JsonObject(current + ("stage" to JsonPrimitive("ready_to_unlock")))
                     paused = true
                 }
+            } else if (progress.text("stage") == "waiting_root" && activeStage != "waiting_root") {
+                activeJoin = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
             }
         }
     }
@@ -173,8 +184,8 @@ internal val grantableDeviceCapabilities = listOf(
         }
     }
     LaunchedEffect(modeIndex, stage, activeStage, paused, state.concealed, state.session?.principal) {
-        val shouldPoll = if (modeIndex == 1) activeStage == "waiting_approval"
-        else stage in setOf("waiting_login", "waiting_device", "authorized")
+        val shouldPoll = if (modeIndex == 1) activeStage in setOf("waiting_approval", "waiting_root")
+        else stage in setOf("waiting_login", "waiting_device", "waiting_root", "authorized")
         while (!paused && !state.concealed && shouldPoll) {
             delay(3000)
             if (modeIndex == 1) pollActiveJoin() else check(advance = true)
@@ -271,7 +282,7 @@ internal val grantableDeviceCapabilities = listOf(
                                     Section { ListRow(str(R.string.join_identity), value = str(R.string.text_completed_6ff49bc)) }
                                 }
                                 if (failure == null) {
-                                    Notice(str(if (state.session?.state == "root_required") R.string.pair_preparing_vault else if (stage == "waiting_login") R.string.join_wait_login else R.string.join_wait_device))
+                                    Notice(str(if (stage == "waiting_root" || state.session?.state == "root_required") R.string.pair_preparing_vault else if (stage == "waiting_login") R.string.join_wait_login else R.string.join_wait_device))
                                 }
                             }
                         }
@@ -568,8 +579,15 @@ internal val grantableDeviceCapabilities = listOf(
                         val replacesArg = (shown.text("replaces") ?: chosenReplaces).trim().ifEmpty { null }
                         client.perform({ core ->
                             val candidateToken = shown.required("token")
-                            core.approveDeviceEnrollment(candidateToken, roleArg, capsArg, replacesArg).decode().objectValue().required("id")
-                        }, key = key, onError = { error = if (it in setOf("EXPIRED", "VERSION_CONFLICT")) "PAIR_REFRESH" else it }) { receipt = it }
+                            core.approveDeviceEnrollment(candidateToken, roleArg, capsArg, replacesArg).decode().objectValue()
+                        }, key = key, onError = { error = if (it in setOf("EXPIRED", "VERSION_CONFLICT")) "PAIR_REFRESH" else it }) { result ->
+                            val preflight = (result["requests"] as? JsonArray)?.firstOrNull()?.objectValue()?.text("id")
+                            if (preflight != null) {
+                                client.approvals.open(preflight)
+                            } else {
+                                receipt = result.required("id")
+                            }
+                        }
                     },
                     enabled = !state.working(key) && (!shown.flag("flexible_role") || chosenCaps.isNotEmpty()),
                     modifier = Modifier.fillMaxWidth(),

@@ -255,13 +255,22 @@ class ClientController internal constructor(private val application: Application
                     val openedEngine = openEngine(privateFiles, platform)
                     val mfg = android.os.Build.MANUFACTURER?.trim().orEmpty()
                     val mod = android.os.Build.MODEL?.trim().orEmpty()
-                    val hintLabel = when {
+                    val rawHint = when {
                         mod.isNotEmpty() && mfg.isNotEmpty() && mod.startsWith(mfg, ignoreCase = true) -> mod
                         mod.isNotEmpty() && mfg.isNotEmpty() -> "$mfg $mod"
                         mod.isNotEmpty() -> mod
                         else -> "Android"
                     }
-                    runCatching { openedEngine.setLocalDeviceHint(hintLabel, "Android") }
+                    val hintLabel = buildString {
+                        var bytes = 0
+                        for (ch in rawHint) {
+                            val len = ch.toString().toByteArray(Charsets.UTF_8).size
+                            if (bytes + len > 80) break
+                            append(ch)
+                            bytes += len
+                        }
+                    }
+                    runCatching { openedEngine.setLocalDeviceHint(hintLabel.ifEmpty { "Android" }, "Android") }
                     Triple(privateFiles, platform, openedEngine)
                 }
                 files = opened.first; security = opened.second; sessions.install(opened.third)

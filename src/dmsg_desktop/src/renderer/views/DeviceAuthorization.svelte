@@ -62,6 +62,7 @@
   let chosenReplaces = $state('')
   let busy = $state('')
   let error = $state('')
+  let preflightNotice = $state('')
   let loginApproval = $state('')
   let loginApproved = $state(false)
   let otherAdmins = $state<string[] | null>(null)
@@ -76,11 +77,13 @@
   const canApproveCandidate = $derived(
     !!candidate &&
     (!candidate.route || candidate.route === 'approve' || (candidate.route === 'quota_full' && !!chosenReplaces)) &&
+    (!candidate.flexible_role || chosenCaps.length > 0) &&
     (!enrollmentOnly || candidate.kind === 'approval_key')
   )
 
   function applyCandidate(next: Candidate) {
     candidate = next
+    preflightNotice = ''
     chosenRole = next.role ?? 'Administrator'
     chosenCaps = (next.capabilities ?? ['ContentSign', 'VaultUnlock', 'RootManage']).filter(c => deviceCapabilities.has(c))
     chosenReplaces = next.replaces ?? inviteReplaces ?? ''
@@ -107,7 +110,7 @@
     if (!value) {
       revision++; cancelInvitation(); scanning = false; busy = ''; candidate = null; enrollment = null
       quotaGate = null; inviteReplaces = ''; chosenReplaces = ''
-      request = ''; pending = ''; loginApproval = ''; loginApproved = false; otherAdmins = null; error = ''
+      request = ''; pending = ''; loginApproval = ''; loginApproved = false; otherAdmins = null; error = ''; preflightNotice = ''
     }
   }
 
@@ -115,7 +118,7 @@
   const current = (turn: number) => alive && open && revision === turn
 
   function setRequest(value: string) {
-    revision++; request = value; candidate = null; enrollment = null; pending = ''; error = ''; busy = ''
+    revision++; request = value; candidate = null; enrollment = null; pending = ''; error = ''; preflightNotice = ''; busy = ''
   }
 
   function deviceOptionLabel(dev: ReplaceableDevice) {
@@ -168,7 +171,7 @@
     inviteReplaces = replacesDevice
     quotaGate = null
     loginApproval = ''; loginApproved = false; otherAdmins = null; manual = false; scanning = false
-    candidate = null; enrollment = null; request = ''; pending = ''; error = ''; busy = 'invite'
+    candidate = null; enrollment = null; request = ''; pending = ''; error = ''; preflightNotice = ''; busy = 'invite'
     try {
       const next = await call<Invitation & { route?: string; approvers?: string[]; quota?: QuotaView }>('device/pair_invite', {
         with_login: true,
@@ -198,7 +201,7 @@
 
   function paste() {
     revision++; cancelInvitation(); scanning = false; candidate = null; enrollment = null; quotaGate = null
-    request = ''; pending = ''; loginApproval = ''; loginApproved = false; otherAdmins = null; busy = ''; error = ''; manual = true
+    request = ''; pending = ''; loginApproval = ''; loginApproved = false; otherAdmins = null; busy = ''; error = ''; preflightNotice = ''; manual = true
   }
 
   function camera() {
@@ -254,18 +257,18 @@
   async function review() {
     if (!candidate || busy || expired || disabled || !canApproveCandidate || candidateQuotaFull) return
     const turn = revision
-    busy = 'submit'; error = ''
+    busy = 'submit'; error = ''; preflightNotice = ''
     try {
       if (!pending) {
-        let result: { id: string }
+        let result: { id?: string; requests?: { id: string }[] }
         if (candidate.kind === 'login_binding') {
           result = await call<{ id: string }>('account/bind_approve', { token: candidate.token, principal: candidate.principal })
         } else if (candidate.kind === 'approval_key') {
           result = await call<{ id: string }>('device/key_approve', { token: candidate.token, device: candidate.device_id })
         } else if (candidate.kind === 'succession') {
-          result = await call<{ id: string }>('device/succession_approve', { token: candidate.token, device: candidate.device_id })
+          result = await call<{ id?: string; requests?: { id: string }[] }>('device/succession_approve', { token: candidate.token, device: candidate.device_id })
         } else {
-          result = await call<{ id: string }>('device/approve', {
+          result = await call<{ id?: string; requests?: { id: string }[] }>('device/approve', {
             token: candidate.token,
             device: candidate.device_id,
             ...(candidate.flexible_role ? { role: chosenRole, capabilities: chosenCaps } : {}),
@@ -273,6 +276,12 @@
           })
         }
         if (!current(turn)) return
+        if (Array.isArray(result.requests) && result.requests.length) {
+          preflightNotice = `${t('successionApprovals', { n: result.requests.length })} ${t('successionRefreshRequest')}`
+          if (result.requests[0]?.id) await bridge(() => window.dmsg.openApproval(result.requests![0].id))
+          return
+        }
+        if (!result.id) throw new Error('INTEGRITY_FAILED')
         pending = result.id
       }
       await bridge(() => window.dmsg.openApproval(pending))
@@ -306,6 +315,7 @@
 >
   <div class="grid gap-4">
     {#if error}<Notice failure={error} tone="danger" testid="device-authorization-error">{error}</Notice>{/if}
+    {#if preflightNotice}<Notice>{preflightNotice}</Notice>{/if}
     {#if manual && !handoff}
       {#if scanning}
         <QrCamera onImage={readFrame} onCancel={() => { revision++; scanning = false }} />
@@ -418,6 +428,7 @@
                 <Select
                   value={chosenReplaces}
                   label={t('deviceReplaceTarget')}
+                  placeholder={candidate.quota?.quota_full ? t('deviceReplacePick') : undefined}
                   options={[
                     ...(candidate.quota?.quota_full ? [] : [{ value: '', label: t('deviceReplaceNone') }]),
                     ...candidate.quota.replaceable_devices.map(dev => ({ value: dev.device_id, label: deviceOptionLabel(dev) }))
@@ -443,17 +454,6 @@
           <Notice tone="warn">
             {candidate.quota?.plan ? t('deviceQuotaFull', { plan: candidate.quota.plan, limit: candidate.quota.device_limit ?? 0 }) : t('deviceQuotaFullGeneric')}
           </Notice>
-          {#if candidate.quota?.replaceable_devices?.length}
-            <Select
-              value={chosenReplaces}
-              label={t('deviceReplacePick')}
-              placeholder={t('deviceReplacePick')}
-              options={candidate.quota.replaceable_devices.map(dev => ({ value: dev.device_id, label: deviceOptionLabel(dev) }))}
-              onChange={(next) => { pending = ''; chosenReplaces = next }}
-              disabled={!!busy}
-              testid="device-quota-select"
-            />
-          {/if}
         {:else if (expired && !enrollment) || candidate.route === 'refresh'}
           <Notice tone="warn">{t('pairRefreshRequest')}</Notice>
         {:else if candidate.route === 'done'}

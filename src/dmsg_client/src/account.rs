@@ -2624,6 +2624,28 @@ impl Client {
                 )
                 .await?;
         }
+        if !succession
+            && let Some(auth) = enroll.as_ref().and_then(|e| e.pending_auth.as_ref())
+            && self
+                .enroll_unsupported
+                .contains(&(account.home, account.id))
+            && !state.info.auth_bindings.contains(&auth.principal)
+            && !state
+                .info
+                .hardware_policy
+                .contains(&HardwarePurpose::AccountControl)
+        {
+            state = self
+                .mutate_with_state(
+                    &state,
+                    AccountCommand::BindAuth {
+                        principal: auth.principal,
+                        nonce: auth.nonce,
+                    },
+                    None,
+                )
+                .await?;
+        }
         let need_root_rotation = state.info.vault_write_state
             == dmsg_types::user::VaultWriteState::RekeyRequired
             || self.root_plan()?.is_some();
@@ -2634,30 +2656,6 @@ impl Client {
             self.rotate_root_with_pairing_key(pairing_key).await?;
         }
         let _ = self.flush_pending_device_meta();
-        if let Some(auth) = enroll.as_ref().and_then(|e| e.pending_auth.as_ref())
-            && self
-                .enroll_unsupported
-                .contains(&(account.home, account.id))
-        {
-            let latest = self.refresh(account.home, &account.id).await?;
-            if !latest.info.auth_bindings.contains(&auth.principal)
-                && !latest
-                    .info
-                    .hardware_policy
-                    .contains(&HardwarePurpose::AccountControl)
-            {
-                let _ = self
-                    .mutate_with_state(
-                        &latest,
-                        AccountCommand::BindAuth {
-                            principal: auth.principal,
-                            nonce: auth.nonce,
-                        },
-                        None,
-                    )
-                    .await?;
-            }
-        }
         if let Some((suite, public_key)) = pq_kem {
             self.mirror_paired_pq_kem_best_effort(account.id, device.device_id, suite, public_key)
                 .await;

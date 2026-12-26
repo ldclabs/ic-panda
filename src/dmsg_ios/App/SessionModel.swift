@@ -349,8 +349,8 @@ final class SessionModel {
             }
             guard UIApplication.shared.isProtectedDataAvailable, openingEpoch == epoch else { try? await engine.shutdown(); return }
             self.files = files; self.security = security; self.engine = engine
-            let localDeviceName = UIDevice.current.name
-            try? await engine.setLocalDeviceHint(label: localDeviceName, platform: "iOS")
+            let localDeviceName = Self.boundedUTF8(UIDevice.current.name, maxBytes: 80)
+            try? await engine.setLocalDeviceHint(label: localDeviceName.isEmpty ? nil : localDeviceName, platform: "iOS")
             try adopt(try await engine.sessionState())
             uncoverIfActive()
             await openPendingPushRoute()
@@ -396,17 +396,42 @@ final class SessionModel {
         return deviceLabels[account + "/" + device]
     }
 
+    static func boundedUTF8(_ text: String, maxBytes: Int) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.utf8.count > maxBytes else { return trimmed }
+        var out = ""
+        var bytes = 0
+        for ch in trimmed {
+            let len = String(ch).utf8.count
+            if bytes + len > maxBytes { break }
+            out.append(ch)
+            bytes += len
+        }
+        return out
+    }
+
     func setDeviceLabel(_ device: String, label: String) {
         guard unlocked, let account = session?.account else { return }
-        let value = String(label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        let value = Self.boundedUTF8(label, maxBytes: 80)
         deviceLabels[account + "/" + device] = value.isEmpty ? nil : value
         persistSettings()
+    }
+
+    func saveDeviceLabel(_ device: String, label: String) async -> Bool {
+        guard unlocked, let account = session?.account, let engine else { return false }
+        let value = Self.boundedUTF8(label, maxBytes: 80)
         let currentEpoch = epoch
-        Task {
-            guard let engine, currentEpoch == self.epoch else { return }
-            _ = try? await engine.setDeviceLabel(device: device, label: value.isEmpty ? nil : value)
+        do {
+            _ = try await engine.setDeviceLabel(device: device, label: value.isEmpty ? nil : value)
+            guard currentEpoch == self.epoch else { return false }
+            deviceLabels[account + "/" + device] = value.isEmpty ? nil : value
+            persistSettings()
             _ = try? await engine.retrySyncEarly(network: false)
             if currentEpoch == self.epoch { contentRevision &+= 1 }
+            return true
+        } catch {
+            if currentEpoch == self.epoch { report(error) }
+            return false
         }
     }
 

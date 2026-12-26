@@ -865,7 +865,8 @@ pub async fn poll_join_progress<H: Hold>(h: &H, account_hint: Option<AccountId>)
         }));
     }
 
-    if let (Some(login_ic), Some(nonce)) = (&ic, pending_nonce) {
+    if let Some(nonce) = pending_nonce {
+        let login_ic = ic.as_ref().ok_or(Error::AuthRequired)?;
         let homes = user_homes(login_ic, handle_canister, &pins).await?;
         let bound = find_account(login_ic, &homes.user_homes).await?;
         if bound != Some((home, account)) {
@@ -873,7 +874,11 @@ pub async fn poll_join_progress<H: Hold>(h: &H, account_hint: Option<AccountId>)
                 .update::<_, Result<()>>(home, "accept_auth_binding", (&account, nonce))
                 .await
             {
-                Ok(Ok(())) | Ok(Err(Error::NotFound)) => {}
+                Ok(Ok(())) => {}
+                Ok(Err(Error::NotFound)) => {
+                    let recheck = find_account(login_ic, &homes.user_homes).await?;
+                    ensure(recheck == Some((home, account)), Error::NotFound)?;
+                }
                 Ok(Err(error)) | Err(error) => return Err(error),
             }
         }

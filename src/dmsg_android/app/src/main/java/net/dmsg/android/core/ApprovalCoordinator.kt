@@ -91,13 +91,19 @@ class ApprovalCoordinator(private val client: ClientController) {
     ) {
         mutableReceipts.value[key]?.let { open(it); return }
         client.perform(
-            { create(it).decode().objectValue().required("id") },
+            { create(it).decode().objectValue() },
             key = "approval:request:" + key,
             quiet = onError != null,
             onError = onError ?: {},
-        ) { id ->
-            mutableReceipts.value += key to id
-            if (active()) open(id)
+        ) { result ->
+            val preflight = (result["requests"] as? JsonArray)?.firstOrNull()?.objectValue()?.text("id")
+            if (preflight != null) {
+                if (active()) open(preflight)
+            } else {
+                val id = result.required("id")
+                mutableReceipts.value += key to id
+                if (active()) open(id)
+            }
         }
     }
     fun decide(value: ApprovalDetail, approved: Boolean, onDecided: () -> Unit) {

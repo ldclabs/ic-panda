@@ -33,6 +33,7 @@ struct DesktopPairingView: View {
         var deviceId: String?
         var code: String?
         var singleEnroll: Bool?
+        var needsPresence: Bool?
         var expiresAt: UInt64
     }
 
@@ -70,8 +71,8 @@ struct DesktopPairingView: View {
     private var token: String { invitation.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var targetText: String { targetQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var waiting: Bool {
-        if mode == .show { return activeJoin?.stage == "waiting_approval" }
-        return ["waiting_login", "waiting_device", "authorized"].contains(preview?.stage ?? "")
+        if mode == .show { return ["waiting_approval", "waiting_root"].contains(activeJoin?.stage ?? "") }
+        return ["waiting_login", "waiting_device", "waiting_root", "authorized"].contains(preview?.stage ?? "")
     }
 
     var body: some View {
@@ -163,7 +164,7 @@ struct DesktopPairingView: View {
                 if preview.stage == "waiting_device" && preview.singleEnroll != true {
                     LabeledContent("Login identity") { Label("Completed", systemImage: "checkmark") }
                 }
-                Text(LocalizedStringKey(model.session?.state == "root_required" ? "Approved. Preparing your vault…" : preview.stage == "waiting_login" ? "Waiting for login approval" : "Waiting for device approval"))
+                Text(LocalizedStringKey((preview.stage == "waiting_root" || model.session?.state == "root_required") ? "Approved. Preparing your vault…" : preview.stage == "waiting_login" ? "Waiting for login approval" : "Waiting for device approval"))
             }
         } else {
             Section {
@@ -319,6 +320,8 @@ struct DesktopPairingView: View {
                     activeJoin?.stage = "ready_to_unlock"
                     paused = true
                 }
+            } else if progress.stage == "waiting_root" {
+                activeJoin?.stage = "waiting_root"
             }
         } catch {
             if let err = error as? MobileError, case .Failure(let code) = err,
@@ -347,7 +350,7 @@ struct DesktopPairingView: View {
             }
             #endif
             guard let engine = model.engine else { return }
-            if continueJoin, model.session?.principal == preview?.principal, ["authorized", "waiting_device"].contains(preview?.stage ?? "") {
+            if continueJoin, model.session?.principal == preview?.principal, ["authorized", "waiting_device", "waiting_root"].contains(preview?.stage ?? "") {
                 if preview?.singleEnroll == true {
                     let progress: ActiveJoin = try model.decode(try await engine.pollJoinProgress(account: preview?.account))
                     guard input == token, !Task.isCancelled, model.showingJoinAccount else { return }
@@ -359,6 +362,8 @@ struct DesktopPairingView: View {
                             preview?.stage = "ready_to_unlock"
                             paused = true
                         }
+                    } else if progress.stage == "waiting_root" {
+                        preview?.stage = "waiting_root"
                     }
                     return
                 }
@@ -371,7 +376,13 @@ struct DesktopPairingView: View {
             }
             let result = try await engine.accountInvitation(invitation: input, principal: continueJoin ? preview?.principal : nil, bindLogin: continueJoin && preview?.stage == "bind_login")
             guard input == token, !Task.isCancelled, model.showingJoinAccount else { return }
-            let next: Preview = try model.decode(result)
+            var next: Preview = try model.decode(result)
+            if next.stage == "authorized", next.singleEnroll == true, next.needsPresence == true {
+                next.stage = "ready_to_unlock"
+                preview = next
+                paused = true
+                return
+            }
             preview = next
             paused = false
             await model.updateSession()

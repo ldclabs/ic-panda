@@ -292,6 +292,7 @@ pub async fn account_invitation<H: Hold>(
     }
 
     if invite.single_enroll {
+        view["single_enroll"] = json!(true);
         view["device_id"] = json!(hex::encode(*device.device_id));
         if let Some(existing) = saved.as_ref().filter(|d| d.single_enroll) {
             view["code"] = json!(existing.code);
@@ -303,7 +304,11 @@ pub async fn account_invitation<H: Hold>(
                 view["stage"] = json!("waiting_root");
                 return Ok(view);
             }
-            if binding && let Some(nonce) = saved.as_ref().and_then(|d| d.nonce) {
+            if binding {
+                let nonce = saved
+                    .as_ref()
+                    .and_then(|d| d.nonce)
+                    .ok_or(Error::AuthRequired)?;
                 match ic
                     .update::<_, Result<()>>(
                         invite.home,
@@ -312,7 +317,14 @@ pub async fn account_invitation<H: Hold>(
                     )
                     .await
                 {
-                    Ok(Ok(())) | Ok(Err(Error::NotFound)) => {}
+                    Ok(Ok(())) => {}
+                    Ok(Err(Error::NotFound)) => {
+                        let recheck = account::find_account(&ic, &homes.user_homes).await?;
+                        ensure(
+                            recheck == Some((invite.home, invite.account)),
+                            Error::NotFound,
+                        )?;
+                    }
                     Ok(Err(error)) | Err(error) => return Err(error),
                 }
             }
@@ -337,11 +349,12 @@ pub async fn account_invitation<H: Hold>(
             view["needs_presence"] = json!(needs_presence);
             return Ok(view);
         }
-        if consent.is_none() {
-            view["stage"] = json!(if let Some(existing) =
-                saved.as_ref().filter(|d| d.single_enroll && d.sent)
-            {
+        let sent_existing = saved.as_ref().filter(|d| d.single_enroll && d.sent);
+        if consent.is_none() || (binding && sent_existing.is_none() && !bind_login) {
+            view["stage"] = json!(if let Some(existing) = sent_existing {
                 existing.stage()
+            } else if binding {
+                "bind_login"
             } else {
                 "device"
             });

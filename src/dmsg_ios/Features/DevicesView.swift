@@ -115,10 +115,14 @@ struct DeviceDetail: View {
                 Section {
                     SettingsField("Device name") { TextField("Device name", text: $label) }
                     SettingsAction("Save settings", prominent: true) {
-                        model.setDeviceLabel(device.id, label: label)
-                        model.notice = String(localized: "Saved")
+                        Task {
+                            working = true; defer { working = false }
+                            if await model.saveDeviceLabel(device.id, label: label) {
+                                model.notice = String(localized: "Saved")
+                            }
+                        }
                     }
-                    .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines) == resolvedLabel(device))
+                    .disabled(working || label.trimmingCharacters(in: .whitespacesAndNewlines) == resolvedLabel(device))
                 } header: { Text("Device name") } footer: {
                     Text("Encrypted end to end and synced across your devices.")
                 }
@@ -144,7 +148,7 @@ struct DeviceDetail: View {
                     }
                     SettingsAction("Review permission changes", prominent: true) {
                         Task { await submitCapabilities(device) }
-                    }.disabled(working || !editablePermissions || !capsChanged)
+                    }.disabled(working || !editablePermissions || !capsChanged || selectedCaps.isEmpty)
                     ApprovalReceiptRow(receipts: receipts, key: "device.caps") { request = $0 }
                 } else {
                     ForEach(device.capabilities, id: \.self) { Text(deviceCapabilityTitle($0)) }

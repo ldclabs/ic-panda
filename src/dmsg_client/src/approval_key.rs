@@ -926,6 +926,14 @@ pub async fn inspect_device_request<H: Hold>(h: &H, token: &str) -> Result<Json>
             &state.security,
         )
         .await;
+        if view["route"] == "approve"
+            && view["kind"] == "device_enroll"
+            && view["flexible_role"] == true
+            && view["replaces"].is_null()
+            && quota["quota_full"] == true
+        {
+            view["route"] = json!("quota_full");
+        }
         view["quota"] = quota;
     }
     Ok(view)

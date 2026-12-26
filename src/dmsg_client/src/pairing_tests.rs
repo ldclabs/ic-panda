@@ -561,4 +561,28 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
         Some("iPhone 17 Pro")
     );
     assert_eq!(map[&member_dev.device_id].platform.as_deref(), Some("iOS"));
+
+    // User-edited and cleared own-device labels survive repeated startup host hints.
+    let own_id = new.workspace.meta.device_id;
+    new.set_user_device_hint(Some("Work Phone"), Some("iOS"))
+        .unwrap();
+    new.record_device_meta(own_id, Some("Work Phone"), None)
+        .unwrap();
+    new.set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+        .unwrap();
+    assert_eq!(
+        new.resolved_local_device_hint().label.as_deref(),
+        Some("Work Phone")
+    );
+    assert_eq!(
+        new.device_meta_map()[&own_id].label.as_deref(),
+        Some("Work Phone")
+    );
+
+    new.set_user_device_hint(None, Some("iOS")).unwrap();
+    new.record_device_meta(own_id, None, None).unwrap();
+    new.set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+        .unwrap();
+    assert_eq!(new.resolved_local_device_hint().label, None);
+    assert_eq!(new.device_meta_map()[&own_id].label, None);
 }

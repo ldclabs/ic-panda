@@ -259,14 +259,17 @@ struct PairApprovalView: View {
                             }
                         }
                     }
-                    if (inspected.route == "quota_full" || inspected.quota?.quotaFull == true || inspected.replaces != nil),
+                    if inspected.flexibleRole == true,
+                       (inspected.route == "quota_full" || inspected.quota?.quotaFull == true || inspected.replaces != nil),
                        let devices = inspected.quota?.replaceableDevices, !devices.isEmpty {
                         if inspected.route == "quota_full" && chosenReplaces.isEmpty {
                             NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
                         }
                         Section("Replaces device") {
                             Picker("Choose a device to replace", selection: $chosenReplaces) {
-                                if inspected.route != "quota_full" && inspected.quota?.quotaFull != true {
+                                if inspected.route == "quota_full" || inspected.quota?.quotaFull == true {
+                                    Text("Choose a device to replace").tag("")
+                                } else {
                                     Text("Add as a new device").tag("")
                                 }
                                 ForEach(devices) { dev in
@@ -277,7 +280,7 @@ struct PairApprovalView: View {
                     }
                     if inspected.route == "approve" || inspected.route == "quota_full" {
                         SettingsAction("Review", prominent: true) { Task { await submitInspected(inspected) } }
-                            .disabled(quotaBlocked || receipts["pair.\(clean)"] != nil)
+                            .disabled(quotaBlocked || (inspected.flexibleRole == true && chosenCaps.isEmpty) || receipts["pair.\(clean)"] != nil)
                     }
                 }
                 if inspected.route == "handoff" {
@@ -345,22 +348,30 @@ struct PairApprovalView: View {
         }
     }
 
+    private struct PreflightBindings: Decodable { let requests: [ApprovalView]? }
+
     private func submitInspected(_ preview: PairPreview) async {
-        guard !working, !quotaBlocked else { return }
+        guard !working, !quotaBlocked, !(preview.flexibleRole == true && chosenCaps.isEmpty) else { return }
         let epoch = model.epoch, input = clean
         working = true; defer { working = false }
         do {
             let roleArg = preview.flexibleRole == true ? chosenRole : nil
             let capsArg = preview.flexibleRole == true ? grantableDeviceCapabilities.filter { chosenCaps.contains($0) } : nil
             let replacesArg = chosenReplaces.isEmpty ? nil : chosenReplaces
-            let value = try await receipts.request("pair.\(input)", model: model) { engine in
-                try await engine.approveDeviceEnrollment(
-                    token: input,
-                    role: roleArg,
-                    capabilities: capsArg,
-                    replaces: replacesArg
-                )
+            guard let engine = model.engine else { return }
+            let raw = try await engine.approveDeviceEnrollment(
+                token: input,
+                role: roleArg,
+                capabilities: capsArg,
+                replaces: replacesArg
+            )
+            guard visible, epoch == model.epoch, input == clean else { return }
+            if let preflight: PreflightBindings = try? model.decode(raw), let first = preflight.requests?.first {
+                model.notice = String(localized: "After approving the wallet requests, generate a new replacement request on the new device.")
+                created = first
+                return
             }
+            let value = try await receipts.request("pair.\(input)", model: model) { _ in raw }
             guard let value, visible, epoch == model.epoch, input == clean else { return }
             created = value
         } catch {
@@ -632,7 +643,7 @@ struct AccountInvitationHostView: View {
         }
         Button(LocalizedStringKey(candidate.kind == "login_binding" ? "Review binding" : "Review")) {
             Task { await review(candidate) }
-        }.disabled(working)
+        }.disabled(working || (candidate.flexibleRole == true && chosenCaps.isEmpty))
     }
 
     @ViewBuilder private func tokenSections(_ token: String) -> some View {
@@ -733,6 +744,12 @@ struct AccountInvitationHostView: View {
                     capabilities: capsArg,
                     replaces: replacesArg
                 )
+            }
+            struct PreflightBindings: Decodable { let requests: [ApprovalView]? }
+            if let preflight: PreflightBindings = try? model.decode(result), let first = preflight.requests?.first {
+                model.notice = String(localized: "After approving the wallet requests, generate a new replacement request on the new device.")
+                approval = first
+                return
             }
             receipt = try model.decode(result)
             approval = receipt

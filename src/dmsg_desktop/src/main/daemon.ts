@@ -181,7 +181,8 @@ export class Daemon extends EventEmitter {
       socket.on('error', (error) => { if (this.socket === socket) this.lost(error.message) })
       // No business call can use this socket before initialization finishes.
       const platform = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux'
-      const host = hostname().trim()
+      let host = hostname().trim().replace(/\.local$/i, '').trim()
+      while (host && Buffer.byteLength(host, 'utf8') > 80) host = Array.from(host).slice(0, -1).join('')
       await this.requestOnce('app/initialize', { activity: 'reported', ...(host ? { device_label: host } : {}), device_platform: platform })
       if (!this.owns(attempt)) return
       this.connection = { kind: 'ready', socket }

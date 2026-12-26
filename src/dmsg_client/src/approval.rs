@@ -2259,11 +2259,15 @@ pub async fn enroll_device_request<H: Hold>(
             if c.inspect_key_request_checked(token).is_ok() {
                 return Ok(TokenKind::ApprovalKey);
             }
-            if c.inspect_binding(token).is_ok() {
-                return Ok(TokenKind::LoginBinding);
+            match c.inspect_binding(token) {
+                Ok(_) => return Ok(TokenKind::LoginBinding),
+                Err(Error::Expired) => return Err(Error::Expired),
+                Err(_) => {}
             }
-            if c.inspect_succession(token).is_ok() {
-                return Ok(TokenKind::Succession);
+            match c.inspect_succession(token) {
+                Ok(_) => return Ok(TokenKind::Succession),
+                Err(Error::Expired) => return Err(Error::Expired),
+                Err(_) => {}
             }
             Ok(TokenKind::Device)
         })

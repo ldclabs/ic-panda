@@ -147,7 +147,7 @@
     const trimmed = value.trim()
     if (!trimmed) return
     void call<any>('device/pair_inspect', { token: trimmed }).then((preview) => {
-      if (alive && open && editor === 'login' && loginTurn === turn && preview?.principal) {
+      if (alive && open && editor === 'login' && loginTurn === turn && preview?.kind === 'login_binding' && preview?.principal) {
         loginPreview = { principal: preview.principal, code: preview.code }
       }
     }).catch(() => {})
@@ -158,6 +158,10 @@
     const preview = await call<any>('device/pair_scan', { image })
     if (!alive || !open || editor !== 'login' || loginTurn !== turn || !loginScanning) return
     loginScanning = false
+    if (preview?.kind !== 'login_binding') {
+      error = errorText('INVALID_INPUT')
+      return
+    }
     request = preview.token
     loginPreview = { principal: preview.principal, code: preview.code }
   }
@@ -168,6 +172,10 @@
     try {
       const preview = await bridge<any>(() => window.dmsg.deviceQrImage(source))
       if (alive && open && editor === 'login' && loginTurn === turn && preview) {
+        if (preview.kind !== 'login_binding') {
+          error = errorText('INVALID_INPUT')
+          return
+        }
         request = preview.token
         loginPreview = { principal: preview.principal, code: preview.code }
       }

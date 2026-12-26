@@ -137,7 +137,8 @@
   })
 
   $effect(() => {
-    if (status?.state === 'pairing_required' && status?.account && !quotaInfo) {
+    if (status?.state === 'pairing_required' && status?.account && quotaInfo?.account !== status.account) {
+      quotaInfo = null
       void loadTargetQuota(status.account)
     }
   })

@@ -342,7 +342,7 @@ private fun pairingReceipt(token: String, role: String = "", caps: Set<String> =
                     )
                 }
                 val replaceable = quota?.replaceableDevices.orEmpty()
-                if ((route == "quota_full" || quota?.quotaFull == true || inspected.text("replaces") != null) && replaceable.isNotEmpty()) {
+                if (inspected.flag("flexible_role") && (route == "quota_full" || quota?.quotaFull == true || inspected.text("replaces") != null) && replaceable.isNotEmpty()) {
                     Section(title = str(R.string.device_replaces)) {
                         if (route != "quota_full" && quota?.quotaFull != true) {
                             RadioChoiceRow(

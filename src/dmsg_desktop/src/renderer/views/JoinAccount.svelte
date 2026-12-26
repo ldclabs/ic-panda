@@ -20,7 +20,7 @@
   import { deviceRoleName } from './security'
 
   let { status, refresh }: { status: any; refresh: () => Promise<void> } = $props()
-  type Preview = { stage: string; account: string; current_account?: string; principal?: string; device_id?: string; code?: string; single_enroll?: boolean; expires_at: number }
+  type Preview = { stage: string; account: string; current_account?: string; principal?: string; device_id?: string; code?: string; single_enroll?: boolean; needs_presence?: boolean; expires_at: number }
   type ReplaceableDevice = { device_id: string; role: string; label?: string | null; platform?: string | null; is_last_admin?: boolean }
   type ActiveJoin = {
     stage: string
@@ -81,14 +81,14 @@
   function schedule() {
     clearTimeout(timer)
     if (!open || paused) return
-    if (mode === 'show' && activeView?.stage === 'waiting_approval') {
+    if (mode === 'show' && ['waiting_approval', 'waiting_root'].includes(activeView?.stage ?? '')) {
       timer = setTimeout(() => {
         if (document.hidden || !status || login.phase !== 'idle') schedule()
         else void pollActiveJoin()
       }, 2500)
       return
     }
-    if (mode === 'scan' && ['waiting_login', 'waiting_device', 'authorized'].includes(view?.stage ?? '')) {
+    if (mode === 'scan' && ['waiting_login', 'waiting_device', 'waiting_root', 'authorized'].includes(view?.stage ?? '')) {
       timer = setTimeout(() => {
         if (document.hidden || !status || login.phase !== 'idle') schedule()
         else void check(true)
@@ -131,6 +131,9 @@
         activeView = { ...activeView, stage: 'ready_to_unlock', needs_presence: progress.needs_presence }
         paused = true
         return
+      }
+      if (progress.stage === 'waiting_root' && activeView.stage !== 'waiting_root') {
+        activeView = { ...activeView, stage: 'waiting_root' }
       }
       schedule()
     } catch (e) {
@@ -177,7 +180,7 @@
     retryContinuation = continueJoin
     busy = true; error = ''; expired = false
     try {
-      if (continueJoin && view?.principal && view.principal === status?.principal && ['waiting_device', 'authorized'].includes(view.stage)) {
+      if (continueJoin && view?.principal && view.principal === status?.principal && ['waiting_device', 'waiting_root', 'authorized'].includes(view.stage)) {
         if (view.single_enroll) {
           const progress = await call<ActiveJoin>('device/join_poll', { account: view.account })
           if (turn !== revision) return
@@ -190,6 +193,9 @@
             view = { ...view, stage: 'ready_to_unlock' }
             paused = true
             return
+          }
+          if (progress.stage === 'waiting_root' && view.stage !== 'waiting_root') {
+            view = { ...view, stage: 'waiting_root' }
           }
           schedule()
           return
@@ -207,6 +213,11 @@
       const result = await call<Preview>('device/join_invitation', { invitation: token.trim(), ...(continueJoin && view?.principal ? { principal: view.principal, bind_login: view.stage === 'bind_login' } : {}) })
       if (turn !== revision) return
       if (result.stage === 'authorized' && status?.state === 'unlocked' && status?.account === result.account) { show(false); return }
+      if (result.stage === 'authorized' && result.single_enroll && result.needs_presence) {
+        view = { ...result, stage: 'ready_to_unlock' }
+        paused = true
+        return
+      }
       view = result; schedule()
     } catch (e) {
       if (turn !== revision) return
@@ -327,7 +338,7 @@
         {:else if view.stage === 'bind_login' || view.stage === 'device'}
           <button class={buttonClass('primary')} disabled={busy} onclick={() => check(true)}>{t(view.stage === 'bind_login' ? 'joinConfirm' : 'pairRequest')}</button>
         {:else}
-          <p role="status">{t(status?.state === 'root_required' ? 'pairPreparingVault' : view.stage === 'waiting_login' ? 'joinWaitLogin' : 'joinWaitDevice')}</p>
+          <p role="status">{t(view.stage === 'waiting_root' || status?.state === 'root_required' ? 'pairPreparingVault' : view.stage === 'waiting_login' ? 'joinWaitLogin' : 'joinWaitDevice')}</p>
         {/if}
       {/if}
     {:else}
@@ -384,7 +395,7 @@
         {#if activeView.qr}
           <QrImage src={activeView.qr} alt={t('joinOpen')} size={224} class="justify-self-center" testid="join-active-qr" />
         {/if}
-        <p class="text-center text-callout text-muted" role="status">{t('joinWaitDevice')}</p>
+        <p class="text-center text-callout text-muted" role="status">{t(activeView.stage === 'waiting_root' ? 'pairPreparingVault' : 'joinWaitDevice')}</p>
         <div class="flex flex-wrap gap-2">
           {#if activeView.token}<CopyButton class={buttonClass('secondary', 'sm')} value={() => activeView!.token!} label={t('copy')} />{/if}
           <button class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => void loadActiveJoin()}>{t('refresh')}</button>
