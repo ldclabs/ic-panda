@@ -1,3 +1,7 @@
+/** Release gate shared by desktop controls and the main-process RPC boundary.
+ * Existing wallets and previously authorized activation/refund work remain available. */
+export const WALLET_CREATION_PAUSED = true
+
 /** Principal text includes a CRC32 checksum and a canonical base32 payload. */
 export function validPrincipal(text: string): boolean {
   if (!/^[a-z2-7]+(?:-[a-z2-7]+)*$/.test(text) || text.length > 63) return false

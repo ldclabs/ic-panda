@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
   import Collapsible from '../../components/Collapsible.svelte'
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import Field from '../../components/page/Field.svelte'
   import Notice from '../../components/page/Notice.svelte'
   import Select from '../../components/Select.svelte'

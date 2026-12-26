@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import { onMount, untrack } from 'svelte'
   import Dialog from '../../components/Dialog.svelte'
   import Field from '../../components/page/Field.svelte'

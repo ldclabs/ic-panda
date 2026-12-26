@@ -15,6 +15,7 @@
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
   import { bridge, call, code, errorText, when } from '../rpc'
+  import { nowSecond } from '../window-state.svelte'
 
   let { disabled = false, enrollmentOnly = false, canInvite = true, account }: { account?: string; disabled?: boolean; enrollmentOnly?: boolean; canInvite?: boolean } = $props()
   type Candidate = { token: string; device_id: string; principal?: string; code?: string; role?: string; capabilities?: string[]; expires_at?: number; kind?: string; route?: string; approvers?: string[]; can_enroll?: boolean; key_id?: string; qr?: string }
@@ -36,7 +37,7 @@
   let otherAdmins = $state<string[] | null>(null)
   let pending = $state('')
   let enrollment = $state<{ token: string; device_id: string; key_id: string; qr?: string } | null>(null)
-  let now = $state(Date.now())
+  const now = $derived(open ? nowSecond() : Date.now())
   const wrongKind = $derived(enrollmentOnly && !!candidate && candidate.kind !== 'approval_key')
   const handoff = $derived(candidate?.route === 'handoff' && !wrongKind)
   const expired = $derived(!!candidate?.expires_at && candidate.expires_at <= now)
@@ -64,7 +65,6 @@
     try {
       const next: Invitation = await call('device/pair_invite_status', { id: invite.id })
       if (!current(turn)) return
-      now = Date.now()
       error = ''
       if (loginApproval) {
         const receipt = await call<{ state: string }>('approval/show', { id: loginApproval })
@@ -85,7 +85,7 @@
         const preview = await call<Candidate>('device/pair_inspect', { token })
         if (!current(turn)) return
         loginApproval = ''; loginApproved = false
-        request = token; candidate = { ...preview, token, code: next.candidate.code }; now = Date.now()
+        request = token; candidate = { ...preview, token, code: next.candidate.code }
         cancelInvitation()
       } else timer = setTimeout(() => void poll(turn, invite), 1500)
     } catch (e) {
@@ -137,7 +137,7 @@
     const turn = cameraTurn
     const preview = await call<Candidate>('device/pair_scan', { image })
     if (!current(turn) || !scanning) return
-    request = preview.token; candidate = preview; now = Date.now(); scanning = false
+    request = preview.token; candidate = preview; scanning = false
   }
 
   async function scanImage(source: 'file' | 'clipboard') {
@@ -146,7 +146,7 @@
     busy = 'scan'; error = ''; candidate = null
     try {
       const preview = await bridge<Candidate | null>(() => window.dmsg.deviceQrImage(source))
-      if (current(turn) && preview) { request = preview.token; candidate = preview; now = Date.now() }
+      if (current(turn) && preview) { request = preview.token; candidate = preview }
     } catch (e) { if (current(turn)) error = requestError(e) }
     finally { if (current(turn)) busy = '' }
   }
@@ -161,7 +161,7 @@
     busy = 'inspect'; error = ''; candidate = null
     try {
       const preview = await call<Candidate>('device/pair_inspect', { token })
-      if (current(turn)) { candidate = { ...preview, token }; now = Date.now() }
+      if (current(turn)) { candidate = { ...preview, token } }
     } catch (e) { if (current(turn)) error = requestError(e) }
     finally { if (current(turn)) busy = '' }
   }
@@ -203,12 +203,6 @@
     }
     finally { if (current(turn)) busy = '' }
   }
-
-  $effect(() => {
-    if (!open) return
-    const clock = setInterval(() => { now = Date.now() }, 1000)
-    return () => clearInterval(clock)
-  })
 </script>
 
 <div class="flex flex-wrap gap-2">

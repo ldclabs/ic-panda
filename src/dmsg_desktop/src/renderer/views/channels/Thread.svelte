@@ -24,7 +24,7 @@
   import { remember, remembered } from '../../view-memory'
   import { validPrincipal, walletRoute } from '../wallet/model'
   import { w } from '../wallet/text'
-  import { workflowText } from '../secrets/workflow-text'
+  import { workflowText } from '../secrets/experience-text'
   import { bytes, days, firstUnread, MAX_TEXT, packetStep, receiptOf } from './channels'
   import { label as accountLabel } from './names.svelte'
 

@@ -6,6 +6,7 @@ import {
   initials,
   invitationLink,
   mayRotate,
+  mergeChannelFiles,
   ordered,
   packetStep,
   powers,
@@ -129,4 +130,12 @@ test('a transfer packet asks its target to accept and its proposer to commit', (
   const sponsor = { format: 'dmsg-channel-sponsor/1', payload: { to_payer: 'm' }, context: { account_id: 'o' }, acceptance: 'sig' }
   assert.equal(packetStep(sponsor, ledger, { billing_account: 'm' }, 'o')?.step, 'done')
   assert.equal(packetStep({ format: 'other' }, ledger, null, 'o'), null)
+})
+
+test('an explicit selection pins one version per file and refuses versionless results', () => {
+  const old = [{ id: 'a@1', name: 'first' }]
+  const next = { id: 'a', current: '2', name: 'second' }
+  assert.deepEqual(mergeChannelFiles(old, [next, next]), [{ id: 'a@2', name: 'second' }])
+  assert.equal(mergeChannelFiles(old, [{ id: 'b', name: 'missing' }]), null)
+  assert.deepEqual(old, [{ id: 'a@1', name: 'first' }])
 })

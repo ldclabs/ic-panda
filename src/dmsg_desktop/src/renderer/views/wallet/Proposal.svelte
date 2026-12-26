@@ -11,7 +11,7 @@
   import { buttonClass } from '../../components/ui'
   import { call, bridge, single, when } from '../../rpc'
   import { t, locale } from '../../i18n/index.svelte'
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import Intent from './Intent.svelte'
   import {
     explorerUrl,

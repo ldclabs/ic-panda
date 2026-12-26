@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boundsOnScreen, isViewRoute, readDesktopState } from '../src/main/desktop-state.ts'
+import { boundsOnScreen, isViewRoute, readDesktopState, trayVariant } from '../src/main/desktop-state.ts'
 import { linkParts } from '../src/renderer/components/links.ts'
 import { entryOf, groups, shortcuts, viewOf, views } from '../src/renderer/shell/nav.ts'
 import { best, GROUP_LIMIT, matchScore, tokensOf } from '../src/renderer/shell/palette.ts'
@@ -52,6 +52,17 @@ test('addresses become links without the punctuation of their sentence', () => {
   const deepParts = linkParts(`(${deepUrl})`)
   assert.ok(performance.now() - started < 50, 'linear trailing-bracket trim stays fast on pathological inputs')
   assert.equal(deepParts[1].url, 'https://example.org/path')
+})
+
+test('locking and unlocking preserve the independent approval badge without claiming unconfirmed locks', () => {
+  assert.equal(trayVariant('unlocked', 0), 'idle')
+  assert.equal(trayVariant('locked', 0), 'locked')
+  assert.equal(trayVariant('locked', 2), 'lockedWaiting')
+  assert.equal(trayVariant('unlocked', 2), 'waiting')
+  for (const state of ['connecting', 'unknown', 'logged_out', 'pairing_required', 'no_account', 'root_required']) {
+    assert.equal(trayVariant(state, 0), 'idle')
+    assert.equal(trayVariant(state, 1), 'waiting')
+  }
 })
 
 test('places last until the account changes, and plaintext only until it locks', () => {

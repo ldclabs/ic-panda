@@ -9,7 +9,7 @@
   import { focusListRow } from '../components/list-keys'
   import LinkedText from '../components/LinkedText.svelte'
   import { followLink } from '../components/link-confirm.svelte'
-  import { webDestination } from './email/links'
+  import { webDestination } from '../../shared/links'
   import { emailHtmlContent, sizeEmail } from './email/html'
   import { emailHtmlDocument } from './email/format'
   import HighlightText from '../components/HighlightText.svelte'

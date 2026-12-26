@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noUnusedLocals": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "isolatedModules": true,

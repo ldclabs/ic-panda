@@ -14,6 +14,7 @@
   import { buttonClass } from '../../components/ui'
   import { t, type Label } from '../../i18n/index.svelte'
   import { ago, bridge, call, code, errorText, onChange, single, singleMode, storageSize, units, when } from '../../rpc'
+  import { nowSecond } from '../../window-state.svelte'
   import Operations from '../Operations.svelte'
   import { reviewApproval } from './approval'
   import { deadlineOf, quoteDeadline, quoteExpired, moving, orderActions, orderState, refundOutcome, skuOf, stripeRenewal, stripeRenewalTime, type OrderAction } from './plan'
@@ -36,7 +37,7 @@
   let orders = $state<Record<string, any>>({})
   let catalog = $state<any>(null)
   /** The first purchase that may still be refunded. */
-  let now = $state(Date.now())
+  const now = $derived(nowSecond())
   let refundWindow = $state<{ order: string; until_ms?: number } | null>(null)
   const refundable = $derived(refundWindow && (refundWindow.until_ms == null || refundWindow.until_ms > now) ? refundWindow.order : null)
   let payer = $state<any>(null)
@@ -119,7 +120,6 @@
     jobs.sort((a, b) => (b.created_at_ms ?? 0) - (a.created_at_ms ?? 0))
     checkouts = jobs
     orders = Object.fromEntries(Object.entries(orders).filter(([id]) => jobs.some((j) => j.id === id)))
-    now = Date.now()
     await readRemoteOrders()
   }))
 
@@ -231,7 +231,6 @@
     const stop = watchDisplays(['catalog'], (mode) => readCatalog(mode))
     void reload()
     const off = onChange(['approval/changed', 'session/changed'], reload)
-    const clock = setInterval(() => { now = Date.now() }, 1000)
     const timer = setInterval(() => {
       if ((checkouts ?? []).some((job) => moving(job, orders[job.id], now))) void refreshOrders()
     }, 15_000)
@@ -240,7 +239,6 @@
       off()
       stop()
       clearInterval(timer)
-      clearInterval(clock)
     }
   })
 

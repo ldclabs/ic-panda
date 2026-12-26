@@ -1,12 +1,7 @@
 // Exercise the real Electron view against an isolated synthetic wallet.
 import assert from 'node:assert/strict'
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { WebSocketServer } from 'ws'
+import { join } from 'node:path'
+import { launchMockDesktop } from './lib/harness.mjs'
 import { walletFixture } from './wallet-fixture.mjs'
 
 const account = '040g2081040g2081040g', token = 'wallet-upgrade-fixture'
@@ -20,12 +15,8 @@ const fixture = walletFixture(account, (id, type, detail) => {
 fixture.state.enabled = true
 let version = 2, accepted = false, releaseInstall, installCalls = 0, rejectInstall = true
 let releaseProposal, proposalCalls = 0, rejectProposal = true
-let holdVersions = false, releaseVersions
-const sockets = new Set()
-const calls = []
-let sequence = 0
+let holdVersions = false, releaseVersions, emit = () => {}
 const status = () => ({ state: 'unlocked', session: 'fixture', account, device_id: '55'.repeat(32), approvals_waiting: requests.size, pending_sync: 0, background_online: false, fast_unlock: false, idle_lock_ms: 900000 })
-const emit = type => { for (const ws of sockets) ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { seq: ++sequence, type, data: {} } })) }
 const versions = () => ({ record: { version, locked: false }, versions: [1, 2, 3].map(v => ({ version: v, module_hash: 'ee'.repeat(32), notes: `canisters-v3.1.${v} — Long release description with installation and recovery details`, retired: false })) })
 const methods = {
   ...fixture.methods,
@@ -65,34 +56,12 @@ const methods = {
     return { record: { version, locked: false } }
   }
 }
-const server = createServer((_, res) => res.writeHead(404).end())
-const wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, ws => {
-    sockets.add(ws); ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async bytes => {
-      const m = JSON.parse(String(bytes))
-      calls.push(m.method)
-      try {
-        let result = methods[m.method] ? await methods[m.method](m.params ?? {}) : null
-        if (m.params?.mode) result = { state: 'present', data: result, observed_at_ms: Date.now(), stale: false, refreshing: false, error: null }
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }))
-      } catch (error) {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: error.message, data: { code: error.message } } }))
-      }
-    })
-  })
+const session = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-wallet-upgrade-ui-', shotsDir: 'test-results/wallet-upgrade', locale: 'zh', fallbackNull: true, wrapMode: true
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-wallet-upgrade-ui-')), shots = resolve('test-results/wallet-upgrade')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'zh')
-await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({ executablePath: electronPath, colorScheme: null, args: [resolve('.')], env: { ...process.env, DMSG_DESKTOP_TEST: '1', DMSG_DESKTOP_USER_DATA: profile, DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`, DMSG_DESKTOP_TOKEN: token, DMSG_HOME: join(profile, 'home') } })
-let main
+const { app, main, shots, calls, close } = session
+emit = type => session.emit(type, {})
 try {
-  main = await app.firstWindow()
   main.setDefaultTimeout(15000)
   await main.waitForSelector('[data-testid="sidebar-toggle"]')
   await app.evaluate(({ BrowserWindow }) => { for (const window of BrowserWindow.getAllWindows()) window.webContents.setBackgroundThrottling(false) })
@@ -243,7 +212,5 @@ try {
   throw error
 } finally {
   releaseProposal?.(); releaseInstall?.(); releaseVersions?.()
-  await app.close()
-  for (const ws of sockets) ws.terminate()
-  wss.close(); server.close()
+  await close()
 }

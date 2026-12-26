@@ -8,7 +8,7 @@
   import { buttonClass, cn } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
   import { call, units, when } from '../../rpc'
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import type { Wallet } from './model'
   import { w } from './text'
 

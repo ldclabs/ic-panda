@@ -6,7 +6,7 @@
  * sends it itself. `dmsg://` links only move the view (connect-v1 §8).
  */
 import { validPrincipal } from '../shared/principal.ts'
-import { WALLET_CREATION_PAUSED } from '../shared/wallet-availability.ts'
+import { WALLET_CREATION_PAUSED } from '../shared/principal.ts'
 import { DaemonError } from './error.ts'
 
 /**

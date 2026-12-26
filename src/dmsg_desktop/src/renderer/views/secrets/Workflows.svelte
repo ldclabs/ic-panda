@@ -9,7 +9,7 @@
   import Links from '../files/Links.svelte'
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
-  import { openVault } from './navigation.svelte'
+  import { openVault } from '../../window-state.svelte'
   import type { NearbyVaultSelection } from '../nearby'
 
   /** What a stored secret is used for, one part at a time; the vault's filters name the parts. */

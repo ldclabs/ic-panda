@@ -44,3 +44,11 @@ export function progressValue(value: number | null, max: number) {
   const current = Math.max(0, Math.min(value, max))
   return { value: current, max, percent: (current / max) * 100 }
 }
+
+/** A long hexadecimal or base32 value in groups of four, as a person compares it; the page spaces them, a copy keeps the value. */
+export const idChunks = (id: string) => (/^[0-9a-z]{16,}$/i.test(id) ? (id.match(/.{1,4}/g) ?? [id]) : [id])
+
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** Whether the core refuses this new password for a lock, a backup or a link: under 12 characters as a person counts them. */
+export const passwordShort = (value: string) => [...graphemeSegmenter.segment(value.normalize('NFC'))].length < 12

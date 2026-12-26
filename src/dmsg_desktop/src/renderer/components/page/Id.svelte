@@ -5,7 +5,7 @@
   import { cn } from '../ui'
   import { t } from '../../i18n/index.svelte'
   import { shortId } from '../../shell/session'
-  import { idChunks } from '../id-chunks'
+  import { idChunks } from '../form-values'
   import { pop } from '../motion'
 
   /**

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Id from '../../components/page/Id.svelte'
   import { buttonClass } from '../../components/ui'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux, term } from './experience-text'
   let {
     index,

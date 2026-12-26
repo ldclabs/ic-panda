@@ -9,7 +9,7 @@
   import { t } from '../../i18n/index.svelte'
   import { bridge, call, errorText, size } from '../../rpc'
   import FolderPicker from '../files/FolderPicker.svelte'
-  import {workflowText as w} from '../secrets/workflow-text'
+  import { workflowText as w } from '../secrets/experience-text'
   import { typeIcon, typeOf } from './vault'
 
   /**

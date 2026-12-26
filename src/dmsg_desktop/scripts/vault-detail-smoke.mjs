@@ -1,21 +1,15 @@
 // The built Electron UI with synthetic vault data and intercepted clipboards.
 // No real account, secret, system clipboard, website or OS prompt is touched.
 import assert from 'node:assert/strict'
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { WebSocketServer } from 'ws'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { launchMockDesktop, waitFor } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', token = 'vault-detail-fixture', itemId = '44'.repeat(32)
 const SECRET = 'SYNTHETIC-KEY-ONLY\n' + 'ABCD0123456789'.repeat(18) + '\nEND-SYNTHETIC-KEY'
 const LONG = Array.from({ length: 24 }, (_, i) => `${i + 1}. Synthetic recovery instruction — keep the complete value readable.`).join('\n')
-const calls = [], sockets = new Set(), errors = []
-let sequence = 0, locked = true, login = null, holdReveal = false, releaseReveal, rejectReveal = false, nextOtp
+let locked = true, login = null, holdReveal = false, releaseReveal, rejectReveal = false, nextOtp, emit = () => {}
 const status = () => ({ state: locked ? 'locked' : 'unlocked', account, device_id: '55'.repeat(32), principal: login?.principal ?? null, login_expires_at: login?.expiresAt ?? null, approvals_waiting: 0, pending_sync: 0, background_online: false, fast_unlock: true, idle_lock_ms: 900000 })
-const emit = (type, data = {}) => { for (const socket of sockets) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { seq: ++sequence, type, data } })) }
 const field = (id, type, value, label = '', section = '') => ({ id, type, value, label, section })
 const entry = (id, title, fields, type = 'login', tags = []) => ({ id, revision: '66'.repeat(32), synced: true, deleted: false, item: { type, title, tags, notes: '', files: [], favorite: false, createdAt: Date.now(), updatedAt: Date.now(), fields } })
 const entries = [
@@ -52,37 +46,12 @@ const methods = {
   },
   'secrets/ref': p => ({ uri: `dmsg-secret://${account}/${p.item_id}/${p.field_id}` })
 }
-const waitFor = async predicate => {
-  for (let i = 0; i < 300; i++) { if (await predicate()) return; await new Promise(resolve => setTimeout(resolve, 20)) }
-  assert.fail('fixture condition timed out')
-}
-const server = createServer((_, res) => res.writeHead(404).end())
-const wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, ws => {
-    sockets.add(ws); ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async bytes => {
-      const m = JSON.parse(String(bytes)); calls.push(m)
-      try {
-        const handler = methods[m.method]
-        ws.send(JSON.stringify(handler ? { jsonrpc: '2.0', id: m.id, result: await handler(m.params ?? {}) } : { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Not found', data: { code: 'NOT_FOUND' } } }))
-      } catch (error) {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: String(error), data: { code: error.message } } }))
-      }
-    })
-  })
+const session = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-vault-detail-', shotsDir: 'test-results/vault-detail'
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-vault-detail-')), shots = resolve('test-results/vault-detail')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'en')
-await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({ executablePath: electronPath, colorScheme: null, args: [resolve('.')], env: { ...process.env, DMSG_DESKTOP_TEST: '1', DMSG_DESKTOP_USER_DATA: profile, DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`, DMSG_DESKTOP_TOKEN: token, DMSG_HOME: join(profile, 'home') } })
+const { app, main, shots, calls, pageErrors: errors, close } = session
+emit = (type, data = {}) => session.emit(type, data)
 try {
-  const main = await app.firstWindow()
-  main.setDefaultTimeout(15000)
-  main.on('pageerror', error => errors.push(error.message))
   await main.getByTestId('sidebar-toggle').waitFor()
   // Rust covers the 90-day hardware key; this fixture covers the desktop
   // handoff and copy flow with no restored II authorization.
@@ -454,5 +423,5 @@ try {
   throw error
 } finally {
   releaseReveal?.()
-  await app.close(); wss.close(); server.close()
+  await close()
 }

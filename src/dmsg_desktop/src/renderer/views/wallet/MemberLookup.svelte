@@ -5,7 +5,7 @@
   import Field from '../../components/page/Field.svelte'
   import { buttonClass } from '../../components/ui'
   import { isMemberId } from './new-wallet'
-  import { walletError } from './errors'
+  import { walletError } from './text'
   import { w } from './text'
   let {
     id = $bindable(''),

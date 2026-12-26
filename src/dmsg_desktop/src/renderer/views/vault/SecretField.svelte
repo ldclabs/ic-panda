@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { copyVaultSecret } from '../../components/clipboard'
   import Icon from '../../components/Icon.svelte'
   import Notice from '../../components/page/Notice.svelte'
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
-  import { bridge, call, errorText } from '../../rpc'
+  import { call, errorText } from '../../rpc'
   import FieldActions from './FieldActions.svelte'
   import FieldViewer from './FieldViewer.svelte'
   import { develop } from '../../components/motion'
@@ -91,14 +92,10 @@
     const at = generation
     busy = true
     try {
-      const { clear_after_ms } = await bridge<{ clear_after_ms: number }>(() => window.dmsg.copySecret(id, field, revision))
-      // The clipboard holds it whichever view is open now; only a lock has cleared it.
-      if (!unlocked) return false
-      toast((seconds) => t('copied', { seconds }), { ms: clear_after_ms, countdown: true, testid: 'secret-copied' })
-      return true
-    } catch (error) {
-      if (at === generation && unlocked) toast(() => errorText(error))
-      return false
+      return await copyVaultSecret(id, field, revision, {
+        guard: () => unlocked,
+        showError: () => at === generation && unlocked
+      })
     } finally {
       if (at === generation) busy = false
     }

@@ -4,7 +4,7 @@
   import Id from '../../components/page/Id.svelte'
   import { t } from '../../i18n/index.svelte'
   import { size, when } from '../../rpc'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux, term } from './experience-text'
   let { request }: { request: any } = $props()
   const d = $derived(request.detail ?? {})

@@ -18,6 +18,7 @@
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
   import { call, code, errorText, onChange, when } from '../rpc'
+  import { nowSecond } from '../window-state.svelte'
 
   /** What a login without a ready workspace does next: create or join an account, pair, or recover. */
   let { status, refresh, create }: { status: any; refresh: () => Promise<void>; create: () => Promise<void> } = $props()
@@ -37,7 +38,7 @@
   let busy = $state(false)
   let alive = true
   let polling = false
-  let now = $state(Date.now())
+  const now = $derived(nowSecond())
   const recoverable = $derived(status?.state === 'pairing_required' || (status?.state === 'root_required' && !status.setup_pending))
   const canComplete = $derived(!!recovery && (recovery.ready || (recovery.pending?.this_device && now >= recovery.pending.execute_after) || (status?.state === 'root_required' && !status.setup_pending && recovery.member)))
   onDestroy(() => { alive = false })
@@ -124,11 +125,10 @@
     if (status?.state === 'root_required' && !status.setup_pending) polling = true
     if (recoverable) void recoveryCall('recovery/status')
     const off = onChange(['recovery/changed'], () => { if (recoverable) void recoveryCall('recovery/status') })
-    const timer = setInterval(() => { now = Date.now() }, 1000)
     const check = setInterval(() => {
       if (!document.hidden && !$accountJoinRequested && !busy && polling && recoverable) void joined(true)
     }, 5000)
-    return () => { clearInterval(timer); clearInterval(check); off() }
+    return () => { clearInterval(check); off() }
   })
 </script>
 

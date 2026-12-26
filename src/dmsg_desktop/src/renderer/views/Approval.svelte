@@ -7,6 +7,7 @@
   import { isNoticeHash } from '../../shared/notifications'
   import { locale, t, stateLabel, type Label } from '../i18n/index.svelte'
   import { bridge, call, code, errorText, onChange, single, size, storageSize, units, when } from '../rpc'
+  import { nowSecond } from '../window-state.svelte'
   import {
     actionValue,
     changeLabels,
@@ -31,7 +32,7 @@
   import Select from '../components/Select.svelte'
   import TextField from '../components/TextField.svelte'
   import { buttonClass, cn } from '../components/ui'
-  import { idChunks } from '../components/id-chunks'
+  import { idChunks } from '../components/form-values'
   import { callerLabels, cashTotal, nameActionLabels, skuOf } from './plan/plan'
 
   /**
@@ -68,7 +69,8 @@
   let walletReadiness = $state<any>(null)
   let queue = $state<string[]>([])
   let agents = $state<Record<string, string>>({})
-  let now = $state(Date.now())
+  const needsClock = $derived(request?.state === 'awaiting_user' && !!request?.expires_at)
+  const now = $derived(needsClock ? nowSecond() : Date.now())
   type Review =
     | { kind: 'inactive' }
     | { kind: 'waiting'; digest: string; timer: ReturnType<typeof setTimeout> }
@@ -357,14 +359,6 @@
     }
   }
 
-  const needsClock = $derived(request?.state === 'awaiting_user' && !!request?.expires_at)
-  $effect(() => {
-    if (!needsClock) return
-    now = Date.now()
-    const clock = setInterval(() => (now = Date.now()), 1000)
-    return () => clearInterval(clock)
-  })
-
   onMount(() => {
     void refreshStatus().then(async () => {
       if (request?.detail?.method === 'checkout' && request.detail.content?.method === 'Cash') {
@@ -502,8 +496,6 @@
       case 'handle':
         if (d.total) return [pay, final]
         return d.action === 'Transfer' ? [[t('afterName'), false], [t('afterNoUndoName'), true]] : [[t('afterName'), false]]
-      case 'letter':
-        return [pay, [t('afterLetter'), false], final]
       case 'delegation':
         return d.kind?.type === 'revoke'
           ? [

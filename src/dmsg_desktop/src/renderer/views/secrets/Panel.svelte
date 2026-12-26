@@ -5,7 +5,7 @@
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
   import { ux } from './experience-text'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   let {
     model,
     title,

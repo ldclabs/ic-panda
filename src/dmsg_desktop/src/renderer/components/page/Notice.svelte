@@ -5,7 +5,7 @@
   import { fold } from '../motion'
   import { cn } from '../ui'
   import { failureTone, networkFailure } from '../../failure'
-  import { network } from '../../network.svelte'
+  import { network } from '../../window-state.svelte'
 
   /** A line that needs attention: something to know, a warning, an error, or a success. */
   let {

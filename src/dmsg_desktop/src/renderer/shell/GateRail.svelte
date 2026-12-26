@@ -18,12 +18,13 @@
    * or downloaded app updates, and the Lock button while it is unlocked. A
    * lost daemon covers the whole window.
    */
+  import { nowSecond } from '../window-state.svelte'
   let { status, collapsed = false, mod }: { status: any; collapsed?: boolean; mod: string } = $props()
 
   let alive = true
   onDestroy(() => { alive = false })
   let requested = $state(false)
-  let now = $state(Date.now())
+  const now = $derived(nowSecond())
   /** Active app update progress or ready restart, kept in view rather than only in the tray or About. */
   let updateInfo = $state<AppUpdates | null>(null)
   let applyingUpdate = $state(false)
@@ -88,13 +89,6 @@
   const sessionAction = $derived($unlocking ? t('unlocking') : unlocked ? t('lock') : step ? t(step.label) : '')
   const sessionHint = $derived([sessionLabel(session), sessionAction].filter(Boolean).join(' · '))
   const presentation = $derived(syncState({ ...status, syncing }, now))
-  const needsClock = $derived(!!status?.syncing || requested || presentation.coolingDown || !!presentation.retryAt)
-  $effect(() => {
-    if (!needsClock) return
-    now = Date.now()
-    const timer = setInterval(() => { now = Date.now() }, 1000)
-    return () => clearInterval(timer)
-  })
   const pending = $derived(presentation.pending)
   const failed = $derived(presentation.failed)
   const transient = $derived(presentation.transient)

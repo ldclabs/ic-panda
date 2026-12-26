@@ -14,7 +14,7 @@ import { windowsLabels } from './windows'
 
 export type { Label }
 
-const loaders = import.meta.glob<{ default: Catalog }>('./messages/*.ts')
+const loaders = import.meta.glob<{ default: Catalog }>(['./messages/*.json', './messages/en.ts'])
 const catalogs: Partial<Record<Locale, Catalog>> = {}
 
 let current = $state<Locale>(defaultLocale)
@@ -23,7 +23,7 @@ let wanted: Locale = defaultLocale
 /** Each catalog loads on demand; non-English windows do not parse or retain English. */
 async function loadCatalog(next: Locale) {
   if (catalogs[next]) return
-  const loader = loaders[`./messages/${next}.ts`] ?? loaders[`./messages/${defaultLocale}.ts`]
+  const loader = loaders[`./messages/${next}.json`] ?? loaders[`./messages/${next}.ts`] ?? loaders['./messages/en.ts']
   const catalog = (await loader()).default
   catalogs[next] = catalog
   rememberFailures(catalog)

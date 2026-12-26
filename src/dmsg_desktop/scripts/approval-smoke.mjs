@@ -1,13 +1,8 @@
 // Real Electron windows and IPC with synthetic SSH metadata. No private key,
 // real SSH connection, system clipboard or OS identity confirmation is used.
 import assert from 'node:assert/strict'
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { WebSocketServer } from 'ws'
+import { join } from 'node:path'
+import { launchMockDesktop } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', device = '33'.repeat(32), token = 'approval-ui-fixture'
 const reference = { schema_version: 1, account_id: account, item_id: '11'.repeat(32), field_id: 'private_key' }
@@ -17,18 +12,14 @@ const key = {
   public_key: `ssh-ed25519 ${'A'.repeat(68)}`
 }
 const resolved = { reference, item_revision: '44'.repeat(32), field_kind: 'concealed', item_title: key.title, field_label: 'Private key' }
-const requests = new Map(), calls = [], sockets = new Set(), pageErrors = []
-let sequence = 0, locked = false
+const requests = new Map()
+let sequence = 0, locked = false, emit = () => {}
 const status = () => ({
   state: locked ? 'locked' : 'unlocked', session: locked ? 'locked-session' : 'fixture-session',
   account, device_id: device, fast_unlock: false, fast_presence: null,
   approvals_waiting: [...requests.values()].filter(r => r.state === 'awaiting_user').length,
   pending_sync: 0, background_online: false, idle_lock_ms: 900000
 })
-const emit = type => {
-  const event = { jsonrpc: '2.0', method: 'event', params: { seq: ++sequence, type, data: null } }
-  for (const socket of sockets) socket.send(JSON.stringify(event))
-}
 const makeRequest = (type, detail) => {
   const id = (++sequence).toString(16).padStart(64, '0')
   const request = { id, digest: id, type, detail, source: 'gui', kind: 'secret', risk: 'high',
@@ -64,46 +55,12 @@ const methods = {
     return request
   }
 }
-const server = createServer((_, response) => response.writeHead(404).end())
-const wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (request, socket, head) => {
-  if (request.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(request, socket, head, ws => {
-    sockets.add(ws)
-    ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async bytes => {
-      const message = JSON.parse(String(bytes))
-      calls.push(message)
-      try {
-        const handler = methods[message.method]
-        ws.send(JSON.stringify(handler
-          ? { jsonrpc: '2.0', id: message.id, result: await handler(message.params ?? {}) }
-          : { jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Not found', data: { code: 'NOT_FOUND' } } }))
-      } catch (error) {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id,
-          error: { code: -32000, message: String(error), data: { code: 'INVALID_INPUT' } } }))
-      }
-    })
-  })
+const session = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-approval-ui-', shotsDir: 'test-results/approvals', timeout: 10000
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-approval-ui-'))
-const shots = resolve('test-results/approvals')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'en')
-await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({ executablePath: electronPath, colorScheme: null,
-  args: [resolve('.')], env: { ...process.env, DMSG_DESKTOP_TEST: '1',
-    DMSG_DESKTOP_USER_DATA: profile, DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`,
-    DMSG_DESKTOP_TOKEN: token, DMSG_HOME: join(profile, 'home') } })
-const watch = page => {
-  page.setDefaultTimeout(10000)
-  page.on('pageerror', error => { pageErrors.push(error.message); console.error('Renderer error:', error.message) })
-}
-app.on('window', watch)
-for (const page of app.windows()) watch(page)
+const { app, main, shots, calls, pageErrors, close } = session
+emit = session.emit
 try {
-  const main = await app.firstWindow()
   await main.getByTestId('sidebar-toggle').waitFor()
   await main.evaluate(() => { location.hash = '/vault' })
   await main.getByTestId('vault-workflows').click()
@@ -256,7 +213,5 @@ try {
   }
   throw error
 } finally {
-  await app.close()
-  wss.close()
-  server.close()
+  await close()
 }

@@ -23,6 +23,7 @@
   import { appearance, appearanceLabel, setAppearance } from '../appearance.svelte'
   import { locale, sessionLabel, setLocale, t } from '../i18n/index.svelte'
   import { bridge, call, code, errorText, singleMode, when } from '../rpc'
+  import { nowSecond } from '../window-state.svelte'
   import { settingsGroupsFor, type SettingsPage } from '../shell/nav'
   import LocalAccount from '../shell/LocalAccount.svelte'
   import { lock, unlock, unlocking } from '../shell/session'
@@ -55,15 +56,8 @@
   type BrowserCandidate = { pairing_id: string; label: string }
   let invite = $state.raw<BrowserInvite | null>(null)
   let candidates = $state<BrowserCandidate[]>([])
-  let now = $state(Date.now())
+  const now = $derived(nowSecond())
   const syncStatus = $derived(syncState(status, now))
-  const needsClock = $derived(!!status?.syncing || syncStatus.coolingDown || !!syncStatus.retryAt || copiedUntil > now || !!invite)
-  $effect(() => {
-    if (!needsClock) return
-    now = Date.now()
-    const clock = setInterval(() => { now = Date.now() }, 1000)
-    return () => clearInterval(clock)
-  })
   let error = $state('')
   let actionBusy = $state(false)
   let applyingLanguage = $state('')

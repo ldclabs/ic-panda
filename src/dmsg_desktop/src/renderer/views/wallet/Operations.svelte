@@ -12,7 +12,7 @@
   import { buttonClass } from '../../components/ui'
   import { CallError, bridge, call, single, when } from '../../rpc'
   import { t } from '../../i18n/index.svelte'
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import { cyclesText, decimal, utf8Length, type Wallet } from './model'
   import { w } from './text'
   import NativeKey from './NativeKey.svelte'

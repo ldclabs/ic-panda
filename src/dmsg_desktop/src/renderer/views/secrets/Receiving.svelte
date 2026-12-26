@@ -9,7 +9,7 @@
   import { call } from '../../rpc'
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   let { onNearbyReceive }: { onNearbyReceive?: () => void } = $props()
   let link = $state(''),
     password = $state(''),

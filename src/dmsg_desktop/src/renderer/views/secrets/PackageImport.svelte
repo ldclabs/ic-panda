@@ -6,11 +6,11 @@
   import { buttonClass } from '../../components/ui'
   import { call, size } from '../../rpc'
   import { t } from '../../i18n/index.svelte'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux } from './experience-text'
   import { panel } from './workflow-state.svelte'
   import { toggle, card } from './model'
-  import { openVault, openFile } from './navigation.svelte'
+  import { openVault, openFile } from '../../window-state.svelte'
   let { received, onNavigate }: { received: any; onNavigate?: () => void } = $props()
   let fields = $state<string[]>([]),
     attachments = $state<number[]>([]),

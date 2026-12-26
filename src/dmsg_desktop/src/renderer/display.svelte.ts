@@ -1,4 +1,4 @@
-import { daemonBlocked } from './connection-gate'
+import { daemonBlocked } from './content-refresh'
 import { call, CallError } from './rpc'
 
 export type Mode = 'local' | 'swr' | 'fresh'

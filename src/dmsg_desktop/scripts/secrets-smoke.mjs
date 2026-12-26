@@ -1,13 +1,9 @@
 // Real Electron windows and IPC against a local metadata-only daemon fixture.
 // No network credential use, OS presence prompt or GitHub side effect.
 import assert from 'node:assert/strict'
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { WebSocketServer } from 'ws'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { launchMockDesktop } from './lib/harness.mjs'
 import { notificationsFixture } from './notifications-fixture.mjs'
 
 const account = '040g2081040g2081040g',
@@ -15,13 +11,12 @@ const account = '040g2081040g2081040g',
   actor = `did:agent:${'A'.repeat(43)}`
 const item = '11'.repeat(32),
   policyId = '22'.repeat(16),
-  requests = new Map(),
-  calls = [],
-  sockets = new Set()
+  requests = new Map()
 let policies = [],
   uses = [],
   sequence = 1,
-  channelPrepared = false
+  channelPrepared = false,
+  liveEmit = () => {}
 const revokedLinks = new Set()
 const status = () => ({
   state: 'unlocked',
@@ -37,16 +32,7 @@ const status = () => ({
   idle_lock_ms: 900000,
   lock_at: Date.now() + 900000
 })
-const emit = (type = 'approval/changed') => {
-  for (const s of sockets)
-    s.send(
-      JSON.stringify({
-        jsonrpc: '2.0',
-        method: 'event',
-        params: { seq: sequence++, type, data: null }
-      })
-    )
-}
+const emit = (type = 'approval/changed') => liveEmit(type)
 const makeRequest = (type, detail) => {
   const r = {
     id: (sequence++).toString(16).padStart(64, '0'),
@@ -400,72 +386,11 @@ Object.assign(methods, {
     }
   ]
 })
-const server = createServer((_, res) => res.writeHead(404).end()),
-  wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, (ws) => {
-    sockets.add(ws)
-    ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async (bytes) => {
-      const m = JSON.parse(String(bytes))
-      calls.push(m)
-      try {
-        const handler = methods[m.method]
-        if (!handler) console.error('Unsupported fixture method:', m.method)
-        ws.send(
-          JSON.stringify(
-            handler
-              ? {
-                  jsonrpc: '2.0',
-                  id: m.id,
-                  result: await handler(m.params ?? {})
-                }
-              : {
-                  jsonrpc: '2.0',
-                  id: m.id,
-                  error: {
-                    code: -32601,
-                    message: 'Not found',
-                    data: { code: 'NOT_FOUND' }
-                  }
-                }
-          )
-        )
-      } catch (e) {
-        ws.send(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: m.id,
-            error: {
-              code: -32000,
-              message: String(e),
-              data: { code: e.code ?? 'INVALID_INPUT' }
-            }
-          })
-        )
-      }
-    })
-  })
+const session = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-secrets-ui-', shotsDir: 'test-results/secrets', timeout: 10000
 })
-await new Promise((r) => server.listen(0, '127.0.0.1', r))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-secrets-ui-')),
-  shots = resolve('test-results/secrets')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'en')
-await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({
-  executablePath: electronPath,
-  args: [resolve('.')],
-  env: {
-    ...process.env,
-    DMSG_DESKTOP_TEST: '1',
-    DMSG_DESKTOP_USER_DATA: profile,
-    DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`,
-    DMSG_DESKTOP_TOKEN: token,
-    DMSG_HOME: join(profile, 'home')
-  }
-})
+const { app, main, shots, calls, pageErrors, close } = session
+liveEmit = session.emit
 async function approve(page) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows())
@@ -508,13 +433,6 @@ async function pick(page, testid, value) {
     .click()
 }
 try {
-  const main = await app.firstWindow()
-  main.setDefaultTimeout(10000)
-  const pageErrors = []
-  main.on('pageerror', (error) => {
-    pageErrors.push(error)
-    console.error('Renderer error:', error)
-  })
   await main.waitForSelector('[data-testid="sidebar-toggle"]', {
     timeout: 20000
   })
@@ -1200,7 +1118,5 @@ try {
   )
   throw error
 } finally {
-  await app.close()
-  wss.close()
-  server.close()
+  await close()
 }

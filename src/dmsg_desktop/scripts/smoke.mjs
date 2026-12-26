@@ -59,7 +59,8 @@ import { filesFlow } from './files-flow.mjs'
 import { fileTransfersFlow } from './file-transfers-flow.mjs'
 import { successionFlow } from './succession-flow.mjs'
 import { trayFlow } from './tray-flow.mjs'
-import { WALLET_CREATION_PAUSED } from '../src/shared/wallet-availability.ts'
+import { formMatrix } from './lib/harness.mjs'
+import { WALLET_CREATION_PAUSED } from '../src/shared/principal.ts'
 import { _electron as electron } from 'playwright'
 import electronPath from 'electron'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -1208,13 +1209,6 @@ const methods = {
   'inbox/list': () => [
     { order_id: '77'.repeat(32), sender: peer, state: 'visible', text: 'A private letter', created_at: Date.now(), read: false, archived: false }
   ],
-  'inbox/outgoing': () => [{ order_id: 'a1'.repeat(32), recipient: peer, text: 'A letter I sent\nwith a second line', sent_at: Date.now() - 60_000 }],
-  'inbox/order': () => ({ state: 'visible' }),
-  'inbox/status': () => ({ complete: true, observed_at_ms: Date.now() }),
-  'inbox/policy': () => ({ mode: 'contacts', version: 1 }),
-  'inbox/configure': (p) => ({ ...p, version: 2 }),
-  'inbox/mark': (p) => ({ order_id: p.order, read: p.read, archived: p.archived }),
-  'inbox/send': (p) => ({ order_id: p.order, state: 'visible' }),
   'wallet/readiness': () => {
     if (wallets.state.readinessError) throw { code: 'UNAVAILABLE', message: 'temporary wallet service outage' }
     return {blockers:wallets.state.blockers,payer:{principal:'xkbqi-2qaaa-aaaah-qbpqq-cai'},balance:{balance:'50000000000'}}
@@ -1508,7 +1502,6 @@ const announced = {
   'channel/reactivate': ['channel/changed'],
   'channel/rekey': ['channel/changed'],
   'channel/owner_propose': ['channel/changed'],
-  'inbox/configure': ['inbox/changed'],
   'session/switch': ['session/changed', 'approval/changed'],
   'session/logout': ['session/changed', 'approval/changed', 'login/changed'],
   'session/unlock': ['session/changed', 'approval/changed'],
@@ -1599,45 +1592,6 @@ function hold(method, matches) {
     heldFilters.delete(method)
     send()
   }
-}
-/** Capture language, theme and window-size combinations, checking for overflow. */
-async function formMatrix(app, page, shots, name, selector, matrix = [
-  ['zh', 'light', 1180, 760], ['zh', 'dark', 760, 540],
-  ['fr', 'light', 760, 540], ['ar', 'dark', 760, 540]
-]) {
-  const window = await app.browserWindow(page)
-  for (const [locale, theme, width, height] of matrix) {
-    await window.evaluate((window, [width, height]) => window.setContentSize(width, height), [width, height])
-    await page.evaluate(async ({ locale, theme }) => { await window.dmsg.setLocale(locale); await window.dmsg.setAppearance(theme) }, { locale, theme })
-    await page.waitForSelector(`html[lang|="${locale}"]`)
-    await page.waitForFunction((dark) => matchMedia('(prefers-color-scheme: dark)').matches === dark, theme === 'dark')
-    // A refresh can replace a status notice while Playwright waits for it to stop moving.
-    if (!selector.includes('popover')) await page.locator(selector).evaluate(el => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
-    if (name === 'channel-retry') await page.getByTestId('outgoing-retry').scrollIntoViewIfNeeded()
-    if (name === 'channel-queued') await page.getByTestId('message-outgoing').last().scrollIntoViewIfNeeded()
-    if (name === 'vault-tag-dialog') {
-      await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
-      await page.locator(selector).getByRole('textbox').click({ trial: true })
-      assert.ok(await page.getByTestId('vault-new-dialog').evaluate(dialog => {
-        const bounds = dialog.getBoundingClientRect()
-        return dialog.querySelector('header').getBoundingClientRect().top >= bounds.top &&
-          dialog.querySelector('footer').getBoundingClientRect().bottom <= bounds.bottom
-      }), 'focusing the tags keeps the dialog title and actions visible')
-    }
-    if (selector.includes('popover') || selector.includes('dialog') || selector.includes('generator') || name.startsWith('transfer-')) {
-      await page.waitForFunction((selector) => {
-        const r = document.querySelector(selector)?.getBoundingClientRect()
-        return r && r.x >= 0 && r.y >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1
-      }, selector)
-    }
-    assert.ok(await page.locator(selector).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${name} fits ${locale} ${width}`)
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} no window overflow`)
-    await page.screenshot({ path: join(shots, `controls-${name}-${locale}-${theme}-${width}.png`), animations: 'disabled' })
-  }
-  await window.evaluate((window) => window.setContentSize(1180, 760))
-  await page.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
-  await page.waitForSelector('html[lang="en"]')
-  await page.waitForFunction(() => !matchMedia('(prefers-color-scheme: dark)').matches)
 }
 
 async function accountSetupFlow(main) {

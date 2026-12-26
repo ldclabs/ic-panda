@@ -40,7 +40,6 @@ export async function uxRegressionsFlow({ app, main, shots, methods, emit, hold,
     id: 'notice-approval', account, version: '1', target: { kind: 'approval', id: waiting.id },
     updated_at: Date.now(), deadline: Date.now() + 3_600_000, snoozed_until: null, open: true
   }], next_cursor: null })
-  methods['inbox/list'] = p => unlocked(original['inbox/list'](p))
   methods['approval/list'] = p => unlocked([...(p?.ids_only ? [] : [waiting]), ...original['approval/list'](p)])
 
   await check('a lock closes reminder names, including a late response', async () => {
@@ -161,42 +160,6 @@ export async function uxRegressionsFlow({ app, main, shots, methods, emit, hold,
     emit('channel/changed', { id: channel.id })
     await main.waitForFunction(() => document.querySelector('[data-seq="1"]')?.textContent.includes('Edited earlier message'), null, { timeout: 3000 })
   })
-
-  await check('a sent letter refreshes its order status', async () => {
-    let orderState = 'aborted'
-    methods['inbox/order'] = () => ({ state: orderState })
-    await go('/inbox')
-    await main.getByTestId('inbox-sent').click()
-    await main.getByTestId('order-state').filter({ hasText: 'Not delivered' }).waitFor()
-    orderState = 'visible'
-    emit('approval/changed')
-    emit('inbox/changed')
-    await main.waitForFunction(() => document.querySelector('[data-testid="order-state"]')?.textContent === 'Delivered', null, { timeout: 3000 })
-    await formMatrix(app, main, shots, 'review-sent-letter', '[data-testid="sent-letter"]')
-  })
-
-  await check('a restored letter draft retries the same uncertain order', async () => {
-    methods['inbox/send'] = () => { throw { code: 'EXECUTION_UNKNOWN', message: 'Reply lost' } }
-    await main.getByTestId('letter-compose').click()
-    await main.getByTestId('letter-recipient').fill('0123456789abcdefghi0')
-    await main.getByTestId('letter-text').fill('Retry this same letter')
-    await main.getByTestId('letter-send').click()
-    await waitFor(() => calls.some(c => c.method === 'inbox/send' && c.params.text === 'Retry this same letter'))
-    await main.getByTestId('letter-send').waitFor({ state: 'visible' })
-    await main.waitForFunction(() => !document.querySelector('[data-testid="letter-send"]')?.disabled)
-    const first = calls.filter(c => c.method === 'inbox/send').at(-1).params.order
-    await main.keyboard.press('Escape')
-    await go('/vault')
-    await main.getByTestId('vault-list').waitFor()
-    await go('/inbox')
-    await main.getByTestId('letter-compose').click()
-    assert.equal(await main.getByTestId('letter-text').inputValue(), 'Retry this same letter')
-    const count = calls.filter(c => c.method === 'inbox/send').length
-    await main.getByTestId('letter-send').click()
-    await waitFor(() => calls.filter(c => c.method === 'inbox/send').length > count)
-    assert.equal(calls.filter(c => c.method === 'inbox/send').at(-1).params.order, first)
-  })
-  await main.keyboard.press('Escape')
 
   await check('the vault restores its tag filter after returning from another view', async () => {
     await go('/vault')

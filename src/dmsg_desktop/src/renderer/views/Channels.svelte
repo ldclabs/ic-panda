@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { daemonBlocked } from '../connection-gate'
+  import { daemonBlocked } from '../content-refresh'
   import type { DraftSave } from '../checkpoint-writer'
   import { watchContent } from '../content-refresh'
   import type { Delivery, MessageDeliveries } from '../message-delivery'
@@ -33,10 +33,10 @@
   import { bridge, call, closed, errorText, onChange, planAction, single } from '../rpc'
   import Access from './channels/Access.svelte'
   import { arrange, kindLabel, listTime, powers, roleLabel, statusLabel } from './channels/channels'
-  import { pinsOf, readReceipts, setPins } from './channels/preferences'
+  import { pinsOf, readReceipts, setPins } from './channels/channels'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import LibraryPicker from './channels/LibraryPicker.svelte'
-  import { mergeChannelFiles } from './channels/attachments'
+  import { mergeChannelFiles } from './channels/channels'
   import LegacyHistory from './channels/LegacyHistory.svelte'
   import Members from './channels/Members.svelte'
   import { accountOf, label, visibleName } from './channels/names.svelte'
@@ -45,7 +45,7 @@
   import Thread, { type Outgoing } from './channels/Thread.svelte'
   import Transfer from './channels/Transfer.svelte'
   import PackageImport from './secrets/PackageImport.svelte'
-  import { workflowText } from './secrets/workflow-text'
+  import { workflowText } from './secrets/experience-text'
 
   /**
    * Channels: the list, pinned ones and then latest activity first with what

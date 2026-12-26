@@ -3,7 +3,7 @@
   import Section from '../components/page/Section.svelte'
   import { toast } from '../components/toast.svelte'
   import { t } from '../i18n/index.svelte'
-  import { readReceipts, setReadReceipts } from './channels/preferences'
+  import { readReceipts, setReadReceipts } from './channels/channels'
 
   /** What other people learn from reading their messages; kept on this device. */
   let receipts = $state(readReceipts())

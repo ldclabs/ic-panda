@@ -1,20 +1,14 @@
 // Real Electron views with synthetic metadata and an intercepted clipboard.
 // No real account, secret value, system clipboard or OS extension is used.
 import assert from 'node:assert/strict'
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { WebSocketServer } from 'ws'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { launchMockDesktop } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', token = 'reference-ui-fixture'
 const fileId = '11'.repeat(32), older = '22'.repeat(32), current = '33'.repeat(32), itemId = '44'.repeat(32)
-const calls = [], sockets = new Set()
-let sequence = 0, locked = false, conflict = false, holdReference = false, releaseReference, rejectReference = false
+let locked = false, conflict = false, holdReference = false, releaseReference, rejectReference = false
 const status = () => ({ state: locked ? 'locked' : 'unlocked', account, device_id: '55'.repeat(32), approvals_waiting: 0, pending_sync: 0, background_online: false, fast_unlock: false, idle_lock_ms: 900000 })
-const emit = (type, data = {}) => { for (const socket of sockets) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { seq: ++sequence, type, data } })) }
 const field = (id, type, value) => ({ id, type, value, label: id, section: '' })
 const entry = (id, kind, title, tags = []) => ({ id, revision: '66'.repeat(32), synced: true, deleted: false, item: { type: kind, title, tags, notes: '', files: [], favorite: false, createdAt: Date.now(), updatedAt: Date.now(), fields: [field('credential', 'concealed', '********'), field('username', 'text', 'synthetic-user'), field('otp', 'otp', '********')] } })
 const entries = [entry(itemId, 'api', 'Reference fixture'), entry('77'.repeat(32), 'wallet', 'Wallet fixture'), entry('88'.repeat(32), 'key', 'Managed fixture', ['dmsg-test'])]
@@ -44,32 +38,10 @@ const methods = {
     return { uri: `dmsg-secret://${account}/${p.item_id}/${p.field_id}` }
   }
 }
-const server = createServer((_, res) => res.writeHead(404).end())
-const wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, ws => {
-    sockets.add(ws); ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async bytes => {
-      const m = JSON.parse(String(bytes)); calls.push(m)
-      try {
-        const handler = methods[m.method]
-        ws.send(JSON.stringify(handler ? { jsonrpc: '2.0', id: m.id, result: await handler(m.params ?? {}) } : { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Not found', data: { code: 'NOT_FOUND' } } }))
-      } catch (error) {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: String(error), data: { code: 'SECRET_VERSION_STALE' } } }))
-      }
-    })
-  })
+const { app, main, shots, calls, emit, close } = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-reference-ui-', shotsDir: 'test-results/references', timeout: 20000, defaultErrorCode: 'SECRET_VERSION_STALE'
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-reference-ui-')), shots = resolve('test-results/references')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'en')
-await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({ executablePath: electronPath, colorScheme: null, args: [resolve('.')], env: { ...process.env, DMSG_DESKTOP_TEST: '1', DMSG_DESKTOP_USER_DATA: profile, DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`, DMSG_DESKTOP_TOKEN: token, DMSG_HOME: join(profile, 'home') } })
 try {
-  const main = await app.firstWindow()
-  main.setDefaultTimeout(20000)
   await main.waitForSelector('[data-testid="sidebar-toggle"]', { timeout: 20000 })
   await app.evaluate(({ BrowserWindow }) => { for (const window of BrowserWindow.getAllWindows()) window.webContents.setBackgroundThrottling(false) })
   await main.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.testClipboard = text } } }) })
@@ -223,7 +195,7 @@ try {
   await openVault('Reference fixture')
   await main.evaluate(() => window.dmsg.setLocale('zh'))
   await technical('vault')
-  await main.getByRole('button', { name: '复制条目 ID', exact: true }).waitFor()
+  await main.getByRole('button', { name: `复制条目 ID · ${itemId}`, exact: true }).waitFor()
   await (await app.browserWindow(main)).evaluate(window => window.setContentSize(760, 540))
   await technical('vault')
   await main.getByTestId('vault-copy-id').scrollIntoViewIfNeeded()
@@ -263,5 +235,5 @@ try {
   throw error
 } finally {
   releaseReference?.()
-  await app.close(); wss.close(); server.close()
+  await close()
 }

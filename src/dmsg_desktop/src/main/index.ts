@@ -24,42 +24,35 @@ import {
   screen,
   shell,
   session as electronSession,
-  systemPreferences,
   Tray,
   type IpcMainInvokeEvent
 } from 'electron'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { isAppearance, type Appearance } from '../shared/appearance'
-import type { DaemonEvent, PreviewSource } from '../shared/contract'
-import { webDestination } from '../shared/links'
+import type { DaemonEvent, NoticeActive, PreviewSource } from '../shared/contract'
 import { isLocale, resolveLocale, type Locale } from '../shared/locales'
-import { windowsMovedState } from '../shared/session-state'
-import { single } from '../shared/single'
-import { walletHistoryCsv } from '../shared/wallet-report'
-import { Daemon, reasonOf } from './daemon'
-import { DaemonError } from './error'
-import { readRegularFile, readRegularText } from './local-file'
-import { PreparedOperation } from './prepared-operation'
-import { preferencesWriter } from './preferences'
-import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
-import { resolveRuntime, type Runtime } from './runtime'
-import { Notifications } from './notifications'
-import { isNoticeAccount, isNoticeHash, isNoticeSequence, isNoticeTarget, noticeCategories, noticeRoute, type NoticeCategory, type NoticeBatch, type NoticeItem, type NoticePreferences, type NoticeStatus, type NoticeTarget } from '../shared/notifications'
-import { quietUntil, validTimeZone } from '../shared/notification-time'
 import { notificationBody, notificationText } from '../shared/notification-text'
-import type { NoticeActive } from '../shared/contract'
+import { quietUntil, validTimeZone } from '../shared/notification-time'
+import { isNoticeAccount, isNoticeHash, isNoticeSequence, isNoticeTarget, noticeCategories, noticeRoute, type NoticeBatch, type NoticeCategory, type NoticeItem, type NoticePreferences, type NoticeStatus, type NoticeTarget } from '../shared/notifications'
+import { windowsMovedState } from '../shared/session-state'
+import { defaultShortcuts, validBindings } from '../shared/shortcuts'
+import { single } from '../shared/single'
+import { forgetCopied, hasCopiedSecret } from './clipboard-secret'
+import { Daemon, reasonOf } from './daemon'
+import { boundsOnScreen, isViewRoute, readDesktopState, trayVariant, type DesktopState } from './desktop-state'
+import { DaemonError } from './error'
+import { registerFileBridge } from './ipc-files'
+import { Notifications } from './notifications'
+import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, externalAllowed, parseLink, stripeCheckoutAllowed, stripePortalAllowed, windowParams } from './policy'
+import { resolveRuntime, type Runtime } from './runtime'
+import { Shortcuts } from './shortcuts'
+import { handleBrokenOutput } from './stdio'
 import { textFor } from './text'
-import { boundsOnScreen, isViewRoute, readDesktopState, type DesktopState } from './desktop-state'
-import { trayVariant } from './tray-state'
 import { waitForDaemonExit } from './update'
 import { Updates } from './updater'
-import { handleBrokenOutput } from './stdio'
-import { Shortcuts } from './shortcuts'
-import { defaultShortcuts, validBindings } from '../shared/shortcuts'
 
 handleBrokenOutput(process.stdout)
 handleBrokenOutput(process.stderr)
@@ -159,8 +152,6 @@ daemon.once('runtime', (runtime: Runtime) => {
   try { updates.start(runtime.action === 'homebrew') }
   catch (error) { console.warn('dMsg update checks could not start:', reasonOf(error)) }
 })
-/** A copied secret leaves the clipboard after this long, unless something replaced it; locking or quitting clears it sooner. */
-const CLEAR_MS = 30_000
 /** A person's input in a window is the idle lock's activity, reported at most this often. */
 const ACTIVITY_MS = 10_000
 const INPUT = new Set(['mouseDown', 'mouseWheel', 'rawKeyDown', 'keyDown', 'touchStart'])
@@ -476,67 +467,13 @@ function handle(channel: string, role: Role, work: (event: IpcMainInvokeEvent, .
   })
 }
 
-const MAX_BRIDGE_BYTES = 8 * 1024 * 1024
-const MAX_PASTE_IMAGE_BYTES = 50 * 1024 * 1024
-
-function activeWindow(window: BrowserWindow | null): BrowserWindow {
-  if (!window || window.isDestroyed()) throw new DaemonError('UNAVAILABLE', 'Window closed')
-  return window
-}
-
-function pathInside(dir: string, target: string): boolean {
-  const base = resolve(dir)
-  const resolved = resolve(target)
-  return resolved !== base && dirname(resolved) === base
-}
-
-/** A file the person picks in the main window's open dialog; null when cancelled. */
-async function pickFile(options: Electron.OpenDialogOptions = {}): Promise<string | null> {
-  const picked = await dialog.showOpenDialog(activeWindow(main), { properties: ['openFile'], ...options })
-  return picked.canceled ? null : (picked.filePaths[0] ?? null)
-}
-
-/** Where the person saves, from the main window's save dialog; null when cancelled. */
-async function pickSave(options: Electron.SaveDialogOptions): Promise<string | null> {
-  const picked = await dialog.showSaveDialog(activeWindow(main), options)
-  return picked.canceled ? null : picked.filePath || null
-}
-
-// Native file dialogs may outlive the unlocked workspace that opened them.
-let fileSession = 0
-
-handle('dmsg:email-save-attachment', 'main', async (_event, id: string, index: number, digest: string) => {
-  const session = fileSession
-  const detail = await daemon.call('email/get', { email_id: id, allow_remote_images: false }) as {
-    attachments: { filename: string; sha256: string; size: number; data_b64?: string }[]
-  }
-  const file = detail.attachments[index]
-  if (session !== fileSession) return false
-  if (!file || file.sha256 !== digest || typeof file.data_b64 !== 'string') throw new DaemonError('NOT_FOUND', 'Attachment unavailable')
-  const bytes = Buffer.from(file.data_b64, 'base64url')
-  if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== digest) throw new DaemonError('INTEGRITY_FAILED', 'Attachment verification failed')
-  const path = await pickSave({ defaultPath: safeFileName(file.filename, 'attachment') })
-  if (!path || session !== fileSession) return false
-  await writeFile(path, bytes, { mode: 0o600 })
-  return true
-})
-
-handle('dmsg:contacts-export-vcard', 'main', async () => {
-  const session = fileSession
-  const path = await pickSave({ defaultPath: 'dmsg-contacts.vcf', filters: [{ name: 'vCard', extensions: ['vcf'] }] })
-  if (!path || session !== fileSession) return null
-  const { vcard } = await daemon.call('contacts/export_vcard', {}) as { vcard: string }
-  if (session !== fileSession) return null
-  await writeFile(path, vcard, { mode: 0o600 })
-  return vcard
-})
-
-handle('dmsg:contacts-pick-vcard', 'main', async () => {
-  const session = fileSession
-  const path = await pickFile({ filters: [{ name: 'vCard', extensions: ['vcf', 'vcard'] }] })
-  if (!path || session !== fileSession) return null
-  const text = await readRegularText(path, MAX_BRIDGE_BYTES, 'vCard exceeds 8 MiB')
-  return session === fileSession ? text : null
+const fileBridge = registerFileBridge({
+  home,
+  daemon,
+  handle,
+  getMainWindow: () => main,
+  getApprovalWindow: () => approval,
+  getText: () => text
 })
 
 handle('dmsg:call', 'any', async (event, method: string, params: unknown) => {
@@ -599,521 +536,10 @@ handle('dmsg:stripe-portal', 'main', async (_event, flow?: unknown) => {
   if (!stripePortalAllowed(started.url)) throw new DaemonError('INTEGRITY_FAILED', 'Unexpected Stripe portal URL')
   await shell.openExternal(started.url)
 })
-/**
- * Files reach the daemon only by paths the person picked in a system dialog
- * or dropped on the window: the preload resolves a dropped file to its path,
- * which a window cannot name. A name already in the folder is asked about
- * first: a new version of that file (or the files into that folder), or both
- * kept. The window then hears the names, and the paths of the folders among
- * them, before the import starts, for its progress; the daemon's
- * `files/progress` events follow. The answer names them again, since a
- * folder's files carry their own names.
- */
-handle('dmsg:files-add', 'main', async (event, folder: string, dropped: string[] | null, directory: boolean, attach: boolean) => {
-  const session = fileSession
-  let paths = Array.isArray(dropped) ? dropped.filter((p): p is string => typeof p === 'string' && !!p) : []
-  if (!paths.length) {
-    const picked = await dialog.showOpenDialog(activeWindow(main), {
-      title: directory === true ? text.pickFolder : text.pickFiles,
-      properties: directory === true ? ['openDirectory'] : ['openFile', 'multiSelections']
-    })
-    if (picked.canceled || !picked.filePaths.length || session !== fileSession) return null
-    paths = picked.filePaths
-  }
-  const target = String(folder || 'root')
-  const folders: string[] = []
-  for (const path of paths) if ((await stat(path).catch(() => null))?.isDirectory()) folders.push(path)
-  if (session !== fileSession) return null
-  const listing = (await daemon.call('files/list', { folder: target })) as { files: { name: string }[]; folders: { name: string }[] }
-  if (session !== fileSession) return null
-  const taken = paths.filter((p) => (folders.includes(p) ? listing.folders : listing.files).some((f) => f.name === basename(p)))
-  // Files attached to a message never ask: both are kept, under the channel attachments folder.
-  let keepBoth = attach === true
-  if (taken.length && !keepBoth) {
-    const { response } = await dialog.showMessageBox(activeWindow(main), {
-      type: 'question',
-      message: text.nameTaken(taken.length, basename(taken[0])),
-      detail: text.nameTakenDetail,
-      buttons: [text.asNewVersion, text.keepBoth, text.cancel],
-      defaultId: 0,
-      cancelId: 2
-    })
-    if (response === 2 || session !== fileSession) return null
-    keepBoth = response === 1
-  }
-  const names = paths.map((p) => basename(p))
-  if (event.sender.isDestroyed()) return null
-  event.sender.send('dmsg:event', { type: 'files/adding', data: { names, folders } })
-  return { names, files: await daemon.call('files/import', { paths, folder: target, keep_both: keepBoth }) }
-})
-/**
- * The image on the clipboard (a screenshot has no path), read by the main
- * process itself, so a page cannot pass off bytes it made as something pasted.
- * It enters the library through a temporary file, removed once imported.
- */
-handle('dmsg:files-paste-image', 'main', async (_event, folder: string) => {
-  const session = fileSession
-  const item = (await clipboard.read()).find((entry) => entry.types.includes('image/png'))
-  if (!item) throw new DaemonError('NOT_FOUND', 'No image on the clipboard')
-  const blob = (await item.getType('image/png')) as Blob
-  if (blob.size > MAX_PASTE_IMAGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Pasted image too large')
-  const bytes = Buffer.from(await blob.arrayBuffer())
-  if (bytes.length > MAX_PASTE_IMAGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'Pasted image too large')
-  if (session !== fileSession) return null
-  const dir = await mkdtemp(join(tmpdir(), 'dmsg-paste-'))
-  try {
-    const stamp = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-')
-    const path = join(dir, `Pasted-${stamp}.png`)
-    await writeFile(path, bytes, { mode: 0o600 })
-    if (session !== fileSession) return null
-    return { names: [basename(path)], files: await daemon.call('files/import', { paths: [path], folder: String(folder || 'root'), keep_both: true }) }
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
-})
-/** `name` in `dir`, or `name (2)` and so on when taken. */
-async function freePath(dir: string, name: string): Promise<string> {
-  const clean = safeFileName(name, 'file')
-  const dot = clean.lastIndexOf('.')
-  const [stem, extension] = dot > 0 ? [clean.slice(0, dot), clean.slice(dot)] : [clean, '']
-  for (let n = 1; ; n++) {
-    const path = join(dir, n === 1 ? clean : `${stem} (${n})${extension}`)
-    if (!pathInside(dir, path)) throw new DaemonError('INVALID_INPUT', 'Invalid file name')
-    if (!(await stat(path).catch(() => null))) return path
-  }
-}
-/** Several library files at once, into a folder the person picks; null when cancelled. */
-handle('dmsg:files-export-many', 'main', async (_event, items: { id: string; name: string }[]) => {
-  const session = fileSession
-  const list = Array.isArray(items) ? items : []
-  const picked = await dialog.showOpenDialog(activeWindow(main), { title: text.pickExportFolder, properties: ['openDirectory', 'createDirectory'] })
-  const dir = picked.canceled ? null : picked.filePaths[0]
-  if (!dir || session !== fileSession) return null
-  let exported = 0
-  for (const item of list) {
-    if (session !== fileSession) break
-    const path = await freePath(dir, item.name)
-    if (session !== fileSession) break
-    await daemon.call('files/export', { id: String(item.id), version: null, path })
-    exported++
-  }
-  return exported ? { dir, count: exported } : null
-})
-/**
- * The file library's settings and the idle time, kept in the home's
- * `preferences.json`, which the daemon reads and never takes from a request. Allowing the disk mount
- * asks in a system dialog first, which no window can answer.
- */
-const savePreferences = preferencesWriter(home, async () => {
-  const { response } = await dialog.showMessageBox(activeWindow(main), {
-    type: 'warning', message: text.mountAllow, detail: text.mountAllowDetail,
-    buttons: [text.allow, text.cancel], defaultId: 1, cancelId: 1
-  })
-  return response === 0
-}, () => daemon.call('files/preferences_reload'))
-handle('dmsg:files-preferences', 'main', (_event, changes) => savePreferences(changes))
-handle('dmsg:files-export', 'main', async (_event, id: string, version: string | null, name: string) => {
-  const session = fileSession
-  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
-  if (!path || session !== fileSession) return null
-  return daemon.call('files/export', { id: String(id), version: version ? String(version) : null, path })
-})
-/** A temporary copy for the file's program; the daemon removes it later and asks before a change is lost. */
-handle('dmsg:files-open', 'main', async (_event, id: string, version: string | null) => {
-  const opened = (await daemon.call('files/open', { id: String(id), version: version ? String(version) : null })) as { path: string }
-  const failure = await shell.openPath(opened.path)
-  if (failure) throw new DaemonError('UNAVAILABLE', failure)
-  return opened
-})
-handle('dmsg:open-legacy', 'main', async (_event, link: string) => {
-  if (!legacyAllowed(String(link))) throw new DaemonError('INVALID_INPUT', 'Not an old-site migration link')
-  await shell.openExternal(String(link))
-})
-handle('dmsg:legacy-import', 'main', async (_event, nonce: string, fingerprint: string, principal: string) => {
-  const session = fileSession
-  const path = await pickFile({
-    filters: [
-      { name: text.migrationFile, extensions: ['dmsg-migration'] },
-      { name: text.allFiles, extensions: ['*'] }
-    ]
-  })
-  if (!path || session !== fileSession) return null
-  return daemon.call('legacy/import', { path, nonce: String(nonce), fingerprint: String(fingerprint), principal: String(principal) })
-})
-handle('dmsg:legacy-frozen', 'main', async (_event, id: string) => {
-  const session = fileSession
-  const path = await pickFile({
-    filters: [
-      { name: text.frozenFile, extensions: ['cbor'] },
-      { name: text.allFiles, extensions: ['*'] }
-    ]
-  })
-  if (!path || session !== fileSession) return null
-  return daemon.call('legacy/frozen', { id: String(id), path })
-})
-handle('dmsg:legacy-file', 'main', async (_event, id: string, source: string, name: string) => {
-  const session = fileSession
-  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
-  if (!path || session !== fileSession) return null
-  return daemon.call('legacy/file', { id: String(id), source: String(source), path })
-})
-/**
- * A copied secret: the text, and when it leaves the clipboard unless
- * something replaced it. Locking dMsg or quitting the app clears it at once.
- */
-let copied: { text: string; timer: ReturnType<typeof setTimeout> } | null = null
-
-/** Clear the clipboard if it still holds the secret dMsg copied. */
-async function forgetCopied() {
-  const last = copied
-  copied = null
-  if (!last) return
-  clearTimeout(last.timer)
-  if ((await clipboard.readText().catch(() => '')) === last.text) clipboard.clear()
-}
-
-/**
- * Formats that keep a copied secret out of clipboard histories and the
- * universal clipboard: macOS's `org.nspasteboard` markers, Windows'
- * history and cloud exclusions, and KDE's password-manager hint.
- */
-function concealing(): Record<string, string> {
-  const raw = (format: string) => `electron application/osclipboard;format="${format}"`
-  if (process.platform === 'darwin') return { [raw('org.nspasteboard.ConcealedType')]: '', [raw('org.nspasteboard.TransientType')]: '' }
-  if (process.platform === 'win32')
-    return { [raw('ExcludeClipboardContentFromMonitorProcessing')]: '', [raw('CanIncludeInClipboardHistory')]: '\0\0\0\0', [raw('CanUploadToCloudClipboard')]: '\0\0\0\0' }
-  return { [raw('x-kde-passwordManagerHint')]: 'secret' }
-}
-
-/**
- * A hidden field goes from the daemon to the clipboard (a one-time
- * password as its current code); the window that asked never holds it.
- * `field` defaults to the item's main secret, `revision` to the current
- * version.
- */
-handle('dmsg:copy-secret', 'main', async (_event, id: string, field: string | null, revision: string | null) => {
-  const params = { id: String(id), field: field ? String(field) : undefined, revision: revision ? String(revision) : undefined }
-  const shown = (await daemon.call('vault/reveal', params)) as { type: string; value: string; field: string }
-  let secret = shown.value
-  let expiresAt = Infinity
-  if (shown.type === 'otp') {
-    const read = async () => {
-      const requestedAt = Date.now()
-      const otp = (await daemon.call('vault/otp', { id: params.id, field: shown.field })) as { code: string; remaining_ms: number }
-      // Count RPC latency too: a copied code must never outlive its validity.
-      return { code: otp.code, expiresAt: requestedAt + otp.remaining_ms }
-    }
-    let otp = await read()
-    // A code that expired on the way has a successor, so the click still copies a valid one.
-    if (otp.expiresAt <= Date.now()) otp = await read()
-    secret = otp.code
-    expiresAt = otp.expiresAt
-  }
-  return copyConcealed(secret, expiresAt)
-})
-
-handle('dmsg:copy-share-link', 'main', (_event, url: string) => copyConcealed(url))
-
-async function copyConcealed(secret: string, expiresAt = Infinity) {
-  if (!secret) throw new DaemonError('NOT_FOUND', 'No value to copy')
-  await forgetCopied()
-  if (expiresAt <= Date.now()) throw new DaemonError('UNAVAILABLE', 'Code expired; copy the current code')
-  try {
-    await clipboard.write([new ClipboardItem({ 'text/plain': secret, ...concealing() })])
-  } catch {
-    // A platform that refuses a marker still gets the text.
-    await clipboard.writeText(secret)
-  }
-  const clearAfter = Math.max(0, Math.min(CLEAR_MS, expiresAt - Date.now()))
-  copied = { text: secret, timer: setTimeout(() => void forgetCopied(), clearAfter) }
-  if (!clearAfter) {
-    await forgetCopied()
-    throw new DaemonError('UNAVAILABLE', 'Code expired; copy the current code')
-  }
-  return { clear_after_ms: clearAfter }
-}
-/** The export last previewed, by the path the person picked; the window never names a path. */
-const importing = new PreparedOperation<{ path: string; digest: string }>()
-const preparedSecretMount = new PreparedOperation<any>()
-let importSession = 0
-let backupSession: { id: string; path?: string } | null = null
-let backupEpoch = 0
-function closeBackup() {
-  backupEpoch++
-  const old = backupSession
-  backupSession = null
-  if (old) void daemon.call('vault/backup_cancel', { id: old.id }).catch(() => {})
-}
-handle('dmsg:vault-backup', 'main', async (_event, action: string, input: Record<string, unknown>) => {
-  if (action === 'password') return daemon.call('vault/backup_password', {})
-  if (action === 'begin') {
-    closeBackup()
-    const epoch = backupEpoch
-    const id = String(await daemon.call('vault/backup_begin', { import: input.import === true }))
-    if (epoch !== backupEpoch) {
-      await daemon.call('vault/backup_cancel', { id }).catch(() => {})
-      return null
-    }
-    backupSession = { id }
-    return id
-  }
-  const id = String(input.id)
-  if (action === 'status') return daemon.call('vault/backup_status', { id })
-  const session = backupSession
-  if (!session || session.id !== id) throw new DaemonError('EXPIRED', 'Backup session expired')
-  const filters = [{ name: 'dMsg', extensions: ['dmsgvault'] }]
-  switch (action) {
-    case 'cancel': closeBackup(); return null
-    case 'inventory': return daemon.call('vault/backup_inventory', { id })
-    case 'request': return daemon.call('vault/backup_request', { id, items: input.items, attachments: input.attachments, password: input.password, confirmation: input.confirmation })
-    case 'export': return daemon.call('vault/backup_export', { id, approval: input.approval })
-    case 'pick': {
-      delete session.path
-      const path = await pickFile({ filters: [...filters, { name: text.allFiles, extensions: ['*'] }] })
-      if (!path || session !== backupSession) return null
-      session.path = path
-      return basename(path)
-    }
-    case 'inspect':
-      if (!session.path) throw new DaemonError('INVALID_INPUT', 'Choose a file')
-      return daemon.call('vault/backup_inspect', { id, path: session.path, password: input.password })
-    case 'commit': return daemon.call('vault/backup_commit', { id, digest: input.digest, items: input.items, folder: input.folder })
-    case 'save': {
-      const path = await pickSave({ filters, defaultPath: `dmsg-vault-${new Date().toLocaleDateString('sv-SE')}.dmsgvault` })
-      if (!path || session !== backupSession) return null
-      const result = await daemon.call('vault/backup_save', { id, path })
-      return { ...result as object, name: basename(path) }
-    }
-    default: throw new DaemonError('INVALID_INPUT', 'Backup action')
-  }
-})
-function cancelImport() {
-  importSession += 1
-  importing.cancel()
-  preparedSecretMount.cancel()
-}
-handle('dmsg:secret-scan', 'main', async () => {
-  const session = importSession
-  const selected = await dialog.showOpenDialog(activeWindow(main), { title: text.pickScanDirectory, properties: ['openDirectory'] })
-  if (selected.canceled || !selected.filePaths[0] || session !== importSession) return null
-  return daemon.call('secrets/discovery/start', { path: selected.filePaths[0] })
-})
-handle('dmsg:secret-mount-prepare', 'main', async (_event, input: any, windowMs: number) => {
-  const session = preparedSecretMount.begin()
-  try {
-    if (!input || typeof input.project_label !== 'string' || !Array.isArray(input.entries)) throw new DaemonError('INVALID_INPUT', 'Mapping')
-    const selected = await dialog.showOpenDialog(activeWindow(main), { title: text.pickProject, properties: ['openDirectory'] })
-    if (selected.canceled || !selected.filePaths[0] || !preparedSecretMount.preparing(session)) return null
-    const project = selected.filePaths[0]
-    const params = { input: { project_label: input.project_label, project_directory: project, mount_point: join(project, '.dmsg-secrets'), entries: input.entries, aliases: input.aliases ?? [] }, ...(process.platform === 'darwin' ? { window_ms: windowMs } : {}) }
-    const prepared: any = await daemon.call('secrets/mounts/prepare', params)
-    if (!preparedSecretMount.ready(session, { ...params, input: prepared.input, source: 'gui' })) return null
-    return { ...prepared, session }
-  } finally { preparedSecretMount.finish(session) }
-})
-handle('dmsg:secret-mount-save', 'main', async (_event, session: number) => {
-  const params = preparedSecretMount.take(session)
-  if (!params) throw new DaemonError('VERSION_CONFLICT', 'Mapping preview expired')
-  try { return await daemon.call('secrets/mounts/save_request', params) }
-  finally { preparedSecretMount.finish(session) }
-})
-/** A fixed System Settings pane; a window never names what to open. */
-handle('dmsg:open-extension-settings', 'main', async () => {
-  if (process.platform !== 'darwin') throw new DaemonError('UNSUPPORTED_PROTOCOL', 'macOS only')
-  await shell.openExternal('x-apple.systempreferences:com.apple.LoginItems-Settings.extension')
-})
-handle('dmsg:vault-import-cancel', 'main', cancelImport)
-handle('dmsg:vault-import-preview', 'main', async () => {
-  cancelImport()
-  const session = importing.begin()
-  try {
-    const path = await pickFile({
-      title: text.pickExport,
-      filters: [
-        { name: text.exportFile, extensions: ['1pux', 'csv', 'json'] },
-        { name: text.allFiles, extensions: ['*'] }
-      ]
-    })
-    if (!path || !importing.preparing(session)) return null
-    const preview = (await daemon.call('vault/import_preview', { path })) as { digest: string }
-    if (!importing.ready(session, { path, digest: preview.digest })) return null
-    return { ...preview, session }
-  } finally { importing.finish(session) }
-})
-handle('dmsg:vault-import', 'main', async (_event, session: number, picks: number[], attachments: string[] = [], folder = 'root') => {
-  if (!Array.isArray(picks) || picks.some((n) => !Number.isInteger(n) || n < 0) || !Array.isArray(attachments) || attachments.some((v) => typeof v !== 'string') || typeof folder !== 'string') throw new DaemonError('INVALID_INPUT', 'Import selection')
-  // Consume before awaiting: two clicks must never submit the same batch twice.
-  const source = importing.take(session)
-  if (!source) throw new DaemonError('VERSION_CONFLICT', 'Preview expired')
-  try { return await daemon.call('vault/import', { ...source, picks, attachments, folder }) }
-  finally { importing.finish(session) }
-})
-/** Camera permission and picked images stay behind the main-process bridge. */
-handle('dmsg:camera-access', 'main', () => process.platform === 'darwin' ? systemPreferences.askForMediaAccess('camera') : true)
-handle('dmsg:device-qr-image', 'main', async (_event, source: string, invitation?: boolean) => {
-  const session = fileSession
-  const limit = MAX_BRIDGE_BYTES
-  let bytes: Buffer
-  if (source === 'clipboard') {
-    const items = await clipboard.read()
-    const item = items.find((item) => item.types.includes('image/png'))
-    if (!item) throw new DaemonError('NOT_FOUND', 'No image on the clipboard')
-    const blob = (await item.getType('image/png')) as Blob
-    if (blob.size > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
-    bytes = Buffer.from(await blob.arrayBuffer())
-  } else if (source === 'file') {
-    const path = await pickFile({ title: text.pickQrImage, filters: [{ name: text.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] })
-    if (!path || session !== fileSession) return null
-    bytes = await readRegularFile(path, limit, 'QR image too large')
-  } else throw new DaemonError('INVALID_INPUT', 'QR image source')
-  if (bytes.length > limit) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
-  if (session !== fileSession) return null
-  return daemon.call('device/pair_scan', { image: bytes.toString('base64'), ...(invitation === true ? { invitation: true } : {}) })
-})
-
-/** The text of a QR code, from an image the person picks or the one on the clipboard. */
-handle('dmsg:vault-otp-scan', 'main', async (_event, source: string) => {
-  const session = fileSession
-  if (source === 'clipboard') {
-    const items = await clipboard.read()
-    const item = items.find((i) => i.types.includes('image/png'))
-    if (!item) throw new DaemonError('NOT_FOUND', 'No image on the clipboard')
-    const blob = (await item.getType('image/png')) as Blob
-    if (blob.size > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
-    const bytes = Buffer.from(await blob.arrayBuffer())
-    if (bytes.length > MAX_BRIDGE_BYTES) throw new DaemonError('QUOTA_EXCEEDED', 'QR image too large')
-    if (session !== fileSession) return null
-    return daemon.call('vault/otp_scan', { image: bytes.toString('base64') })
-  }
-  const path = await pickFile({ title: text.pickQrImage, filters: [{ name: text.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] })
-  if (!path || session !== fileSession) return null
-  return daemon.call('vault/otp_scan', { path })
-})
-/** An item's web address, in the system browser: only uncredentialed http and https destinations. */
-handle('dmsg:open-url', 'main', async (_event, url: string) => {
-  const destination = webDestination(String(url))
-  if (!destination) throw new DaemonError('INVALID_INPUT', 'Not a web address')
-  await shell.openExternal(destination.url)
-})
-handle('dmsg:channel-download', 'main', async (_event, id: string, seq: number, name: string) => {
-  const session = fileSession
-  const path = await pickSave({ defaultPath: safeFileName(name, 'file') })
-  if (!path || session !== fileSession) return null
-  return daemon.call('channel/download', { id: String(id), seq: Number(seq), path })
-})
-/** The public avatar: an image the person picks. */
-handle('dmsg:avatar', 'main', async () => {
-  const session = fileSession
-  const path = await pickFile({ title: text.pickAvatar, filters: [{ name: text.imageFile, extensions: ['png', 'jpg', 'jpeg', 'webp'] }] })
-  if (!path || session !== fileSession) return null
-  return daemon.call('profile/avatar', { path })
-})
-/** Who pays: the key of a PEM file the person picks, or with `login` the login again; null when cancelled. */
-handle('dmsg:payer-pem', 'main', async (_event, login: boolean) => {
-  if (login === true) return daemon.call('payer/use', {})
-  const session = fileSession
-  const path = await pickFile({ title: text.pickPayerPem, filters: [{ name: text.pemFile, extensions: ['pem'] }] })
-  if (!path || session !== fileSession) return null
-  return daemon.call('payer/use', { pem: path })
-})
-/** An application action its product prepared, as the canonical CBOR in a file the person picks. */
-handle('dmsg:attest-action', 'main', async () => {
-  const session = fileSession
-  const path = await pickFile({ title: text.pickAction })
-  if (!path || session !== fileSession) return null
-  const bytes = await readRegularFile(path, MAX_BRIDGE_BYTES, 'Action file exceeds 8 MiB')
-  if (session !== fileSession) return null
-  return daemon.call('attest/action', { action: bytes.toString('base64url'), source: 'gui' })
-})
-/** A digest or file statement over a local file the person picks; only this path names a local file for one. */
-handle('dmsg:attest-file', 'main', async (_event, statement: unknown) => {
-  const session = fileSession
-  const fields = statement && typeof statement === 'object' && !Array.isArray(statement) ? { ...(statement as Record<string, unknown>) } : {}
-  if (fields.profile !== 'digest' && fields.profile !== 'file_statement') throw new DaemonError('INVALID_INPUT', 'Not a file statement')
-  delete fields.sha256
-  const path = await pickFile({ title: text.pickSignFile })
-  if (!path || session !== fileSession) return null
-  return daemon.call('attest/request', { statement: fields, file: path, source: 'gui' })
-})
-/** Compare a file the person picks with the digest of the request the approval window shows; null when cancelled. */
-handle('dmsg:check-file', 'approval', async (_event, id: string) => {
-  const session = fileSession
-  const picked = await dialog.showOpenDialog(activeWindow(approval), { properties: ['openFile'], title: text.pickCompare })
-  if (picked.canceled || !picked.filePaths[0] || session !== fileSession) return null
-  return daemon.call('approval/check_file', { id: String(id), path: picked.filePaths[0] })
-})
 /** The views the approval window sends the person to: a login, the signatures, the account's security, the plan. */
 handle('dmsg:show-main', 'approval', (_event, route: string) => {
   if (!APPROVAL_MAIN_ROUTES.has(String(route))) throw new DaemonError('INVALID_INPUT', 'Not a view')
   showMain(String(route))
-})
-
-/** A bundle's JSON from a file. */
-async function readBundle(path: string): Promise<unknown> {
-  const raw = await readRegularText(path, MAX_BRIDGE_BYTES, 'Attestation bundle exceeds 8 MiB')
-  try {
-    return JSON.parse(raw)
-  } catch {
-    throw new DaemonError('INVALID_INPUT', 'Not an attestation bundle')
-  }
-}
-
-/** Verify a bundle the person picks, with the original file of a digest or file statement when asked. */
-handle('dmsg:verify-bundle', 'main', async (_event, withFile: boolean) => {
-  const session = fileSession
-  const path = await pickFile({
-    title: text.pickBundle,
-    filters: [
-      { name: text.bundleFile, extensions: ['json'] },
-      { name: text.allFiles, extensions: ['*'] }
-    ]
-  })
-  if (!path || session !== fileSession) return null
-  const bundle = await readBundle(path)
-  if (session !== fileSession) return null
-  const file = withFile === true ? await pickFile({ title: text.pickOriginal }) : undefined
-  if (file === null || session !== fileSession) return null
-  return daemon.call('attest/verify', { bundle, file })
-})
-/** Verify a bundle the person dropped on the window, with the original file dropped with it; the preload resolves both. */
-handle('dmsg:verify-dropped', 'main', async (_event, bundlePath: string, filePath: string | null) => {
-  const session = fileSession
-  const bundle = await readBundle(String(bundlePath))
-  if (session !== fileSession) return null
-  const result = await daemon.call('attest/verify', { bundle, file: typeof filePath === 'string' ? filePath : undefined })
-  return session === fileSession ? result : null
-})
-/** Verify one of the account's own attestations as a recipient would its bundle. */
-handle('dmsg:verify-entry', 'main', async (_event, execution: string) => {
-  const bundle = await daemon.call('attest/export', { execution: String(execution) })
-  return daemon.call('attest/verify', { bundle })
-})
-/** Save a verification report where the person picks; null when cancelled. */
-handle('dmsg:save-report', 'main', async (_event, report: unknown) => {
-  const session = fileSession
-  if ((report as { format?: string })?.format === 'dmsg-wallet-history/1') {
-    const csv = walletHistoryCsv(report)
-    const path = await pickSave({ defaultPath: 'dmsg-wallet-history.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] })
-    if (!path || session !== fileSession) return null
-    await writeFile(path, csv, { mode: 0o600 })
-    return { path }
-  }
-  const path = await pickSave({ defaultPath: 'dmsg-verification.json', filters: [{ name: text.reportFile, extensions: ['json'] }] })
-  if (!path || session !== fileSession) return null
-  await writeFile(path, JSON.stringify(report, null, 2), { mode: 0o600 })
-  return { path }
-})
-handle('dmsg:export-bundle', 'main', async (_event, execution: string) => {
-  const session = fileSession
-  const bundle = await daemon.call('attest/export', { execution: String(execution) })
-  if (session !== fileSession) return null
-  const path = await pickSave({
-    defaultPath: `dmsg-attestation-${safeFileName(String(execution).slice(0, 12), 'bundle')}.json`,
-    filters: [{ name: text.bundleFile, extensions: ['json'] }]
-  })
-  if (!path || session !== fileSession) return null
-  await writeFile(path, JSON.stringify(bundle, null, 2), { mode: 0o600 })
-  return { path }
 })
 handle('dmsg:pair', 'main', async (_event, copyLink: boolean) => {
   const invite = (await daemon.call('connect/invite')) as { url: string }
@@ -1720,8 +1146,8 @@ function updateMenu() {
 }
 
 daemon.on('event', (event: DaemonEvent) => {
-  if (event.type === 'session/changed') { fileSession++; closeBackup() }
-  if (event.type === 'session/changed' || event.type === 'resync') cancelImport()
+  if (event.type === 'session/changed') fileBridge.invalidateSession(true)
+  else if (event.type === 'resync') fileBridge.cancelImport()
   if (event.type === 'session/changed') { cancelAllPreviews(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
   // Sync projects its own notifications, and the daemon announces those.
@@ -1734,10 +1160,8 @@ daemon.on('event', (event: DaemonEvent) => {
 // The tray follows the connection: the daemon's state once connected, else connecting again.
 daemon.on('state', () => {
   if (!daemon.connected) {
-    fileSession++
+    fileBridge.invalidateSession(true)
     cancelAllPreviews()
-    closeBackup()
-    cancelImport()
   }
   broadcast('dmsg:event', { type: 'connection/changed' })
   if (daemon.connected) {
@@ -1775,7 +1199,7 @@ app.on('before-quit', (event) => {
   // Whether the clipboard still holds a copied secret is read
   // asynchronously, and Electron does not wait for that: without a window
   // the read finished only after `quit`. The quit waits for it instead.
-  if (copied) {
+  if (hasCopiedSecret()) {
     event.preventDefault()
     void forgetCopied().finally(() => app.quit())
     return

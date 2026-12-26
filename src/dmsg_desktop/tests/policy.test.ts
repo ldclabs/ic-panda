@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isRead, READ_METHODS } from '../src/shared/requests.ts'
 import { test } from 'node:test'
-import { WALLET_CREATION_PAUSED } from '../src/shared/wallet-availability.ts'
+import { WALLET_CREATION_PAUSED } from '../src/shared/principal.ts'
 import { allowPermissionCheck, allowPermissionRequest, APPROVAL_MAIN_ROUTES, APPROVAL_METHODS, DESKTOP_TOOLS, externalAllowed, legacyAllowed, parseLink, safeFileName, stripeCheckoutAllowed, stripePortalAllowed, windowParams, WINDOW_METHODS } from '../src/main/policy.ts'
 
 test('windows never decide or grant, and never send human', () => {

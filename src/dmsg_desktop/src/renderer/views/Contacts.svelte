@@ -14,7 +14,7 @@
   import HighlightText from '../components/HighlightText.svelte'
   import type { HighlightSpan } from '../components/highlight'
   import Icon from '../components/Icon.svelte'
-  import { idChunks } from '../components/id-chunks'
+  import { idChunks } from '../components/form-values'
   import PaneHandle from '../components/PaneHandle.svelte'
   import Placeholder from '../components/Placeholder.svelte'
   import Switch from '../components/Switch.svelte'

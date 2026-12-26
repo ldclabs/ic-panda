@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import en from '../src/renderer/i18n/messages/en.ts'
-import zh from '../src/renderer/i18n/messages/zh.ts'
+import zh from '../src/renderer/i18n/messages/zh.json' with { type: 'json' }
 
 test('local connectivity is distinct from reconnecting and cloud synchronization', () => {
   assert.match(en.messages.connected, /Local/)

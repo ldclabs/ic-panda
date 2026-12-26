@@ -4,6 +4,7 @@
  * into days, receipts, invitation links, transfer packets in a timeline,
  * and the tone of an avatar. Pure, so they are tested under node.
  */
+import { readStorage, writeStorage } from '../../../shared/selection.ts'
 import type { Label } from '../../i18n/messages/en'
 
 export const roles = ['admin', 'publisher', 'member'] as const
@@ -185,3 +186,22 @@ export function initials(name: string): string {
   if (!text) return '?'
   return /^[0-9a-z-]{10,}$/.test(text) ? text.slice(0, 2) : Array.from(text)[0].toUpperCase()
 }
+
+type PinnedFile = { id: string; name: string }
+type SelectedFile = PinnedFile & { current?: string }
+
+/** An explicit pick can update the selected version, never guess a missing one. */
+export function mergeChannelFiles(existing: PinnedFile[], selected: SelectedFile[]): PinnedFile[] | null {
+  const byFile = new Map(existing.map((item) => [item.id.split('@')[0], item]))
+  for (const file of selected) {
+    if (!file.id || !file.current || file.id.includes('@') || file.current.includes('@')) return null
+    byFile.set(file.id, { id: `${file.id}@${file.current}`, name: file.name })
+  }
+  return [...byFile.values()]
+}
+
+export const readReceipts = () => readStorage('dmsg.read-receipts') === 'on'
+export const setReadReceipts = (on: boolean) => writeStorage('dmsg.read-receipts', on ? 'on' : 'off')
+export const pinsOf = (account: string | undefined): string[] =>
+  account ? (readStorage(`dmsg.channel-pins.${account}`) ?? '').split(',').filter(Boolean) : []
+export const setPins = (account: string, pins: string[]) => writeStorage(`dmsg.channel-pins.${account}`, pins.join(','))

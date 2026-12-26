@@ -1,5 +1,5 @@
 import { temporaryFailure, networkFailure } from '../failure'
-import { network } from '../network.svelte'
+import { network } from '../window-state.svelte'
 
 /** A short notice in the corner of the main window. */
 export interface Toast {

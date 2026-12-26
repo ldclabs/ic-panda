@@ -8,9 +8,9 @@
   import { titleOf, summaryOf } from '../../approval'
   import { buttonClass } from '../../components/ui'
   import { stateLabel, t } from '../../i18n/index.svelte'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux } from './experience-text'
-  import { openVault } from './navigation.svelte'
+  import { openVault } from '../../window-state.svelte'
   let { open, target = '' }: { open: (id: string) => void; target?: string } =
     $props()
   let records = $state<any[]>([]),

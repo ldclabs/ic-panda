@@ -23,13 +23,13 @@
     DraftVersion,
     type SourceItem
   } from './model'
-  import { openVault } from './navigation.svelte'
-  import { passwordShort } from '../../password'
+  import { openVault } from '../../window-state.svelte'
+  import { passwordShort } from '../../components/form-values'
   import { call, code, when } from '../../rpc'
   import { copyShareLink } from '../../components/clipboard'
   import { buttonClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux, term } from './experience-text'
   import { attachmentAvailable, buildVaultSendSelection, type NearbyVaultSelection } from '../nearby'
   let { sourceId, showLinks, account, standalone = false, initialMode = 'link', onNearbySend }: { account: string; sourceId: string; showLinks: (id: string) => void; standalone?: boolean; initialMode?: 'link' | 'channel' | 'nearby'; onNearbySend?: (selection: NearbyVaultSelection) => void } = $props()

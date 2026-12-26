@@ -1,16 +1,11 @@
 // Real Electron renderer with synthetic channel data; never sends live messages.
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { WebSocketServer } from 'ws'
+import { launchMockDesktop } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g', peer = '0123456789abcdefghi0', id = '33'.repeat(32), token = 'channel-ui-fixture'
-const calls = [], sockets = new Set()
-let seq = 0, releaseSend, releaseSearch, releaseInvite
+let releaseSend, releaseSearch, releaseInvite
 const status = () => ({ state: 'unlocked', session: 'fixture', account, device_id: '55'.repeat(32), approvals_waiting: 0, pending_sync: 0, background_online: false, fast_unlock: false, idle_lock_ms: 900000 })
 const invitee = '040g2083040g2083040g'
 const invitationId = '66'.repeat(32)
@@ -22,7 +17,6 @@ const previewAuthor = '040g2082040g2082040g'
 channel.last = row(3, previewAuthor, 'List preview')
 let previewName = 'Preview sender'
 const png = `data:image/png;base64,${(await readFile('resources/icon.png')).toString('base64')}`
-const emit = (type, data = {}) => { for (const socket of sockets) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { seq: ++seq, type, data } })) }
 const methods = {
   'app/initialize': () => ({ protocol: 'dmsg-app/1', status: status() }), 'app/activity': () => null,
   'session/status': status, 'daemon/status': status, 'session/accounts': () => [],
@@ -59,25 +53,10 @@ const methods = {
   'notifications/next': () => ({ plans: [], remove: [] }),
   'notifications/status': () => ({ counts: { action: 0, message: 0, security: 0, service: 0 }, badge: 0 })
 }
-const server = createServer((_, res) => res.writeHead(404).end()), wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, ws => {
-    sockets.add(ws); ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async bytes => {
-      const m = JSON.parse(String(bytes)); calls.push(m)
-      try { ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: await methods[m.method]?.(m.params ?? {}) ?? null })) }
-      catch { ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: 'Unavailable', data: { code: 'UNAVAILABLE' } } })) }
-    })
-  })
+const { app, main, shots, calls, pageErrors: failures, emit, close } = await launchMockDesktop({
+  methods, token, prefix: 'dmsg-channel-ui-', shotsDir: 'test-results/channel-messages', fallbackNull: true, defaultErrorCode: 'UNAVAILABLE'
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-channel-ui-')), shots = resolve('test-results/channel-messages')
-await mkdir(shots, { recursive: true }); await writeFile(join(profile, 'locale'), 'en'); await writeFile(join(profile, 'appearance'), 'light')
-const app = await electron.launch({ executablePath: electronPath, colorScheme: null, args: [resolve('.')], env: { ...process.env, DMSG_DESKTOP_TEST: '1', DMSG_DESKTOP_USER_DATA: profile, DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`, DMSG_DESKTOP_TOKEN: token, DMSG_HOME: join(profile, 'home') } })
 try {
-  const main = await app.firstWindow(); main.setDefaultTimeout(15000)
-  const failures = []; main.on('pageerror', error => failures.push(`${main.url()} ${error.stack}`))
   await main.getByTestId('channel-item').first().click()
   const pqBadge = main.getByTestId('channel-pq-status')
   await pqBadge.getByText('Post-quantum protected').waitFor()
@@ -328,4 +307,4 @@ try {
   await page.screenshot({ path: join(shots, 'failure.png') })
   console.log('Recent calls:', calls.slice(-15).map(call => call.method))
   throw error
-} finally { await app.close(); for (const socket of sockets) socket.terminate(); wss.close(); await new Promise(resolve => server.close(resolve)) }
+} finally { await close() }

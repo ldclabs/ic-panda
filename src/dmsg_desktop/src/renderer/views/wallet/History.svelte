@@ -9,7 +9,7 @@
   import Pill from '../../components/page/Pill.svelte'
   import { buttonClass } from '../../components/ui'
   import { call, bridge, when } from '../../rpc'
-  import { walletError } from './errors'
+  import { walletError } from './text'
   import {
     assetIdentity,
     assetInfo,

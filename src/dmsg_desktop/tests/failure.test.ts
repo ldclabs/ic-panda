@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { failureLabel, failureTone, isFailure, rememberFailures, temporaryFailure } from '../src/renderer/failure.ts'
 import en from '../src/renderer/i18n/messages/en.ts'
-import zh from '../src/renderer/i18n/messages/zh.ts'
+import zh from '../src/renderer/i18n/messages/zh.json' with { type: 'json' }
 
 test('temporary transport errors and uncertain submissions have safe, actionable wording', () => {
   assert.equal(failureLabel('NETWORK_UNAVAILABLE'), 'networkUnavailable')

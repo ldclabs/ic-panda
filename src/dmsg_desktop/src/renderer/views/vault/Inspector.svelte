@@ -13,7 +13,7 @@
   import { pop } from '../../components/motion'
   import { locale, t } from '../../i18n/index.svelte'
   import { ago, bridge, call, errorText, size, when } from '../../rpc'
-  import { focus as fileFocus } from '../files/focus.svelte'
+  import { fileFocus } from '../../window-state.svelte'
   import History from './History.svelte'
   import type { VaultCheckpoint } from './checkpoint.svelte'
   import ItemForm from './ItemForm.svelte'

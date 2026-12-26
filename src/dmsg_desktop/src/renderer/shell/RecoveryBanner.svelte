@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { t } from '../i18n/index.svelte'
-  import { network } from '../network.svelte'
+  import { network } from '../window-state.svelte'
   import Icon from '../components/Icon.svelte'
 
   onMount(() => {

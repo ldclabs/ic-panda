@@ -5,10 +5,10 @@
   import Id from '../../components/page/Id.svelte'
   import { panel } from './workflow-state.svelte'
   import { card, quoteShell } from './model'
-  import { openVault } from './navigation.svelte'
+  import { openVault } from '../../window-state.svelte'
   import { call } from '../../rpc'
   import { buttonClass } from '../../components/ui'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux, term } from './experience-text'
   let { open }: { open: (id: string) => void } = $props()
   let keys = $state<any[]>([]),

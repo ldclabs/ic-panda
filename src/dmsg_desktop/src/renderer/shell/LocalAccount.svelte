@@ -9,7 +9,7 @@
   import { t, type Label } from '../i18n/index.svelte'
   import { call, code, errorText, size, when } from '../rpc'
   import { feedback } from '../feedback.svelte'
-  import { passwordShort } from '../password'
+  import { passwordShort } from '../components/form-values'
   import { showUnlockRecovery } from './UnlockRecovery.svelte'
 
   type Action = 'create' | 'unlock' | 'password' | 'delete' | 'import'

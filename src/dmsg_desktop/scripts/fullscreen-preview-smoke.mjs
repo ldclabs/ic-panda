@@ -1,23 +1,17 @@
 // Real Electron renderer with synthetic daemon + HTTP preview server; verifies
 // fullscreen file preview across Files and Channels (images, Markdown, text,
 // unsupported fallback, filters, keyboard navigation, narrow windows, RTL, themes).
-import { _electron as electron } from 'playwright'
-import electronPath from 'electron'
-import { createServer } from 'node:http'
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
-import { WebSocketServer } from 'ws'
+import { launchMockDesktop } from './lib/harness.mjs'
 
 const account = '040g2081040g2081040g'
 const peer = '0123456789abcdefghi0'
 const channelId = '33'.repeat(32)
 const token = 'preview-ui-fixture'
 const now = Date.now()
-const calls = []
 const previewRequests = []
-const sockets = new Set()
 
 const pngBytes = await readFile(resolve('resources/icon.png'))
 const pngDataUrl = `data:image/png;base64,${pngBytes.toString('base64')}`
@@ -346,7 +340,7 @@ function sendImagePreview(res, meta) {
   res.end(pngBytes)
 }
 
-const server = createServer((req, res) => {
+const onRequest = (req, res) => {
   if (req.method === 'POST' && req.url === '/app/v1/preview') {
     if (req.headers.authorization !== `Bearer ${token}`) {
       res.writeHead(401).end()
@@ -398,52 +392,19 @@ const server = createServer((req, res) => {
     return
   }
   res.writeHead(404).end()
-})
+}
 
-const wss = new WebSocketServer({ noServer: true })
-server.on('upgrade', (req, socket, head) => {
-  if (req.headers.authorization !== `Bearer ${token}`) return socket.destroy()
-  wss.handleUpgrade(req, socket, head, (ws) => {
-    sockets.add(ws)
-    ws.on('close', () => sockets.delete(ws))
-    ws.on('message', async (bytes) => {
-      const m = JSON.parse(String(bytes))
-      calls.push(m)
-      try {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: (await methods[m.method]?.(m.params ?? {})) ?? null }))
-      } catch {
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: 'Unavailable', data: { code: 'UNAVAILABLE' } } }))
-      }
-    })
-  })
-})
-
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const profile = await mkdtemp(join(tmpdir(), 'dmsg-preview-ui-'))
-const shots = resolve(process.env.DMSG_PREVIEW_SHOTS || 'test-results/fullscreen-preview')
-await mkdir(shots, { recursive: true })
-await writeFile(join(profile, 'locale'), 'en')
-await writeFile(join(profile, 'appearance'), 'light')
-
-const app = await electron.launch({
-  executablePath: electronPath,
-  colorScheme: null,
-  args: [resolve('.')],
-  env: {
-    ...process.env,
-    DMSG_DESKTOP_TEST: '1',
-    DMSG_DESKTOP_USER_DATA: profile,
-    DMSG_DESKTOP_DAEMON: `http://127.0.0.1:${server.address().port}`,
-    DMSG_DESKTOP_TOKEN: token,
-    DMSG_HOME: join(profile, 'home')
-  }
+const { app, main, shots, calls, pageErrors: failures, emit, close } = await launchMockDesktop({
+  methods,
+  token,
+  prefix: 'dmsg-preview-ui-',
+  shotsDir: process.env.DMSG_PREVIEW_SHOTS || 'test-results/fullscreen-preview',
+  fallbackNull: true,
+  defaultErrorCode: 'UNAVAILABLE',
+  onRequest
 })
 
 try {
-  const main = await app.firstWindow()
-  main.setDefaultTimeout(15000)
-  const failures = []
-  main.on('pageerror', (error) => failures.push(`${main.url()} ${error.stack}`))
   const win = await app.browserWindow(main)
 
   const setLook = async (loc, theme, width, height) => {
@@ -590,7 +551,7 @@ try {
 
   // A synced deletion removes the current attachment even while its old message is still visible.
   channelAttachments.pop()
-  for (const socket of sockets) socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { seq: 1, type: 'channel/changed', data: {} } }))
+  emit('channel/changed', {})
   await main.getByTestId('lightbox-image').waitFor()
   assert.equal(await main.getByTestId('lightbox-counter').innerText(), '1 / 2')
 
@@ -607,9 +568,5 @@ try {
   console.log('Preview HTTP requests:', previewRequests)
   throw error
 } finally {
-  await app.close()
-  for (const socket of sockets) socket.terminate()
-  wss.close()
-  await new Promise((resolve) => server.close(resolve))
-  await rm(profile, { recursive: true, force: true })
+  await close()
 }

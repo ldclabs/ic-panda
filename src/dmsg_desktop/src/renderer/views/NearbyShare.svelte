@@ -21,8 +21,8 @@
   import PackageImport from './secrets/PackageImport.svelte'
   import { ux } from './secrets/experience-text'
   import { toggle } from './secrets/model'
-  import { openFile } from './secrets/navigation.svelte'
-  import { workflowText as w } from './secrets/workflow-text'
+  import { openFile } from '../window-state.svelte'
+  import { workflowText as w } from './secrets/experience-text'
   import {
     buildSendStartParams,
     nearbyDiscoveryEnabled,

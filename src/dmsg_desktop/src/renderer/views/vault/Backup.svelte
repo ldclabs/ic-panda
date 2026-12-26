@@ -9,7 +9,7 @@
   import { buttonClass } from '../../components/ui'
   import { t, locale } from '../../i18n/index.svelte'
   import { CallError, bridge, call, code, errorText, onChange, size } from '../../rpc'
-  import { passwordShort } from '../../password'
+  import { passwordShort } from '../../components/form-values'
   import { typeLabel, typeOf } from './vault'
 
   interface Inventory {

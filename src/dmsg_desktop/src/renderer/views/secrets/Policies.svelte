@@ -6,11 +6,11 @@
   import Id from '../../components/page/Id.svelte'
   import { panel } from './workflow-state.svelte'
   import { sourceItems, card, type SourceItem } from './model'
-  import { openVault } from './navigation.svelte'
+  import { openVault } from '../../window-state.svelte'
   import { call, when } from '../../rpc'
   import { buttonClass } from '../../components/ui'
   import { stateLabel, t } from '../../i18n/index.svelte'
-  import { secretText as s } from './text'
+  import { secretText as s } from './experience-text'
   import { ux } from './experience-text'
   let {
     open,

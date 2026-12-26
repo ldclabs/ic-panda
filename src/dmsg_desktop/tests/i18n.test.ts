@@ -1,33 +1,21 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { textFor } from '../src/main/text.ts'
-import { localeDir, locales, matchLocale, resolveLocale } from '../src/shared/locales.ts'
+import { localeDir, locales, matchLocale, resolveLocale, type Locale } from '../src/shared/locales.ts'
 import { windowsMovedState } from '../src/shared/session-state.ts'
-import en from '../src/renderer/i18n/messages/en.ts'
-import zh from '../src/renderer/i18n/messages/zh.ts'
-import ru from '../src/renderer/i18n/messages/ru.ts'
-import ar from '../src/renderer/i18n/messages/ar.ts'
-import fr from '../src/renderer/i18n/messages/fr.ts'
-import es from '../src/renderer/i18n/messages/es.ts'
-import zhHant from '../src/renderer/i18n/messages/zh-Hant.ts'
-import hi from '../src/renderer/i18n/messages/hi.ts'
-import id from '../src/renderer/i18n/messages/id.ts'
-import ptBR from '../src/renderer/i18n/messages/pt-BR.ts'
-import ja from '../src/renderer/i18n/messages/ja.ts'
-import de from '../src/renderer/i18n/messages/de.ts'
-import ko from '../src/renderer/i18n/messages/ko.ts'
-import it from '../src/renderer/i18n/messages/it.ts'
-import tr from '../src/renderer/i18n/messages/tr.ts'
-import vi from '../src/renderer/i18n/messages/vi.ts'
-import th from '../src/renderer/i18n/messages/th.ts'
-import fil from '../src/renderer/i18n/messages/fil.ts'
-import ms from '../src/renderer/i18n/messages/ms.ts'
-import bn from '../src/renderer/i18n/messages/bn.ts'
-import ur from '../src/renderer/i18n/messages/ur.ts'
-import pl from '../src/renderer/i18n/messages/pl.ts'
-import nl from '../src/renderer/i18n/messages/nl.ts'
+import en, { type Catalog } from '../src/renderer/i18n/messages/en.ts'
 import { windowsLabels } from '../src/renderer/i18n/windows.ts'
 import { locales as webLocales, matchLocale as webMatchLocale } from '../../dmsg_frontend/src/lib/i18n/locales.ts'
+
+const catalogs = Object.fromEntries(
+  locales.map((locale) => [
+    locale,
+    locale === 'en'
+      ? en
+      : (JSON.parse(readFileSync(new URL(`../src/renderer/i18n/messages/${locale}.json`, import.meta.url), 'utf8')) as Catalog)
+  ])
+) as Record<Locale, Catalog>
 
 test('the stored choice wins, then the system languages in order, then English', () => {
   assert.equal(resolveLocale('fr', ['zh-CN', 'en-US']), 'fr')
@@ -64,8 +52,8 @@ test('the tray, notifications and dialogs speak every interface language', () =>
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 
 test('every window catalog has the labels and placeholders of the English one', () => {
-  const catalogs = { zh, ru, ar, fr, es, 'zh-Hant': zhHant, 'hi': hi, 'id': id, 'pt-BR': ptBR, 'ja': ja, 'de': de, 'ko': ko, 'it': it, 'tr': tr, vi, th, fil, ms, bn, ur, pl, nl }
   for (const [name, catalog] of Object.entries(catalogs)) {
+    if (name === 'en') continue
     for (const part of ['messages', 'approvalStates', 'sessionStates'] as const) {
       const source: Record<string, string> = en[part]
       const target: Record<string, string> = catalog[part]
@@ -79,7 +67,6 @@ test('every window catalog has the labels and placeholders of the English one', 
 })
 
 test('Windows shows its own hardware where a label names the Mac’s', () => {
-  const catalogs = { en, zh, ru, ar, fr, es, 'zh-Hant': zhHant, hi, id, 'pt-BR': ptBR, ja, de, ko, it, tr, vi, th, fil, ms, bn, ur, pl, nl }
   const mac = /\bMacs?\b|Touch ID|Secure Enclave|Mac-/
   for (const [name, catalog] of Object.entries(catalogs)) {
     const messages: Record<string, string> = catalog.messages
@@ -88,15 +75,12 @@ test('Windows shows its own hardware where a label names the Mac’s', () => {
       assert.ok(!mac.test(messages[windows!]), `${name}.${windows} names the Mac`)
       assert.deepEqual(placeholders(messages[windows!]), placeholders(messages[label]), `${name}.${windows}`)
     }
-    const moved = windowsMovedState('moved', name as keyof typeof catalogs, 'win32')
+    const moved = windowsMovedState('moved', name as Locale, 'win32')
     assert.ok(moved && !mac.test(moved), `${name} moved state on Windows`)
-    assert.equal(windowsMovedState('locked', name as keyof typeof catalogs, 'win32'), undefined)
-    assert.equal(windowsMovedState('moved', name as keyof typeof catalogs, 'darwin'), undefined)
+    assert.equal(windowsMovedState('locked', name as Locale, 'win32'), undefined)
+    assert.equal(windowsMovedState('moved', name as Locale, 'darwin'), undefined)
   }
-  // Each other label that names the Mac's hardware is about what Windows
-  // does not offer: biometry-only keys, the Mac password, approval keys and
-  // hardware wallet keys.
-  const elsewhere = ['afterApprovalKey', 'approvalKeysUnavailable', 'touchIdOnly', 'biometryOnly', 'twCosignerHint', 'wallet.softwareKeyBody', 'wallet.nativeHardware', 'wallet.nativeSoftwareBody', 'presencePassword']
+  const elsewhere = ['afterApprovalKey', 'approvalKeysUnavailable', 'touchIdOnly', 'biometryOnly', 'wallet.softwareKeyBody', 'wallet.nativeHardware', 'wallet.nativeSoftwareBody', 'presencePassword']
   const named = Object.keys(en.messages).filter((key) => /Touch ID|Secure Enclave|another Mac|Mac password/.test(en.messages[key as keyof typeof en.messages]))
   assert.deepEqual(named.filter((key) => !(key in windowsLabels) && !elsewhere.includes(key)), [])
 })

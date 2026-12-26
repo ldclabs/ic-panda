@@ -1,4 +1,6 @@
-import { daemonBlocked } from './connection-gate'
+/** Whether this window is waiting for its daemon: views keep what they show and fetch nothing new. */
+export const daemonBlocked = () => document.body.hasAttribute('data-daemon-unverified')
+
 /** Only mounted, visible business views fetch message bodies. Hints carry no content. */
 export function watchContent(kind: 'channel' | 'inbox' | 'email', resource: () => string | null, refresh: () => unknown) {
   const run = () => {

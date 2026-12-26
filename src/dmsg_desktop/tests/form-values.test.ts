@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  validDateText,
+  idChunks,
   localMinute,
+  passwordShort,
   progressValue,
-  textInputTypes
+  textInputTypes,
+  validDateText
 } from '../src/renderer/components/form-values.ts'
+import { sliceRange, toggleChoice } from '../src/shared/selection.ts'
 
 test('calendar values reject rollover, malformed input and invalid month ranges', () => {
   for (const value of ['2024-02-29', '2026-10-26', '1900-01-01'])
@@ -43,4 +46,27 @@ test('progress bounds overshoot and does not claim zero completion for an unknow
   assert.equal(progressValue(NaN, 4).value, null)
   assert.equal(progressValue(-1, 4).value, 0)
   assert.deepEqual(textInputTypes, ['text', 'search', 'url', 'email', 'tel'])
+})
+
+test('a long ID reads in groups of four and short IDs or principals stay whole', () => {
+  const id = 'ab'.repeat(32)
+  const parts = idChunks(id)
+  assert.equal(parts.length, 16)
+  assert.ok(parts.every((part) => part.length === 4))
+  assert.equal(parts.join(''), id)
+  assert.deepEqual(idChunks('0123456789abcdefgh'), ['0123', '4567', '89ab', 'cdef', 'gh'])
+  assert.deepEqual(idChunks('ab12cd34'), ['ab12cd34'])
+  assert.deepEqual(idChunks('rdmx6-jaaaa-aaaaa-aaadq-cai'), ['rdmx6-jaaaa-aaaaa-aaadq-cai'])
+})
+
+test('a new password needs twelve characters as a person counts them', () => {
+  for (const value of ['', '12345678901', '👨‍👩‍👧‍👦1234567890', 'e\u0301'.repeat(11)]) assert.ok(passwordShort(value), value)
+  for (const value of ['123456789012', ' 1234567890 ', '临时备份口令二零二六年春', '👨‍👩‍👧‍👦12345678901', 'e\u0301'.repeat(12)]) assert.ok(!passwordShort(value), value)
+})
+
+test('sliceRange and toggleChoice handle multi-selection order and limits cleanly', () => {
+  assert.deepEqual(sliceRange(['a', 'b', 'c', 'd'], 'd', 'b'), ['b', 'c', 'd'])
+  assert.deepEqual(sliceRange(['a', 'b', 'c', 'd'], 'missing', 'c'), ['c'])
+  assert.deepEqual([...toggleChoice(new Set(), 'b', new Set(['a', 'b']), 'a')], ['a', 'b'])
+  assert.deepEqual([...toggleChoice(new Set(['a', 'b']), 'a')], ['b'])
 })

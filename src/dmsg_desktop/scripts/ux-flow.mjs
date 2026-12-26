@@ -23,7 +23,7 @@ export async function uxFlow({ app, main, shots, methods, requests, request, emi
   for (const [route, testid] of [
     ['/files', 'files-list'],
     ['/vault', 'vault-list'],
-    ['/inbox', 'letter-search'],
+    ['/inbox', 'email-search-input'],
     ['/agents', 'agents-tab-capabilities'],
     ['/wallet', 'wallet-view'],
     ['/reminders', 'reminders-page'],
@@ -39,7 +39,7 @@ export async function uxFlow({ app, main, shots, methods, requests, request, emi
   await main.getByTestId('workflow-tab-policies').waitFor()
   await main.keyboard.press(`${mod}+4`)
   await hash('/inbox')
-  await main.getByTestId('letter-search').waitFor()
+  await main.getByTestId('email-search-input').waitFor()
   await main.keyboard.press(`${mod}+3`)
   await hash('/vault/policies')
   await go('/vault')

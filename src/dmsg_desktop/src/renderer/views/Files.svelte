@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { daemonBlocked } from '../connection-gate'
+  import { daemonBlocked } from '../content-refresh'
   import CopyButton from '../components/CopyButton.svelte'
   import SecretInput from '../components/SecretInput.svelte'
   import Checkbox from '../components/Checkbox.svelte'
@@ -24,8 +24,9 @@
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../components/ui'
   import { arrive, land } from '../components/motion'
   import { locale, t } from '../i18n/index.svelte'
+  import { readStorage, sliceRange, writeStorage } from '../../shared/selection'
   import { bridge, call, closed, code, errorText, onChange, planAction, single, singleMode, size, storageSize } from '../rpc'
-  import { passwordShort } from '../password'
+  import { passwordShort } from '../components/form-values'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import { added, backups, downloads, scopeJobs, dismiss, failed, forget, jobs, picked, progress, type Job } from './files/adding.svelte'
   import { storageRoom } from './cloud-storage'
@@ -37,7 +38,7 @@
   import FolderDetail from './files/FolderDetail.svelte'
   import SearchStatus from './files/SearchStatus.svelte'
   import { searchLibrary } from './files/search.svelte'
-  import { focus } from './files/focus.svelte'
+  import { fileFocus as focus } from '../window-state.svelte'
   import FolderPicker from './files/FolderPicker.svelte'
   import GrantDialog from './files/GrantDialog.svelte'
   import Jobs from './files/Jobs.svelte'
@@ -243,7 +244,7 @@
 
   function readSort(): Sort {
     try {
-      const stored = JSON.parse(localStorage.getItem(SORT_KEY) ?? 'null')
+      const stored = JSON.parse(readStorage(SORT_KEY) ?? 'null')
       if (isSort(stored)) return stored
     } catch {
       /* none kept */
@@ -253,11 +254,7 @@
 
   function setSort(next: Sort) {
     sort = next
-    try {
-      localStorage.setItem(SORT_KEY, JSON.stringify(next))
-    } catch {
-      /* kept for this window only */
-    }
+    writeStorage(SORT_KEY, JSON.stringify(next))
   }
 
   /** A failure for people; a name taken in the folder says so. */
@@ -509,11 +506,7 @@
     if (!event?.shiftKey) anchor = id
   }
 
-  function range(from: string, to: string): string[] {
-    const ids = rows.map((r) => r.id)
-    const [a, b] = [ids.indexOf(from), ids.indexOf(to)].sort((x, y) => x - y)
-    return a < 0 ? [to] : ids.slice(a, b + 1)
-  }
+  const range = (from: string, to: string) => sliceRange(rows.map((r) => r.id), from, to)
 
   /** Arrows move the selection, with Shift they extend it; the rows load as far as it goes. */
   function onListKey(event: KeyboardEvent) {

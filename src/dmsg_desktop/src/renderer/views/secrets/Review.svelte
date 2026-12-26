@@ -3,8 +3,8 @@
   import { t } from '../../i18n/index.svelte'
   import ReviewDetails from './ReviewDetails.svelte'
   import { ux } from './experience-text'
-  import { secretText as s } from './text'
-  import { workflowText as w } from './workflow-text'
+  import { secretText as s } from './experience-text'
+  import { workflowText as w } from './experience-text'
   let { request }: { request: any } = $props()
   const d = $derived(request.detail ?? {})
   const policy = $derived(d.policy)

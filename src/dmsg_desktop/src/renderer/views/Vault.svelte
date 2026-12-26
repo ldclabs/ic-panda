@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
   import { ContextMenu, DropdownMenu } from 'bits-ui'
-  import { copyText } from '../components/clipboard'
+  import { copyText, copyVaultSecret } from '../components/clipboard'
+  import { readStorage, sliceRange, toggleChoice, writeStorage } from '../../shared/selection'
   import Dialog from '../components/Dialog.svelte'
   import Icon from '../components/Icon.svelte'
   import Locked from '../components/page/Locked.svelte'
@@ -21,10 +22,10 @@
   import { t } from '../i18n/index.svelte'
   import { bridge, call, closed, errorText, onChange, single } from '../rpc'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
-  import { workflowText } from './secrets/workflow-text'
+  import { workflowText } from './secrets/experience-text'
   import AgentAccess from './agents/AgentAccess.svelte'
   import Filters from './vault/Filters.svelte'
-  import { focus } from './vault/focus.svelte'
+  import { vaultFocus as focus } from '../window-state.svelte'
   import { flushOnLeave } from '../checkpoint-writer'
   import { VaultCheckpoint } from './vault/checkpoint.svelte'
   import Inspector from './vault/Inspector.svelte'
@@ -217,22 +218,13 @@
   ])
 
   function readSort(): Sort {
-    try {
-      const kept = localStorage.getItem(SORT_KEY)
-      if (kept && sorts.some((s) => s.value === kept)) return kept as Sort
-    } catch {
-      /* none kept */
-    }
-    return 'updated'
+    const kept = readStorage(SORT_KEY)
+    return kept && sorts.some((s) => s.value === kept) ? (kept as Sort) : 'updated'
   }
 
   function setSort(next: Sort) {
     sort = next
-    try {
-      localStorage.setItem(SORT_KEY, next)
-    } catch {
-      /* kept for this window only */
-    }
+    writeStorage(SORT_KEY, next)
   }
 
   const valid = (at: number) => alive && at === generation && unlocked
@@ -583,11 +575,7 @@
     cancelTravel()
   }
 
-  function range(from: string, to: string): string[] {
-    const ids = shown.map((entry) => entry.id)
-    const [a, b] = [ids.indexOf(from), ids.indexOf(to)].sort((x, y) => x - y)
-    return a < 0 ? [to] : ids.slice(a, b + 1)
-  }
+  const range = (from: string, to: string) => sliceRange(shown.map((entry) => entry.id), from, to)
 
   function choose(ids: Iterable<string>) {
     const allowed = new Set(shown.filter(entry => !isManaged(entry.item)).map(entry => entry.id))
@@ -599,10 +587,7 @@
   /** A click opens the item; ⌘ adds it to what is chosen and Shift chooses up to it. */
   function onRowClick(entry: any, event: MouseEvent) {
     if (!editing && !trash && unlocked && selected && !isManaged(entry.item) && (event.metaKey || event.ctrlKey)) {
-      const next = new Set(chosen.size ? chosen : [selected])
-      if (next.has(entry.id)) next.delete(entry.id)
-      else next.add(entry.id)
-      choose(next)
+      choose(toggleChoice(chosen, entry.id, undefined, selected))
     } else if (!editing && !trash && unlocked && selected && event.shiftKey) {
       choose(range(selected, entry.id))
     } else {
@@ -687,12 +672,7 @@
 
   async function copyField(field: string | undefined) {
     if (!current || !field || !valueOf(current.item, field)) return
-    try {
-      const { clear_after_ms } = await bridge<{ clear_after_ms: number }>(() => window.dmsg.copySecret(current.id, field, null))
-      toast((seconds) => t('copied', { seconds }), { ms: clear_after_ms, countdown: true, testid: 'secret-copied' })
-    } catch (e) {
-      toast(() => errorText(e))
-    }
+    await copyVaultSecret(current.id, field, null)
   }
 
   /**

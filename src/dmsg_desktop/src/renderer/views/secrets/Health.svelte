@@ -15,11 +15,11 @@
     rotationAllowed,
     type SourceItem
   } from './model'
-  import { openVault, openFile } from './navigation.svelte'
+  import { openVault, openFile } from '../../window-state.svelte'
   import { call, bridge, when, size } from '../../rpc'
   import { buttonClass } from '../../components/ui'
   import { t } from '../../i18n/index.svelte'
-  import { workflowText as w } from './workflow-text'
+  import { workflowText as w } from './experience-text'
   import { ux, term } from './experience-text'
   let {
     open,

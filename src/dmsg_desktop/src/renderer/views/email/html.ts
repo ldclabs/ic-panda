@@ -1,5 +1,5 @@
 import { emailLayout } from './format'
-import { webDestination } from './links'
+import { webDestination } from '../../../shared/links'
 
 function hasContent(node: Node) {
   return /[^\s\u200b-\u200d\ufeff]/.test(node.textContent ?? '')

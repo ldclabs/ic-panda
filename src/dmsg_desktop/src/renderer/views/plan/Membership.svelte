@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { daemonBlocked } from '../../connection-gate'
+  import { daemonBlocked } from '../../content-refresh'
   import { onMount } from 'svelte'
   import { display, watchDisplays, type Mode } from '../../display.svelte'
   import DisplayNotice from '../../components/DisplayNotice.svelte'
@@ -18,6 +18,7 @@
   import { buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
   import { bridge, call, code, errorText, onChange, single, singleMode, storageSize, units, when } from '../../rpc'
+  import { nowSecond } from '../../window-state.svelte'
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
@@ -68,7 +69,7 @@
   let breakdownRevision = $state(0)
   let breakdown = $state<CloudBreakdown | null>(null)
 
-  let now = $state(Date.now())
+  const now = $derived(nowSecond())
   const current = $derived(plan?.current ?? null)
   const membership = $derived(membershipState(plan, now))
   const pending = $derived(membership.pending || !!stale.plan)
@@ -274,7 +275,6 @@
 
   onMount(() => {
     void load()
-    const clock = setInterval(() => { now = Date.now() }, 1000)
     const onFocus = () => {
       if (!alive || daemonBlocked()) return
       if (Date.now() - stripeOpenedAt < 15 * 60_000) {
@@ -297,7 +297,6 @@
     })
     return () => {
       alive = false
-      clearInterval(clock)
       clearSyncTimers()
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVis)

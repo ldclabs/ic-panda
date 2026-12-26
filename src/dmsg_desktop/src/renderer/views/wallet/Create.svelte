@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { walletError as errorText } from './errors'
+  import { walletError as errorText } from './text'
   import { onMount } from 'svelte'
   import MemberLookup from './MemberLookup.svelte'
   import Readiness from './Readiness.svelte'
@@ -19,7 +19,7 @@
 
   import { utf8Length } from './model'
   import { w } from './text'
-  import { WALLET_CREATION_PAUSED } from '../../../shared/wallet-availability'
+  import { WALLET_CREATION_PAUSED } from '../../../shared/principal'
   let { status, onRequest }: { status: any; onRequest: (request: any, owner: string) => void } = $props()
   let preview = $state<any>(null),
     readiness = $state<any>(null),

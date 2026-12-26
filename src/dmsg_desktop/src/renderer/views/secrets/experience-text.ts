@@ -1,5 +1,15 @@
 import { hasLabel, t } from '../../i18n/index.svelte'
 
+export function secretText(key: string): string {
+  const label = `secret.${key}`
+  return hasLabel(label) ? t(label) : key
+}
+
+export function workflowText(key: string): string {
+  const label = `workflow.${key}`
+  return hasLabel(label) ? t(label) : key
+}
+
 export function ux(key: string): string {
   const label = `experience.${key}`
   return t(hasLabel(label) ? label : 'experience.unknown')

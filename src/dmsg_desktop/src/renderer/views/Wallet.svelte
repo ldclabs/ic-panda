@@ -34,8 +34,8 @@
   import History from './wallet/History.svelte'
   import NcMigrate from './wallet/NcMigrate.svelte'
   import { w } from './wallet/text'
-  import { WALLET_CREATION_PAUSED } from '../../shared/wallet-availability'
-  import { walletError as errorText } from './wallet/errors'
+  import { WALLET_CREATION_PAUSED } from '../../shared/principal'
+  import { walletError as errorText } from './wallet/text'
   import {
     actions,
     approvalCount,

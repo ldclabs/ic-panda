@@ -3,59 +3,52 @@
  * Page text belongs to renderer/i18n; both use the shared locale selection.
  */
 import { defaultLocale, matchLocale, type Locale } from '../shared/locales.ts'
-import en, { type Text } from './messages/en.ts'
-import zh from './messages/zh.ts'
-import zhHant from './messages/zh-Hant.ts'
-import ru from './messages/ru.ts'
-import ar from './messages/ar.ts'
-import fr from './messages/fr.ts'
-import es from './messages/es.ts'
-import hi from './messages/hi.ts'
-import id from './messages/id.ts'
-import ptBR from './messages/pt-BR.ts'
-import ja from './messages/ja.ts'
-import de from './messages/de.ts'
-import ko from './messages/ko.ts'
-import it from './messages/it.ts'
-import tr from './messages/tr.ts'
-import vi from './messages/vi.ts'
-import th from './messages/th.ts'
-import fil from './messages/fil.ts'
-import ms from './messages/ms.ts'
-import bn from './messages/bn.ts'
-import ur from './messages/ur.ts'
-import pl from './messages/pl.ts'
-import nl from './messages/nl.ts'
+import mainCatalogs from './messages.json' with { type: 'json' }
 
-const texts: Record<Locale, Text> = {
-  en,
-  zh,
-  'zh-Hant': zhHant,
-  ru,
-  ar,
-  fr,
-  es,
-  hi,
-  id,
-  'pt-BR': ptBR,
-  ja,
-  de,
-  ko,
-  it,
-  tr,
-  vi,
-  th,
-  fil,
-  ms,
-  bn,
-  ur,
-  pl,
-  nl
+type RawEntry = (typeof mainCatalogs)['en']
+
+export type Text = RawEntry['strings'] & {
+  state: (state: string) => string
+  waiting: (n: number) => string
+  tooltip: (version: string, state: string, n: number) => string
+  restartToUpdate: (version: string) => string
+  downloadUpdate: (version: string) => string
+  upToDate: (version: string) => string
+  updateAvailable: (version: string) => string
+  updateBusy: (busy: string) => string
+  inFlightApprovals: (n: number) => string
+  nameTaken: (n: number, name: string) => string
 }
 
-export type { Text }
+const built = new Map<Locale, Text>()
+
+function buildText(locale: Locale): Text {
+  const existing = built.get(locale)
+  if (existing) return existing
+  const entry = mainCatalogs[locale]
+  const table: Text = {
+    ...entry.strings,
+    state: (s) => (entry.states as Record<string, string>)[s] ?? s,
+    waiting: (n) => entry.templates.waiting.replace('{n}', String(n)),
+    tooltip: (version, state, n) =>
+      entry.templates.tooltipBase.replace('{version}', version).replace('{state}', state) +
+      (n ? entry.templates.tooltipWaiting.replace('{n}', String(n)) : ''),
+    restartToUpdate: (version) => entry.templates.restartToUpdate.replace('{version}', version),
+    downloadUpdate: (version) => entry.templates.downloadUpdate.replace('{version}', version),
+    upToDate: (version) => entry.templates.upToDate.replace('{version}', version),
+    updateAvailable: (version) => entry.templates.updateAvailable.replace('{version}', version),
+    updateBusy: (busy) => entry.templates.updateBusy.replace('{busy}', busy),
+    inFlightApprovals: (n) => entry.templates.inFlightApprovals.replace('{n}', String(n)),
+    nameTaken: (n, name) =>
+      n === 1
+        ? entry.templates.nameTakenOne.replace('{name}', name)
+        : entry.templates.nameTakenMany.replace('{n}', String(n))
+  }
+  built.set(locale, table)
+  return table
+}
 
 /** The table for a locale such as `fr` or `zh-CN`; English for any other. */
 export function textFor(locale: string): Text {
-  return texts[matchLocale(locale) ?? defaultLocale]
+  return buildText(matchLocale(locale) ?? defaultLocale)
 }

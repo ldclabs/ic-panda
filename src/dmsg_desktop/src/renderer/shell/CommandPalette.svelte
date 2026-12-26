@@ -11,14 +11,14 @@
   import Icon from '../components/Icon.svelte'
   import Notice from '../components/page/Notice.svelte'
   import { locale, setLocale, t } from '../i18n/index.svelte'
-  import { copyText } from '../components/clipboard'
+  import { copyText, copyVaultSecret } from '../components/clipboard'
   import { buttonClass, iconButtonClass } from '../components/ui'
   import { toast } from '../components/toast.svelte'
-  import { bridge, call, errorText } from '../rpc'
+  import { call, errorText } from '../rpc'
   import { nameOf, visibleName } from '../views/channels/names.svelte'
-  import { focus as fileFocus } from '../views/files/focus.svelte'
-  import { focus } from '../views/vault/focus.svelte'
-  import { workflowText } from '../views/secrets/workflow-text'
+  import { fileFocus } from '../window-state.svelte'
+  import { vaultFocus as focus } from '../window-state.svelte'
+  import { workflowText } from '../views/secrets/experience-text'
   import { isManaged, otpField, typeIcon, typeLabel, typeOf, valueOf, workflowIcon, vaultWorkflows } from '../views/vault/vault'
   import { settingsGroupsFor, shortcuts, views } from './nav'
   import { best, GROUP_LIMIT, tokensOf } from './palette'
@@ -166,9 +166,9 @@
     const username = valueOf(entry.item, 'username')
     if (username) actions.push({ label: t('copyUsername'), icon: 'user', run: () => copyText(username) })
     const secret = (entry.item.fields ?? []).find((f: any) => f.type === 'concealed' && f.value)
-    if (secret) actions.push({ label: t('copySecret'), icon: 'password', run: () => copySecret(entry.id, secret.id) })
+    if (secret) actions.push({ label: t('copySecret'), icon: 'password', run: () => copyVaultSecret(entry.id, secret.id) })
     const otp = otpField(entry.item)
-    if (otp) actions.push({ label: t('copyCode'), icon: 'otp', run: () => copySecret(entry.id, otp.id) })
+    if (otp) actions.push({ label: t('copyCode'), icon: 'otp', run: () => copyVaultSecret(entry.id, otp.id) })
     const destination = webDestination(valueOf(entry.item, 'url'))
     if (destination) actions.push({ label: t('openWebsite'), icon: 'external', run: () => window.dmsg.openUrl(destination.url).catch((e) => toast(() => errorText(e))) })
     return actions
@@ -340,16 +340,6 @@
 
   const rows = $derived(groups.flatMap((group) => group.entries))
   const current = $derived(rows.find((entry) => (entry.value ?? entry.label) === highlighted) ?? null)
-
-  /** A hidden field (by default the item's main secret) to the clipboard, through the main process. */
-  async function copySecret(id: string, field: string | null) {
-    try {
-      const { clear_after_ms } = await bridge<{ clear_after_ms: number }>(() => window.dmsg.copySecret(id, field, null))
-      toast((seconds) => t('copied', { seconds }), { ms: clear_after_ms, countdown: true, testid: 'secret-copied' })
-    } catch (e) {
-      toast(() => errorText(e))
-    }
-  }
 
   function run(entry: Entry) {
     open = false

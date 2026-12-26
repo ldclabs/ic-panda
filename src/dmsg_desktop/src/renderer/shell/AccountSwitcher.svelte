@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { NoticeStatus } from '../../shared/notifications'
   import { accountJoinRequested } from './session'
-  import { daemonBlocked } from '../connection-gate'
+  import { daemonBlocked } from '../content-refresh'
   import { onMount } from 'svelte'
   import { DropdownMenu } from 'bits-ui'
   import { localeDir } from '../../shared/locales'

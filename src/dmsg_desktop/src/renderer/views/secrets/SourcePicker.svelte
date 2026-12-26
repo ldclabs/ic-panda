@@ -1,8 +1,8 @@
 <script lang="ts">
   import SearchSelect from '../../components/SearchSelect.svelte'
   import Field from '../../components/page/Field.svelte'
-  import { workflowText as w } from './workflow-text'
-  import { secretText as s } from './text'
+  import { workflowText as w } from './experience-text'
+  import { secretText as s } from './experience-text'
   import { ux } from './experience-text'
   import type { SourceItem } from './model'
   let {
