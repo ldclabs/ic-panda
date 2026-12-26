@@ -6,6 +6,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
@@ -31,7 +32,8 @@ class MailContactsFlowTest {
         summary, text = "The revised schedule is ready.", cc = listOf("team@example.test"), replyTo = listOf("leila@example.test"),
         sanitizedHtml = "<p>The <strong>revised schedule</strong> is ready.</p>",
         attachments = listOf(EmailAttachment("schedule.txt", "text/plain", 5uL,
-            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "aGVsbG8")),
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            emailId = summary.emailId, index = 0, available = true)),
     )
 
     private var priorLanguage: String? = null
@@ -346,6 +348,12 @@ class MailContactsFlowTest {
                 externalEmails = listOf(ContactExternalEmail("treasury@example.test")))) { saved = it }
         }
         compose.waitUntil(15_000) { saved != null && client.contacts.hits.value().orEmpty().any { it.entry.id == saved?.id } }
+        var handles: Map<String, String>? = null
+        compose.runOnIdle {
+            client.contacts.resolveMailHandles(setOf(link.accountId, "040g2081040g2001040g")) { handles = it }
+        }
+        compose.waitUntil(10_000) { handles != null }
+        assertEquals(mapOf(link.accountId to "@ICPandaDAO"), handles)
         compose.onNodeWithText("Treasury").performScrollTo().performClick()
         compose.onNodeWithTag("contact-quick-compose").performScrollTo().performClick()
         val target = compose.onNode(hasText("@ICPandaDAO") and hasAnyAncestor(isPopup()))
@@ -416,10 +424,17 @@ class MailContactsFlowTest {
         capture("09-dns")
     }
 
+    private fun openMailWithAttachment(): EmailAttachment {
+        val core = compose.runOnIdle { checkNotNull(client.scopedHandle()) }
+        val id = core.use { runBlocking { it.seedUiEmail() } }
+        route("email", id)
+        compose.waitUntil(10_000) { client.email.detail.value()?.summary?.emailId == id }
+        return client.email.detail.value()!!.attachments.single().also { assertTrue(it.available) }
+    }
+
     @Test fun filesPickerOffersNamedAttachmentAndContactExport() {
         prepare()
-        route("email", message.summary.emailId)
-        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message) }
+        openMailWithAttachment()
         compose.onNodeWithText("schedule.txt").performScrollTo().performClick()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun fileDialog(name: String) {
@@ -440,6 +455,7 @@ class MailContactsFlowTest {
 
     @Test fun documentResultsWriteVerifiedBytesAndImportTheChosenVcard() {
         prepare()
+        val attachment = openMailWithAttachment()
         val resolver = compose.activity.contentResolver
         val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
         val uri = checkNotNull(resolver.insert(collection, android.content.ContentValues().apply {
@@ -450,7 +466,7 @@ class MailContactsFlowTest {
             // A MediaStore insert can return before the first output stream creates the file.
             resolver.openOutputStream(uri, "wt")!!.close()
             val docs = client.mailDocuments
-            compose.runOnIdle { assertTrue(docs.begin(message.attachments.single())); docs.result(uri, false) }
+            compose.runOnIdle { assertTrue(docs.begin(attachment)); docs.result(uri, false) }
             compose.waitUntil(10_000) { resolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } == "hello" }
             val card = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Kai Rivers\r\nEMAIL:kai@example.test\r\nTEL:+12025550106\r\nEND:VCARD\r\n"
             resolver.openOutputStream(uri, "wt")!!.use { it.write(card.toByteArray()) }

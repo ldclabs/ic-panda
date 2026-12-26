@@ -412,27 +412,8 @@ class ContactsCoordinator(private val client: ClientController) {
             onDone(emptyMap())
             return
         }
-        client.perform({ core ->
-            if (targets.size == 1) {
-                val account = targets.single()
-                val found = parseContactHits(core.contactsSearch(account, "dmsg", null, 5u).decode())
-                val dmsg = found.firstOrNull { it.entry.record.dmsg?.accountId.equals(account, ignoreCase = true) }
-                    ?.entry?.record?.dmsg
-                if (dmsg != null && dmsg.mailRecipient != dmsg.accountId) mapOf(account to dmsg.mailRecipient)
-                else emptyMap()
-            } else {
-                val targetSet = targets.toHashSet()
-                buildMap {
-                    for (row in core.contactsList(false).decode().arrayRows()) {
-                        val dmsg = parseContactEntry(row).record.dmsg ?: continue
-                        val key = dmsg.accountId.lowercase()
-                        if (key in targetSet && key !in this && dmsg.mailRecipient != dmsg.accountId) {
-                            put(key, dmsg.mailRecipient)
-                        }
-                    }
-                }
-            }
-        }, key = "contacts:mail-handles", replace = true, quiet = true, refreshSession = false, onError = { onDone(emptyMap()) }) { onDone(it) }
+        client.perform({ it.contactMailHandles(targets) }, key = "contacts:mail-handles", replace = true,
+            quiet = true, refreshSession = false, onError = { onDone(emptyMap()) }, apply = onDone)
     }
 
     fun loadDetail(id: String) {

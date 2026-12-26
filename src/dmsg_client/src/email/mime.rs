@@ -394,7 +394,7 @@ fn hidden_email_content(attrs: &[(String, String)]) -> bool {
 ///   `<img src>` URLs and counts them in `blocked_remote_images` so the UI can show the
 ///   "Remote images blocked · Load once" banner without leaking the reader's IP or read-receipt!
 pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> SanitizedHtml {
-    sanitize_with_images(raw_html, allow_remote_images, |_| None)
+    sanitize_with_images(raw_html, || allow_remote_images, |_| None)
 }
 
 /// As [`sanitize_email_html`], showing the images the message carries itself.
@@ -402,9 +402,11 @@ pub fn sanitize_email_html(raw_html: &str, allow_remote_images: bool) -> Sanitiz
 /// leaves only its description, since no reader can load it.
 pub(super) fn sanitize_with_images(
     raw_html: &str,
-    allow_remote_images: bool,
+    allow_remote_images: impl FnOnce() -> bool,
     mut embedded: impl FnMut(&str) -> Option<String>,
 ) -> SanitizedHtml {
+    // Checking a sender's contact rule is only needed at the first visible remote image.
+    let allow_remote_images = std::cell::LazyCell::new(allow_remote_images);
     const ALLOWED_TAGS: &[&str] = &[
         "a",
         "abbr",
@@ -679,7 +681,7 @@ pub(super) fn sanitize_with_images(
                 .get(..4)
                 .filter(|scheme| scheme.eq_ignore_ascii_case("cid:"))
                 .map(|_| &src[4..]);
-            if is_remote && !allow_remote_images {
+            if is_remote && !*allow_remote_images {
                 blocked_remote_images += 1;
                 out.push_str("<span class=\"dmsg-blocked-img\" data-blocked-src=\"1\">");
                 if !alt.is_empty() {
@@ -1354,7 +1356,7 @@ mod tests {
         let mut mail = mail;
         let body = crate::email::CachedEmailBody::from_mime(&mut mail);
         let images = embedded_images(&body.attachments, &body.content_ids);
-        let shown = sanitize_with_images(body.html.as_deref().unwrap(), false, images);
+        let shown = sanitize_with_images(body.html.as_deref().unwrap(), || false, images);
         assert!(
             shown.html.contains("data:image/png;base64,"),
             "{}",

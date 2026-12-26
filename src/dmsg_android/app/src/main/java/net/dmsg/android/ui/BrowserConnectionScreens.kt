@@ -33,7 +33,7 @@ import net.dmsg.android.core.*
     val origin = remember { if (BuildConfig.IS_STAGING) runCatching { Json.parseToJsonElement(BuildConfig.DEPLOYMENT).objectValue().required("connect_url") }.getOrDefault("") else "https://connect.dmsg.net" }
     fun open(invite: BrowserInvitation) {
         if (!trustedBrowserInvitation(invite.url, origin) || invite.expiresAt <= System.currentTimeMillis().toULong()) { client.showError("INVALID_INPUT"); return }
-        client.beginExternalInteraction(); browser(invite.url)
+        browser(invite.url)
     }
     val activeInvitations = invitations.valueOrNull().orEmpty()
     LaunchedEffect(state.epoch) { client.browserConnections.load() }

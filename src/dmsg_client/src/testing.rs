@@ -402,6 +402,45 @@ pub fn file_history(client: &mut Client) -> String {
     first.file.id
 }
 
+/// An authenticated external message for exercising the mail reader.
+pub(crate) fn incoming_email(id: &str) -> crate::email::CachedEmailItem {
+    serde_json::from_value(serde_json::json!({
+        "summary": {
+            "email_id": id, "folder": "inbox", "source": "smtp_inbound",
+            "from": "Studio <studio@example.org>", "subject": "Report", "snippet": "hello",
+            "date_ms": 1, "stored_at": 1, "read": true, "starred": false,
+            "has_attachments": true, "bytes": 128, "security_tier": "external_tls",
+            "pq_effective": false, "signature_verified": false, "post_quantum_signed": false,
+            "dmarc_pass": true
+        },
+        "cc": [], "bcc": [], "body_cached": true
+    }))
+    .unwrap()
+}
+
+/// Store a real attachment chunk in the offline mobile workspace.
+pub fn email_with_attachment(client: &Client) -> dmsg_types::Result<String> {
+    use crate::email::{CachedEmailBody, EmailAttachment};
+    let id = "ab".repeat(32);
+    let bytes = b"hello";
+    client.save_cached_email(&incoming_email(&id))?;
+    client.save_cached_email_body(
+        &id,
+        &CachedEmailBody {
+            text: "Report attached".into(),
+            attachments: vec![EmailAttachment {
+                filename: "schedule.txt".into(),
+                content_type: "text/plain".into(),
+                size: bytes.len() as u64,
+                sha256: hex::encode(*crate::codec::sha256(bytes)),
+                data_b64: Some(crate::codec::b64(bytes)),
+            }],
+            ..Default::default()
+        },
+    )?;
+    Ok(id)
+}
+
 /// Synthetic message metadata pointing to a genuinely imported local image.
 /// This exercises saved-copy UI without claiming remote delivery/signature proof.
 pub fn saved_shared_file(client: &mut Client, channel: &str, seq: u64) -> String {

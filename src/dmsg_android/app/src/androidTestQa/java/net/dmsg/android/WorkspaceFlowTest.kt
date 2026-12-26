@@ -2410,6 +2410,16 @@ class WorkspaceFlowTest {
         assertNull(client.secretSharing.draft.value!!.prepared)
     }
 
+    @Test fun failedBrowserLaunchKeepsImmediateBackgroundLock() {
+        compose.runOnIdle {
+            client.immediateLock(true)
+            client.launchExternal { throw android.content.ActivityNotFoundException() }
+            assertEquals("UNAVAILABLE", client.state.value.error)
+            client.background()
+        }
+        assertEquals("locked", runBlocking { native.sessionState() }.state)
+    }
+
     @Test fun externalPickerResultWaitsForForegroundAndCannotCrossLock() {
         var deliveries = 0
         val stamp = client.currentStamp()!!

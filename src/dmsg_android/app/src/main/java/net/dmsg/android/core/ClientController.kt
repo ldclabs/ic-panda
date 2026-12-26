@@ -187,6 +187,10 @@ class ClientController internal constructor(private val application: Application
     fun activity() { policy.activity() }
     internal fun checkInactivity() { if (state.value.unlocked && !state.value.concealed && policy.shouldLock()) lock(false) }
     fun beginExternalInteraction() { activity(); externalUntil = SystemClock.elapsedRealtime() + 180_000 }
+    /** A failed launch must not exempt the next background transition from immediate lock. */
+    internal fun launchExternal(launch: () -> Unit) {
+        runCatching(launch).onSuccess { beginExternalInteraction() }.onFailure { showError("UNAVAILABLE") }
+    }
     internal fun currentStamp(): SessionStamp? = sessions.fence.stamp()
     internal fun scopedHandle(): MobileEngine? = runCatching { sessions.handle() }.getOrNull()
     internal fun sessionCurrent(stamp: SessionStamp) = sessions.fence.current(stamp)

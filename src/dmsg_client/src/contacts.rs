@@ -998,6 +998,28 @@ impl Client {
         Ok(None)
     }
 
+    /// Resolve the pinned handles shown in a message without copying unrelated contact details.
+    pub fn contact_mail_handles(
+        &self,
+        accounts: &[String],
+    ) -> Result<std::collections::HashMap<String, String>> {
+        self.keys()?;
+        let wanted: BTreeSet<_> = accounts.iter().collect();
+        let mut handles = std::collections::HashMap::new();
+        for doc in self.sync_contact_search_cache()? {
+            if !doc.deleted
+                && let Some(link) = &doc.entry.record.dmsg
+                && wanted.contains(&link.account_id)
+                && let Some(handle) = link.visible_handle()
+            {
+                handles
+                    .entry(link.account_id.clone())
+                    .or_insert_with(|| format!("@{handle}"));
+            }
+        }
+        Ok(handles)
+    }
+
     /// Bulk map of `account_id -> private display name` across all active contacts.
     ///
     /// # Errors
@@ -3432,6 +3454,17 @@ mod tests {
         assert_eq!(handle_hits.len(), 1);
         assert_eq!(handle_hits[0].match_field.as_deref(), Some("handle"));
         assert_eq!(handle_hits[0].match_value.as_deref(), Some("@ICPandaDAO"));
+        let other = sample_account(0x56);
+        assert!(
+            c.contact_mail_handles(std::slice::from_ref(&other))
+                .unwrap()
+                .is_empty()
+        );
+        let handles = c
+            .contact_mail_handles(&[other, account_id.clone()])
+            .unwrap();
+        assert_eq!(handles.len(), 1);
+        assert_eq!(handles[&account_id], "@ICPandaDAO");
 
         let vcf = c.export_contacts_vcard().unwrap();
         assert!(vcf.contains("X-DMSG-HANDLE:ICPandaDAO"));

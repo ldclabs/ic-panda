@@ -1626,11 +1626,6 @@ impl Client {
         if cached.body_cached {
             let _ = self.touch_email_body(email_id, now_ms());
         }
-        let contact_allows = !allow_remote_images
-            && check_contact_images
-            && self
-                .email_contact_allows_images(&cached.summary)
-                .unwrap_or(false);
         let inline_mode = selective_attachments.then_some(cached.summary.folder != "screener");
         let (body, available) = self
             .load_cached_email_body_selective(email_id, inline_mode)?
@@ -1643,8 +1638,8 @@ impl Client {
                     Vec::new(),
                 )
             });
-        let effective_allow_images = allow_remote_images || contact_allows;
-        let (sanitized_html, mut blocked_remote_images) = match body.html.as_deref() {
+        let mut contact_allows = false;
+        let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
                 // A stranger's images are not decoded before the owner lets them in.
                 let files = if cached.summary.folder == "screener" {
@@ -1654,24 +1649,20 @@ impl Client {
                 };
                 let san = mime::sanitize_with_images(
                     raw_html,
-                    effective_allow_images,
+                    || {
+                        contact_allows = !allow_remote_images
+                            && check_contact_images
+                            && self
+                                .email_contact_allows_images(&cached.summary)
+                                .unwrap_or(false);
+                        allow_remote_images || contact_allows
+                    },
                     mime::embedded_images(files, &body.content_ids),
                 );
                 (Some(san.html), san.blocked_remote_images)
             }
             None => (None, 0),
         };
-        let mut reported_contact_allows = contact_allows;
-        if contact_allows {
-            // Confirm whether the HTML actually contained remote images so `contact_images_allowed`
-            // is only flagged when remote images were present and auto-allowed.
-            if let Some(raw_html) = body.html.as_deref()
-                && mime::sanitize_email_html(raw_html, false).blocked_remote_images == 0
-            {
-                reported_contact_allows = false;
-            }
-            blocked_remote_images = 0;
-        }
         let pqmail_sender_pinned = pqmail_core::smtp::extract_addr_spec(&cached.summary.from)
             .ok()
             .or(cached.summary.mail_from.as_deref())
@@ -1697,7 +1688,7 @@ impl Client {
                 pqmail_sender_pinned,
             },
             available,
-            reported_contact_allows,
+            contact_allows,
         ))
     }
 
@@ -1951,31 +1942,7 @@ mod tests {
         let dir = crate::testing::TempDir::new();
         let mut client = crate::testing::unlocked(&dir.0, false, None);
         let email_id = "ab".repeat(32);
-        let summary: EmailMessageSummary = serde_json::from_value(json!({
-            "email_id": email_id, "folder": "inbox", "source": "smtp_inbound",
-            "from": "Studio <studio@example.org>", "subject": "Report", "snippet": "hello",
-            "date_ms": 1, "stored_at": 1, "read": false, "starred": false,
-            "has_attachments": true, "bytes": 128, "security_tier": "external_tls",
-            "pq_effective": false, "signature_verified": false, "post_quantum_signed": false,
-            "dmarc_pass": true
-        }))
-        .unwrap();
-        let item = CachedEmailItem {
-            summary,
-            upload_id: None,
-            email_key_gen: None,
-            wrapped_mek: None,
-            mek_b64: None,
-            inline_ciphertext: None,
-            auth_results: None,
-            evidence: None,
-            cc: Vec::new(),
-            bcc: Vec::new(),
-            in_reply_to: None,
-            message_id: None,
-            references: Vec::new(),
-            body_cached: true,
-        };
+        let item = crate::testing::incoming_email(&email_id);
         let inline_png = b"\x89PNG\r\n\x1a\ninline-logo".to_vec();
         let pdf_bytes = b"%PDF-1.7-large-report-payload".to_vec();
         let body = CachedEmailBody {
@@ -2051,6 +2018,17 @@ mod tests {
                 .unwrap()
                 .contains("https://cdn.example.org/hero.png")
         );
+        let once = client.email_reader_local(&email_id, true, true).unwrap();
+        assert!(once.get("contact_images_allowed").is_none());
+        for html in [None, Some("<p>Text only</p>".into())] {
+            let text = CachedEmailBody {
+                html,
+                ..Default::default()
+            };
+            client.save_cached_email_body(&email_id, &text).unwrap();
+            let read = client.email_reader_local(&email_id, false, true).unwrap();
+            assert!(read.get("contact_images_allowed").is_none());
+        }
     }
 
     #[test]

@@ -52,23 +52,18 @@ class MainActivity : ComponentActivity() {
                 browser = { url ->
                     val safe = safeWebUrl(url)
                     if (safe == null) client.showError("INVALID_LINK")
-                    else {
-                        client.beginExternalInteraction()
-                        runCatching { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(safe)) }
-                            .onFailure { client.showError("UNAVAILABLE") }
-                    }
+                    else client.launchExternal { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(safe)) }
                 },
                 openLogin = ::openLogin,
                 share = { file, mime ->
-                    client.beginExternalInteraction()
-                    runCatching {
+                    client.launchExternal {
                         val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
                         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                             type = mime.ifBlank { "application/octet-stream" }
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }, null))
-                    }.onFailure { client.showError("UNAVAILABLE") }
+                    }
                 })
         }
         holdSplashWhileStarting()

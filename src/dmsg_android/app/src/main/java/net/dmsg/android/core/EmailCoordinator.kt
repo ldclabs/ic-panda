@@ -144,9 +144,9 @@ data class EmailAttachment(
     val contentType: String,
     val size: ULong,
     val sha256: String,
-    val emailId: String = "",
-    val index: Int = 0,
-    val available: Boolean = false,
+    val emailId: String,
+    val index: Int,
+    val available: Boolean,
 )
 
 data class EmailCloudAttachment(

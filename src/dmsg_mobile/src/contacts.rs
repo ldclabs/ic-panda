@@ -52,6 +52,17 @@ impl MobileEngine {
         .await
     }
 
+    /// Resolve the visible handles for the participants in one message.
+    pub async fn contact_mail_handles(
+        &self,
+        accounts: Vec<String>,
+    ) -> Result<std::collections::HashMap<String, String>> {
+        self.held(move |h| {
+            Box::pin(async move { h.with(|c| c.contact_mail_handles(&accounts)).await })
+        })
+        .await
+    }
+
     /// List all distinct contact group names.
     pub async fn contact_groups(&self) -> Result<Vec<String>> {
         self.held(|h| Box::pin(async move { h.with(|c| c.contact_groups()).await }))

@@ -187,6 +187,23 @@ impl MobileEngine {
         .await
     }
 
+    /// Seed just the mail reader tests that exercise document export.
+    pub async fn seed_ui_email(&self) -> Result<String> {
+        self.held(|h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    ensure(
+                        c.session_state().account == Some(testing::account().id.to_string()),
+                        Error::Forbidden,
+                    )?;
+                    testing::email_with_attachment(c)
+                })
+                .await
+            })
+        })
+        .await
+    }
+
     pub async fn seed_ui_received_file(&self) -> Result<ObjectSnapshot> {
         self.object(|c| {
             Box::pin(async {

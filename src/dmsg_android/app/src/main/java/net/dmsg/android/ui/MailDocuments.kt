@@ -82,10 +82,9 @@ internal fun mailWebUrl(raw: String): String? = safeWebUrl(raw)
 @Composable private fun mailBrowser(client: ClientController): (String) -> Unit {
     val context = LocalContext.current
     return { raw -> mailWebUrl(raw)?.let { url ->
-        try {
-            client.beginExternalInteraction()
+        client.launchExternal {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
-        } catch (_: android.content.ActivityNotFoundException) { client.showError("UNAVAILABLE") }
+        }
     } }
 }
 
