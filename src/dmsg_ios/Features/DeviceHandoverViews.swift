@@ -67,6 +67,7 @@ struct Succession: Decodable, Identifiable {
         let settled: Bool
         let evidence: DisplayValue?
         let skipped: [String]
+        var visible: Bool? = nil
         var id: String { step }
     }
     enum State { case done, left, ready, waiting }
@@ -76,6 +77,8 @@ struct Succession: Decodable, Identifiable {
     let account: String
     let predecessor: String
     let successor: String
+    var predecessorLabel: String? = nil
+    var successorLabel: String? = nil
     let steps: [Step]
     let available: [String]
     let cancelledAt: UInt64?
@@ -171,7 +174,7 @@ struct SuccessionsView: View {
     /// Each step is a row, and the actions of a step ready here are rows of their own below it.
     @ViewBuilder private func section(_ task: Succession) -> some View {
         Section {
-            ForEach(task.steps) { step in
+            ForEach(task.steps.filter { $0.visible != false }) { step in
                 row(task, step)
                 if task.state(step) == .ready { actions(task, step.step) }
             }
@@ -188,7 +191,9 @@ struct SuccessionsView: View {
         } header: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(task.side == "successor" ? "This device replaces" : "This device is replaced by"))
-                Text(verbatim: String((task.side == "successor" ? task.predecessor : task.successor).prefix(16))).font(.footnote.monospaced())
+                let peerLabel = task.side == "successor" ? task.predecessorLabel : task.successorLabel
+                let peerId = String((task.side == "successor" ? task.predecessor : task.successor).prefix(16))
+                Text(verbatim: [peerLabel, peerId].compactMap { $0 }.joined(separator: " · ")).font(.footnote.monospaced())
                 if task.cancelledAt != nil { Text("Stopped").foregroundStyle(.orange) }
             }
         }
@@ -319,7 +324,7 @@ struct SuccessionsView: View {
 
 /// The old device reviews a new device's request: the device, its role and
 /// permissions, the keys made there and the multisig wallets the handover
-/// covers, then approves it once the person confirms its device ID.
+/// covers, then creates the replacement approval directly.
 struct SuccessionReviewView: View {
     private struct PendingBindings: Decodable { let requests: [ApprovalView]? }
     private struct Review: Decodable {
@@ -331,27 +336,23 @@ struct SuccessionReviewView: View {
         let cosigner: Bool
         let expiresAt: UInt64
         let wallets: [Wallet]
+        var code: String? = nil
     }
 
     @Environment(SessionModel.self) private var model
     @State private var token = ""
-    @State private var shown = ""
     @State private var review: Review?
     @State private var local: LocalOnly?
     @State private var working = false
     @State private var created: ApprovalView?
     @State private var refreshRequest = false
 
-    private var device: String { shown.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-
     var body: some View {
         Form {
-            Text("Paste the request the new device shows, check what it asks for, then confirm its device ID.")
-                .font(.footnote).foregroundStyle(.secondary)
             if refreshRequest {
                 NoticeBar(text: String(localized: "After approving the wallet requests, generate a new replacement request on the new device."))
             }
-            Section("Request from the new device") {
+            Section {
                 TextField("Request from the new device", text: $token, axis: .vertical).lineLimit(3...6)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of: token) { review = nil }
                     .accessibilityIdentifier("succession.token")
@@ -360,12 +361,17 @@ struct SuccessionReviewView: View {
                     Task { await check() }
                 }
                 Button("Check request") { Task { await check() } }.disabled(token.isEmpty || working)
+            } header: { Text("Request from the new device") } footer: {
+                Text("Paste the request the new device shows, check what it asks for, then confirm its device ID.")
             }
             if let review {
                 Section("Device") {
-                    FingerprintRow(title: "Device ID", value: review.deviceId)
-                    LabeledContent("Role", value: review.role)
-                    LabeledContent("Permissions", value: review.capabilities.joined(separator: ", "))
+                    if let code = review.code {
+                        FingerprintRow(title: "Comparison code", value: code)
+                    }
+                    FingerprintRow(title: "Device ID", value: groupedFingerprint(review.deviceId))
+                    LabeledContent("Role", value: deviceRoleTitle(review.role))
+                    LabeledContent("Permissions", value: review.capabilities.map(deviceCapabilityTitle).joined(separator: ", "))
                     LabeledContent("Approval key", value: review.approvalKey ? String(localized: "made") : String(localized: "not available"))
                     LabeledContent("Cosigner key", value: review.cosigner ? String(localized: "made") : String(localized: "not available"))
                     LabeledContent("Multisig wallets", value: review.wallets.isEmpty ? "—" : review.wallets.map { $0.name ?? $0.wallet }.joined(separator: " · "))
@@ -373,13 +379,8 @@ struct SuccessionReviewView: View {
                 }
                 LocalOnlySection(value: local, always: true)
                 Section {
-                    TextField("Device ID", text: $shown, axis: .vertical).font(.body.monospaced())
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("succession.device")
-                    if device.count == 64 && device != review.deviceId {
-                        Text("This is not the device in the request.").font(.footnote).foregroundStyle(.red)
-                    }
-                    Button("Approve replacement") { Task { await approve() } }.disabled(device != review.deviceId || working)
-                } header: { Text("Device ID shown on the new device") } footer: {
+                    Button("Approve replacement") { Task { await approve(review.deviceId) } }.disabled(working)
+                } footer: {
                     Text("Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.")
                 }
             }
@@ -400,11 +401,11 @@ struct SuccessionReviewView: View {
         catch { review = nil; model.report(error) }
     }
 
-    private func approve() async {
+    private func approve(_ expectedDevice: String) async {
         guard let engine = model.engine, !working else { return }
         working = true; defer { working = false }
         do {
-            let result = try await engine.successionApprove(token: token.trimmingCharacters(in: .whitespacesAndNewlines), device: device)
+            let result = try await engine.successionApprove(token: token.trimmingCharacters(in: .whitespacesAndNewlines), device: expectedDevice)
             let bindings: PendingBindings = try model.decode(result)
             if let requests = bindings.requests {
                 refreshRequest = true; review = nil; token = ""
@@ -420,9 +421,11 @@ struct SuccessionReviewView: View {
 /// old device reviews the request and approves this iPhone in its place.
 struct SuccessionRequestView: View {
     private struct Made: Decodable { let token: String; let deviceId: String; let approvalKey: Bool; let cosigner: Bool }
+    private struct ResolvedTarget: Decodable { var replaceableDevices: [ReplaceableDeviceOption]? }
 
     @Environment(SessionModel.self) private var model
     @State private var predecessor = ""
+    @State private var replaceable: [ReplaceableDeviceOption] = []
     @State private var made: Made?
     @State private var image: UIImage?
     @State private var working = false
@@ -431,8 +434,28 @@ struct SuccessionRequestView: View {
 
     var body: some View {
         Form {
-            Text("Moving from an old device? This device takes over its role, keys and wallets, then the old device is revoked.")
-                .font(.footnote).foregroundStyle(.secondary)
+            if !replaceable.isEmpty {
+                Section("Choose a device to replace") {
+                    ForEach(replaceable) { dev in
+                        Button {
+                            predecessor = dev.deviceId
+                            made = nil; image = nil
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(dev.label ?? deviceRoleTitle(dev.role)).font(.body)
+                                    Text([dev.platform, String(dev.deviceId.prefix(16))].compactMap { $0 }.joined(separator: " · "))
+                                        .font(.footnote.monospaced()).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if device == dev.deviceId {
+                                    Image(systemName: "checkmark").foregroundStyle(Theme.forest)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Section {
                 TextField("ID of the device to replace", text: $predecessor, axis: .vertical).font(.body.monospaced())
                     .textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of: predecessor) { made = nil; image = nil }
@@ -441,24 +464,32 @@ struct SuccessionRequestView: View {
                     .disabled(working || made != nil || device.count != 64 || !device.allSatisfy(\.isHexDigit))
                     .accessibilityIdentifier("succession.create")
             } header: { Text("ID of the device to replace") } footer: {
-                Text("Shown in Devices on that device, which must be an administrator.")
+                Text("Moving from an old device? This device takes over its role, keys and wallets, then the old device is revoked.")
             }
             if let made {
                 Section {
                     if let image {
                         ZoomableQRCodeView(image: image, label: String(localized: "Device replacement request QR code"))
                     }
-                    Text("On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    FingerprintRow(title: "Device ID", value: made.deviceId)
+                    FingerprintRow(title: "Device ID", value: groupedFingerprint(made.deviceId))
                     LabeledContent("Approval key", value: made.approvalKey ? String(localized: "made") : String(localized: "not available"))
                     LabeledContent("Cosigner key", value: made.cosigner ? String(localized: "made") : String(localized: "not available"))
                     ShareLink(item: made.token) { Label("Share request", systemImage: "square.and.arrow.up") }
                     CopyButton("Copy request", value: made.token)
                     Button("Check authorization") { Task { await refresh() } }.disabled(working)
+                } footer: {
+                    Text("On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.")
                 }
             }
         }.privateScreen().navigationTitle("Replace a device").navigationBarTitleDisplayMode(.inline)
+            .task(id: model.session?.account) { await loadReplaceable() }
+    }
+
+    private func loadReplaceable() async {
+        guard let engine = model.engine else { return }
+        if let resolved: ResolvedTarget = try? model.decode(try await engine.resolveJoinTarget(target: model.session?.account)) {
+            replaceable = resolved.replaceableDevices ?? []
+        }
     }
 
     private func create() async {

@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s terpakai",
   "storage_available_format": "%1$s tersedia",
   "storage_of_limit_format": "dari %1$s",
-  "text_needs_attention_f50f34d": "Perlu tindakan"
+  "text_needs_attention_f50f34d": "Perlu tindakan",
+  "device_quota_used_format": "%1$s dari %2$s perangkat aktif",
+  "join_show_phone_qr": "Tampilkan QR ponsel ini",
+  "join_signin_to_show_qr": "Masuk terlebih dahulu, lalu tampilkan kode QR ponsel ini untuk dipindai oleh perangkat resmi."
 }

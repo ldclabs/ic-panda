@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s استعمال شدہ",
   "storage_available_format": "%1$s دستیاب",
   "storage_of_limit_format": "%1$s میں سے",
-  "text_needs_attention_f50f34d": "کارروائی درکار ہے"
+  "text_needs_attention_f50f34d": "کارروائی درکار ہے",
+  "device_quota_used_format": "%2$s میں سے %1$s ڈیوائسز فعال",
+  "join_show_phone_qr": "اس فون کا QR دکھائیں",
+  "join_signin_to_show_qr": "پہلے سائن ان کریں، پھر مجاز ڈیوائس سے اسکین کرنے کے لیے اس فون کا QR کوڈ دکھائیں۔"
 }

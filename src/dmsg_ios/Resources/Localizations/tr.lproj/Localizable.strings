@@ -18,6 +18,8 @@
 	<string>İptal edilmiş ya da artık hesabınızda olmayan %lld cihaz hâlâ bu cüzdana bağlı.</string>
 	<key>%lld files · %@</key>
 	<string>%lld dosya · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld/%lld cihaz etkin</string>
 	<key>%lld selected</key>
 	<string>%lld seçildi</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Hesap</string>
 	<key>Account ID</key>
 	<string>Hesap Kimliği</string>
+	<key>Account ID or @handle</key>
+	<string>Hesap kimliği veya @kullanıcı</string>
 	<key>Account cloud storage</key>
 	<string>Hesap bulut depolaması</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Geçiş anahtarıyla giriş ekle</string>
 	<key>Add account</key>
 	<string>Hesap ekle</string>
+	<key>Add as a new device</key>
+	<string>Yeni cihaz olarak ekle</string>
 	<key>Add as new</key>
 	<string>Yeni olarak ekle</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Bir dosyada Bağlantıyla paylaş seçeneğini kullanarak onu herkese gönderin. dMsg hesabı veya uygulaması gerekmez.</string>
 	<key>Choose a credential for:</key>
 	<string>Aşağıdakiler için bir kimlik bilgisi seçin:</string>
+	<key>Choose a device to replace</key>
+	<string>Değiştirilecek cihazı seçin</string>
 	<key>Choose a file</key>
 	<string>Dosya seç</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Bu içe aktarma işlemine başlangıçta seçtiğiniz hesapta devam edin.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Onaya devam et</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity ile devam edin</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>Cihaz Kimliği</string>
 	<key>Device ID shown on the new device</key>
 	<string>Yeni cihazda gösterilen cihaz kimliği</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Cihaz onaylandı. Çalışma alanının kilidini açmak için kimliğinizi doğrulayın.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Cihaz kimlik doğrulaması geçici olarak kullanılamıyor. Anahtarlarınız saklanır; Bu cihazın kilidi açıldığında tekrar deneyin.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Internet Identity oturumunuz sona erse bile cihaz doğrulaması yerel içeriğin kilidini açar.</string>
+	<key>Device name</key>
+	<string>Cihaz adı</string>
 	<key>Device pairing request QR code</key>
 	<string>Cihaz eşleştirme isteği QR kodu</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Şifreli görüntüleme verileri, önbellekteki ekler ve bulut dosya listeleri yeniden indirilebilir. Kasa, mesajlar, yerel dosya kitaplığı ve eşitlenmemiş çalışmalar korunur.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Uçtan uca şifrelenir ve cihazlarınız arasında eşzamanlanır.</string>
 	<key>Encrypting</key>
 	<string>Şifreleme</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Alan cihazın gösterdiği oturum kodunu girin.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Her satıra bir tane olmak üzere geçerli hesap kimliklerini girin.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Tek adımda katılım QR kodunu göstermek için @kullanıcı adınızı veya 20 karakterlik hesap kimliğinizi girin.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Bu hesap çevrimdışı kuantum sonrası kurtarma kullanıyorsa DMSG-PQK1-... kağıt kartınızı girin.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Mevcut bir cüzdana katılın</string>
 	<key>Join channel</key>
 	<string>Kanala katıl</string>
+	<key>Join mode</key>
+	<string>Katılım modu</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Cihaz değiştirmek için kilidini açabildiğiniz yetkili bir cihazı saklayın. Tüm yetkili cihazlar kaybolursa girişinizi kurtarmak bulut içeriğini geri getirmez.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Plan avantajları yüklenemedi. Tekrar deneyin.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>Uygulamanın bu sürümünde plan değiştirilemez. Mevcut planınız ve kullanımınız görüntülenebilir.</string>
+	<key>Platform</key>
+	<string>Platform</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus ve üzeri planlarla bağlantı üzerinden herkesten dosya isteyebilirsiniz. Hesap gerekmez, herkes yalnızca kendi gönderdiğini görür ve dosyaları yalnızca siz açabilirsiniz.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Yeni anahtar</string>
 	<key>Replaces %@</key>
 	<string>%@ yerine</string>
+	<key>Replaces device</key>
+	<string>Değiştirilen cihaz</string>
 	<key>Reply</key>
 	<string>Yanıtla</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Yerel bulguları inceleyin</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Eski anlık görüntüleri inceleyin ve uygunsa kalan bağlantıları iptal edin.</string>
+	<key>Review permission changes</key>
+	<string>İzin değişikliklerini incele</string>
 	<key>Review permissions</key>
 	<string>İzinleri inceleyin</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Büyük yazıyla göster</string>
 	<key>Show in library</key>
 	<string>Kitaplıkta göster</string>
+	<key>Show join QR code</key>
+	<string>Katılım QR kodunu göster</string>
 	<key>Show my public profile</key>
 	<string>Herkese açık profilimi göster</string>
 	<key>Show share link</key>
 	<string>Paylaşım bağlantısını göster</string>
+	<key>Show this iPhone QR</key>
+	<string>Bu iPhone’un QR kodunu göster</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Kaydedilen içerik gösteriliyor. En son senkronizasyon tamamlanmadı.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Oturum aç</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Bu iPhone'da şifrelenmiş çalışma alanınızın kilidini açmak için tekrar oturum açın.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Önce oturum açın, ardından yetkili bir cihazla taramak için bu iPhone’un QR kodunu gösterin.</string>
 	<key>Sign in to another account</key>
 	<string>Başka bir hesapta oturum açın</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Ücretli üyeliğiniz sona erdi. Artık Free kullanıyorsunuz.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Parola yöneticiniz geçiş anahtarını kaydetti, ancak dMsg kaydı doğrulayamadı. Başka bir anahtar oluşturmadan önce bununla giriş yapmayı deneyin.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Planınız etkin cihaz sınırına ulaştı. Doğrudan değiştirmek için aşağıdan etkin bir cihaz seçin.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

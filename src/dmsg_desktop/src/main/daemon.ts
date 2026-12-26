@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { execFile } from 'node:child_process'
+import { hostname } from 'node:os'
 import { promisify } from 'node:util'
 import WebSocket from 'ws'
 import type { DaemonEvent, PreviewJsonPayload, PreviewMeta, PreviewResult, PreviewSource } from '../shared/contract'
@@ -179,7 +180,9 @@ export class Daemon extends EventEmitter {
       socket.on('close', () => { if (this.socket === socket) this.lost('connection closed') })
       socket.on('error', (error) => { if (this.socket === socket) this.lost(error.message) })
       // No business call can use this socket before initialization finishes.
-      await this.requestOnce('app/initialize', { activity: 'reported' })
+      const platform = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux'
+      const host = hostname().trim()
+      await this.requestOnce('app/initialize', { activity: 'reported', ...(host ? { device_label: host } : {}), device_platform: platform })
       if (!this.owns(attempt)) return
       this.connection = { kind: 'ready', socket }
       this.startHeartbeat(socket)

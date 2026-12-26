@@ -10,6 +10,32 @@ func groupedFingerprint(_ value: String) -> String {
     }.joined(separator: " ")
 }
 
+let grantableDeviceCapabilities = ["ContentSign", "VaultUnlock", "RootManage", "FormalApprove", "WalletApprove"]
+
+struct ReplaceableDeviceOption: Decodable, Identifiable {
+    let deviceId: String
+    let role: String
+    var label: String?
+    var platform: String?
+    var current: Bool?
+    var isLastAdmin: Bool?
+    var id: String { deviceId }
+
+    func displayLabel() -> String {
+        let base = label ?? deviceRoleTitle(role)
+        let plat = platform.map { " (\($0))" } ?? ""
+        return "\(base)\(plat) · \(deviceId.prefix(8))"
+    }
+}
+
+struct DeviceQuotaView: Decodable {
+    var plan: String?
+    var deviceCount: Int?
+    var deviceLimit: Int?
+    var quotaFull: Bool?
+    var replaceableDevices: [ReplaceableDeviceOption]?
+}
+
 /// The request stays current and the screen notices the approval by itself:
 /// nothing here asks the person to check or to start again.
 struct PairView: View {
@@ -132,8 +158,8 @@ struct DeviceRequestCode: View {
     }
 }
 
-/// Scan or paste a request, then decide on the approval screen, which shows the
-/// device's full fingerprint, role and permissions. Nothing is authorized before that.
+/// Scan or paste any device or login request, optionally adjust role/capabilities/replacement,
+/// and open the approval screen directly.
 struct PairApprovalView: View {
     var enrollmentOnly = false
     @Environment(SessionModel.self) private var model
@@ -143,31 +169,117 @@ struct PairApprovalView: View {
     @State private var working = false
     @State private var inspected: PairPreview?
     @State private var enrollment: EnrollmentRequest?
+    @State private var chosenRole = "Administrator"
+    @State private var chosenCaps: Set<String> = ["ContentSign", "VaultUnlock", "RootManage"]
+    @State private var chosenReplaces = ""
     @State private var visible = false
+
     struct PairPreview: Decodable {
         let kind, route: String
         let deviceId, principal: String?
+        var deviceLabel: String?
+        var devicePlatform: String?
+        var code: String?
+        var role: String?
+        var capabilities: [String]?
+        var flexibleRole: Bool?
+        var replaces: String?
         let approvers: [String]
         let canEnroll: Bool
         let keyId: String?
+        var quota: DeviceQuotaView?
     }
+
     private func edit(_ value: String) {
-        token = value; inspected = nil; enrollment = nil
+        token = value; inspected = nil; enrollment = nil; chosenReplaces = ""
     }
+
     private var clean: String { token.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var needsOptionsStep: Bool {
+        guard let inspected else { return false }
+        return inspected.flexibleRole == true || inspected.route == "quota_full"
+    }
+    private var quotaBlocked: Bool {
+        inspected?.route == "quota_full" && chosenReplaces.isEmpty
+    }
+
     var body: some View {
         Form {
             if inspected?.route != "handoff" {
-                Section("Device request") { TextField("Paste pairing request", text: Binding(get: { token }, set: edit), axis: .vertical).lineLimit(3...6).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight) }
+                Section("Device request") {
+                    TextField("Paste pairing request", text: Binding(get: { token }, set: edit), axis: .vertical)
+                        .lineLimit(3...6).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .environment(\.layoutDirection, .leftToRight)
+                }
                 QRCodeScanButton { text in
                     edit(text)
-                    Task { await review() }
+                    Task { await inspectOrApprove() }
                 }
-                SettingsAction("Review request", prominent: true) { Task { await review() } }.disabled(clean.isEmpty || receipts["pair.\(clean)"] != nil)
+                if inspected == nil {
+                    SettingsAction("Review request", prominent: true) { Task { await inspectOrApprove() } }
+                        .disabled(clean.isEmpty || receipts["pair.\(clean)"] != nil)
+                }
                 ApprovalReceiptRow(receipts: receipts, key: "pair.\(clean)") { created = $0 }
             }
             if let inspected {
-                if let principal = inspected.principal { FingerprintRow(title: "Login identity", value: principal) }
+                if inspected.route != "handoff" {
+                    Section("Device") {
+                        if let code = inspected.code {
+                            FingerprintRow(title: "Comparison code", value: code)
+                        }
+                        if inspected.deviceLabel != nil || inspected.devicePlatform != nil {
+                            LabeledContent("Device name", value: [inspected.deviceLabel, inspected.devicePlatform].compactMap { $0 }.joined(separator: " · "))
+                        }
+                        if let deviceId = inspected.deviceId {
+                            FingerprintRow(title: "Device ID", value: groupedFingerprint(deviceId))
+                        }
+                        if let principal = inspected.principal {
+                            FingerprintRow(title: "Login identity", value: principal)
+                        }
+                    }
+                    if inspected.flexibleRole == true {
+                        Section("Permissions") {
+                            Picker("Role", selection: Binding(
+                                get: { chosenRole },
+                                set: { next in
+                                    chosenRole = next
+                                    chosenCaps = next == "Administrator"
+                                        ? ["ContentSign", "VaultUnlock", "RootManage"]
+                                        : ["ContentSign", "VaultUnlock"]
+                                }
+                            )) {
+                                Text(deviceRoleTitle("Administrator")).tag("Administrator")
+                                Text(deviceRoleTitle("Member")).tag("Member")
+                            }
+                            ForEach(grantableDeviceCapabilities, id: \.self) { cap in
+                                Toggle(deviceCapabilityTitle(cap), isOn: Binding(
+                                    get: { chosenCaps.contains(cap) },
+                                    set: { on in if on { chosenCaps.insert(cap) } else { chosenCaps.remove(cap) } }
+                                )).disabled(chosenRole == "Member" && cap == "RootManage")
+                            }
+                        }
+                    }
+                    if (inspected.route == "quota_full" || inspected.quota?.quotaFull == true || inspected.replaces != nil),
+                       let devices = inspected.quota?.replaceableDevices, !devices.isEmpty {
+                        if inspected.route == "quota_full" && chosenReplaces.isEmpty {
+                            NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
+                        }
+                        Section("Replaces device") {
+                            Picker("Choose a device to replace", selection: $chosenReplaces) {
+                                if inspected.route != "quota_full" && inspected.quota?.quotaFull != true {
+                                    Text("Add as a new device").tag("")
+                                }
+                                ForEach(devices) { dev in
+                                    Text(dev.displayLabel()).tag(dev.deviceId)
+                                }
+                            }
+                        }
+                    }
+                    if inspected.route == "approve" || inspected.route == "quota_full" {
+                        SettingsAction("Review", prominent: true) { Task { await submitInspected(inspected) } }
+                            .disabled(quotaBlocked || receipts["pair.\(clean)"] != nil)
+                    }
+                }
                 if inspected.route == "handoff" {
                     if enrollment == nil {
                         Section("Continue on another device") {
@@ -184,40 +296,70 @@ struct PairApprovalView: View {
                         Section("Send to an administrator") {
                             Text("Scan this code with an administrator device to review the request.")
                             DeviceRequestCode(token: enrollment.token, deviceId: enrollment.deviceId, keyId: enrollment.keyId)
-                            if inspected.kind == "device_pair" { Text("After key registration, refresh the request on the joining device and scan it again.") }
+                            if inspected.kind == "device_pair" || inspected.kind == "device_enroll" {
+                                Text("After key registration, refresh the request on the joining device and scan it again.")
+                            }
                         }
                     } else if inspected.canEnroll {
                         SettingsAction("Let this device approve future requests") { Task { await enroll() } }
                     }
                     SettingsAction("Back") { edit("") }
-                } else if inspected.route == "refresh" { Text("Refresh the request on the joining device and scan it again.") }
-                else if inspected.route == "done" { Label("Completed", systemImage: "checkmark.circle") }
+                } else if inspected.route == "refresh" {
+                    Text("Refresh the request on the joining device and scan it again.")
+                } else if inspected.route == "done" {
+                    Label("Completed", systemImage: "checkmark.circle")
+                }
             }
             if working { ProgressView() }
             if inspected?.route != "handoff" { NoticeBar(text: String(localized: "This creates a pending request. It does not authorize the device.")) }
-        }.disabled(working).privateScreen().navigationTitle(LocalizedStringKey(inspected?.route == "handoff" ? "Continue on another device" : enrollmentOnly ? "Review an enrollment request" : "Add device"))
-            .onAppear { visible = true }.onDisappear { visible = false }
-            .approvalDestination($created, receipts: receipts, model: model)
+        }
+        .disabled(working)
+        .privateScreen()
+        .navigationTitle(LocalizedStringKey(inspected?.route == "handoff" ? "Continue on another device" : enrollmentOnly ? "Review an enrollment request" : "Add device"))
+        .onAppear { visible = true }.onDisappear { visible = false }
+        .approvalDestination($created, receipts: receipts, model: model)
     }
 
-    private func review() async {
+    private func inspectOrApprove() async {
         guard !working, let engine = model.engine else { return }
         let epoch = model.epoch, input = clean
         working = true; defer { working = false }
         do {
-            // The same pairing request opens its existing approval again, as on the desktop.
             if let kept = receipts["pair.\(input)"] { created = kept; return }
-            let inspected: PairPreview = try model.decode(try await engine.inspectPairingRequest(token: input))
+            let preview: PairPreview = try model.decode(try await engine.inspectPairingRequest(token: input))
             guard visible, epoch == model.epoch, input == clean else { return }
-            guard !enrollmentOnly || inspected.kind == "approval_key" else { throw MobileError.Failure(code: "UNSUPPORTED_PROTOCOL") }
-            let firstLoginPreview = inspected.kind == "login_binding" && self.inspected?.principal != inspected.principal
-            self.inspected = inspected
-            guard !firstLoginPreview, inspected.route == "approve" else { return }
+            guard !enrollmentOnly || preview.kind == "approval_key" else { throw MobileError.Failure(code: "UNSUPPORTED_PROTOCOL") }
+            chosenRole = preview.role ?? "Administrator"
+            chosenCaps = Set((preview.capabilities ?? ["ContentSign", "VaultUnlock", "RootManage"]).filter { grantableDeviceCapabilities.contains($0) })
+            chosenReplaces = preview.replaces ?? ""
+            inspected = preview
+            if !needsOptionsStep && preview.route == "approve" {
+                working = false
+                await submitInspected(preview)
+            }
+        } catch {
+            guard visible, epoch == model.epoch, input == clean else { return }
+            if let failure = error as? MobileError, case .Failure(let code) = failure, ["EXPIRED", "VERSION_CONFLICT"].contains(code) {
+                model.error = String(localized: "Refresh the request on the joining device and scan it again.")
+            } else { model.report(error) }
+        }
+    }
+
+    private func submitInspected(_ preview: PairPreview) async {
+        guard !working, !quotaBlocked else { return }
+        let epoch = model.epoch, input = clean
+        working = true; defer { working = false }
+        do {
+            let roleArg = preview.flexibleRole == true ? chosenRole : nil
+            let capsArg = preview.flexibleRole == true ? grantableDeviceCapabilities.filter { chosenCaps.contains($0) } : nil
+            let replacesArg = chosenReplaces.isEmpty ? nil : chosenReplaces
             let value = try await receipts.request("pair.\(input)", model: model) { engine in
-                if inspected.kind == "login_binding" { return try await engine.reviewBinding(token: input) }
-                guard let device = inspected.deviceId else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
-                if inspected.kind == "approval_key" { return try await engine.approveApprovalKey(token: input, device: device) }
-                return try await engine.approvePairingRequest(token: input, device: device)
+                try await engine.approveDeviceEnrollment(
+                    token: input,
+                    role: roleArg,
+                    capabilities: capsArg,
+                    replaces: replacesArg
+                )
             }
             guard let value, visible, epoch == model.epoch, input == clean else { return }
             created = value
@@ -228,6 +370,7 @@ struct PairApprovalView: View {
             } else { model.report(error) }
         }
     }
+
     private func enroll() async {
         guard let engine = model.engine, !working else { return }
         let epoch = model.epoch, input = clean
@@ -238,7 +381,6 @@ struct PairApprovalView: View {
             enrollment = try model.decode(result)
         } catch { if visible && epoch == model.epoch { model.report(error) } }
     }
-
 }
 
 enum QRCode {
@@ -333,7 +475,7 @@ struct ZoomableQRCodeView: View {
     }
 }
 
-/// The inviting device keeps both approvals in the same presentation.
+/// The inviting device hosts single-approval (and backward-compatible dual-step) invitations.
 struct AccountInvitationHostView: View {
     private struct Invite: Decodable {
         var id: String?
@@ -342,20 +484,29 @@ struct AccountInvitationHostView: View {
         var route: String?
         var approvers: [String]?
         var candidate: Candidate?
+        var quota: DeviceQuotaView?
     }
     private struct Candidate: Decodable {
         let token: String
         let deviceId: String
+        var deviceLabel: String?
+        var devicePlatform: String?
         var kind: String?
         var principal: String?
         var code: String?
         var role: String?
         var capabilities: [String]?
+        var flexibleRole: Bool?
+        var replaces: String?
     }
+
     @Environment(SessionModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @State private var invite: Invite?
     @State private var candidate: Candidate?
+    @State private var selectedReplaces: String?
+    @State private var chosenRole = "Administrator"
+    @State private var chosenCaps: Set<String> = ["ContentSign", "VaultUnlock", "RootManage"]
     @State private var approval: ApprovalView?
     @State private var receipt: ApprovalView?
     @State private var completedLogin = false
@@ -366,36 +517,151 @@ struct AccountInvitationHostView: View {
 
     var body: some View {
         Form {
-            if let failure { NoticeBar(text: failure) }
-            if invite?.route == "handoff" {
-                Text("Continue on another device")
-                ForEach(invite?.approvers ?? [], id: \.self) { FingerprintRow(title: "Authorized device", value: model.deviceLabel($0) ?? groupedFingerprint($0)) }
-                if invite?.approvers?.isEmpty == true { Text("No eligible administrator device was found.") }
-            } else if finished { Label("Completed", systemImage: "checkmark.circle") }
-            else if let receipt {
-                Button("View approval") { approval = receipt }
-            } else if let candidate {
-                if let code = candidate.code { FingerprintRow(title: "Comparison code", value: code); Text("Check that both devices show the same code before approving.") }
-                FingerprintRow(title: "Device ID", value: groupedFingerprint(candidate.deviceId))
-                if let principal = candidate.principal { FingerprintRow(title: "Login identity", value: principal) }
+            formContent
+            if failure != nil { Button("Retry") { run = UUID() } }
+        }
+        .privateScreen()
+        .navigationTitle("Authorize another device")
+        .interactiveDismissDisabled(working || receipt != nil)
+        .sheet(item: $approval) { shown in
+            NavigationStack {
+                ApprovalDetailView(request: shown).toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Close") { approval = nil } }
+                }
+            }
+        }
+        .task(id: run) { await watch() }
+    }
+
+    @ViewBuilder private var formContent: some View {
+        if let failure { NoticeBar(text: failure) }
+        if invite?.route == "handoff" {
+            handoffSections
+        } else if invite?.route == "quota_full" {
+            quotaFullSections
+        } else if finished {
+            Label("Completed", systemImage: "checkmark.circle")
+        } else if let receipt {
+            Button("View approval") { approval = receipt }
+        } else if let candidate {
+            candidateSections(candidate)
+        } else if completedLogin {
+            Text("Waiting for device approval")
+        } else if let token = invite?.token {
+            tokenSections(token)
+        } else if failure == nil {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder private var handoffSections: some View {
+        Text("Continue on another device")
+        let approvers = invite?.approvers ?? []
+        ForEach(approvers, id: \.self) { id in
+            FingerprintRow(title: "Authorized device", value: model.deviceLabel(id) ?? groupedFingerprint(id))
+        }
+        if approvers.isEmpty { Text("No eligible administrator device was found.") }
+    }
+
+    @ViewBuilder private var quotaFullSections: some View {
+        NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
+        let devices = invite?.quota?.replaceableDevices ?? []
+        Section("Choose a device to replace") {
+            ForEach(devices) { dev in
+                Button {
+                    selectedReplaces = dev.deviceId
+                    run = UUID()
+                } label: {
+                    replaceableRowLabel(dev)
+                }
+            }
+        }
+    }
+
+    private func replaceableRowLabel(_ dev: ReplaceableDeviceOption) -> some View {
+        let titleText = dev.label ?? deviceRoleTitle(dev.role)
+        let subtitleParts: [String] = [dev.platform, String(dev.deviceId.prefix(16))].compactMap { $0 }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(titleText).font(.body)
+            Text(subtitleParts.joined(separator: " · ")).font(.footnote.monospaced()).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func candidateSections(_ candidate: Candidate) -> some View {
+        Section {
+            if let code = candidate.code {
+                FingerprintRow(title: "Comparison code", value: code)
+            }
+            if candidate.deviceLabel != nil || candidate.devicePlatform != nil {
+                let parts: [String] = [candidate.deviceLabel, candidate.devicePlatform].compactMap { $0 }
+                LabeledContent("Device name", value: parts.joined(separator: " · "))
+            }
+            FingerprintRow(title: "Device ID", value: groupedFingerprint(candidate.deviceId))
+            if let principal = candidate.principal { FingerprintRow(title: "Login identity", value: principal) }
+        } header: {
+            Text("Device")
+        } footer: {
+            if candidate.code != nil { Text("Check that both devices show the same code before approving.") }
+        }
+        if candidate.flexibleRole == true {
+            Section("Permissions") {
+                Picker("Role", selection: Binding(
+                    get: { chosenRole },
+                    set: { next in
+                        chosenRole = next
+                        chosenCaps = next == "Administrator"
+                            ? ["ContentSign", "VaultUnlock", "RootManage"]
+                            : ["ContentSign", "VaultUnlock"]
+                    }
+                )) {
+                    Text(deviceRoleTitle("Administrator")).tag("Administrator")
+                    Text(deviceRoleTitle("Member")).tag("Member")
+                }
+                ForEach(grantableDeviceCapabilities, id: \.self) { cap in
+                    Toggle(deviceCapabilityTitle(cap), isOn: Binding(
+                        get: { chosenCaps.contains(cap) },
+                        set: { on in if on { chosenCaps.insert(cap) } else { chosenCaps.remove(cap) } }
+                    )).disabled(chosenRole == "Member" && cap == "RootManage")
+                }
+            }
+        } else {
+            Section("Permissions") {
                 if let role = candidate.role { LabeledContent("Role", value: deviceRoleTitle(role)) }
                 ForEach(candidate.capabilities ?? [], id: \.self) { Text(deviceCapabilityTitle($0)) }
-                Button(LocalizedStringKey(candidate.kind == "login_binding" ? "Review binding" : "Review")) { Task { await review(candidate) } }.disabled(working)
-            } else if completedLogin { Text("Waiting for device approval") }
-            else if let token = invite?.token {
-                if let account = model.session?.account { FingerprintRow(title: "Account ID", value: account) }
-                if let qr = QRCode.image(token) { ZoomableQRCodeView(image: qr, label: String(localized: "Authorize another device"), maxWidth: 280) }
-                ShareLink(item: token) { Label("Share request", systemImage: "square.and.arrow.up") }
-                Text("On the new device, choose Open an existing account and scan this code.")
-            } else if failure == nil { ProgressView() }
-            if failure != nil { Button("Retry") { run = UUID() } }
-        }.privateScreen().navigationTitle("Authorize another device")
-            .sheet(item: $approval) { shown in
-                NavigationStack { ApprovalDetailView(request: shown).toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Close") { approval = nil } }
-                } }
             }
-            .task(id: run) { await watch() }
+        }
+        Button(LocalizedStringKey(candidate.kind == "login_binding" ? "Review binding" : "Review")) {
+            Task { await review(candidate) }
+        }.disabled(working)
+    }
+
+    @ViewBuilder private func tokenSections(_ token: String) -> some View {
+        if let account = model.session?.account { FingerprintRow(title: "Account ID", value: account) }
+        if let replaces = selectedReplaces {
+            FingerprintRow(title: "Replaces device", value: groupedFingerprint(replaces))
+        }
+        if let qr = QRCode.image(token) {
+            ZoomableQRCodeView(image: qr, label: String(localized: "Authorize another device"), maxWidth: 280)
+        }
+        ShareLink(item: token) { Label("Share request", systemImage: "square.and.arrow.up") }
+        Text("On the new device, choose Open an existing account and scan this code.")
+    }
+
+    private func adoptCandidate(_ next: Candidate) async {
+        var enriched = next
+        if next.kind != "login_binding", let engine = model.engine,
+           let inspected: PairApprovalView.PairPreview = try? model.decode(try await engine.inspectPairingRequest(token: next.token)) {
+            enriched.deviceLabel = inspected.deviceLabel
+            enriched.devicePlatform = inspected.devicePlatform
+            enriched.flexibleRole = inspected.flexibleRole
+            enriched.role = inspected.role ?? enriched.role
+            enriched.capabilities = inspected.capabilities ?? enriched.capabilities
+            enriched.replaces = inspected.replaces ?? selectedReplaces
+            enriched.principal = inspected.principal ?? enriched.principal
+        }
+        chosenRole = enriched.role ?? "Administrator"
+        chosenCaps = Set((enriched.capabilities ?? ["ContentSign", "VaultUnlock", "RootManage"]).filter { grantableDeviceCapabilities.contains($0) })
+        candidate = enriched
     }
 
     private func watch() async {
@@ -404,7 +670,7 @@ struct AccountInvitationHostView: View {
         var id: String?
         defer { if let id { Task { try? await engine.cancelAccountInvitation(id: id) } } }
         do {
-            let result: Invite = try model.decode(try await engine.startAccountInvitation())
+            let result: Invite = try model.decode(try await engine.startDeviceInvitation(replaces: selectedReplaces))
             id = result.id
             guard !Task.isCancelled else { return }
             invite = result
@@ -427,7 +693,9 @@ struct AccountInvitationHostView: View {
                     } else if candidate == nil {
                         let result: Invite = try model.decode(try await engine.accountInvitationStatus(id: id))
                         failure = nil
-                        if result.candidate?.kind != "login_binding" || !completedLogin { candidate = result.candidate }
+                        if let incoming = result.candidate, (incoming.kind != "login_binding" || !completedLogin) {
+                            await adoptCandidate(incoming)
+                        }
                     }
                 } catch let err as MobileError where !Task.isCancelled {
                     if case .Failure(let code) = err, transient.contains(code) {
@@ -452,7 +720,20 @@ struct AccountInvitationHostView: View {
         working = true; defer { working = false }
         failure = nil
         do {
-            let result = candidate.kind == "login_binding" ? try await engine.reviewBinding(token: candidate.token) : try await engine.approvePairingRequest(token: candidate.token, device: candidate.deviceId)
+            let result: ObjectSnapshot
+            if candidate.kind == "login_binding" {
+                result = try await engine.reviewBinding(token: candidate.token)
+            } else {
+                let roleArg = candidate.flexibleRole == true ? chosenRole : nil
+                let capsArg = candidate.flexibleRole == true ? grantableDeviceCapabilities.filter { chosenCaps.contains($0) } : nil
+                let replacesArg = candidate.replaces ?? selectedReplaces
+                result = try await engine.approveDeviceEnrollment(
+                    token: candidate.token,
+                    role: roleArg,
+                    capabilities: capsArg,
+                    replaces: replacesArg
+                )
+            }
             receipt = try model.decode(result)
             approval = receipt
         } catch {

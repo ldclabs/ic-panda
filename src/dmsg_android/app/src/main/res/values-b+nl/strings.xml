@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Voorbeeldwerkruimte openen"</string>
     <string name="demo_code_label" formatted="false">"Toegangscode"</string>
     <string name="device_content_signing" formatted="false">"Inhoud ondertekenen"</string>
+    <string name="device_continue_approval" formatted="false">"Doorgaan naar goedkeuring"</string>
+    <string name="device_name" formatted="false">"Apparaatnaam"</string>
+    <string name="device_name_hint" formatted="false">"End-to-end versleuteld en gesynchroniseerd tussen je apparaten."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Je abonnement heeft de limiet voor actieve apparaten bereikt. Kies hieronder een actief apparaat om het direct te vervangen."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s van %2$s apparaten actief"</string>
+    <string name="device_replace_none" formatted="false">"Als nieuw apparaat toevoegen"</string>
+    <string name="device_replace_pick" formatted="false">"Kies een apparaat om te vervangen"</string>
+    <string name="device_replaces" formatted="false">"Vervangt apparaat"</string>
+    <string name="device_review_permissions" formatted="false">"Rechtenwijzigingen controleren"</string>
     <string name="dynamic_color" formatted="false">"Dynamische kleuren"</string>
     <string name="dynamic_color_detail" formatted="false">"De kleuren volgen je achtergrond."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Controleer vóór goedkeuring of beide apparaten dezelfde code tonen."</string>
     <string name="join_confirm" formatted="false">"Deze aanmelding voor dit account gebruiken en dit apparaat toevoegen"</string>
     <string name="join_create" formatted="false">"Een apart account maken"</string>
+    <string name="join_generate_qr" formatted="false">"Deelname-QR tonen"</string>
     <string name="join_identity" formatted="false">"Aanmeldidentiteit"</string>
     <string name="join_other" formatted="false">"Deze aanmelding hoort bij een ander account. Kies een andere aanmelding."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Apparaat goedgekeurd. Bevestig je identiteit om je werkruimte te ontgrendelen."</string>
     <string name="join_scan_hint" formatted="false">"Scan de code op een bevoegd apparaat om het account ervan te openen."</string>
     <string name="join_show_hint" formatted="false">"Kies op het nieuwe apparaat ‘Bestaand account openen’ en scan deze code."</string>
+    <string name="join_show_phone_qr" formatted="false">"QR van deze telefoon tonen"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Log eerst in en toon daarna de QR-code van deze telefoon om te scannen met een geautoriseerd apparaat."</string>
+    <string name="join_target_hint" formatted="false">"Voer je @naam of 20-tekens account-ID in om een QR-code in één stap te tonen."</string>
+    <string name="join_target_label" formatted="false">"Account-ID of @naam"</string>
     <string name="join_wait_device" formatted="false">"Wachten op goedkeuring van het apparaat"</string>
     <string name="join_wait_login" formatted="false">"Wachten op goedkeuring van de aanmelding"</string>
     <string name="keep_remote_mail" formatted="false">"Serverversie behouden"</string>

@@ -875,10 +875,15 @@
               {#if d.principal_type}{@render row(t('principal'), d.principal_type)}{/if}
               {#if d.invalid_from}{@render row(t('deadline'), when(d.invalid_from))}{/if}
             {:else if request.type === 'device_capabilities'}
+              {#if d.device_label}{@render row(t('deviceName'), `${d.device_label}${d.device_platform ? ` · ${d.device_platform}` : ''}`)}{/if}
               {@render row(t('device'), `${d.device_id}${d.this_device ? ` (${t('thisDevice')})` : ''}`, { mono: true })}
               {@render row(t('capabilities'), d.capabilities?.map((c: string) => deviceCapabilityName(c, t)).join('\n') ?? '', { multiline: true })}
             {:else if request.type === 'device_pair'}
+              {#if d.code}{@render row(t('joinCode'), d.code, { mono: true, testid: 'approval-join-code' })}{/if}
+              {#if d.device_label || d.device_platform}{@render row(t('deviceName'), [d.device_label, d.device_platform].filter(Boolean).join(' · '))}{/if}
               {@render row(t('device'), d.device_id, { mono: true, testid: 'approval-device' })}
+              {#if d.principal}{@render row(t('loginPrincipal'), d.principal, { mono: true, testid: 'approval-principal' })}{/if}
+              {#if d.replaces}{@render row(t('deviceReplaceTarget'), d.replaces_label ? `${d.replaces_label} · ${d.replaces}` : d.replaces, { mono: !d.replaces_label })}{/if}
               {@render row(t('role'), deviceRoleName(d.role, t))}
               {@render row(t('capabilities'), d.capabilities?.map((c: string) => deviceCapabilityName(c, t)).join('\n') ?? '', { multiline: true })}
             {:else if request.type === 'vault_backup'}

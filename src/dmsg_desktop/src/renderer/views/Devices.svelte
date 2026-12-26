@@ -8,6 +8,7 @@
   import Checkbox from '../components/Checkbox.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Icon from '../components/Icon.svelte'
+  import TextField from '../components/TextField.svelte'
   import Id from '../components/page/Id.svelte'
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
@@ -30,8 +31,11 @@
   let alive = true
   onDestroy(() => { alive = false })
   let view = $state<any>(null)
+  let quota = $state<{ device_count?: number; device_limit?: number | null; plan?: string | null; quota_full?: boolean } | null>(null)
   let editing = $state<string | null>(null)
   let chosen = $state<string[]>([])
+  let labelDraft = $state('')
+  let savingLabel = $state(false)
   let error = $state('')
   let busy = $state(false)
   let loadError = $state('')
@@ -39,6 +43,8 @@
   const target = $derived(view?.devices.find((device: any) => device.device_id === editing))
   const grantable = (capabilities: string[]) => capabilities.filter(c => deviceCapabilities.has(c))
   const editable = $derived(status?.state === 'unlocked' && !!target && !target.revoked_at && !loadError && !pending[editing ?? ''])
+  const canRename = $derived(status?.state === 'unlocked' && !!target && !target.revoked_at && !loadError && !busy && !savingLabel)
+  const labelChanged = $derived(!!target && labelDraft.trim() !== (target.label ?? ''))
   const changed = $derived(!!target && !sameSelection(chosen, grantable(target.capabilities)))
   const canSubmit = $derived(editable && changed && !busy)
 
@@ -47,18 +53,36 @@
     try {
       const next = await display('account/show', {}, mode)
       if (!alive) return
-      if (target && !changed) {
+      if (target) {
         const updated = next.devices.find((device: any) => device.device_id === editing)
-        if (updated) chosen = grantable(updated.capabilities)
+        if (updated && !changed) chosen = grantable(updated.capabilities)
+        if (updated && !labelChanged) labelDraft = updated.label ?? ''
       }
       view = next
       loadError = ''
+      if (status?.state === 'unlocked') {
+        void call<any>('device/quota').then((q) => { if (alive) quota = q }).catch(() => {})
+      }
       await refreshSettingsApprovals(pending, () => alive)
     } catch (e) {
       if (!alive) return
       loadError = errorText(e)
     }
   })
+
+  async function saveLabel() {
+    if (!editing || !canRename || !labelChanged) return
+    savingLabel = true
+    error = ''
+    try {
+      await call('device/label_set', { device: editing, label: labelDraft.trim() })
+      if (alive) await reload('fresh')
+    } catch (e) {
+      if (alive) error = errorText(e)
+    } finally {
+      if (alive) savingLabel = false
+    }
+  }
 
   /** The approval window shows the device and decides. */
   async function ask(method: string, params: { device: string; capabilities?: string[] }) {
@@ -81,10 +105,11 @@
   }
 
   function edit(device: any) {
-    if (busy) return
+    if (busy || savingLabel) return
     error = ''
     editing = editing === device.device_id ? null : device.device_id
     chosen = grantable(device.capabilities)
+    labelDraft = device.label ?? ''
   }
 
   async function showPending(device: string) {
@@ -116,7 +141,12 @@
 {#if view}
   <Section title={t('devices')} description={t('devicesRevokeHint')} icon="device" flush testid="devices">
     {#if status?.state === 'unlocked'}
-      <div class="px-5 pb-4"><DeviceAuthorization account={status?.account} disabled={busy || !!loadError} canInvite={view.devices.some((device: any) => device.current && !device.revoked_at && device.role === 'Administrator' && device.capabilities.includes('RootManage'))} /></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 pb-4">
+        <DeviceAuthorization account={status?.account} disabled={busy || !!loadError} canInvite={view.devices.some((device: any) => device.current && !device.revoked_at && device.role === 'Administrator' && device.capabilities.includes('RootManage'))} />
+        {#if quota?.device_limit != null}
+          <Pill tone={quota.quota_full ? 'warn' : 'neutral'}>{t('deviceQuotaUsed', { used: quota.device_count ?? 0, limit: quota.device_limit })}</Pill>
+        {/if}
+      </div>
     {/if}
     <ul class="divide-y divide-line">
       {#each view.devices as device (device.device_id)}
@@ -128,7 +158,9 @@
             </span>
             <div class="min-w-48 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-body font-medium">{deviceRoleName(device.role, t)}</span>
+                <span class="text-body font-medium">{device.label || deviceRoleName(device.role, t)}</span>
+                {#if device.label}<Pill>{deviceRoleName(device.role, t)}</Pill>{/if}
+                {#if device.platform}<Pill>{device.platform}</Pill>{/if}
                 {#if device.current}<Pill tone="forest">{t('thisDevice')}</Pill>{/if}
                 {#if device.revoked_at}<Pill tone="danger">{t('revokedAt')} {when(device.revoked_at)}</Pill>{/if}
               </div>
@@ -177,13 +209,20 @@
   <DeviceTransfer bind:this={transfer} />
 {/if}
 
-<Dialog bind:open={() => editing !== null, (open) => { if (!open) { editing = null; error = '' } }} title={t('capabilities')} description={editable ? t('securityApprovalHint') : undefined} icon="device" dismissible={!busy} testid="device-editor">
+<Dialog bind:open={() => editing !== null, (open) => { if (!open) { editing = null; error = '' } }} title={t('capabilities')} description={editable ? t('securityApprovalHint') : undefined} icon="device" dismissible={!busy && !savingLabel} testid="device-editor">
   <div class="grid gap-3">
     {#if error}<Notice failure={error} tone="danger">{error}</Notice>{/if}
     {#if target?.revoked_at}<Notice tone="warn">{t('revokedAt')} {when(target.revoked_at)}</Notice>{/if}
     {#if editing && target}
       <div class="flex flex-wrap items-center gap-2"><Pill>{deviceRoleName(target.role, t)}</Pill>
+        {#if target.platform}<Pill>{target.platform}</Pill>{/if}
         {#if target.current}<Pill tone="forest">{t('thisDevice')}</Pill>{/if}<Id id={editing} full wrap /></div>
+      {#if !target.revoked_at && status?.state === 'unlocked'}
+        <div class="flex flex-wrap items-end gap-2">
+          <TextField label={t('deviceName')} hint={t('deviceNameHint')} bind:value={labelDraft} disabled={busy || savingLabel} class="min-w-44 flex-1" data-testid="device-name-input" />
+          <button class={buttonClass('secondary', 'sm')} disabled={!canRename || !labelChanged} onclick={saveLabel} data-testid="device-name-save">{t('save')}</button>
+        </div>
+      {/if}
       {#if pending[editing]}<Notice>{t('securityApprovalPending')}
         <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => showPending(editing!)}>{t('securityViewApproval')}</button></Notice>{/if}
     {/if}

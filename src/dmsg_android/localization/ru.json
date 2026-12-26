@@ -1175,5 +1175,8 @@
   "storage_used_format": "занято %1$s",
   "storage_available_format": "доступно %1$s",
   "storage_of_limit_format": "из %1$s",
-  "text_needs_attention_f50f34d": "Требует действий"
+  "text_needs_attention_f50f34d": "Требует действий",
+  "device_quota_used_format": "Активно устройств: %1$s из %2$s",
+  "join_show_phone_qr": "Показать QR этого телефона",
+  "join_signin_to_show_qr": "Сначала войдите, затем покажите QR-код этого телефона для сканирования с авторизованного устройства."
 }

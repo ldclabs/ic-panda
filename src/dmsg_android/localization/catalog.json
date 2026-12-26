@@ -11262,5 +11262,82 @@
   "mail_settle_sent": {
     "en": "Treat as sent",
     "ios": "Treat as sent"
+  },
+  "device_name": {
+    "en": "Device name",
+    "zh-Hans": "设备名称",
+    "ios": "Device name"
+  },
+  "device_name_hint": {
+    "en": "Encrypted end to end and synced across your devices.",
+    "zh-Hans": "端到端加密并在你的设备间同步。",
+    "ios": "Encrypted end to end and synced across your devices."
+  },
+  "device_platform": {
+    "en": "Platform",
+    "zh-Hans": "平台",
+    "ios": "Platform"
+  },
+  "device_replaces": {
+    "en": "Replaces device",
+    "zh-Hans": "替换设备",
+    "ios": "Replaces device"
+  },
+  "device_replace_none": {
+    "en": "Add as a new device",
+    "zh-Hans": "作为新设备加入",
+    "ios": "Add as a new device"
+  },
+  "device_replace_pick": {
+    "en": "Choose a device to replace",
+    "zh-Hans": "选择要替换的设备",
+    "ios": "Choose a device to replace"
+  },
+  "device_review_permissions": {
+    "en": "Review permission changes",
+    "zh-Hans": "核对权限变更",
+    "ios": "Review permission changes"
+  },
+  "device_continue_approval": {
+    "en": "Continue to approval",
+    "zh-Hans": "继续审批",
+    "ios": "Continue to approval"
+  },
+  "device_quota_full_notice": {
+    "en": "Your plan has reached its active device limit. Select an active device below to replace it directly.",
+    "zh-Hans": "当前方案已达活跃设备数量上限。可在下方选择一台现有设备直接替换。",
+    "ios": "Your plan has reached its active device limit. Select an active device below to replace it directly."
+  },
+  "device_quota_used_format": {
+    "en": "%1$s of %2$s devices active",
+    "zh-Hans": "已启用 %1$s / %2$s 台设备"
+  },
+  "join_show_phone_qr": {
+    "en": "Show this phone QR",
+    "zh-Hans": "出示本机二维码"
+  },
+  "join_target_label": {
+    "en": "Account ID or @handle",
+    "zh-Hans": "账号 ID 或 @用户名",
+    "ios": "Account ID or @handle"
+  },
+  "join_target_hint": {
+    "en": "Enter your @handle or 20-character account ID to show a one-step join QR code.",
+    "zh-Hans": "输入你的 @用户名 或 20 位账号 ID，生成一步授权二维码。",
+    "ios": "Enter your @handle or 20-character account ID to show a one-step join QR code."
+  },
+  "join_signin_to_show_qr": {
+    "en": "Sign in first, then show this phone’s QR code for an authorized device to scan.",
+    "zh-Hans": "请先完成登录验证，再生成本台手机的二维码供已授权设备扫描。"
+  },
+  "join_generate_qr": {
+    "en": "Show join QR code",
+    "zh-Hans": "生成本机加入二维码",
+    "ios": "Show join QR code"
+  },
+  "join_ready_to_unlock": {
+    "en": "Device approved. Confirm your identity to unlock your workspace.",
+    "zh-Hans": "设备已获批准，请验证身份以解锁工作区。",
+    "ios": "Device approved. Confirm your identity to unlock your workspace."
   }
 }

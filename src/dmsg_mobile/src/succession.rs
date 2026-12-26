@@ -47,9 +47,9 @@ impl MobileEngine {
         .await
     }
 
-    /// This device's handovers, oldest first, with the steps it runs now.
+    /// This device's handovers, oldest first, with irrelevant steps auto-settled.
     pub async fn successions(&self) -> Result<ObjectSnapshot> {
-        self.held_object(|h| Box::pin(async { succession::list(h).await }))
+        self.held_object(|h| Box::pin(async { succession::list_trimmed(h).await }))
             .await
     }
 

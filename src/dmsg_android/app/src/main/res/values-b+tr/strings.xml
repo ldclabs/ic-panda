@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Örnek çalışma alanı aç"</string>
     <string name="demo_code_label" formatted="false">"Erişim kodu"</string>
     <string name="device_content_signing" formatted="false">"İçerik imzalama"</string>
+    <string name="device_continue_approval" formatted="false">"Onaya devam et"</string>
+    <string name="device_name" formatted="false">"Cihaz adı"</string>
+    <string name="device_name_hint" formatted="false">"Uçtan uca şifrelenir ve cihazlarınız arasında eşzamanlanır."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Planınız etkin cihaz sınırına ulaştı. Doğrudan değiştirmek için aşağıdan etkin bir cihaz seçin."</string>
+    <string name="device_quota_used_format" formatted="true">"%2$s cihazdan %1$s tanesi etkin"</string>
+    <string name="device_replace_none" formatted="false">"Yeni cihaz olarak ekle"</string>
+    <string name="device_replace_pick" formatted="false">"Değiştirilecek cihazı seçin"</string>
+    <string name="device_replaces" formatted="false">"Değiştirilen cihaz"</string>
+    <string name="device_review_permissions" formatted="false">"İzin değişikliklerini incele"</string>
     <string name="dynamic_color" formatted="false">"Dinamik renkler"</string>
     <string name="dynamic_color_detail" formatted="false">"Renkler duvar kağıdınıza uyar."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Onaylamadan önce her iki cihazdaki kodun aynı olduğunu doğrulayın."</string>
     <string name="join_confirm" formatted="false">"Bu oturum açma yöntemini hesaba bağla ve bu cihazı ekle"</string>
     <string name="join_create" formatted="false">"Ayrı bir hesap oluştur"</string>
+    <string name="join_generate_qr" formatted="false">"Katılım QR kodunu göster"</string>
     <string name="join_identity" formatted="false">"Giriş kimliği"</string>
     <string name="join_other" formatted="false">"Bu oturum açma yöntemi başka bir hesaba bağlı. Başka bir yöntem seçin."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Cihaz onaylandı. Çalışma alanının kilidini açmak için kimliğinizi doğrulayın."</string>
     <string name="join_scan_hint" formatted="false">"Hesabı açmak için yetkili bir cihazdaki kodu tarayın."</string>
     <string name="join_show_hint" formatted="false">"Yeni cihazda Mevcut hesabı aç seçeneğini seçin ve bu kodu tarayın."</string>
+    <string name="join_show_phone_qr" formatted="false">"Bu telefonun QR kodunu göster"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Önce oturum açın, ardından yetkili bir cihazla taramak için bu telefonun QR kodunu gösterin."</string>
+    <string name="join_target_hint" formatted="false">"Tek adımda katılım QR kodunu göstermek için @kullanıcı adınızı veya 20 karakterlik hesap kimliğinizi girin."</string>
+    <string name="join_target_label" formatted="false">"Hesap kimliği veya @kullanıcı"</string>
     <string name="join_wait_device" formatted="false">"Cihaz onayı bekleniyor"</string>
     <string name="join_wait_login" formatted="false">"Oturum açma onayı bekleniyor"</string>
     <string name="keep_remote_mail" formatted="false">"Sunucu sürümünü koru"</string>

@@ -251,7 +251,9 @@ pub(crate) fn device_pq_commitment(
     if let Some(commitments) = state.commitments {
         return commitments.get(device_id).cloned();
     }
-    load_device_pq_key(account_id, device_id).as_ref().map(commitment_from_entry)
+    load_device_pq_key(account_id, device_id)
+        .as_ref()
+        .map(commitment_from_entry)
 }
 
 fn scan_active_commitments(account: &AccountState) -> BTreeMap<Hash, DevicePqCommitment> {
@@ -281,7 +283,8 @@ fn scan_active_commitments(account: &AccountState) -> BTreeMap<Hash, DevicePqCom
 pub(crate) fn command_uses_pq(command: &AccountCommand) -> bool {
     matches!(
         command,
-        AccountCommand::AddDevice { .. }
+        AccountCommand::EnrollDevice { .. }
+            | AccountCommand::AddDevice { .. }
             | AccountCommand::AddSuccessor { .. }
             | AccountCommand::RevokeDevice { .. }
             | AccountCommand::SetDeviceCapabilities { .. }
@@ -2008,8 +2011,14 @@ mod tests {
         let sig_pub = pq_signer.public_key();
         let pop = pq_signer
             .sign_deterministic(
-                pq_signing_key_message(s.home_user, &s.account_id, admin_id, MLDSA65_SUITE, &sig_pub)
-                    .as_slice(),
+                pq_signing_key_message(
+                    s.home_user,
+                    &s.account_id,
+                    admin_id,
+                    MLDSA65_SUITE,
+                    &sig_pub,
+                )
+                .as_slice(),
             )
             .unwrap();
         let sig_cmd = AccountCommand::SetDevicePqSigningKey {

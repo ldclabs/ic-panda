@@ -66,7 +66,11 @@ pub fn verify_p256(public_key: &[u8], message: &[u8], signature: &[u8; 64]) -> R
 /// # Errors
 /// Returns `Error::IntegrityFailed` for anything other than a valid 33-byte
 /// compressed point and matching low-`s` signature.
-pub fn verify_approval_key(public_key: &[u8], message: &[u8], signature: &[u8; 64]) -> Result<Hash> {
+pub fn verify_approval_key(
+    public_key: &[u8],
+    message: &[u8],
+    signature: &[u8; 64],
+) -> Result<Hash> {
     ensure(public_key.len() == 33, Error::IntegrityFailed)?;
     verify_p256(public_key, message, signature)?;
     Ok(digest("dmsg/hardware-key/v1", &Bytes::new(public_key)))
@@ -105,6 +109,7 @@ pub fn command_purpose(command: &AccountCommand) -> Option<HardwarePurpose> {
         | RemoveAuth { .. } => Some(HardwarePurpose::AccountControl),
         AddDevice { .. }
         | AddSuccessor { .. }
+        | EnrollDevice { .. }
         | RevokeDevice { .. }
         | SetDeviceCapabilities { .. } => Some(HardwarePurpose::DeviceControl),
         EnablePrincipal { .. } | RegisterController { .. } | RetireController { .. } => {

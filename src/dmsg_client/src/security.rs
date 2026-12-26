@@ -474,6 +474,17 @@ impl Client {
         }
     }
 
+    /// Read any stored pending login-binding nonce for `account` on this workspace.
+    pub(crate) fn pending_binding_nonce_for(&self, account: &AccountId) -> Option<Hash> {
+        let key = format!("{BINDING}{account}");
+        self.workspace
+            .store
+            .meta::<(Principal, Hash)>(&key)
+            .ok()
+            .flatten()
+            .map(|(_, nonce)| nonce)
+    }
+
     /// Accept the login binding without waiting for a bound workspace's
     /// hardware on the client executor.
     ///

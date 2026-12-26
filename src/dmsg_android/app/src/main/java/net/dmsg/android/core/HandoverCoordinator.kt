@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
-data class HandoverStep(val name: String, val settled: Boolean, val evidence: JsonElement?, val skipped: List<String>) {
+data class HandoverStep(val name: String, val settled: Boolean, val evidence: JsonElement?, val skipped: List<String>, val visible: Boolean = true) {
     val completed get() = settled && evidence != null
     val left get() = settled && evidence == null
 }
@@ -21,7 +21,7 @@ data class HandoverAddress(val wallet: String, val from: UInt)
 fun parseHandovers(value: JsonElement) = value.arrayRows().map { row ->
     Handover(row.required("id"), row.required("side"), row.required("account"), row.required("predecessor"), row.required("successor"), row.rows("steps").map {
         check(it.containsKey("evidence")) { "INTEGRITY_FAILED" }
-        HandoverStep(it.required("step"), it.requiredFlag("settled"), it["evidence"]?.takeIf { it != JsonNull }, it.strings("skipped"))
+        HandoverStep(it.required("step"), it.requiredFlag("settled"), it["evidence"]?.takeIf { it != JsonNull }, it.strings("skipped"), it.flag("visible", true))
     }, row.strings("available"), row.unsigned("cancelled_at"), row.requiredUnsigned("created_at")).also {
         check(it.side in setOf("predecessor", "successor") && it.steps.map { it.name }.toSet() == Handover.STEPS && it.steps.size == Handover.STEPS.size && it.available.all { step -> it.steps.any { it.name == step && !it.settled } }) { "INTEGRITY_FAILED" }
     }
@@ -49,6 +49,8 @@ class HandoverCoordinator(private val client: ClientController) {
     fun closeCopyApproval() { copyApprovalValue.value = null }
     private val refreshValue = MutableStateFlow(false)
     val needsFreshRequest = refreshValue.asStateFlow()
+    private val replaceableValue = MutableStateFlow<List<ReplaceableDevice>>(emptyList())
+    val replaceableDevices = replaceableValue.asStateFlow()
     private var reviewedToken: String? = null
     fun editPredecessor(value: String) { client.activity(); predecessorValue.value = value; requested.reset() }
     fun editToken(value: String) { client.activity(); tokenValue.value = value; reviewedToken = null; review.reset(); confirmationValue.value = "" }
@@ -58,6 +60,15 @@ class HandoverCoordinator(private val client: ClientController) {
         loadCopies(); client.accountWorkspace.local(); client.approvals.settle()
     }
     fun loadCopies() = client.read(copies, "handover:copies", work = { parseMovedCopies(it.movedCopies().decode()) })
+    fun loadReplaceableDevices() {
+        client.perform({ parseDeviceQuota(it.resolveJoinTarget(null).decode().objectValue().objOrNull("quota"))?.replaceableDevices.orEmpty() },
+            key = "handover:replaceable", replace = true, quiet = true) { list ->
+            replaceableValue.value = list
+            if (predecessorValue.value.isBlank() && list.size == 1) {
+                predecessorValue.value = list.first().id
+            }
+        }
+    }
     fun createRequest() {
         val chosen = predecessorValue.value.trim().lowercase()
         if (!transferHex(chosen) || requested.value() != null) return
@@ -78,7 +89,7 @@ class HandoverCoordinator(private val client: ClientController) {
     }
     fun canApprove(now: ULong): Boolean {
         val value = review.value() ?: return false
-        return review.state.value is ReadState.Ready && reviewedToken == tokenValue.value.trim() && value.expires > now && confirmationValue.value.trim().lowercase() == value.device
+        return review.state.value is ReadState.Ready && reviewedToken == tokenValue.value.trim() && value.expires > now
     }
     fun approve() {
         val value = review.value() ?: return
@@ -121,7 +132,7 @@ class HandoverCoordinator(private val client: ClientController) {
         }
     }
     fun clear(retainForms: Boolean = false) {
-        listing.reset(); copies.reset(); review.reset(); reviewedToken = null; resultsValue.value = emptyMap()
+        listing.reset(); copies.reset(); review.reset(); reviewedToken = null; resultsValue.value = emptyMap(); replaceableValue.value = emptyList()
         if (!retainForms) { requested.reset(); predecessorValue.value = ""; tokenValue.value = ""; confirmationValue.value = ""; copyApprovalValue.value = null; refreshValue.value = false }
     }
 }

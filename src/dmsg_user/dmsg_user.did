@@ -79,15 +79,29 @@ type AccountCommand = variant {
     // Controller generation to retire.
     generation : nat32;
   };
+  // Enroll a device (optionally replacing an active device or starting a
+  // succession handover from the approving device) and atomically record
+  // its X-Wing KEM key, hardware approval key and pending login binding.
+  EnrollDevice : record {
+    // Optional login Principal and challenge queued for `accept_auth_binding`.
+    pending_auth : opt PendingAuthBinding;
+    // Optional active device to replace. Naming the approving device starts
+    // a quota-exempt succession handover; naming another active device
+    // revokes that device atomically in the same mutation.
+    replaces : opt blob;
+    // New device identity, keys and administrator-selected permissions.
+    device : DeviceInput;
+    // Optional P-256 hardware approval key registered atomically for this device.
+    approval_key : opt ApprovalKeyInput;
+    // Optional X-Wing KEM public key (1,216 B) enrolled atomically.
+    pq_public_key : opt blob;
+    // New device Ed25519 proof of possession over `dmsg_protocol::device_enroll_message`.
+    proof : blob;
+  };
   // Approve binding another login Principal. It is bound when that
   // Principal calls `accept_auth_binding` with the same nonce within ten
   // minutes; any security-epoch change withdraws the approval.
-  BindAuth : record {
-    // Login Principal to bind.
-    "principal" : principal;
-    // One-time challenge from the new login's binding request.
-    nonce : blob;
-  };
+  BindAuth : PendingAuthBinding;
   // Reserve the next content-root generation using compare-and-swap.
   ReserveRoot : record {
     // Idempotency identifier; reuse only with identical operation parameters.
@@ -1136,6 +1150,15 @@ type OperationReceipt = record {
   account_version : nat64;
   // Domain-separated commitment to this operation and its parameters.
   digest : blob;
+};
+// Pending login Principal binding proposed alongside a device enrollment.
+// Becomes active when that Principal calls `accept_auth_binding` with the
+// matching `nonce` within ten minutes.
+type PendingAuthBinding = record {
+  // Authenticated login Principal to bind.
+  "principal" : principal;
+  // One-time challenge from the joining login.
+  nonce : blob;
 };
 // Delayed recovery state. A dispute by an active device cancels it.
 type PendingRecovery = record {

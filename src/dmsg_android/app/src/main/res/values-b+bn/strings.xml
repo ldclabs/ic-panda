@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"নমুনা ওয়ার্কস্পেস খুলুন"</string>
     <string name="demo_code_label" formatted="false">"অ্যাক্সেস কোড"</string>
     <string name="device_content_signing" formatted="false">"বিষয়বস্তু স্বাক্ষর"</string>
+    <string name="device_continue_approval" formatted="false">"অনুমোদনে এগিয়ে যান"</string>
+    <string name="device_name" formatted="false">"ডিভাইসের নাম"</string>
+    <string name="device_name_hint" formatted="false">"এন্ড-টু-এন্ড এনক্রিপ্ট করা এবং আপনার সব ডিভাইসে সিঙ্ক করা হয়।"</string>
+    <string name="device_platform" formatted="false">"প্ল্যাটফর্ম"</string>
+    <string name="device_quota_full_notice" formatted="false">"আপনার প্ল্যানের সক্রিয় ডিভাইসের সীমা পূর্ণ হয়েছে। সরাসরি প্রতিস্থাপন করতে নিচে একটি সক্রিয় ডিভাইস বেছে নিন।"</string>
+    <string name="device_quota_used_format" formatted="true">"%2$s টির মধ্যে %1$s টি ডিভাইস সক্রিয়"</string>
+    <string name="device_replace_none" formatted="false">"নতুন ডিভাইস হিসেবে যোগ করুন"</string>
+    <string name="device_replace_pick" formatted="false">"প্রতিস্থাপনের জন্য ডিভাইস বেছে নিন"</string>
+    <string name="device_replaces" formatted="false">"প্রতিস্থাপিত ডিভাইস"</string>
+    <string name="device_review_permissions" formatted="false">"অনুমতির পরিবর্তন যাচাই করুন"</string>
     <string name="dynamic_color" formatted="false">"ডায়নামিক রং"</string>
     <string name="dynamic_color_detail" formatted="false">"রং আপনার ওয়ালপেপার অনুসরণ করে।"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"অনুমোদনের আগে দুই ডিভাইসে দেখানো কোড মিলিয়ে নিন।"</string>
     <string name="join_confirm" formatted="false">"এই অ্যাকাউন্টে এই লগইন ব্যবহার করুন এবং ডিভাইসটি যোগ করুন"</string>
     <string name="join_create" formatted="false">"আলাদা অ্যাকাউন্ট তৈরি করুন"</string>
+    <string name="join_generate_qr" formatted="false">"যোগদানের QR কোড দেখান"</string>
     <string name="join_identity" formatted="false">"লগইন পরিচয়"</string>
     <string name="join_other" formatted="false">"এই লগইন অন্য একটি অ্যাকাউন্টের। অন্য লগইন বেছে নিন।"</string>
+    <string name="join_ready_to_unlock" formatted="false">"ডিভাইস অনুমোদিত হয়েছে। ওয়ার্কস্পেস আনলক করতে আপনার পরিচয় নিশ্চিত করুন।"</string>
     <string name="join_scan_hint" formatted="false">"অ্যাকাউন্ট খুলতে অনুমোদিত ডিভাইসে দেখানো কোড স্ক্যান করুন।"</string>
     <string name="join_show_hint" formatted="false">"নতুন ডিভাইসে বিদ্যমান অ্যাকাউন্ট খোলার বিকল্পটি বেছে নিয়ে এই কোডটি স্ক্যান করুন।"</string>
+    <string name="join_show_phone_qr" formatted="false">"এই ফোনের QR দেখান"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"আগে সাইন ইন করুন, তারপর অনুমোদিত ডিভাইস দিয়ে স্ক্যান করার জন্য এই ফোনের QR কোড দেখান।"</string>
+    <string name="join_target_hint" formatted="false">"এক ধাপে যোগদানের QR কোড দেখাতে আপনার @হ্যান্ডেল বা ২০-অক্ষরের অ্যাকাউন্ট আইডি লিখুন।"</string>
+    <string name="join_target_label" formatted="false">"অ্যাকাউন্ট আইডি বা @হ্যান্ডেল"</string>
     <string name="join_wait_device" formatted="false">"ডিভাইসের অনুমোদনের অপেক্ষায়"</string>
     <string name="join_wait_login" formatted="false">"লগইনের অনুমোদনের অপেক্ষায়"</string>
     <string name="keep_remote_mail" formatted="false">"দূরবর্তী সংস্করণ রাখুন"</string>

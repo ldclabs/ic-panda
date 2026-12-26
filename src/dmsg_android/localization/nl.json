@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s gebruikt",
   "storage_available_format": "%1$s beschikbaar",
   "storage_of_limit_format": "van %1$s",
-  "text_needs_attention_f50f34d": "Actie vereist"
+  "text_needs_attention_f50f34d": "Actie vereist",
+  "device_quota_used_format": "%1$s van %2$s apparaten actief",
+  "join_show_phone_qr": "QR van deze telefoon tonen",
+  "join_signin_to_show_qr": "Log eerst in en toon daarna de QR-code van deze telefoon om te scannen met een geautoriseerd apparaat."
 }

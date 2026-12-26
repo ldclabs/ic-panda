@@ -18,6 +18,8 @@
 	<string>%lld device na binawi o wala na sa account mo ang nakatali pa rin sa wallet na ito.</string>
 	<key>%lld files · %@</key>
 	<string>%lld file · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld sa %lld device ang aktibo</string>
 	<key>%lld selected</key>
 	<string>%lld napili</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Account</string>
 	<key>Account ID</key>
 	<string>Account ID</string>
+	<key>Account ID or @handle</key>
+	<string>Account ID o @handle</string>
 	<key>Account cloud storage</key>
 	<string>Cloud storage ng account</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Magdagdag ng login gamit ang passkey</string>
 	<key>Add account</key>
 	<string>Magdagdag ng account</string>
+	<key>Add as a new device</key>
+	<string>Idagdag bilang bagong device</string>
 	<key>Add as new</key>
 	<string>Idagdag bilang bago</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Piliin ang Ibahagi gamit ang link sa isang file para ipadala ito kahit kanino. Hindi nila kailangan ng dMsg account o app.</string>
 	<key>Choose a credential for:</key>
 	<string>Pumili ng kredensyal para sa:</string>
+	<key>Choose a device to replace</key>
+	<string>Pumili ng device na papalitan</string>
 	<key>Choose a file</key>
 	<string>Pumili ng file</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Ipagpatuloy ang pag-import na ito sa account na orihinal mong pinili.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Magpatuloy sa pag-apruba</string>
 	<key>Continue with Internet Identity</key>
 	<string>Magpatuloy sa Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>Device ID</string>
 	<key>Device ID shown on the new device</key>
 	<string>Device ID na ipinapakita sa bagong device</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Naaprubahan na ang device. Kumpirmahin ang iyong pagkakakilanlan upang ma-unlock ang workspace.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Pansamantalang hindi available ang pagpapatotoo ng device. Ang iyong mga susi ay itinatago; subukang muli kapag naka-unlock ang device na ito.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Nabubuksan ng pagpapatunay sa device ang lokal na nilalaman kahit mag-expire ang iyong Internet Identity login.</string>
+	<key>Device name</key>
+	<string>Pangalan ng device</string>
 	<key>Device pairing request QR code</key>
 	<string>Humiling ng pagpapares ng device QR code</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Maaaring i-download muli ang naka-encrypt na display data, naka-cache na attachment, at listahan ng cloud file. Mananatili ang vault, mga mensahe, lokal na library, at hindi pa naka-sync na gawain.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>End-to-end encrypted at naka-sync sa iyong mga device.</string>
 	<key>Encrypting</key>
 	<string>Pag-encrypt</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Ilagay ang session code na ipinapakita ng tatanggap na device.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Maglagay ng mga valid na account ID, isa bawat linya.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Ilagay ang iyong @handle o 20-character na account ID upang magpakita ng one-step join QR code.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Ilagay ang iyong papel na card na DMSG-PQK1-... kung gumagamit ang account na ito ng offline post-quantum recovery.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Sumali sa isang umiiral nang wallet</string>
 	<key>Join channel</key>
 	<string>Sumali sa channel</string>
+	<key>Join mode</key>
+	<string>Paraan ng pagsali</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Magtabi ng awtorisadong device na mabubuksan mo para makalipat ng device. Kung mawala ang lahat, hindi maibabalik ng pagbawi sa login ang nilalaman sa cloud.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Hindi ma-load ang mga benepisyo ng plano. Subukan muli.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>Hindi mababago ang plano sa bersyong ito ng app. Available pa rin ang kasalukuyan mong plano at paggamit.</string>
+	<key>Platform</key>
+	<string>Platform</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Sa Plus pataas, puwede kang humingi ng files sa kahit kanino gamit ang link. Walang account na kailangan, sariling padala lang ang nakikita ng bawat isa, at ikaw lang ang makakapagbukas.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Pamalit na key</string>
 	<key>Replaces %@</key>
 	<string>Pumapalit sa %@</string>
+	<key>Replaces device</key>
+	<string>Papalitang device</string>
 	<key>Reply</key>
 	<string>Sumagot</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Suriin ang lokal na paghahanap</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Suriin ang mga lumang snapshot at bawiin ang natitirang mga link kung naaangkop.</string>
+	<key>Review permission changes</key>
+	<string>Suriin ang mga pagbabago sa pahintulot</string>
 	<key>Review permissions</key>
 	<string>Suriin ang mga pahintulot</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Ipakita sa malaking teksto</string>
 	<key>Show in library</key>
 	<string>Ipakita sa library</string>
+	<key>Show join QR code</key>
+	<string>Ipakita ang join QR code</string>
 	<key>Show my public profile</key>
 	<string>Ipakita ang pampublikong profile ko</string>
 	<key>Show share link</key>
 	<string>Ipakita ang share link</string>
+	<key>Show this iPhone QR</key>
+	<string>Ipakita ang QR ng iPhone na ito</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Ipinapakita ang naka-save na nilalaman. Hindi natapos ang pinakabagong pag-sync.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Mag-sign in</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Mag-sign in muli upang i-unlock ang iyong naka-encrypt na workspace sa iPhone na ito.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Mag-sign in muna, pagkatapos ay ipakita ang QR code ng iPhone na ito para ma-scan ng awtorisadong device.</string>
 	<key>Sign in to another account</key>
 	<string>Mag-sign in sa ibang account</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Natapos na ang bayad mong membership. Nasa Free ka na ngayon.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Na-save ng password manager ang passkey, pero hindi nakumpirma ng dMsg ang pagpaparehistro. Subukang mag-login gamit ito bago gumawa ng isa pa.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Naabot na ng iyong plan ang limitasyon sa aktibong device. Pumili ng aktibong device sa ibaba upang direktang palitan ito.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

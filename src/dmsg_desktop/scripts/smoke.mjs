@@ -895,6 +895,8 @@ const methods = {
     assert.equal(p.source, 'gui')
     return created('d2'.repeat(32), 'device_capabilities', { device_id: p.device, capabilities: p.capabilities, this_device: false })
   },
+  'device/quota': () => ({ plan: 'Free', device_count: 2, device_limit: 2, quota_full: false, replaceable_devices: [] }),
+  'device/label_set': (p) => ({ device_id: p.device, label: p.label ?? null }),
   'attest/request': (p) => {
     assert.equal(p.source, 'gui')
     const { profile, text, subject } = p.statement
@@ -994,7 +996,7 @@ const methods = {
       kind: 'account',
       risk: 'high',
       digest: 'b2'.repeat(32),
-      detail: { change: 'bind_login', principal: p.principal, nonce: 'b3'.repeat(32) }
+      detail: { change: 'bind_login', principal: p.principal ?? 'aaaaa-aa', nonce: 'b3'.repeat(32) }
     }
     requests.set(created.id, created)
     return created
@@ -5760,7 +5762,6 @@ smoke: try {
   await main.keyboard.press('Escape')
   await main.getByTestId('security-approve-login').click()
   await main.fill('[data-testid="approve-request"]', 'binding-token')
-  await main.fill('[data-testid="approve-shown"]', 'aaaaa-aa')
   await main.getByTestId('security-submit').click()
   await approval.waitForSelector('[data-testid="approval-principal"]', { timeout: 20_000 })
   assert.equal(await approval.textContent('[data-testid="approval-principal"]'), 'aaaaa-aa')

@@ -252,7 +252,17 @@ class ClientController internal constructor(private val application: Application
                     check(NativeBootstrap.initialize(application)) { "TLS_INITIALIZATION" }
                     val platform = AndroidSecurity(application, privateFiles, prompts)
                     check(buildIdentity() == BuildIdentity.HASH) { "NATIVE_BUILD_MISMATCH" }
-                    Triple(privateFiles, platform, openEngine(privateFiles, platform))
+                    val openedEngine = openEngine(privateFiles, platform)
+                    val mfg = android.os.Build.MANUFACTURER?.trim().orEmpty()
+                    val mod = android.os.Build.MODEL?.trim().orEmpty()
+                    val hintLabel = when {
+                        mod.isNotEmpty() && mfg.isNotEmpty() && mod.startsWith(mfg, ignoreCase = true) -> mod
+                        mod.isNotEmpty() && mfg.isNotEmpty() -> "$mfg $mod"
+                        mod.isNotEmpty() -> mod
+                        else -> "Android"
+                    }
+                    runCatching { openedEngine.setLocalDeviceHint(hintLabel, "Android") }
+                    Triple(privateFiles, platform, openedEngine)
                 }
                 files = opened.first; security = opened.second; sessions.install(opened.third)
                 val preferences = File(opened.first.root, "preferences.json")

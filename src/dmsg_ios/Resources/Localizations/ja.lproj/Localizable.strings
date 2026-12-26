@@ -18,6 +18,8 @@
 	<string>取り消された、またはアカウントにもう存在しない %lld 台のデバイスが、まだこのウォレットにバインドされています。</string>
 	<key>%lld files · %@</key>
 	<string>%lld 件のファイル · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld / %lld 台のデバイスが有効</string>
 	<key>%lld selected</key>
 	<string>%lld 件選択中</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>アカウント</string>
 	<key>Account ID</key>
 	<string>アカウントID</string>
+	<key>Account ID or @handle</key>
+	<string>アカウント ID または @ハンドル</string>
 	<key>Account cloud storage</key>
 	<string>アカウントのクラウド容量</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>パスキーによるログインを追加</string>
 	<key>Add account</key>
 	<string>アカウントを追加</string>
+	<key>Add as a new device</key>
+	<string>新しいデバイスとして追加</string>
 	<key>Add as new</key>
 	<string>新規追加</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>ファイルで「リンクで共有」を選ぶと、誰にでも送れます。dMsg のアカウントやアプリは不要です。</string>
 	<key>Choose a credential for:</key>
 	<string>次の資格情報を選択します。</string>
+	<key>Choose a device to replace</key>
+	<string>置き換えるデバイスを選択</string>
 	<key>Choose a file</key>
 	<string>ファイルを選択</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>最初に選択したアカウントでこのインポートを続行します。</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>承認へ進む</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity で続行します</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>デバイスID</string>
 	<key>Device ID shown on the new device</key>
 	<string>新しいデバイスに表示されたデバイス ID</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>デバイスが承認されました。本人確認を行ってワークスペースのロックを解除してください。</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>デバイス認証が一時的に利用できなくなりました。あなたの鍵は保管されます。このデバイスのロックが解除されてからもう一度お試しください。</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Internet Identity のログイン期限が切れても、デバイス認証でローカルの内容をロック解除できます。</string>
+	<key>Device name</key>
+	<string>デバイス名</string>
 	<key>Device pairing request QR code</key>
 	<string>デバイスペアリングリクエスト QR コード</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>暗号化された表示データ、添付ファイルのキャッシュ、クラウドのファイル一覧は再ダウンロードできます。保管庫、メッセージ、ローカルのファイルライブラリ、未同期の変更は保持されます。</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>エンドツーエンド暗号化され、デバイス間で同期されます。</string>
 	<key>Encrypting</key>
 	<string>暗号化</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>受信側デバイスに表示されたセッションコードを入力します。</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>有効なアカウント ID を 1 行に 1 つずつ入力します。</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>@ハンドルまたは 20 文字のアカウント ID を入力すると、1 ステップ参加用 QR コードを表示します。</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>このアカウントがオフライン耐量子復旧を使っている場合は、DMSG-PQK1-... の紙カードを入力してください。</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>既存のウォレットに参加する</string>
 	<key>Join channel</key>
 	<string>チャンネルに参加</string>
+	<key>Join mode</key>
+	<string>参加方法</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>機種変更にはロック解除できる承認済み端末が必要です。すべての承認済み端末を紛失すると、ログインを取り戻してもクラウドの内容は復元できません。</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>プランの特典を読み込めませんでした。もう一度お試しください。</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>このバージョンのアプリではプランを変更できません。現在のプランと使用状況は引き続き確認できます。</string>
+	<key>Platform</key>
+	<string>プラットフォーム</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus 以上のプランなら、リンクで誰からでもファイルを集められます。相手にアカウントは不要で、自分が送ったものだけが見え、ファイルを開けるのはあなただけです。</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>置き換え先のキー</string>
 	<key>Replaces %@</key>
 	<string>%@ を置き換え</string>
+	<key>Replaces device</key>
+	<string>置換対象デバイス</string>
 	<key>Reply</key>
 	<string>返信</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>現地での調査結果を確認する</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>古いスナップショットを確認し、必要に応じて残りのリンクを取り消します。</string>
+	<key>Review permission changes</key>
+	<string>権限の変更を確認</string>
 	<key>Review permissions</key>
 	<string>権限の確認</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>大きな文字で表示</string>
 	<key>Show in library</key>
 	<string>ライブラリで表示</string>
+	<key>Show join QR code</key>
+	<string>参加用 QR コードを表示</string>
 	<key>Show my public profile</key>
 	<string>公開プロフィールを表示</string>
 	<key>Show share link</key>
 	<string>共有リンクを表示</string>
+	<key>Show this iPhone QR</key>
+	<string>この iPhone の QR を表示</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>保存されたコンテンツを表示します。最新の同期が完了しませんでした。</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>サインイン</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>この iPhone で暗号化されたワークスペースのロックを解除するには、もう一度サインインしてください。</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>先にサインインしてから、認証済みデバイスでスキャンするための iPhone の QR コードを表示してください。</string>
 	<key>Sign in to another account</key>
 	<string>別のアカウントにサインインする</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>有料メンバーシップは終了しました。現在は Free プランです。</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>パスワードマネージャーにパスキーは保存されましたが、dMsgで登録を確認できませんでした。別のパスキーを作る前に、このパスキーでログインを試してください。</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>有効なデバイスの上限に達しています。下から既存のデバイスを選択して直接置き換えられます。</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

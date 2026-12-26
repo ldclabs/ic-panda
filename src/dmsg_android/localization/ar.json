@@ -1180,5 +1180,8 @@
   "storage_used_format": "مستخدم %1$s",
   "storage_available_format": "متاح %1$s",
   "storage_of_limit_format": "من %1$s",
-  "text_needs_attention_f50f34d": "يتطلب إجراءً"
+  "text_needs_attention_f50f34d": "يتطلب إجراءً",
+  "device_quota_used_format": "%1$s من %2$s أجهزة نشطة",
+  "join_show_phone_qr": "إظهار رمز QR لهذا الهاتف",
+  "join_signin_to_show_qr": "سجّل الدخول أولاً، ثم اعرض رمز QR لهذا الهاتف ليمسحه جهاز مصرح له."
 }

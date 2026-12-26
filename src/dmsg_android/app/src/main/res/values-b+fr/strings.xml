@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Ouvrir un espace d\'exemple"</string>
     <string name="demo_code_label" formatted="false">"Code d\'accès"</string>
     <string name="device_content_signing" formatted="false">"Signature de contenu"</string>
+    <string name="device_continue_approval" formatted="false">"Continuer vers l’approbation"</string>
+    <string name="device_name" formatted="false">"Nom de l’appareil"</string>
+    <string name="device_name_hint" formatted="false">"Chiffré de bout en bout et synchronisé entre vos appareils."</string>
+    <string name="device_platform" formatted="false">"Plateforme"</string>
+    <string name="device_quota_full_notice" formatted="false">"Votre offre a atteint sa limite d’appareils actifs. Sélectionnez un appareil actif ci-dessous pour le remplacer directement."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s sur %2$s appareils actifs"</string>
+    <string name="device_replace_none" formatted="false">"Ajouter comme nouvel appareil"</string>
+    <string name="device_replace_pick" formatted="false">"Choisir un appareil à remplacer"</string>
+    <string name="device_replaces" formatted="false">"Remplace l’appareil"</string>
+    <string name="device_review_permissions" formatted="false">"Vérifier les modifications d’autorisations"</string>
     <string name="dynamic_color" formatted="false">"Couleurs dynamiques"</string>
     <string name="dynamic_color_detail" formatted="false">"Les couleurs suivent votre fond d\'écran."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Vérifiez que les deux appareils affichent le même code avant d’approuver."</string>
     <string name="join_confirm" formatted="false">"Utiliser cet identifiant pour ce compte et ajouter cet appareil"</string>
     <string name="join_create" formatted="false">"Créer un compte distinct"</string>
+    <string name="join_generate_qr" formatted="false">"Afficher le code QR"</string>
     <string name="join_identity" formatted="false">"Identité de connexion"</string>
     <string name="join_other" formatted="false">"Cet identifiant appartient à un autre compte. Choisissez un autre identifiant."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Appareil approuvé. Confirmez votre identité pour déverrouiller l’espace."</string>
     <string name="join_scan_hint" formatted="false">"Scannez le code sur un appareil autorisé pour ouvrir son compte."</string>
     <string name="join_show_hint" formatted="false">"Sur le nouvel appareil, choisissez « Ouvrir un compte existant » et scannez ce code."</string>
+    <string name="join_show_phone_qr" formatted="false">"Afficher le QR de ce téléphone"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Connectez-vous d’abord, puis affichez le code QR de ce téléphone pour le scanner avec un appareil autorisé."</string>
+    <string name="join_target_hint" formatted="false">"Saisissez votre @nom ou l’ID de compte à 20 caractères pour afficher un code QR en une étape."</string>
+    <string name="join_target_label" formatted="false">"ID du compte ou @nom"</string>
     <string name="join_wait_device" formatted="false">"En attente de l’approbation de l’appareil"</string>
     <string name="join_wait_login" formatted="false">"En attente de l’approbation de l’identifiant"</string>
     <string name="keep_remote_mail" formatted="false">"Garder la version distante"</string>
@@ -1931,7 +1947,7 @@
     <string name="text_scan_a_package_link_6937834" formatted="false">"Scanner un lien de paquet"</string>
     <string name="text_scan_a_qr_code_bbd1380" formatted="false">"Scanner un code QR"</string>
     <string name="text_scan_device_request_c50056e" formatted="false">"Scanner la demande d’appareil"</string>
-    <string name="text_scan_invitation_27f0014" formatted="false">"Scanner l\'invitation"</string>
+    <string name="text_scan_invitation_27f0014" formatted="false">"Scanner l’invitation"</string>
     <string name="text_scan_replacement_request_e6f6043" formatted="false">"Scanner la demande de remplacement"</string>
     <string name="text_scan_setup_code_8388c0c" formatted="false">"Scanner le code de configuration"</string>
     <string name="text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c" formatted="false">"Le contenu scanné reste dans ce brouillon jusqu’à sa vérification et son enregistrement."</string>

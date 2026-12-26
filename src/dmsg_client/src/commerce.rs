@@ -787,6 +787,28 @@ pub async fn catalog<H: Hold>(h: &H) -> Result<Catalog> {
     catalog_by(&h.anonymous().await?, services.commerce).await
 }
 
+/// Read `account`'s certified entitlement plan at `home` (`PlanId::Free` when no paid
+/// or promotional entitlement exists). Works with any authenticated or anonymous [`Ic`].
+pub(crate) async fn certified_account_plan(
+    ic: &Ic,
+    home: Principal,
+    account: &dmsg_types::AccountId,
+) -> Result<PlanId> {
+    let init: UserInit = ic.query(home, "user_config", ()).await?;
+    let beneficiary = billing::beneficiary(home, account);
+    let beneficiaries = vec![&beneficiary];
+    let key = billing::entitlement_key(&beneficiary);
+    let view: Option<EntitlementView> = certified_by(
+        ic,
+        init.commerce_canister,
+        "get_entitlement_batch",
+        (&beneficiaries,),
+        key.as_slice(),
+    )
+    .await?;
+    Ok(view.map_or(PlanId::Free, |v| v.plan_snapshot.plan_id))
+}
+
 async fn catalog_by(ic: &Ic, commerce: Principal) -> Result<Catalog> {
     certified_by(
         ic,

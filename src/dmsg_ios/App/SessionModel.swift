@@ -349,6 +349,8 @@ final class SessionModel {
             }
             guard UIApplication.shared.isProtectedDataAvailable, openingEpoch == epoch else { try? await engine.shutdown(); return }
             self.files = files; self.security = security; self.engine = engine
+            let localDeviceName = UIDevice.current.name
+            try? await engine.setLocalDeviceHint(label: localDeviceName, platform: "iOS")
             try adopt(try await engine.sessionState())
             uncoverIfActive()
             await openPendingPushRoute()
@@ -399,6 +401,13 @@ final class SessionModel {
         let value = String(label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         deviceLabels[account + "/" + device] = value.isEmpty ? nil : value
         persistSettings()
+        let currentEpoch = epoch
+        Task {
+            guard let engine, currentEpoch == self.epoch else { return }
+            _ = try? await engine.setDeviceLabel(device: device, label: value.isEmpty ? nil : value)
+            _ = try? await engine.retrySyncEarly(network: false)
+            if currentEpoch == self.epoch { contentRevision &+= 1 }
+        }
     }
 
     func formDraft<T: Decodable>(_ key: String, as: T.Type) -> T? {

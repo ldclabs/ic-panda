@@ -4,8 +4,8 @@ English | [简体中文](device_pairing_zh.md)
 
 Desktop, iOS and Android devices can request to join. Any of them can approve another device when authorized as an administrator.
 
-- **The administrator shows the code.** Under Devices → Authorize another device, the administrator displays a short-lived invitation. The new device chooses **Open an existing account** and scans or pastes it. The devices can use different networks. The administrator compares the codes on both devices and reviews the login and device permissions.
-- **The new device shows the code.** A phone administrator scans the request directly. A linked login shows only the device request. For a new login, the administrator reviews the login binding first and then approves the device. A desktop administrator can also use a camera, QR image file, clipboard image or pasted text.
+- **The administrator shows the code.** Under Devices → Authorize another device, the administrator displays a short-lived single-step invitation (`dmsg-device-invite/4:`). The new device chooses **Open an existing account → Scan invitation** and scans or pastes it. The devices can use different networks. The administrator compares the 8-digit hexadecimal code (`XXXX XXXX`) on both devices, optionally adjusts role (`Administrator` / `Member`), capabilities and replaced device, and completes login binding, device enrollment, PQ key registration and optional approval-key registration in one approval.
+- **The new device shows the code.** Under **Open an existing account → Show this device QR**, the new device resolves the target `@handle` or 20-character account ID and displays a unified `dmsg-device-enroll/1` QR code and 8-hex comparison code. An administrator on phone or desktop scans it via camera, QR image file, clipboard image or pasted text and approves in a single step, falling back automatically to legacy `BindAuth` / `AddDevice` / `AddSuccessor` when talking to an unupgraded home.
 
 A scan or relay receipt never enrolls a device or binds a login identity.
 The normal `AddDevice` checks and content-root rotation remain authoritative.
@@ -15,9 +15,15 @@ The scanner also accepts a signed `dmsg-approval-key/1` enrollment request from 
 
 Device authorization commits before the new content root is distributed. During the same unlocked session the joining device checks certified device status and fetches the new root without another local hardware prompt.
 
-## Joining with a different login
+## Single-approval enrollment and legacy compatibility
 
-An administrator on desktop, iOS or Android can show a `dmsg-device-invite/3:` invitation. The joining device scans or pastes it from **Open an existing account** and checks the destination. An existing login for that account proceeds directly to device approval. With the owner's consent, an unbound login first asks to become a login for the account. A login already used by another account can choose a different login and keep its existing workspace.
+Updated administrators issue single-mailbox `dmsg-device-invite/4:` invitations using the same CBOR map fields as `v2` with `"dmsg-device-invite/4:"` as the first AAD element, consuming only one relay mailbox. Regardless of whether its current login is already bound to the account, the joining device submits one `dmsg-device-enroll/1` packet (unpadded base64url deterministic CBOR) carrying `home`, `account`, device public keys and suggested role/capabilities, optional pending login `{principal, nonce}`, optional X-Wing `pq_public_key`, optional hardware `approval_key`, optional `replaces` device ID, end-to-end encrypted `device_label` / `device_platform` hints and a `dmsg/device-enroll/v1` proof of possession. Both devices display the first four bytes of `digest("dmsg/device-enroll-comparison/v1", (home, account, request_id, device_id, principal_or_null))` as `XXXX XXXX`.
+
+The administrator client preflights plan device quota (guiding directly into selecting an active device to replace when at capacity), allows choosing the granted role and capabilities, and submits one `AccountCommand::EnrollDevice` approval. Once approved and rekeyed, the joining device polls readiness in the background and defers any interactive OS biometric prompt until the user explicitly taps **Unlock workspace**. Human-readable device names and platform labels never appear in plaintext on-chain `DeviceInput`; they sync across devices as end-to-end encrypted `kind = "device_meta"` (`"dmsg-device-meta/1"`) content objects.
+
+For backward compatibility, clients continue to accept `dmsg-device-invite/3:` (dual-mailbox login binding + device request) and `dmsg-device-invite/2:`. The `v3` and `v2` encodings remain documented below:
+
+An administrator on desktop, iOS or Android can also process a `dmsg-device-invite/3:` invitation. The joining device scans or pastes it from **Open an existing account** and checks the destination. An existing login for that account proceeds directly to device approval. With the owner's consent, an unbound login first asks to become a login for the account. A login already used by another account can choose a different login and keep its existing workspace.
 
 To approve a new desktop from a phone, open **Authorize another device** on the phone. The desktop can scan the phone’s invitation, read its QR image or paste its text. To use the phone’s camera instead, the desktop can show a request QR after entering the phone’s account ID. The phone scans the login binding request and compares the login identity. Once the desktop accepts the binding it shows the fresh device request for the phone to scan and approve. An already-bound login goes directly to the device QR. This direction uses local QR codes.
 

@@ -1,8 +1,30 @@
 import SwiftUI
 import DMsgCore
 
-/// A single invitation follows the login through account selection and both approvals.
+/// A single invitation or one-step active QR follows the login through account selection and authorization.
 struct DesktopPairingView: View {
+    private enum JoinMode: String, CaseIterable, Identifiable {
+        case scan
+        case show
+        var id: String { rawValue }
+    }
+
+    struct ReplaceableDevice: Decodable, Identifiable {
+        let deviceId: String
+        let role: String
+        var label: String?
+        var platform: String?
+        var id: String { deviceId }
+    }
+
+    struct QuotaInfo: Decodable {
+        var plan: String?
+        var deviceCount: Int?
+        var deviceLimit: Int?
+        var quotaFull: Bool?
+        var replaceableDevices: [ReplaceableDevice]?
+    }
+
     struct Preview: Decodable {
         var stage: String
         var account: String
@@ -10,102 +32,303 @@ struct DesktopPairingView: View {
         var principal: String?
         var deviceId: String?
         var code: String?
+        var singleEnroll: Bool?
         var expiresAt: UInt64
     }
+
+    struct ActiveJoin: Decodable {
+        var stage: String
+        var token: String?
+        var code: String?
+        var deviceId: String?
+        var account: String
+        var handle: String?
+        var principal: String?
+        var replaces: String?
+        var expiresAt: UInt64?
+        var needsPresence: Bool?
+        var autoUnlock: Bool?
+        var quota: QuotaInfo?
+    }
+
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var mode: JoinMode = .scan
     @State private var invitation = ""
     @State private var preview: Preview?
+    @State private var targetQuery = ""
+    @State private var replaceTarget = ""
+    @State private var activeJoin: ActiveJoin?
+    @State private var activeQr: UIImage?
     @State private var working = false
     @State private var paused = false
     @State private var expired = false
     @State private var retryContinuation = false
     @State private var failure: String?
+
     private var token: String { invitation.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var waiting: Bool { ["waiting_login", "waiting_device", "authorized"].contains(preview?.stage ?? "") }
+    private var targetText: String { targetQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var waiting: Bool {
+        if mode == .show { return activeJoin?.stage == "waiting_approval" }
+        return ["waiting_login", "waiting_device", "authorized"].contains(preview?.stage ?? "")
+    }
 
     var body: some View {
         Form {
-            if let preview {
-                Section("Account") {
-                    FingerprintRow(title: "Account ID", value: preview.account)
-                    if preview.stage == "bind_login", let principal = preview.principal {
-                        FingerprintRow(title: "Login identity", value: principal)
-                    }
-                    if let code = preview.code { FingerprintRow(title: "Comparison code", value: code); Text("Check that both devices show the same code before approving.") }
-                    if let device = preview.deviceId {
-                        FingerprintRow(title: "Device ID", value: groupedFingerprint(device))
-                            .accessibilityIdentifier("pair.desktop.device")
-                    }
-                }
-                switch preview.stage {
-                case "sign_in", "other_account", "linked_login_required":
-                    if preview.stage == "other_account" {
-                        NoticeBar(text: String(localized: "This login belongs to another account. Choose a different login."))
-                        if let account = preview.currentAccount { FingerprintRow(title: "Account ID", value: account) }
-                    } else if preview.stage == "linked_login_required" {
-                        NoticeBar(text: String(localized: "Use a login already linked to the account you want to open."))
-                    }
-                    if model.session?.passkeyAvailable == true {
-                        Button("Use an existing passkey") { Task { await signIn(.login) } }
-                        if preview.stage != "linked_login_required" { Button("Create a passkey") { Task { await signIn(.register) } } }
-                    }
-                    Button("Continue with Internet Identity") { Task { if await model.login(usingInternetIdentity: true) { await check() } } }
-                case "bind_login", "device":
-                    Button(LocalizedStringKey(preview.stage == "bind_login" ? "Use this login for this account and add this device" : "Send device request")) {
-                        Task { await check(continueJoin: true) }
-                    }.accessibilityIdentifier("pair.desktop.confirm")
-                default:
-                    if preview.stage == "waiting_device" { LabeledContent("Login identity") { Label("Completed", systemImage: "checkmark") } }
-                    Text(LocalizedStringKey(model.session?.state == "root_required" ? "Approved. Preparing your vault…" : preview.stage == "waiting_login" ? "Waiting for login approval" : "Waiting for device approval"))
-                }
-            } else {
+            if preview == nil && activeJoin == nil {
                 Section {
-                    QRCodeScanButton { text in
-                        invitation = text
-                        Task { await check() }
-                    }
-                } footer: {
-                    Text("Scan or paste an invitation from an authorized device.")
+                    Picker("Join mode", selection: $mode) {
+                        Text("Scan invitation").tag(JoinMode.scan)
+                        Text("Show this iPhone QR").tag(JoinMode.show)
+                    }.pickerStyle(.segmented).accessibilityIdentifier("pair.desktop.mode")
                 }
-                Section("Paste invitation") {
-                    TextField("Paste invitation", text: $invitation, axis: .vertical).lineLimit(3...6)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("pair.desktop.invitation")
-                    Button("Review") { Task { await check() } }.disabled(token.isEmpty).accessibilityIdentifier("pair.desktop.send")
-                }
-                if model.session?.state == "no_account" {
-                    NavigationLink("Create binding request") { LoginBindingRequestView() }
-                }
+            }
+            if mode == .scan {
+                scanContent
+            } else {
+                showContent
             }
             if expired { NoticeBar(text: String(localized: "This request has expired")) }
             if let failure { NoticeBar(text: failure) }
-            if (paused && !expired) || failure != nil {
+            if mode == .scan && ((paused && !expired && preview?.stage != "ready_to_unlock") || failure != nil) {
                 Button("Retry") { Task { paused = false; await check(continueJoin: retryContinuation) } }
             }
-            if preview != nil {
+            if mode == .scan && preview != nil {
                 Button("Use another invitation") { preview = nil; failure = nil; expired = false; paused = false; invitation = "" }
             }
             if working { ProgressView().accessibilityIdentifier("pair.desktop.working") }
-        }.disabled(working || model.busy).privateScreen().navigationTitle("Open an existing account")
-            .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: model.session?.principal) { _, principal in
-                if let previous = preview?.principal, previous != principal, !working && !model.busy {
-                    paused = true
-                    Task { await check() }
-                }
+        }
+        .disabled(working || model.busy)
+        .interactiveDismissDisabled(working)
+        .privateScreen()
+        .navigationTitle("Open an existing account")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: mode) { _, _ in
+            failure = nil; expired = false; paused = false
+        }
+        .onChange(of: model.session?.principal) { _, principal in
+            if mode == .show, principal != nil, activeJoin == nil, !targetText.isEmpty, !working && !model.busy {
+                Task { await generateActiveQr() }
+            } else if mode == .scan, let previous = preview?.principal, previous != principal, !working && !model.busy {
+                paused = true
+                Task { await check() }
             }
-            .task {
-                if let saved = try? await model.engine?.savedAccountInvitation() { invitation = saved; await check() }
-                while !Task.isCancelled {
-                    do { try await Task.sleep(for: .seconds(4)) } catch { return }
-                    if scenePhase == .active, waiting, !paused, !working, !model.busy { await check(continueJoin: true) }
-                }
+        }
+        .task {
+            if let saved = try? await model.engine?.savedAccountInvitation() { invitation = saved; await check() }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard scenePhase == .active, waiting, !paused, !working, !model.busy else { continue }
+                if mode == .show { await pollActiveJoin() }
+                else { await check(continueJoin: true) }
             }
+        }
     }
 
-    private func signIn(_ operation: PasskeyOperation) async {
-        if await model.login(passkeyOperation: operation) { await check() }
+    @ViewBuilder private var scanContent: some View {
+        if let preview {
+            Section("Account") {
+                FingerprintRow(title: "Account ID", value: preview.account)
+                if preview.stage == "bind_login", let principal = preview.principal {
+                    FingerprintRow(title: "Login identity", value: principal)
+                }
+                if let code = preview.code {
+                    FingerprintRow(title: "Comparison code", value: code)
+                    Text("Check that both devices show the same code before approving.")
+                }
+                if let device = preview.deviceId {
+                    FingerprintRow(title: "Device ID", value: groupedFingerprint(device))
+                        .accessibilityIdentifier("pair.desktop.device")
+                }
+            }
+            switch preview.stage {
+            case "sign_in", "other_account", "linked_login_required":
+                if preview.stage == "other_account" {
+                    NoticeBar(text: String(localized: "This login belongs to another account. Choose a different login."))
+                    if let account = preview.currentAccount { FingerprintRow(title: "Account ID", value: account) }
+                } else if preview.stage == "linked_login_required" {
+                    NoticeBar(text: String(localized: "Use a login already linked to the account you want to open."))
+                }
+                signInButtons(allowRegister: preview.stage != "linked_login_required") { await check() }
+            case "ready_to_unlock":
+                NoticeBar(text: String(localized: "Device approved. Confirm your identity to unlock your workspace."))
+                Button("Unlock workspace") { Task { await unlockJoinedWorkspace() } }
+                    .accessibilityIdentifier("pair.desktop.unlock")
+            case "bind_login", "device":
+                Button(LocalizedStringKey(preview.stage == "bind_login" ? "Use this login for this account and add this device" : "Send device request")) {
+                    Task { await check(continueJoin: true) }
+                }.accessibilityIdentifier("pair.desktop.confirm")
+            default:
+                if preview.stage == "waiting_device" && preview.singleEnroll != true {
+                    LabeledContent("Login identity") { Label("Completed", systemImage: "checkmark") }
+                }
+                Text(LocalizedStringKey(model.session?.state == "root_required" ? "Approved. Preparing your vault…" : preview.stage == "waiting_login" ? "Waiting for login approval" : "Waiting for device approval"))
+            }
+        } else {
+            Section {
+                QRCodeScanButton { text in
+                    invitation = text
+                    Task { await check() }
+                }
+            } footer: {
+                Text("Scan or paste an invitation from an authorized device.")
+            }
+            Section("Paste invitation") {
+                TextField("Paste invitation", text: $invitation, axis: .vertical).lineLimit(3...6)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("pair.desktop.invitation")
+                Button("Review") { Task { await check() } }.disabled(token.isEmpty).accessibilityIdentifier("pair.desktop.send")
+            }
+            if model.session?.state == "no_account" {
+                NavigationLink("Create binding request") { LoginBindingRequestView() }
+            }
+        }
+    }
+
+    @ViewBuilder private var showContent: some View {
+        Section {
+            TextField("Account ID or @handle", text: $targetQuery)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .onChange(of: targetQuery) { _, _ in activeJoin = nil; activeQr = nil; replaceTarget = ""; failure = nil }
+                .accessibilityIdentifier("pair.desktop.target")
+            if model.session?.state == "logged_out" {
+                signInButtons(allowRegister: true) {
+                    if !targetText.isEmpty || model.session?.account != nil { await generateActiveQr() }
+                }
+            } else if activeJoin == nil {
+                Button("Show join QR code") { Task { await generateActiveQr() } }
+                    .disabled(targetText.isEmpty && model.session?.account == nil)
+                    .accessibilityIdentifier("pair.desktop.generate")
+            }
+        } footer: {
+            Text(LocalizedStringKey(model.session?.state == "logged_out"
+                ? "Sign in first, then show this iPhone’s QR code for an authorized device to scan."
+                : "Enter your @handle or 20-character account ID to show a one-step join QR code."))
+        }
+        if let active = activeJoin {
+            if active.stage == "other_account" {
+                NoticeBar(text: String(localized: "This login belongs to another account. Choose a different login."))
+                signInButtons(allowRegister: true) { await generateActiveQr() }
+            } else if active.stage == "ready_to_unlock" {
+                NoticeBar(text: String(localized: "Device approved. Confirm your identity to unlock your workspace."))
+                Button("Unlock workspace") { Task { await unlockJoinedWorkspace() } }
+                    .accessibilityIdentifier("pair.desktop.unlock")
+            } else {
+                Section("Account") {
+                    if let handle = active.handle, !handle.isEmpty {
+                        LabeledContent("Name", value: "@" + handle)
+                    }
+                    FingerprintRow(title: "Account ID", value: active.account)
+                    if let code = active.code {
+                        FingerprintRow(title: "Comparison code", value: code)
+                    }
+                    if let used = active.quota?.deviceCount, let limit = active.quota?.deviceLimit {
+                        LabeledContent("Devices", value: String(localized: "\(used) of \(limit) devices active"))
+                    }
+                }
+                if active.quota?.quotaFull == true, let devices = active.quota?.replaceableDevices, !devices.isEmpty {
+                    NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
+                    Section("Replaces device") {
+                        Picker("Choose a device to replace", selection: Binding(
+                            get: { replaceTarget },
+                            set: { next in replaceTarget = next; Task { await generateActiveQr() } }
+                        )) {
+                            Text("Add as a new device").tag("")
+                            ForEach(devices) { dev in
+                                Text(replaceableLabel(dev)).tag(dev.deviceId)
+                            }
+                        }
+                    }
+                }
+                Section {
+                    if let image = activeQr {
+                        ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code"))
+                    }
+                    if let activeToken = active.token {
+                        ShareLink(item: activeToken) { Label("Share request", systemImage: "square.and.arrow.up") }
+                        CopyButton("Copy pairing request", value: activeToken, centered: true)
+                    }
+                    Button("Refresh") { Task { await generateActiveQr() } }
+                } footer: {
+                    Text("Check that both devices show the same code before approving.")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func signInButtons(allowRegister: Bool, after: @escaping () async -> Void) -> some View {
+        if model.session?.passkeyAvailable == true {
+            Button("Use an existing passkey") { Task { if await model.login(passkeyOperation: .login) { await after() } } }
+            if allowRegister {
+                Button("Create a passkey") { Task { if await model.login(passkeyOperation: .register) { await after() } } }
+            }
+        }
+        Button("Continue with Internet Identity") { Task { if await model.login(usingInternetIdentity: true) { await after() } } }
+    }
+
+    private func replaceableLabel(_ dev: ReplaceableDevice) -> String {
+        let base = dev.label ?? deviceRoleTitle(dev.role)
+        let plat = dev.platform.map { " (\($0))" } ?? ""
+        return "\(base)\(plat) · \(dev.deviceId.prefix(8))"
+    }
+
+    private func unlockJoinedWorkspace() async {
+        guard !working, let engine = model.engine else { return }
+        working = true; defer { working = false }
+        failure = nil
+        do {
+            _ = try await engine.refreshAccount()
+            await model.updateSession()
+            if model.unlocked { dismiss() }
+        } catch {
+            await model.updateSession()
+            model.report(error)
+            failure = model.error
+        }
+    }
+
+    private func generateActiveQr() async {
+        guard !working, let engine = model.engine else { return }
+        working = true; defer { working = false }
+        failure = nil; paused = false
+        do {
+            let query = targetText.isEmpty ? nil : targetText
+            let replaces = replaceTarget.isEmpty ? nil : replaceTarget
+            let snapshot = try await engine.activeJoinRequest(target: query, replaces: replaces)
+            let next: ActiveJoin = try model.decode(snapshot)
+            activeJoin = next
+            activeQr = next.token.flatMap(QRCode.image)
+            if next.stage == "ready_to_unlock" && next.autoUnlock == true {
+                working = false
+                await unlockJoinedWorkspace()
+            }
+        } catch {
+            model.report(error)
+            failure = model.error
+        }
+    }
+
+    private func pollActiveJoin() async {
+        guard !working, let active = activeJoin, let engine = model.engine else { return }
+        do {
+            let progress: ActiveJoin = try model.decode(try await engine.pollJoinProgress(account: active.account))
+            if progress.stage == "ready_to_unlock" {
+                if progress.autoUnlock == true {
+                    await unlockJoinedWorkspace()
+                } else {
+                    activeJoin?.stage = "ready_to_unlock"
+                    paused = true
+                }
+            }
+        } catch {
+            if let err = error as? MobileError, case .Failure(let code) = err,
+               ["UNAVAILABLE", "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE", "SYNC_BUSY"].contains(code) {
+                return
+            }
+            paused = true
+            model.report(error)
+            failure = model.error
+        }
     }
 
     private func check(continueJoin: Bool = false) async {
@@ -125,6 +348,20 @@ struct DesktopPairingView: View {
             #endif
             guard let engine = model.engine else { return }
             if continueJoin, model.session?.principal == preview?.principal, ["authorized", "waiting_device"].contains(preview?.stage ?? "") {
+                if preview?.singleEnroll == true {
+                    let progress: ActiveJoin = try model.decode(try await engine.pollJoinProgress(account: preview?.account))
+                    guard input == token, !Task.isCancelled, model.showingJoinAccount else { return }
+                    if progress.stage == "ready_to_unlock" {
+                        if progress.autoUnlock == true {
+                            working = false
+                            await unlockJoinedWorkspace()
+                        } else {
+                            preview?.stage = "ready_to_unlock"
+                            paused = true
+                        }
+                    }
+                    return
+                }
                 do { _ = try await engine.refreshAccount() }
                 catch { await model.updateSession(); throw error }
                 await model.updateSession()

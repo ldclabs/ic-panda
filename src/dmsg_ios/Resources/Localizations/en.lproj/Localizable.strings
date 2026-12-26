@@ -18,6 +18,8 @@
 	<string>%lld devices revoked or no longer in your account are still bound to this wallet.</string>
 	<key>%lld files · %@</key>
 	<string>Files: %lld · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld of %lld devices active</string>
 	<key>%lld selected</key>
 	<string>%lld selected</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Account</string>
 	<key>Account ID</key>
 	<string>Account ID</string>
+	<key>Account ID or @handle</key>
+	<string>Account ID or @handle</string>
 	<key>Account cloud storage</key>
 	<string>Account cloud storage</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Add a passkey login</string>
 	<key>Add account</key>
 	<string>Add account</string>
+	<key>Add as a new device</key>
+	<string>Add as a new device</string>
 	<key>Add as new</key>
 	<string>Add as new</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Choose Share by link on a file to send it to anyone. They need no dMsg account or app.</string>
 	<key>Choose a credential for:</key>
 	<string>Choose a credential for:</string>
+	<key>Choose a device to replace</key>
+	<string>Choose a device to replace</string>
 	<key>Choose a file</key>
 	<string>Choose a file</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Continue this import in the account you originally selected.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Continue to approval</string>
 	<key>Continue with Internet Identity</key>
 	<string>Continue with Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>Device ID</string>
 	<key>Device ID shown on the new device</key>
 	<string>Device ID shown on the new device</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Device approved. Confirm your identity to unlock your workspace.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Device authentication unlocks local content even after your Internet Identity login expires.</string>
+	<key>Device name</key>
+	<string>Device name</string>
 	<key>Device pairing request QR code</key>
 	<string>Device pairing request QR code</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Encrypted end to end and synced across your devices.</string>
 	<key>Encrypting</key>
 	<string>Encrypting</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Enter the session code the receiving device shows.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Enter valid account IDs, one per line.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Enter your @handle or 20-character account ID to show a one-step join QR code.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Join an existing wallet</string>
 	<key>Join channel</key>
 	<string>Join channel</string>
+	<key>Join mode</key>
+	<string>Join mode</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Plan benefits could not be loaded. Try again.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</string>
+	<key>Platform</key>
+	<string>Platform</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Replacement key</string>
 	<key>Replaces %@</key>
 	<string>Replaces %@</string>
+	<key>Replaces device</key>
+	<string>Replaces device</string>
 	<key>Reply</key>
 	<string>Reply</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Review local finding</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Review old snapshots and revoke remaining links if appropriate.</string>
+	<key>Review permission changes</key>
+	<string>Review permission changes</string>
 	<key>Review permissions</key>
 	<string>Review permissions</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Show in Large Type</string>
 	<key>Show in library</key>
 	<string>Show in library</string>
+	<key>Show join QR code</key>
+	<string>Show join QR code</string>
 	<key>Show my public profile</key>
 	<string>Show my public profile</string>
 	<key>Show share link</key>
 	<string>Show share link</string>
+	<key>Show this iPhone QR</key>
+	<string>Show this iPhone QR</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Showing saved content. The latest sync did not finish.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Sign in</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Sign in again to unlock your encrypted workspace on this iPhone.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</string>
 	<key>Sign in to another account</key>
 	<string>Sign in to another account</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Your paid membership has ended. You are now on Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Your plan has reached its active device limit. Select an active device below to replace it directly.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

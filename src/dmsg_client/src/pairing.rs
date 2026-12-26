@@ -11,7 +11,10 @@ use crate::codec::{b64, canonical, decode, sha256, unb64};
 use crate::crypto::{aes_gcm_open, aes_gcm_seal, random_id, random_key};
 use crate::hold::{Hold, Session, Unlocked};
 use crate::now_ms;
-pub use account_join::{account_invitation, saved_invitation};
+pub use account_join::{
+    SavedInvitationDetail, account_invitation, clear_saved_invitation, saved_invitation,
+    saved_invitation_detail,
+};
 use candid::Principal;
 use dmsg_types::user::{Capability, ControllerRole};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure};
@@ -21,6 +24,7 @@ use serde_json::{Value, json};
 
 const PREFIX: &str = "dmsg-device-invite/2:";
 const ACCOUNT_PREFIX: &str = "dmsg-device-invite/3:";
+const ENROLL_INVITE_PREFIX: &str = "dmsg-device-invite/4:";
 const CREATE: &str = "dmsg/device-invite/create/v2";
 const CANCEL: &str = "dmsg/device-invite/cancel/v2";
 const LIFETIME: u64 = 300_000;
@@ -37,6 +41,10 @@ struct Invitation {
     submit_token: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     binding: Option<BindingMailbox>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    replaces: Option<Hash>,
+    #[serde(skip)]
+    single_enroll: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -61,16 +69,24 @@ struct Cancellation {
 impl Invitation {
     fn parse(token: &str, now: u64) -> Result<Self> {
         ensure(token.len() <= 4096, Error::QuotaExceeded)?;
-        let (text, dual) = if let Some(text) = token.strip_prefix(ACCOUNT_PREFIX) {
-            (text, true)
-        } else {
-            (
-                token.strip_prefix(PREFIX).ok_or(Error::IntegrityFailed)?,
-                false,
-            )
-        };
-        let invite: Self = decode(&unb64(text)?, 4096)?;
+        let (text, dual, single_enroll) =
+            if let Some(text) = token.strip_prefix(ENROLL_INVITE_PREFIX) {
+                (text, false, true)
+            } else if let Some(text) = token.strip_prefix(ACCOUNT_PREFIX) {
+                (text, true, false)
+            } else {
+                (
+                    token.strip_prefix(PREFIX).ok_or(Error::IntegrityFailed)?,
+                    false,
+                    false,
+                )
+            };
+        let mut invite: Self = decode(&unb64(text)?, 4096)?;
+        invite.single_enroll = single_enroll;
         ensure(invite.binding.is_some() == dual, Error::IntegrityFailed)?;
+        if !single_enroll {
+            ensure(invite.replaces.is_none(), Error::IntegrityFailed)?;
+        }
         if let Some(login) = &invite.binding {
             ensure(login.invite_id != invite.invite_id, Error::IntegrityFailed)?;
         }
@@ -113,14 +129,26 @@ impl Invitation {
     }
 
     fn aad(&self) -> Vec<u8> {
-        canonical(&(
-            PREFIX,
-            self.home,
-            self.account,
-            &self.relay,
-            self.invite_id,
-            self.expires_at,
-        ))
+        if self.single_enroll {
+            canonical(&(
+                ENROLL_INVITE_PREFIX,
+                self.home,
+                self.account,
+                &self.relay,
+                self.invite_id,
+                self.expires_at,
+                self.replaces,
+            ))
+        } else {
+            canonical(&(
+                PREFIX,
+                self.home,
+                self.account,
+                &self.relay,
+                self.invite_id,
+                self.expires_at,
+            ))
+        }
     }
 
     fn seal(&self, token: &str, nonce: &[u8; 12]) -> Result<Vec<u8>> {
@@ -175,7 +203,12 @@ impl Receiver {
     /// The relay receives only the hash of each submit credential, never the QR key.
     /// # Errors
     /// Refuses a locked, stale or unauthorized device and relay registration failures.
-    async fn register<H: Hold>(h: &H, with_login: bool) -> Result<Self> {
+    async fn register<H: Hold>(
+        h: &H,
+        with_login: bool,
+        single_enroll: bool,
+        replaces: Option<Hash>,
+    ) -> Result<Self> {
         let h = Unlocked::new(h).await?;
         let security = refreshed_security(&h).await?;
         let receiver = h
@@ -186,6 +219,9 @@ impl Receiver {
                         && own.input.capabilities.contains(&Capability::RootManage),
                     Error::Forbidden,
                 )?;
+                if let Some(target) = &replaces {
+                    security.active(target)?;
+                }
                 let account = c.account()?;
                 Ok(Self {
                     invitation: Invitation {
@@ -196,11 +232,13 @@ impl Receiver {
                         expires_at: now_ms() + account::APPROVAL_MS,
                         key: Hash::new(random_key()),
                         submit_token: Hash::new(random_key()),
-                        binding: with_login.then(|| BindingMailbox {
+                        binding: (with_login && !single_enroll).then(|| BindingMailbox {
                             invite_id: Hash::new(random_id()),
                             key: Hash::new(random_key()),
                             submit_token: Hash::new(random_key()),
                         }),
+                        replaces: single_enroll.then_some(replaces).flatten(),
+                        single_enroll,
                     },
                     generation: c.session_generation,
                 })
@@ -239,16 +277,25 @@ impl Receiver {
     /// # Errors
     /// Returns the QR renderer's error if the invitation cannot be encoded.
     pub fn view(&self) -> Result<Value> {
-        let prefix = if self.invitation.binding.is_some() {
+        let prefix = if self.invitation.single_enroll {
+            ENROLL_INVITE_PREFIX
+        } else if self.invitation.binding.is_some() {
             ACCOUNT_PREFIX
         } else {
             PREFIX
         };
         let token = format!("{prefix}{}", b64(&canonical(&self.invitation)));
-        Ok(
-            json!({ "id": self.id(), "qr": crate::qr::png_data(&token)?, "token": token,
-            "expires_at": self.invitation.expires_at, "candidate": null }),
-        )
+        let mut view = json!({
+            "id": self.id(),
+            "qr": crate::qr::png_data(&token)?,
+            "token": token,
+            "expires_at": self.invitation.expires_at,
+            "candidate": null,
+        });
+        if let Some(replaces) = self.invitation.replaces {
+            view["replaces"] = json!(hex::encode(*replaces));
+        }
+        Ok(view)
     }
 
     fn check_metadata(slot: &Invitation, value: &Value) -> Result<()> {
@@ -273,14 +320,38 @@ impl Receiver {
                 ensure(text.len() <= MAX_SEALED * 4 / 3 + 4, Error::QuotaExceeded)?;
                 let token = self.invitation.open(&unb64(text)?)?;
                 let pairing = c.inspect_pairing_at(&token, now)?;
-                let preview = json!({
-                    "device_id": hex::encode(*pairing.device.device_id),
-                    "role": pairing.device.role,
-                    "capabilities": pairing.device.capabilities,
-                    "account": pairing.account.to_string(),
-                    "expires_at": pairing.mutation.approval.expires_at,
-                    "token": token,
-                });
+                let preview = if let Some(enroll) = &pairing.enroll {
+                    json!({
+                        "kind": "device_enroll",
+                        "flexible_role": !c
+                            .enroll_unsupported
+                            .contains(&(self.invitation.home, self.invitation.account)),
+                        "device_id": hex::encode(*pairing.device.device_id),
+                        "device_label": enroll.label,
+                        "device_platform": enroll.platform,
+                        "role": pairing.device.role,
+                        "capabilities": pairing.device.capabilities,
+                        "account": pairing.account.to_string(),
+                        "expires_at": enroll.expires_at,
+                        "code": enroll.comparison_code(),
+                        "principal": enroll.pending_auth.as_ref().map(|a| a.principal.to_text()),
+                        "approval_key": enroll.approval_key.is_some(),
+                        "replaces": enroll
+                            .replaces
+                            .or(self.invitation.replaces)
+                            .map(|r| hex::encode(*r)),
+                        "token": token,
+                    })
+                } else {
+                    json!({
+                        "device_id": hex::encode(*pairing.device.device_id),
+                        "role": pairing.device.role,
+                        "capabilities": pairing.device.capabilities,
+                        "account": pairing.account.to_string(),
+                        "expires_at": pairing.mutation.approval.expires_at,
+                        "token": token,
+                    })
+                };
                 (preview, Some(pairing.device))
             }
             _ => return Err(Error::IntegrityFailed),

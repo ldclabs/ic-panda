@@ -762,6 +762,10 @@ impl Client {
     }
 
     /// Check a key request of another device of this account.
+    pub(crate) fn inspect_key_request_checked(&self, token: &str) -> Result<()> {
+        self.inspect_key_request(token).map(|_| ())
+    }
+
     fn inspect_key_request(&self, token: &str) -> Result<KeyRequest> {
         ensure(token.len() <= 1024, Error::QuotaExceeded)?;
         let request: KeyRequest = decode(&unb64(token)?, 1024)?;
@@ -896,16 +900,35 @@ fn administrator(state: &crate::account::AccountState, device_id: &Hash) -> Resu
     )
 }
 
-/// Preview either signed request accepted by the device scanner. The approval
-/// entry points still verify the original token and current account state.
+/// Preview any signed device or login request accepted by the unified scanner
+/// (`dmsg-device-enroll/1`, `dmsg-device-request/2`, `dmsg-succession/1`,
+/// `dmsg-auth-request/1`, or `dmsg-approval-key/1`).
 ///
 /// # Errors
 /// Rejects a locked workspace, invalid proofs and unavailable account state.
 pub async fn inspect_device_request<H: Hold>(h: &H, token: &str) -> Result<Json> {
-    ensure(token.len() <= 4096, Error::QuotaExceeded)?;
+    let token = token.trim();
+    ensure(
+        token.len() <= crate::account::MAX_ENROLL_TOKEN,
+        Error::QuotaExceeded,
+    )?;
     let h = crate::hold::Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    h.with(|c| c.device_request_view(&state, token)).await
+    let mut view = h.with(|c| c.device_request_view(&state, token)).await?;
+    if matches!(
+        view["kind"].as_str(),
+        Some("device_pair" | "device_enroll" | "succession")
+    ) {
+        let quota = crate::account::account_device_quota(
+            &h,
+            state.info.home_user,
+            &state.info.account_id,
+            &state.security,
+        )
+        .await;
+        view["quota"] = quota;
+    }
+    Ok(view)
 }
 
 impl Client {
@@ -914,10 +937,12 @@ impl Client {
     /// Rejects an invalid token or a request for another account.
     pub fn enrollment_fingerprints(&self, token: &str) -> Result<Json> {
         let request = self.inspect_key_request(token)?;
-        Ok(
-            json!({"token": token, "device_id": hex::encode(*request.device_id),
-            "key_id": hex::encode(*approval_key_id(&request.key.public_key)?)}),
-        )
+        Ok(json!({
+            "token": token,
+            "device_id": hex::encode(*request.device_id),
+            "key_id": hex::encode(*approval_key_id(&request.key.public_key)?),
+            "code": crate::account::token_comparison_code(token),
+        }))
     }
 
     fn device_request_view(
@@ -927,6 +952,7 @@ impl Client {
     ) -> Result<Json> {
         let own = self.workspace.meta.device_id;
         state.active(&own)?;
+        let meta_map = self.device_meta_map();
         let (mut view, purpose, complete, stale, self_enrollment) = if let Ok(key) =
             self.inspect_key_request(token)
         {
@@ -937,9 +963,16 @@ impl Client {
                 .approval_keys
                 .get(&key.device_id)
                 .is_some_and(|k| k.key_id == id);
+            let meta = meta_map.get(&key.device_id);
             (
-                json!({"kind":"approval_key", "device_id":hex::encode(*key.device_id),
-                    "key_id":hex::encode(*id)}),
+                json!({
+                    "kind": "approval_key",
+                    "device_id": hex::encode(*key.device_id),
+                    "device_label": meta.and_then(|m| m.label.clone()),
+                    "device_platform": meta.and_then(|m| m.platform.clone()),
+                    "key_id": hex::encode(*id),
+                    "code": crate::account::token_comparison_code(token),
+                }),
                 HardwarePurpose::AccountControl,
                 complete,
                 false,
@@ -948,29 +981,100 @@ impl Client {
         } else {
             match self.inspect_binding(token) {
                 Ok(login) => (
-                    json!({"kind":"login_binding","principal":login.principal.to_text(),"expires_at":login.expires_at}),
+                    json!({
+                        "kind": "login_binding",
+                        "principal": login.principal.to_text(),
+                        "expires_at": login.expires_at,
+                        "code": crate::account::token_comparison_code(token),
+                    }),
                     HardwarePurpose::AccountControl,
                     state.info.auth_bindings.contains(&login.principal),
                     false,
                     false,
                 ),
                 Err(Error::Expired) => return Err(Error::Expired),
-                Err(_) => {
-                    let pair = self.inspect_pairing(token)?;
-                    let device = &pair.device;
-                    let complete = state
-                        .active(&device.device_id)
-                        .is_ok_and(|d| d.input == *device);
-                    (
-                        json!({"kind":"device_pair", "device_id":hex::encode(*device.device_id),
-                            "role":device.role, "capabilities":device.capabilities, "account":pair.account.to_string(),
-                            "expires_at":pair.mutation.approval.expires_at}),
-                        HardwarePurpose::DeviceControl,
-                        complete,
-                        state.info.account_version != pair.mutation.expected_version,
-                        false,
-                    )
-                }
+                Err(_) => match self.inspect_succession(token) {
+                    Ok((pair, parsed)) => {
+                        let device = &pair.device;
+                        let complete = state
+                            .active(&device.device_id)
+                            .is_ok_and(|d| d.input == *device);
+                        (
+                            json!({
+                                "kind": "succession",
+                                "device_id": hex::encode(*device.device_id),
+                                "role": device.role,
+                                "capabilities": device.capabilities,
+                                "account": pair.account.to_string(),
+                                "expires_at": pair.mutation.approval.expires_at,
+                                "approval_key": parsed.approval_key.is_some(),
+                                "cosigner": parsed.cosigner.is_some(),
+                                "replaces": hex::encode(*own),
+                                "code": crate::account::token_comparison_code(token),
+                            }),
+                            HardwarePurpose::DeviceControl,
+                            complete,
+                            state.info.account_version != pair.mutation.expected_version,
+                            false,
+                        )
+                    }
+                    Err(Error::Expired) => return Err(Error::Expired),
+                    Err(_) => {
+                        let pair = self.inspect_pairing(token)?;
+                        let device = &pair.device;
+                        let complete = state
+                            .active(&device.device_id)
+                            .is_ok_and(|d| d.input.device_id == device.device_id);
+                        if let Some(enroll) = &pair.enroll {
+                            let stale = self
+                                .enroll_unsupported
+                                .contains(&(state.info.home_user, state.info.account_id))
+                                && enroll.legacy_fallback.as_ref().is_none_or(|legacy| {
+                                    legacy.expected_version != state.info.account_version
+                                });
+                            (
+                                json!({
+                                    "kind": "device_enroll",
+                                    "flexible_role": !self
+                                        .enroll_unsupported
+                                        .contains(&(state.info.home_user, state.info.account_id)),
+                                    "device_id": hex::encode(*device.device_id),
+                                    "device_label": enroll.label,
+                                    "device_platform": enroll.platform,
+                                    "role": device.role,
+                                    "capabilities": device.capabilities,
+                                    "account": pair.account.to_string(),
+                                    "expires_at": enroll.expires_at,
+                                    "code": enroll.comparison_code(),
+                                    "principal": enroll.pending_auth.as_ref().map(|a| a.principal.to_text()),
+                                    "approval_key": enroll.approval_key.is_some(),
+                                    "replaces": enroll.replaces.map(|r| hex::encode(*r)),
+                                }),
+                                HardwarePurpose::DeviceControl,
+                                complete,
+                                stale,
+                                false,
+                            )
+                        } else {
+                            (
+                                json!({
+                                    "kind": "device_pair",
+                                    "flexible_role": false,
+                                    "device_id": hex::encode(*device.device_id),
+                                    "role": device.role,
+                                    "capabilities": device.capabilities,
+                                    "account": pair.account.to_string(),
+                                    "expires_at": pair.mutation.approval.expires_at,
+                                    "code": crate::account::token_comparison_code(token),
+                                }),
+                                HardwarePurpose::DeviceControl,
+                                complete,
+                                state.info.account_version != pair.mutation.expected_version,
+                                false,
+                            )
+                        }
+                    }
+                },
             }
         };
         self.approval_route(state, purpose, complete, stale, self_enrollment, &mut view)?;
@@ -1306,8 +1410,9 @@ pub async fn approve_request<H: Hold>(
     h.with(|c| {
         administrator(&state, &c.workspace.meta.device_id)?;
         let request = c.inspect_key_request(token)?;
+        let expected = device.trim();
         ensure(
-            hex::encode(*request.device_id) == device,
+            expected.is_empty() || hex::encode(*request.device_id) == expected,
             Error::InvalidInput("device does not match the request".into()),
         )?;
         state.active(&request.device_id)?;
@@ -1413,15 +1518,27 @@ pub(crate) fn detail(client: &Client, action: &Action) -> Option<Json> {
             device_id,
             public_key,
             ..
-        } => json!({
-            "device_id": hex::encode(**device_id),
-            "this_device": *device_id == this,
-            "key_id": approval_key_id(public_key).ok().map(|id| hex::encode(*id)),
-        }),
-        Action::ApprovalKeyRetire { device_id } => json!({
-            "device_id": hex::encode(**device_id),
-            "this_device": *device_id == this,
-        }),
+        } => {
+            let meta_map = client.device_meta_map();
+            let meta = meta_map.get(device_id);
+            json!({
+                "device_id": hex::encode(**device_id),
+                "device_label": meta.and_then(|m| m.label.clone()),
+                "device_platform": meta.and_then(|m| m.platform.clone()),
+                "this_device": *device_id == this,
+                "key_id": approval_key_id(public_key).ok().map(|id| hex::encode(*id)),
+            })
+        }
+        Action::ApprovalKeyRetire { device_id } => {
+            let meta_map = client.device_meta_map();
+            let meta = meta_map.get(device_id);
+            json!({
+                "device_id": hex::encode(**device_id),
+                "device_label": meta.and_then(|m| m.label.clone()),
+                "device_platform": meta.and_then(|m| m.platform.clone()),
+                "this_device": *device_id == this,
+            })
+        }
         Action::HardwarePolicy {
             purposes,
             previous,

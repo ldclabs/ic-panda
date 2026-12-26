@@ -18,6 +18,8 @@
 	<string>%lld रद्द किए गए या अब आपके खाते में न रहे उपकरण अभी भी इस वॉलेट से बँधे हैं।</string>
 	<key>%lld files · %@</key>
 	<string>%lld फ़ाइलें · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld में से %lld डिवाइस सक्रिय</string>
 	<key>%lld selected</key>
 	<string>%lld चयनित</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>खाता</string>
 	<key>Account ID</key>
 	<string>खाता आईडी</string>
+	<key>Account ID or @handle</key>
+	<string>खाता ID या @हैंडल</string>
 	<key>Account cloud storage</key>
 	<string>खाता क्लाउड संग्रहण</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>पासकी लॉगिन जोड़ें</string>
 	<key>Add account</key>
 	<string>खाता जोड़ें</string>
+	<key>Add as a new device</key>
+	<string>नए डिवाइस के रूप में जोड़ें</string>
 	<key>Add as new</key>
 	<string>नई प्रविष्टि जोड़ें</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>किसी फ़ाइल पर लिंक से शेयर करें चुनकर उसे किसी को भी भेजें। उसे dMsg खाते या ऐप की ज़रूरत नहीं है।</string>
 	<key>Choose a credential for:</key>
 	<string>इसके लिए एक क्रेडेंशियल चुनें:</string>
+	<key>Choose a device to replace</key>
+	<string>बदलने के लिए डिवाइस चुनें</string>
 	<key>Choose a file</key>
 	<string>एक फ़ाइल चुनें</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>इस आयात को आपके द्वारा मूल रूप से चयनित खाते में जारी रखें।</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>स्वीकृति के लिए आगे बढ़ें</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity के साथ जारी रखें</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>डिवाइस आईडी</string>
 	<key>Device ID shown on the new device</key>
 	<string>नए उपकरण पर दिखी उपकरण ID</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>डिवाइस स्वीकृत हो गया है। वर्कस्पेस अनलॉक करने के लिए अपनी पहचान की पुष्टि करें।</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>डिवाइस प्रमाणीकरण अस्थायी रूप से अनुपलब्ध है. आपकी चाबियाँ रखी हुई हैं; जब यह उपकरण अनलॉक हो जाए तो पुनः प्रयास करें।</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Internet Identity सत्र समाप्त होने के बाद भी डिवाइस प्रमाणीकरण से स्थानीय सामग्री अनलॉक की जा सकती है।</string>
+	<key>Device name</key>
+	<string>डिवाइस का नाम</string>
 	<key>Device pairing request QR code</key>
 	<string>डिवाइस पेयरिंग अनुरोध QR कोड</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>एन्क्रिप्ट किया गया प्रदर्शन डेटा, कैश किए गए अटैचमेंट और क्लाउड फ़ाइल सूचियाँ फिर से डाउनलोड की जा सकती हैं। वॉल्ट, संदेश, स्थानीय फ़ाइल लाइब्रेरी और असिंक किया गया काम सुरक्षित रहेगा।</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>एंड-टू-एंड एन्क्रिप्टेड और आपके सभी डिवाइसों में सिंक किया गया।</string>
 	<key>Encrypting</key>
 	<string>एन्क्रिप्ट करना</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>प्राप्त करने वाले उपकरण पर दिखा सत्र कोड दर्ज करें।</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>वैध खाता आईडी दर्ज करें, प्रति पंक्ति एक।</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>एक-चरणीय जॉइन QR कोड दिखाने के लिए अपना @हैंडल या 20-अक्षरों की खाता ID दर्ज करें।</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>यदि यह खाता ऑफ़लाइन पोस्ट-क्वांटम रिकवरी का उपयोग करता है, तो अपना DMSG-PQK1-... पेपर कार्ड दर्ज करें।</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>किसी मौजूदा वॉलेट से जुड़ें</string>
 	<key>Join channel</key>
 	<string>चैनल में शामिल हों</string>
+	<key>Join mode</key>
+	<string>जुड़ने का तरीका</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>डिवाइस बदलने के लिए ऐसा अधिकृत डिवाइस रखें जिसे आप अनलॉक कर सकें। सभी अधिकृत डिवाइस खोने पर लॉगिन वापस मिलने से भी क्लाउड सामग्री वापस नहीं आएगी।</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>प्लान की सुविधाएँ लोड नहीं हो सकीं। फिर से कोशिश करें।</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>ऐप के इस संस्करण में प्लान नहीं बदला जा सकता। आपका मौजूदा प्लान और उपयोग उपलब्ध रहेंगे।</string>
+	<key>Platform</key>
+	<string>प्लैटफ़ॉर्म</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus और उससे ऊपर के प्लान में आप लिंक से किसी से भी फ़ाइलें माँग सकते हैं। खाते की ज़रूरत नहीं, हर कोई सिर्फ़ अपना भेजा देखता है, और फ़ाइलें सिर्फ़ आप खोल सकते हैं।</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>बदले में कुंजी</string>
 	<key>Replaces %@</key>
 	<string>%@ की जगह</string>
+	<key>Replaces device</key>
+	<string>बदला जाने वाला डिवाइस</string>
 	<key>Reply</key>
 	<string>उत्तर</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>स्थानीय खोज की समीक्षा करें</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>पुराने स्नैपशॉट की समीक्षा करें और यदि उपयुक्त हो तो शेष लिंक रद्द करें।</string>
+	<key>Review permission changes</key>
+	<string>अनुमति परिवर्तनों की समीक्षा करें</string>
 	<key>Review permissions</key>
 	<string>अनुमतियों की समीक्षा करें</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>बड़े अक्षरों में दिखाएँ</string>
 	<key>Show in library</key>
 	<string>लाइब्रेरी में दिखाएँ</string>
+	<key>Show join QR code</key>
+	<string>जॉइन QR कोड दिखाएँ</string>
 	<key>Show my public profile</key>
 	<string>मेरी सार्वजनिक प्रोफ़ाइल दिखाएँ</string>
 	<key>Show share link</key>
 	<string>शेयर लिंक दिखाएँ</string>
+	<key>Show this iPhone QR</key>
+	<string>इस iPhone का QR दिखाएँ</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>सहेजी गई सामग्री दिखा रहा है. नवीनतम सिंक समाप्त नहीं हुआ.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>साइन इन करें</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>इस iPhone पर अपने एन्क्रिप्टेड कार्यक्षेत्र को अनलॉक करने के लिए फिर से साइन इन करें।</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>पहले साइन इन करें, फिर किसी अधिकृत डिवाइस से स्कैन करने के लिए इस iPhone का QR कोड दिखाएँ।</string>
 	<key>Sign in to another account</key>
 	<string>दूसरे खाते में साइन इन करें</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>आपकी सशुल्क सदस्यता समाप्त हो गई है। अब आप Free पर हैं।</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>पासवर्ड मैनेजर ने पासकी सहेज ली, लेकिन dMsg पंजीकरण की पुष्टि नहीं कर सका। दूसरी पासकी बनाने से पहले इससे लॉगिन करने का प्रयास करें।</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>आपके प्लान की सक्रिय डिवाइस सीमा पूरी हो गई है। सीधे बदलने के लिए नीचे कोई सक्रिय डिवाइस चुनें।</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

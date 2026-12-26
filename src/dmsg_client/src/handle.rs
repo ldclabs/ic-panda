@@ -213,7 +213,7 @@ fn may_claim(r: &LegacyReservation, caller: Principal) -> bool {
 
 /// The certified records of `names`, in order; `None` for a name nobody owns.
 /// An empty list asks the registry for nothing: it refuses an empty batch.
-async fn certified_records(
+pub(crate) async fn certified_records(
     ic: &Ic,
     registry: Principal,
     names: &[String],

@@ -4,8 +4,8 @@
   import Confirm from '../components/Confirm.svelte'
   import Dialog from '../components/Dialog.svelte'
   import Icon from '../components/Icon.svelte'
+  import QrCamera from '../components/QrCamera.svelte'
   import TextArea from '../components/TextArea.svelte'
-  import TextField from '../components/TextField.svelte'
   import Fact from '../components/page/Fact.svelte'
   import Id from '../components/page/Id.svelte'
   import Notice from '../components/page/Notice.svelte'
@@ -34,8 +34,6 @@
     native_addresses: { label: 'successionStepNative', hint: 'successionStepNativeHint' },
     revoke: { label: 'successionStepRevoke', hint: 'successionStepRevokeHint' }
   }
-  const DEVICE = /^[0-9a-f]{64}$/
-
   let tasks = $state<any[]>([])
   let copies = $state<any[]>([])
   let error = $state('')
@@ -43,10 +41,11 @@
   let busy = $state(false)
   let loaded = $state(false)
   let reviewing = $state(false)
+  let scanning = $state(false)
+  let scanTurn = 0
   let token = $state('')
   let review = $state<any>(null)
   let reviewError = $state('')
-  let shown = $state('')
   let local = $state<any>(null)
   let found = $state<Record<string, any[]>>({})
   let leaving = $state<{ task: any; step: string; items: string[] } | null>(null)
@@ -54,9 +53,6 @@
   let revoking = $state<any>(null)
   let alive = true
   onDestroy(() => { alive = false })
-
-  const shownId = $derived(shown.trim().toLowerCase())
-  const matches = $derived(!!review && shownId === review.device_id)
 
   /** A step as this device sees it: done, left behind, ready to run here, or waiting. */
   function stepState(task: any, step: any): 'done' | 'left' | 'ready' | 'waiting' {
@@ -76,7 +72,7 @@
 
   async function load() {
     try {
-      const [list, moved] = await Promise.all([call<any[]>('device/successions'), call<any[]>('device/moved_list').catch(() => [])])
+      const [list, moved] = await Promise.all([call<any[]>('device/successions', { trimmed: true }), call<any[]>('device/moved_list').catch(() => [])])
       if (!alive) return
       tasks = [...(list ?? [])].reverse()
       copies = moved ?? []
@@ -106,13 +102,38 @@
   const ask = (id: string) => bridge(() => window.dmsg.openApproval(id))
 
   function startReview() {
+    scanTurn++
+    scanning = false
     token = ''
-    shown = ''
     review = null
     reviewError = ''
     notice = ''
     reviewing = true
     void call('files/local_only').then((value) => { if (alive) local = value }, () => {})
+  }
+
+  async function scanReviewFrame(image: string) {
+    const turn = scanTurn
+    const scanned = await call<{ token: string }>('device/pair_scan', { image })
+    if (!alive || !reviewing || !scanning || turn !== scanTurn) return
+    scanning = false
+    token = scanned.token
+    await check()
+  }
+
+  async function scanReviewImage(source: 'file' | 'clipboard') {
+    if (busy) return
+    const turn = ++scanTurn
+    busy = true; reviewError = ''
+    try {
+      const scanned = await bridge<{ token: string } | null>(() => window.dmsg.deviceQrImage(source))
+      if (alive && reviewing && turn === scanTurn && scanned) {
+        token = scanned.token
+        busy = false
+        await check()
+      }
+    } catch (e) { if (alive && turn === scanTurn) reviewError = errorText(e) }
+    finally { if (alive && turn === scanTurn) busy = false }
   }
 
   async function check() {
@@ -131,11 +152,11 @@
   }
 
   async function approve() {
-    if (busy || !matches) return
+    if (busy || !review) return
     busy = true
     reviewError = ''
     try {
-      const request: any = await call('device/succession_approve', { token: token.trim(), device: shownId })
+      const request: any = await call('device/succession_approve', { token: token.trim() })
       if (!alive) return
       if (Array.isArray(request.requests)) {
         notice = `${t('successionApprovals', { n: request.requests.length })} ${t('successionRefreshRequest')}`
@@ -218,6 +239,9 @@
       <li class={cn('grid gap-2 px-5 py-3.5', task.cancelled_at && 'opacity-70')} data-testid="succession-task">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-body font-medium">{t(task.side === 'successor' ? 'successionReplacing' : 'successionReplacedBy')}</span>
+          {#if (task.side === 'successor' ? task.predecessor_label : task.successor_label)}
+            <Pill>{task.side === 'successor' ? task.predecessor_label : task.successor_label}</Pill>
+          {/if}
           <Id id={task.side === 'successor' ? task.predecessor : task.successor} />
           {#if task.cancelled_at}<Pill tone="warn">{t('successionStopped')}</Pill>{/if}
           <span class="min-w-0 flex-1 text-callout text-muted">{when(task.created_at)}</span>
@@ -226,7 +250,7 @@
           {/if}
         </div>
         <ol class="grid gap-1.5">
-          {#each task.steps as s (s.step)}
+          {#each task.steps.filter((stepItem: any) => stepItem.visible !== false) as s (s.step)}
             {@const shownState = stepState(task, s)}
             <li class={cn('rounded-xl border px-3 py-2', shownState === 'ready' ? 'border-forest/35 bg-pale/60' : 'border-line')} data-testid={`succession-step-${s.step}`}>
               <div class="flex flex-wrap items-center gap-2">
@@ -284,13 +308,23 @@
   </ul>
 </Section>
 
-<Dialog bind:open={reviewing} title={t('successionReview')} description={t('successionReviewHint')} icon="device" dismissible={!busy} wide testid="succession-review-dialog">
+<Dialog bind:open={() => reviewing, (v) => { reviewing = v; if (!v) { scanTurn++; scanning = false } }} title={t('successionReview')} description={t('scanDeviceRequestHint')} icon="device" dismissible={!busy} wide testid="succession-review-dialog">
   <div class="grid gap-3">
     {#if reviewError}<Notice failure={reviewError} tone="danger">{reviewError}</Notice>{/if}
     {#if notice}<Notice>{notice}</Notice>{/if}
-    <TextArea label={t('successionToken')} bind:value={token} rows={3} mono disabled={busy} oninput={() => (review = null)} data-testid="succession-token" />
+    {#if scanning}
+      <QrCamera onImage={scanReviewFrame} onCancel={() => { scanTurn++; scanning = false }} />
+    {:else}
+      <div class="flex flex-wrap gap-2">
+        <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => { scanTurn++; scanning = true }} data-testid="succession-camera"><Icon name="scan" />{t('scanQrCamera')}</button>
+        <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => scanReviewImage('file')} data-testid="succession-image">{t('scanQrImage')}</button>
+        <button class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => scanReviewImage('clipboard')} data-testid="succession-clipboard">{t('scanQrClipboard')}</button>
+      </div>
+      <TextArea label={t('successionToken')} bind:value={token} rows={3} mono disabled={busy} oninput={() => (review = null)} data-testid="succession-token" />
+    {/if}
     {#if review}
       <dl data-testid="succession-reviewed">
+        {#if review.code}<Fact label={t('joinCode')}><b class="font-mono text-code tabular-nums" dir="ltr">{review.code}</b></Fact>{/if}
         <Fact label={t('device')}><Id id={review.device_id} full wrap /></Fact>
         <Fact label={t('role')}>{deviceRoleName(review.role, t)}</Fact>
         <Fact label={t('capabilities')}>{#each review.capabilities as capability (capability)}<Pill tone="ok" class="font-normal">{deviceCapabilityName(capability, t)}</Pill>{/each}</Fact>
@@ -303,14 +337,13 @@
         <Fact label={t('successionExpires')}>{when(review.expires_at)}</Fact>
       </dl>
       <Notice tone="warn">{t('successionApproveHint')}</Notice>
-      <TextField label={t('successionDevice')} bind:value={shown} mono disabled={busy} error={shownId && DEVICE.test(shownId) && !matches ? t('successionMismatch') : shownId && !DEVICE.test(shownId) ? t('securityDeviceIdHint') : ''} data-testid="succession-device" />
     {/if}
   </div>
   {#snippet footer()}
     <span class="flex-1"></span>
     <button class={buttonClass('secondary')} disabled={busy} onclick={() => (reviewing = false)}>{t('cancel')}</button>
     {#if review}
-      <button class={buttonClass('primary')} disabled={busy || !matches} aria-busy={busy} onclick={approve} data-testid="succession-approve">{t('successionApprove')}</button>
+      <button class={buttonClass('primary')} disabled={busy} aria-busy={busy} onclick={approve} data-testid="succession-approve">{t('successionApprove')}</button>
     {:else}
       <button class={buttonClass('primary')} disabled={busy || !token.trim()} aria-busy={busy} onclick={check} data-testid="succession-check">{t('successionCheckRequest')}</button>
     {/if}

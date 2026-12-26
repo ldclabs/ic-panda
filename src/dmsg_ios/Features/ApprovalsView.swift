@@ -541,8 +541,14 @@ func approvalSummary(type: String, detail: DisplayValue) -> String? {
     case "device_pair":
         guard let device = string("device_id"), let role = string("role") else { return nil }
         let fingerprint = device.count > 20 ? String(device.prefix(8)) + "…" + String(device.suffix(8)) : device
-        var target = String(localized: "Authorize \(fingerprint) as \(deviceRoleTitle(role)).")
+        let named = [string("device_label"), fingerprint].compactMap { $0 }.joined(separator: " · ")
+        var target = String(localized: "Authorize \(named) as \(deviceRoleTitle(role)).")
+        if let code = string("code") { target = code + "\n" + target }
         if case .boolean(true)? = fields["succession"] { target = String(localized: "Replace a device") + "\n" + target }
+        else if let replaced = string("replaces_label") ?? string("replaces") {
+            let short = replaced.count > 20 ? String(replaced.prefix(8)) + "…" + String(replaced.suffix(8)) : replaced
+            target += "\n" + String(localized: "Replaces device") + ": " + short
+        }
         guard case .array(let values)? = fields["capabilities"] else { return target }
         let permissions = values.map { deviceCapabilityTitle($0.text) }.formatted(.list(type: .and))
         return target + (permissions.isEmpty ? "" : "\n" + permissions)
@@ -665,6 +671,11 @@ func approvalFieldLabel(_ key: String) -> String {
     case "key id": return String(localized: "Key fingerprint")
     case "this device": return String(localized: "This device")
     case "device id", "device": return String(localized: "Device ID")
+    case "device label": return String(localized: "Device name")
+    case "device platform": return String(localized: "Platform")
+    case "code": return String(localized: "Comparison code")
+    case "principal": return String(localized: "Login identity")
+    case "replaces", "replaces label": return String(localized: "Replaces device")
     case "to device": return String(localized: "To device")
     case "role": return String(localized: "Role")
     case "capabilities": return String(localized: "Permissions")

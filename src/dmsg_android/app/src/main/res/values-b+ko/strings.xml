@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"샘플 워크스페이스 열기"</string>
     <string name="demo_code_label" formatted="false">"액세스 코드"</string>
     <string name="device_content_signing" formatted="false">"콘텐츠 서명"</string>
+    <string name="device_continue_approval" formatted="false">"승인 계속"</string>
+    <string name="device_name" formatted="false">"기기 이름"</string>
+    <string name="device_name_hint" formatted="false">"종단간 암호화되어 기기 간에 동기화됩니다."</string>
+    <string name="device_platform" formatted="false">"플랫폼"</string>
+    <string name="device_quota_full_notice" formatted="false">"활성 기기 한도에 도달했습니다. 아래에서 기존 기기를 선택해 바로 교체하세요."</string>
+    <string name="device_quota_used_format" formatted="true">"활성 기기 %1$s / %2$s대"</string>
+    <string name="device_replace_none" formatted="false">"새 기기로 추가"</string>
+    <string name="device_replace_pick" formatted="false">"교체할 기기 선택"</string>
+    <string name="device_replaces" formatted="false">"교체할 기기"</string>
+    <string name="device_review_permissions" formatted="false">"권한 변경 검토"</string>
     <string name="dynamic_color" formatted="false">"동적 색상"</string>
     <string name="dynamic_color_detail" formatted="false">"색상이 배경화면을 따릅니다."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"승인하기 전에 두 기기에 표시된 코드가 같은지 확인하세요."</string>
     <string name="join_confirm" formatted="false">"이 로그인 수단을 계정에 연결하고 이 기기 추가"</string>
     <string name="join_create" formatted="false">"별도 계정 만들기"</string>
+    <string name="join_generate_qr" formatted="false">"참여 QR 코드 표시"</string>
     <string name="join_identity" formatted="false">"로그인 ID"</string>
     <string name="join_other" formatted="false">"이 로그인 수단은 다른 계정에 연결되어 있습니다. 다른 로그인 수단을 선택하세요."</string>
+    <string name="join_ready_to_unlock" formatted="false">"기기가 승인되었습니다. 본인 확인 후 워크스페이스 잠금을 해제하세요."</string>
     <string name="join_scan_hint" formatted="false">"승인된 기기의 코드를 스캔해 해당 계정을 여세요."</string>
     <string name="join_show_hint" formatted="false">"새 기기에서 기존 계정 열기를 선택하고 이 코드를 스캔하세요."</string>
+    <string name="join_show_phone_qr" formatted="false">"이 휴대폰 QR 표시"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"먼저 로그인한 뒤 승인된 기기에서 스캔할 수 있도록 이 휴대폰의 QR 코드를 표시하세요."</string>
+    <string name="join_target_hint" formatted="false">"@핸들 또는 20자 계정 ID를 입력해 원스텝 참여 QR 코드를 표시합니다."</string>
+    <string name="join_target_label" formatted="false">"계정 ID 또는 @핸들"</string>
     <string name="join_wait_device" formatted="false">"기기 승인 대기 중"</string>
     <string name="join_wait_login" formatted="false">"로그인 승인 대기 중"</string>
     <string name="keep_remote_mail" formatted="false">"서버 버전 유지"</string>
@@ -1931,7 +1947,7 @@
     <string name="text_scan_a_package_link_6937834" formatted="false">"패키지 링크 스캔"</string>
     <string name="text_scan_a_qr_code_bbd1380" formatted="false">"QR 코드 스캔"</string>
     <string name="text_scan_device_request_c50056e" formatted="false">"스캔 장치 요청"</string>
-    <string name="text_scan_invitation_27f0014" formatted="false">"초대 스캔"</string>
+    <string name="text_scan_invitation_27f0014" formatted="false">"초대 코드 스캔"</string>
     <string name="text_scan_replacement_request_e6f6043" formatted="false">"교체 요청 스캔"</string>
     <string name="text_scan_setup_code_8388c0c" formatted="false">"설정 코드 스캔"</string>
     <string name="text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c" formatted="false">"스캔한 입력은 검토하고 저장할 때까지 이 초안에 남습니다."</string>

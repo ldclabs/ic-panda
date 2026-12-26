@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s ang nagamit",
   "storage_available_format": "%1$s ang libre",
   "storage_of_limit_format": "sa %1$s",
-  "text_needs_attention_f50f34d": "Kailangan ng aksiyon"
+  "text_needs_attention_f50f34d": "Kailangan ng aksiyon",
+  "device_quota_used_format": "%1$s sa %2$s device ang aktibo",
+  "join_show_phone_qr": "Ipakita ang QR ng teleponong ito",
+  "join_signin_to_show_qr": "Mag-sign in muna, pagkatapos ay ipakita ang QR code ng teleponong ito para ma-scan ng awtorisadong device."
 }

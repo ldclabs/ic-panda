@@ -128,7 +128,18 @@
 
     {#if error}<Notice failure={error} tone="danger" testid="welcome-error">{error}</Notice>{/if}
 
-    {#if step < 2 && !settingUp && !status?.setup_pending}<button class={buttonClass('primary', 'lg', 'justify-self-start')} onclick={() => accountJoinRequested.set(true)} data-testid="open-account-invite">{t('joinOpen')}</button>{/if}
+    {#if step < 2 && !settingUp && !status?.setup_pending}
+      <div class="grid gap-2 rounded-xl border border-line bg-surface p-4" data-testid="welcome-join-card">
+        <div class="flex items-center gap-2 text-title-3 font-semibold">
+          <Icon name="pair" class="text-forest" />
+          <span>{t('welcomeJoinCardTitle')}</span>
+        </div>
+        <p class="text-callout text-muted">{t('welcomeJoinCardHint')}</p>
+        <button class={buttonClass(step === 1 && status?.state === 'no_account' ? 'primary' : 'secondary', 'lg', 'justify-self-start')} onclick={() => accountJoinRequested.set(true)} data-testid="open-account-invite">
+          <Icon name="pair" />{t('joinOpen')}
+        </button>
+      </div>
+    {/if}
     {#if step === 0}
       <div class="grid gap-4">
         <h1 class="text-title-1 leading-tight font-semibold">{t('welcomeTitle')}</h1>

@@ -49,7 +49,7 @@ import net.dmsg.android.core.*
                     LabeledCode(str(R.string.text_handover_id_ef2f040), task.id)
                     val busy = state.working("handover:step:" + task.id)
                     if (task.cancelledAt != null) Notice(str(R.string.text_handover_stopped_completed_changes_remain_b4f2752))
-                    task.steps.forEach { step ->
+                    task.steps.filter { it.visible }.forEach { step ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Text(handoverStepTitle(step.name), style = MaterialTheme.typography.titleSmall)
                         Text(
@@ -147,20 +147,23 @@ import net.dmsg.android.core.*
 @Composable fun HandoverReviewScreen(client: ClientController) {
     val needsFresh by client.handovers.needsFreshRequest.collectAsStateWithLifecycle()
     val token by client.handovers.token.collectAsStateWithLifecycle()
-    val confirmation = client.handovers.confirmation.collectAsStateWithLifecycle().value
     val review by client.handovers.review.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
     val qr by client.qr.state.collectAsStateWithLifecycle()
     val local by client.accountWorkspace.local.state.collectAsStateWithLifecycle()
     val now = rememberDeadlineClock(review.valueOrNull()?.expires)
     val focus = LocalFocusManager.current
-    LaunchedEffect(qr.result) { client.qr.consume("handover-review")?.let(client.handovers::editToken) }
+    LaunchedEffect(qr.result) {
+        client.qr.consume("handover-review")?.let { scanned ->
+            client.handovers.editToken(scanned)
+            client.handovers.checkRequest()
+        }
+    }
     LaunchedEffect(state.epoch) { client.accountWorkspace.local() }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (needsFresh) Notice(str(R.string.text_complete_the_wallet_approvals_then_generate_a_fresh_replacement_r_d0f4549))
             DetailCard {
-                Text(str(R.string.text_read_the_request_from_the_new_device_then_compare_and_type_its_co_b5449b1), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(token, client.handovers::editToken, Modifier.fillMaxWidth().revealFocusedInput(), label = { Text(str(R.string.text_replacement_request_64790c0)) }, minLines = 2, maxLines = 6)
                 OutlinedButton(onClick = { client.qr.open("handover-review") }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_replacement_request_e6f6043))
@@ -173,8 +176,8 @@ import net.dmsg.android.core.*
             review.valueOrNull()?.let { value ->
                 DetailCard {
                     LabeledCode(str(R.string.text_new_device_id_9d9457b), value.device)
-                    LabelValue(str(R.string.text_role_b9e0249), value.role)
-                    LabelValue(str(R.string.text_permissions_be9338a), value.capabilities.joinToString("\n"))
+                    LabelValue(str(R.string.text_role_b9e0249), deviceRoleText(value.role))
+                    LabelValue(str(R.string.text_permissions_be9338a), value.capabilities.joinToString("\n", transform = ::deviceCapabilityText))
                     LabelValue(str(R.string.text_approval_key_ebe1d40), if (value.approvalKey) str(R.string.text_created_on_new_device_a77d6d9) else str(R.string.text_unavailable_a19c84a))
                     LabelValue(str(R.string.text_cosigner_262b6c6), if (value.cosigner) str(R.string.text_created_on_new_device_a77d6d9) else str(R.string.text_unavailable_a19c84a))
                     LabelValue(str(R.string.text_expires_12414d7), displayTime(value.expires))
@@ -182,9 +185,6 @@ import net.dmsg.android.core.*
                 }
                 ReadFeedback(local, client.accountWorkspace::local)
                 local.valueOrNull()?.let { LocalContentPanel(it) }
-                DetailCard {
-                    OutlinedTextField(confirmation, client.handovers::editConfirmation, Modifier.fillMaxWidth().revealFocusedInput(), label = { Text(str(R.string.text_type_the_new_device_id_37f0790)) }, maxLines = 3)
-                }
             }
         }
         val canApprove = !state.working("handover:approve") && client.handovers.canApprove(now)
@@ -200,6 +200,7 @@ import net.dmsg.android.core.*
 @Composable fun HandoverRequestScreen(client: ClientController) {
     val copyApproval by client.handovers.copyApproval.collectAsStateWithLifecycle()
     val predecessor by client.handovers.predecessor.collectAsStateWithLifecycle()
+    val replaceable by client.handovers.replaceableDevices.collectAsStateWithLifecycle()
     val requested by client.handovers.requested.state.collectAsStateWithLifecycle()
     val copies by client.handovers.copies.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
@@ -220,8 +221,22 @@ import net.dmsg.android.core.*
         return
     }
     var copyConfirm by remember { mutableStateOf<MovedCopy?>(null) }
-    LaunchedEffect(state.epoch) { client.handovers.loadCopies() }
+    LaunchedEffect(state.epoch) {
+        client.handovers.loadCopies()
+        client.handovers.loadReplaceableDevices()
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (replaceable.isNotEmpty()) {
+            Section(title = str(R.string.device_replace_pick)) {
+                replaceable.forEach { dev ->
+                    RadioChoiceRow(
+                        title = dev.displayLabel(deviceRoleText(dev.role)),
+                        selected = predecessor.trim().equals(dev.id, ignoreCase = true),
+                        enabled = !state.working("handover:request"),
+                    ) { client.handovers.editPredecessor(dev.id) }
+                }
+            }
+        }
         DetailCard {
             Text(str(R.string.text_this_device_creates_its_own_keys_the_old_administrator_reviews_it_097d2ec), style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(predecessor, client.handovers::editPredecessor, Modifier.fillMaxWidth().revealFocusedInput(), label = { Text(str(R.string.text_id_of_the_device_to_replace_7d565df)) }, maxLines = 3, enabled = !state.working("handover:request"))

@@ -3560,3 +3560,313 @@ fn recovery_derivation_enforces_min_cycles_window_cap_and_caller_fault_accountin
     .unwrap();
     assert_eq!(s.completed_recovery.as_ref().unwrap().root_generation, None);
 }
+
+#[test]
+fn enroll_device_commits_login_binding_keys_and_admin_role_choice_after_version_bump() {
+    let mut s = fresh_fixture();
+    let _ = committed(&mut s, 2);
+    let mut pq_ctx = crate::pqc::PqContext::default();
+
+    // Joining device 2 signs only its identity, keys, pending login, and request_id.
+    let raw_dev = device(2, true);
+    let pq_pub = ByteBuf::from(vec![0x42; XWING_PUBLIC_LEN]);
+    let pq_digest = pq_kem_key_digest(XWING_SUITE, &pq_pub);
+    let hw_key = key_input(2, 2);
+    let hw_id = approval_key_id(&hw_key.public_key).unwrap();
+    let nonce = Hash::new([0x77; 32]);
+    let pending_auth = PendingAuthBinding {
+        principal: p(9),
+        nonce,
+    };
+    let request_id = Hash::new([0x55; 32]);
+    let pop = sk(2)
+        .sign(
+            device_enroll_message(
+                s.home_user,
+                &s.account_id,
+                raw_dev.device_id,
+                raw_dev.signing_pub,
+                raw_dev.hpke_pub,
+                Some(pq_digest),
+                Some(hw_id),
+                Some(&pending_auth),
+                request_id,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+
+    // Concurrent account mutation bumps account_version before the admin approves.
+    apply(
+        &mut s,
+        AccountCommand::SetRecoveryDelay { delay_ms: 2 * DAY },
+        3,
+    )
+    .unwrap();
+
+    // Admin overrides role to Member + [ContentSign, VaultUnlock] without re-signing on device 2.
+    let chosen_device = DeviceInput {
+        role: ControllerRole::Member,
+        capabilities: vec![Capability::ContentSign, Capability::VaultUnlock],
+        ..raw_dev
+    };
+    let cmd = AccountCommand::EnrollDevice {
+        device: chosen_device.clone(),
+        proof: pop,
+        pq_public_key: Some(pq_pub),
+        approval_key: Some(hw_key),
+        pending_auth: Some(pending_auth),
+        replaces: None,
+    };
+    let mut m = mutation(&s, cmd, 1, 4);
+    m.approval.request_id = request_id;
+    m.approval.signature = sk(1)
+        .sign(
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                "dmsg/account/v2",
+                &(&m.expected_version, &m.command),
+                &m.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+
+    account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &m, 4, p(7), &PlanId::Free).unwrap();
+
+    let enrolled = &s.devices[&chosen_device.device_id];
+    assert_eq!(enrolled.input.role, ControllerRole::Member);
+    assert_eq!(enrolled.input.capabilities, chosen_device.capabilities);
+    assert!(pq_ctx.has_device_key(&chosen_device.device_id));
+    assert_eq!(s.approval_keys[&chosen_device.device_id].key_id, hw_id);
+    assert_eq!(s.vault_write_state, VaultWriteState::RekeyRequired);
+    assert_eq!(s.pending_bindings.len(), 1);
+
+    // Admin completes ReserveRoot + CommitRoot; pending login binding survives root rotation!
+    let _ = committed(&mut s, 5);
+    assert_eq!(s.vault_write_state, VaultWriteState::Ready);
+    assert_eq!(s.pending_bindings.len(), 1);
+
+    // Joining device accepts its login binding once root is ready.
+    account::accept_binding(&mut s, p(9), nonce, 6).unwrap();
+    assert!(s.auth_bindings.contains(&p(9)));
+    assert!(s.pending_bindings.is_empty());
+}
+
+#[test]
+fn enroll_device_replaces_other_device_atomically_or_starts_self_handover() {
+    let mut s = fresh_fixture();
+    let mut pq_ctx = crate::pqc::PqContext::default();
+
+    // Enroll device 2 under Free plan (device limit = 2).
+    let dev2 = device(2, false);
+    let req2 = Hash::new([0x21; 32]);
+    let pop2 = sk(2)
+        .sign(
+            device_enroll_message(
+                s.home_user,
+                &s.account_id,
+                dev2.device_id,
+                dev2.signing_pub,
+                dev2.hpke_pub,
+                None,
+                None,
+                None,
+                req2,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    let mut m2 = mutation(
+        &s,
+        AccountCommand::EnrollDevice {
+            device: dev2.clone(),
+            proof: pop2,
+            pq_public_key: None,
+            approval_key: None,
+            pending_auth: None,
+            replaces: None,
+        },
+        1,
+        2,
+    );
+    m2.approval.request_id = req2;
+    m2.approval.signature = sk(1)
+        .sign(
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                "dmsg/account/v2",
+                &(&m2.expected_version, &m2.command),
+                &m2.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &m2, 2, p(7), &PlanId::Free).unwrap();
+
+    // Quota is now full (2/2 on Free). Device 3 without `replaces` hits QuotaExceeded.
+    let dev3 = device(3, true);
+    let req3 = Hash::new([0x31; 32]);
+    let pop3 = sk(3)
+        .sign(
+            device_enroll_message(
+                s.home_user,
+                &s.account_id,
+                dev3.device_id,
+                dev3.signing_pub,
+                dev3.hpke_pub,
+                None,
+                None,
+                None,
+                req3,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    let mut m3_full = mutation(
+        &s,
+        AccountCommand::EnrollDevice {
+            device: dev3.clone(),
+            proof: pop3,
+            pq_public_key: None,
+            approval_key: None,
+            pending_auth: None,
+            replaces: None,
+        },
+        1,
+        3,
+    );
+    m3_full.approval.request_id = req3;
+    m3_full.approval.signature = sk(1)
+        .sign(
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                "dmsg/account/v2",
+                &(&m3_full.expected_version, &m3_full.command),
+                &m3_full.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    assert_eq!(
+        account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &m3_full, 3, p(7), &PlanId::Free),
+        Err(Error::QuotaExceeded)
+    );
+
+    // Admin selects `replaces: Some(dev2)` using the SAME proof from device 3!
+    assert!(!account::needs_plan_check(
+        &s,
+        &AccountMutation {
+            command: AccountCommand::EnrollDevice {
+                device: dev3.clone(),
+                proof: pop3,
+                pq_public_key: None,
+                approval_key: None,
+                pending_auth: None,
+                replaces: Some(dev2.device_id),
+            },
+            ..m3_full.clone()
+        }
+    ));
+    let mut m3_replace = mutation(
+        &s,
+        AccountCommand::EnrollDevice {
+            device: dev3.clone(),
+            proof: pop3,
+            pq_public_key: None,
+            approval_key: None,
+            pending_auth: None,
+            replaces: Some(dev2.device_id),
+        },
+        1,
+        3,
+    );
+    m3_replace.approval.request_id = req3;
+    m3_replace.approval.signature = sk(1)
+        .sign(
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                "dmsg/account/v2",
+                &(&m3_replace.expected_version, &m3_replace.command),
+                &m3_replace.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    account::apply_with_pq(
+        &mut s,
+        &mut pq_ctx,
+        p(1),
+        &m3_replace,
+        3,
+        p(7),
+        &PlanId::Free,
+    )
+    .unwrap();
+    assert_eq!(s.devices[&dev2.device_id].revoked_at, Some(3));
+    assert!(s.devices[&dev3.device_id].revoked_at.is_none());
+
+    // Self-replacement (`replaces: Some(device 1)`) starts a quota-exempt handover.
+    let dev4 = device(4, true);
+    let req4 = Hash::new([0x41; 32]);
+    let pop4 = sk(4)
+        .sign(
+            device_enroll_message(
+                s.home_user,
+                &s.account_id,
+                dev4.device_id,
+                dev4.signing_pub,
+                dev4.hpke_pub,
+                None,
+                None,
+                None,
+                req4,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    let mut m4 = mutation(
+        &s,
+        AccountCommand::EnrollDevice {
+            device: dev4.clone(),
+            proof: pop4,
+            pq_public_key: None,
+            approval_key: None,
+            pending_auth: None,
+            replaces: Some(Hash::new([1; 32])),
+        },
+        1,
+        4,
+    );
+    m4.approval.request_id = req4;
+    m4.approval.signature = sk(1)
+        .sign(
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                "dmsg/account/v2",
+                &(&m4.expected_version, &m4.command),
+                &m4.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &m4, 4, p(7), &PlanId::Free).unwrap();
+    assert_eq!(
+        s.successions.get(&Hash::new([1; 32])),
+        Some(&dev4.device_id)
+    );
+}

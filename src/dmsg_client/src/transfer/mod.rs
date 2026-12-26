@@ -204,6 +204,7 @@ pub const PREFIXES: &[(&str, Class)] = &[
     ("binding:", Class::Stays),
     ("delegation:", Class::Stays),
     ("delegation-nonce:", Class::Stays),
+    ("device-meta-pending:", Class::Stays),
     ("handle:", Class::Stays),
     ("agent-mail-keys:", Class::Stays),
     ("agent-mail-push:", Class::Stays),
@@ -219,6 +220,7 @@ pub const PREFIXES: &[(&str, Class)] = &[
 
 /// Device-local singleton records, including sealed settings and retry state.
 pub const LOCAL_RECORDS: &[&str] = &[
+    "active-join",
     "contact-projection-retry",
     "display-login",
     "email-automation",

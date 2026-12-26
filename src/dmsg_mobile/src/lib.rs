@@ -1005,9 +1005,154 @@ impl MobileEngine {
     }
 
     pub async fn start_account_invitation(&self) -> Result<ObjectSnapshot> {
+        self.start_device_invitation(None).await
+    }
+
+    pub async fn start_device_invitation(
+        &self,
+        replaces: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        let replaces = replaces
+            .filter(|s| !s.trim().is_empty())
+            .map(|value| {
+                let bytes = hex::decode(value.trim())
+                    .ok()
+                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
+                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
+                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
+            })
+            .transpose()?;
         let host = self.invitations.clone();
-        self.held_object(move |h| Box::pin(async move { host.start(h, true).await }))
-            .await
+        self.held_object(move |h| {
+            Box::pin(async move { host.start_with_options(h, true, true, replaces).await })
+        })
+        .await
+    }
+
+    pub async fn resolve_join_target(&self, target: Option<String>) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                dmsg_client::account::resolve_join_target(h, target.as_deref()).await
+            })
+        })
+        .await
+    }
+
+    pub async fn active_join_request(
+        &self,
+        target: Option<String>,
+        replaces: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        let replaces = replaces
+            .filter(|s| !s.trim().is_empty())
+            .map(|value| {
+                let bytes = hex::decode(value.trim())
+                    .ok()
+                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
+                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
+                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
+            })
+            .transpose()?;
+        self.held_object(move |h| {
+            Box::pin(async move {
+                dmsg_client::account::active_join_request(h, target.as_deref(), replaces).await
+            })
+        })
+        .await
+    }
+
+    pub async fn poll_join_progress(&self, account: Option<String>) -> Result<ObjectSnapshot> {
+        let hint = account
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| {
+                s.trim()
+                    .parse::<dmsg_types::AccountId>()
+                    .map_err(|_| dmsg_types::invalid("account"))
+            })
+            .transpose()?;
+        self.held_object(move |h| {
+            Box::pin(async move { dmsg_client::account::poll_join_progress(h, hint).await })
+        })
+        .await
+    }
+
+    pub async fn set_local_device_hint(
+        &self,
+        label: Option<String>,
+        platform: Option<String>,
+    ) -> Result<()> {
+        self.held(move |h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    c.set_local_device_hint(label.as_deref(), platform.as_deref())
+                        .map(|_| ())
+                })
+                .await
+            })
+        })
+        .await
+    }
+
+    pub async fn set_device_label(
+        &self,
+        device: String,
+        label: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        let bytes = hex::decode(device.trim())
+            .ok()
+            .and_then(|v| <[u8; 32]>::try_from(v).ok())
+            .ok_or_else(|| dmsg_types::invalid("device"))?;
+        let device_id = dmsg_types::Hash::new(bytes);
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let record =
+                    dmsg_client::device_meta::set_device_label(h, device_id, label.as_deref())
+                        .await?;
+                h.with(|c| {
+                    c.cache_invalidate(&[
+                        dmsg_client::cache::Kind::Account,
+                        dmsg_client::cache::Kind::Summary,
+                    ])
+                })
+                .await?;
+                Ok(record)
+            })
+        })
+        .await
+    }
+
+    pub async fn set_device_capabilities(
+        &self,
+        device: String,
+        capabilities: Vec<String>,
+    ) -> Result<ObjectSnapshot> {
+        self.held(|h| Box::pin(async { dmsg_client::hold::Hold::ensure_login(h).await }))
+            .await?;
+        let bytes = hex::decode(device.trim())
+            .ok()
+            .and_then(|v| <[u8; 32]>::try_from(v).ok())
+            .ok_or_else(|| dmsg_types::invalid("device"))?;
+        let parsed_caps = capabilities
+            .iter()
+            .map(|name| {
+                serde_json::from_value::<dmsg_types::user::Capability>(serde_json::Value::String(
+                    name.clone(),
+                ))
+                .map_err(|_| dmsg_types::invalid("capability"))
+            })
+            .collect::<dmsg_types::Result<Vec<_>>>()?;
+        self.object(move |c| {
+            Box::pin(async move {
+                dmsg_client::approval::capabilities_request(
+                    &c.cooperative_hold(),
+                    "gui",
+                    dmsg_types::Hash::new(bytes),
+                    parsed_caps,
+                )
+                .await
+            })
+        })
+        .await
     }
 
     pub async fn account_invitation_status(&self, id: String) -> Result<ObjectSnapshot> {
@@ -2220,6 +2365,62 @@ impl MobileEngine {
                     "gui",
                     &token,
                     &device,
+                )
+                .await
+            })
+        })
+        .await
+    }
+
+    pub async fn approve_device_enrollment(
+        &self,
+        token: String,
+        role: Option<String>,
+        capabilities: Option<Vec<String>>,
+        replaces: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        self.held(|h| Box::pin(async { dmsg_client::hold::Hold::ensure_login(h).await }))
+            .await?;
+        let parsed_role = match role.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some("administrator" | "Administrator") => {
+                Some(dmsg_types::user::ControllerRole::Administrator)
+            }
+            Some("member" | "Member") => Some(dmsg_types::user::ControllerRole::Member),
+            None => None,
+            Some(_) => return Err(dmsg_types::invalid("role").into()),
+        };
+        let parsed_caps = capabilities
+            .map(|list| {
+                list.into_iter()
+                    .map(|name| {
+                        serde_json::from_value::<dmsg_types::user::Capability>(
+                            serde_json::Value::String(name),
+                        )
+                        .map_err(|_| dmsg_types::invalid("capability"))
+                    })
+                    .collect::<dmsg_types::Result<Vec<_>>>()
+            })
+            .transpose()?;
+        let parsed_replaces = replaces
+            .filter(|s| !s.trim().is_empty())
+            .map(|value| {
+                let bytes = hex::decode(value.trim())
+                    .ok()
+                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
+                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
+                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
+            })
+            .transpose()?;
+        self.object(move |c| {
+            Box::pin(async move {
+                dmsg_client::approval::enroll_device_request(
+                    &c.cooperative_hold(),
+                    "gui",
+                    &token,
+                    None,
+                    parsed_role,
+                    parsed_caps,
+                    parsed_replaces,
                 )
                 .await
             })

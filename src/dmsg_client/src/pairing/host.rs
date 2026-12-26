@@ -2,8 +2,8 @@
 
 use super::Receiver;
 use crate::hold::{Hold, Unlocked};
-use dmsg_types::{Error, Result};
-use serde_json::Value;
+use dmsg_types::{Error, Hash, Result};
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// One invitation per host, fenced across cancellation and replacement.
@@ -23,6 +23,22 @@ impl InvitationHost {
     /// # Errors
     /// Propagates session, protocol and relay errors.
     pub async fn start<H: Hold>(&self, h: &H, with_login: bool) -> Result<Value> {
+        self.start_with_options(h, with_login, false, None).await
+    }
+
+    /// Replace the active invitation with optional single-approval `dmsg-device-invite/4:`
+    /// enrollment, quota preflight and optional replacement target `replaces`.
+    ///
+    /// When `single_enroll` is `true` and the account's plan device quota is full
+    /// without `replaces`, returns `{ "route": "quota_full", "quota": ..., "replaceable_devices": ... }`
+    /// without consuming a relay mailbox so the caller can choose a device to replace.
+    pub async fn start_with_options<H: Hold>(
+        &self,
+        h: &H,
+        with_login: bool,
+        single_enroll: bool,
+        replaces: Option<Hash>,
+    ) -> Result<Value> {
         let (revision, previous) = {
             let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
             slot.revision += 1;
@@ -32,15 +48,39 @@ impl InvitationHost {
             let _ = previous.cancel(h).await;
         }
         let session = Unlocked::new(h).await?;
-        if with_login {
+        let mut quota_view = None;
+        if with_login || single_enroll {
             let state = crate::account::refreshed(&session).await?;
             let route = session.with(|c| c.invitation_route(&state)).await?;
             if route["route"] != "approve" {
                 return Ok(route);
             }
+            if single_enroll {
+                let quota = crate::account::account_device_quota(
+                    &session,
+                    state.info.home_user,
+                    &state.info.account_id,
+                    &state.security,
+                )
+                .await;
+                if quota["quota_full"] == true && replaces.is_none() {
+                    return Ok(json!({
+                        "route": "quota_full",
+                        "account": state.info.account_id.to_string(),
+                        "quota": quota,
+                        "replaceable_devices": quota["replaceable_devices"],
+                    }));
+                }
+                quota_view = Some(quota);
+            }
         }
-        let receiver = Arc::new(Receiver::register(&session, with_login).await?);
-        let view = receiver.view()?;
+        let receiver =
+            Arc::new(Receiver::register(&session, with_login, single_enroll, replaces).await?);
+        let mut view = receiver.view()?;
+        if let Some(quota) = quota_view {
+            view["route"] = json!("approve");
+            view["quota"] = quota;
+        }
         {
             let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
             if slot.revision == revision {

@@ -49,10 +49,10 @@ pub(crate) struct Token {
     /// The signed `AddSuccessor` the predecessor approves.
     pairing: AccountMutation,
     /// The successor's new approval key, for the predecessor to register.
-    approval_key: Option<ApprovalKeyInput>,
+    pub(crate) approval_key: Option<ApprovalKeyInput>,
     /// The successor's new cosigner key, for the predecessor's keys to
     /// rotate to.
-    cosigner: Option<SuccessorKey>,
+    pub(crate) cosigner: Option<SuccessorKey>,
     /// The successor's X-Wing KEM public key and possession proof, so the
     /// predecessor can register it before rotating the content root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -301,14 +301,17 @@ impl Task {
             "predecessor": hex::encode(*self.predecessor),
             "successor": hex::encode(*self.successor),
             "steps": Step::ALL.iter().map(|s| {
-                let outcome = self.steps.get(s);
-                json!({
-                    "step": s,
-                    "settled": outcome.is_some(),
-                    "at": outcome.map(|o| o.at_ms),
-                    "evidence": outcome.map(|o| o.evidence.clone()),
-                    "skipped": outcome.map(|o| o.skipped.clone()).unwrap_or_default(),
-                })
+        let outcome = self.steps.get(s);
+        let is_auto = outcome.is_some_and(|o| o.evidence["auto"] == true);
+        json!({
+            "step": s,
+            "settled": outcome.is_some(),
+            "auto": is_auto,
+            "visible": !is_auto,
+            "at": outcome.map(|o| o.at_ms),
+            "evidence": outcome.map(|o| o.evidence.clone()),
+            "skipped": outcome.map(|o| o.skipped.clone()).unwrap_or_default(),
+        })
             }).collect::<Vec<_>>(),
             "available": self.available(),
             "cancelled_at": self.cancelled_at_ms,
@@ -388,8 +391,94 @@ impl Client {
             device: device.clone(),
             mutation: request.clone(),
             pq_kem,
+            enroll: None,
+            replaces: Some(self.workspace.meta.device_id),
         };
         Ok((pairing, token))
+    }
+
+    /// Extract and verify only the optional hardware approval key from a legacy
+    /// succession token during post-commit follow-up without failing on expiry.
+    pub(crate) fn extract_succession_approval_key(
+        &self,
+        token: &str,
+        expected_device: &dmsg_types::user::DeviceInput,
+    ) -> Result<Option<ApprovalKeyInput>> {
+        ensure(token.len() <= MAX_TOKEN, Error::QuotaExceeded)?;
+        let token: Token = decode(&unb64(token)?, MAX_TOKEN)?;
+        let account = self.account()?;
+        ensure(
+            token.format == FORMAT
+                && token.home == account.home
+                && token.pairing.account_id == account.id,
+            Error::IntegrityFailed,
+        )?;
+        let AccountCommand::AddSuccessor { device, .. } = &token.pairing.command else {
+            return Err(Error::IntegrityFailed);
+        };
+        ensure(device == expected_device, Error::IntegrityFailed)?;
+        if let Some(key) = &token.approval_key {
+            approval_key_id(&key.public_key)?;
+            let message = approval_key_message(
+                token.home,
+                &token.pairing.account_id,
+                device.device_id,
+                &key.public_key,
+            );
+            verify_p256(&key.public_key, message.as_slice(), &key.proof)?;
+        }
+        Ok(token.approval_key)
+    }
+
+    /// Ensure a predecessor succession task exists when approving self-replacement
+    /// via a unified `dmsg-device-enroll/1` packet.
+    pub(crate) fn ensure_enroll_succession_task(
+        &self,
+        enroll: &crate::account::EnrollPacket,
+        token: &str,
+        predecessor: Hash,
+    ) -> Result<Hash> {
+        let id = enroll.request_id;
+        if matches!(self.succession(&id), Err(Error::NotFound)) {
+            let task = Task {
+                id,
+                side: Side::Predecessor,
+                account: enroll.account,
+                predecessor,
+                successor: enroll.device.device_id,
+                token: token.into(),
+                steps: BTreeMap::new(),
+                cancelled_at_ms: None,
+                created_at_ms: now_ms(),
+                moved_actor: None,
+            };
+            self.save_succession(&task)?;
+        }
+        Ok(id)
+    }
+
+    /// Whether this workspace holds unsynced cloud writes or local-only file
+    /// versions that have not been backed up to the cloud.
+    pub(crate) fn has_unbacked_local_content(&self) -> Result<bool> {
+        if self.workspace.store.count_in(crate::store::LOCAL)? > 0 {
+            return Ok(true);
+        }
+        let keys = self.keys()?;
+        for key in self
+            .workspace
+            .store
+            .sealed_keys(crate::library::catalog::VERSION)?
+        {
+            if let Some(raw) = self.workspace.open_sealed(keys, &key)?
+                && let Ok(ver) =
+                    decode::<crate::library::catalog::Version>(&raw, crate::workspace::MAX_PRIVATE)
+                && ver.local
+                && ver.backup.is_none()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Extract and verify only the optional PQ KEM key from a succession token
@@ -617,24 +706,32 @@ pub async fn accept<H: Hold>(h: &H, source: &str, token: &str, device: &str) -> 
     let h = &bound;
     h.with(|c| c.keys().map(|_| ())).await?;
     let security = crate::account::refreshed_security(h).await?;
-    // A wallet's creator is initially bound without a device tag. Name it
-    // while this device can still approve WalletJoin, before AddSuccessor
-    // limits it to handover commands; otherwise the successor cannot remove
-    // that binding by device ID. These are ordinary reviewed approvals.
     h.with(|c| {
         let (pairing, _) = c.inspect_succession(token)?;
+        let expected = device.trim();
         ensure(
-            hex::encode(*pairing.device.device_id) == device,
+            expected.is_empty() || hex::encode(*pairing.device.device_id) == expected,
             Error::InvalidInput("device does not match the request".into()),
         )
     })
     .await?;
+    if let Some(preflight) = preflight_wallet_creator_bindings(h, source).await? {
+        return Ok(preflight);
+    }
+    accept_pairing(h, source, token, device, &security).await
+}
+
+/// Name untagged wallet-creator bindings before starting a self-replacement handover
+/// so the successor can later retire this predecessor's bindings by device ID.
+pub(crate) async fn preflight_wallet_creator_bindings<H: Hold>(
+    h: &H,
+    source: &str,
+) -> Result<Option<Json>> {
     let records = wallets(h).await?;
     let (actor, _) = if records.as_array().is_some_and(|r| !r.is_empty()) {
         crate::wallet::identity(h).await?
     } else {
-        // No wallet identity is needed when wallets are disabled.
-        return accept_pairing(h, source, token, device, &security).await;
+        return Ok(None);
     };
     let (member, own) = h
         .with(|c| Ok((MemberId::Account(c.account()?.id), c.device_id()?)))
@@ -648,8 +745,6 @@ pub async fn accept<H: Hold>(h: &H, source: &str, token: &str, device: &str) -> 
             Err(error) => return Err(error),
         };
         if let Some(member) = view.members.iter().find(|m| m.id == member) {
-            // Keep room for both signers before restricting the old device
-            // to handover commands. A full wallet must free a slot first.
             ensure(
                 member.bindings.len() < dmsg_types::wallet::MAX_MEMBER_PRINCIPALS,
                 Error::QuotaExceeded,
@@ -667,9 +762,9 @@ pub async fn accept<H: Hold>(h: &H, source: &str, token: &str, device: &str) -> 
         }
     }
     if !requests.is_empty() {
-        return Ok(json!({"requests": requests, "refresh_request": true}));
+        return Ok(Some(json!({"requests": requests, "refresh_request": true})));
     }
-    accept_pairing(h, source, token, device, &security).await
+    Ok(None)
 }
 
 async fn accept_pairing<H: Hold>(
@@ -692,8 +787,9 @@ async fn accept_pairing<H: Hold>(
             pairing.mutation.expected_version == security.snapshot.account_version,
             Error::VersionConflict,
         )?;
+        let expected = device.trim();
         ensure(
-            hex::encode(*pairing.device.device_id) == device,
+            expected.is_empty() || hex::encode(*pairing.device.device_id) == expected,
             Error::InvalidInput("device does not match the request".into()),
         )?;
         let id = pairing.mutation.approval.request_id;
@@ -714,6 +810,7 @@ async fn accept_pairing<H: Hold>(
                 device: pairing.device,
                 succession: true,
                 moved: None,
+                replaces: None,
             },
             expires_at,
         )?;
@@ -796,13 +893,113 @@ pub async fn list<H: Hold>(h: &H) -> Result<Json> {
         // meanwhile. Both apps use this list to decide which step to offer.
         let mut tasks: Vec<Task> = c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS)?;
         let now = now_ms();
+        let meta_map = c.device_meta_map();
         for task in &mut tasks {
             if task.observe(&info, now) {
                 c.save_succession(task)?;
             }
         }
-        let mut views: Vec<(u64, Json)> =
-            tasks.iter().map(|t| (t.created_at_ms, t.view())).collect();
+        let mut views: Vec<(u64, Json)> = tasks
+            .iter()
+            .map(|t| {
+                let mut v = t.view();
+                if let Some(m) = meta_map.get(&t.predecessor) {
+                    v["predecessor_label"] = json!(m.label);
+                    v["predecessor_platform"] = json!(m.platform);
+                }
+                if let Some(m) = meta_map.get(&t.successor) {
+                    v["successor_label"] = json!(m.label);
+                    v["successor_platform"] = json!(m.platform);
+                }
+                (t.created_at_ms, v)
+            })
+            .collect();
+        views.sort_by_key(|(at, _)| *at);
+        Ok(Json::Array(views.into_iter().map(|(_, v)| v).collect()))
+    })
+    .await
+}
+
+/// GUI-oriented variant of [`list`] that automatically settles and hides
+/// irrelevant steps (missing hardware approval key, accounts with zero multisig
+/// wallets, and predecessors with zero unbacked local files).
+pub async fn list_trimmed<H: Hold>(h: &H) -> Result<Json> {
+    let bound = crate::hold::Session::new(h).await?;
+    let h = &bound;
+    let tasks: Vec<Task> = h
+        .with(|c| c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS))
+        .await?;
+    if tasks.is_empty() {
+        return Ok(json!([]));
+    }
+    let info = account(h).await?;
+    let zero_wallets = wallets(h)
+        .await
+        .ok()
+        .and_then(|v| v.as_array().map(Vec::is_empty))
+        .unwrap_or(false);
+    h.with(|c| {
+        let mut tasks: Vec<Task> = c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS)?;
+        let now = now_ms();
+        let empty_local = !c.has_unbacked_local_content().unwrap_or(true);
+        let meta_map = c.device_meta_map();
+        for task in &mut tasks {
+            let mut changed = task.observe(&info, now);
+            if task.cancelled_at_ms.is_none() && task.steps.contains_key(&Step::Authorize) {
+                let token_has_key = unb64(&task.token).ok().is_some_and(|raw| {
+                    decode::<Token>(&raw, MAX_TOKEN)
+                        .map(|t| t.approval_key.is_some())
+                        .or_else(|_| {
+                            decode::<crate::account::EnrollPacket>(
+                                &raw,
+                                crate::account::MAX_ENROLL_TOKEN,
+                            )
+                            .map(|e| e.approval_key.is_some())
+                        })
+                        .unwrap_or(true)
+                });
+                if !token_has_key {
+                    changed |= task.record(
+                        Step::ApprovalKey,
+                        json!({"auto": true, "approval_key": null}),
+                        now,
+                    );
+                }
+                if zero_wallets {
+                    changed |=
+                        task.record(Step::Cosigners, json!({"auto": true, "wallets": []}), now);
+                    changed |=
+                        task.record(Step::Wallets, json!({"auto": true, "wallets": []}), now);
+                    changed |= task.record(
+                        Step::NativeAddresses,
+                        json!({"auto": true, "wallets": []}),
+                        now,
+                    );
+                }
+                if task.side == Side::Predecessor && empty_local {
+                    changed |=
+                        task.record(Step::Content, json!({"auto": true, "empty": true}), now);
+                }
+            }
+            if changed {
+                c.save_succession(task)?;
+            }
+        }
+        let mut views: Vec<(u64, Json)> = tasks
+            .iter()
+            .map(|t| {
+                let mut v = t.view();
+                if let Some(m) = meta_map.get(&t.predecessor) {
+                    v["predecessor_label"] = json!(m.label);
+                    v["predecessor_platform"] = json!(m.platform);
+                }
+                if let Some(m) = meta_map.get(&t.successor) {
+                    v["successor_label"] = json!(m.label);
+                    v["successor_platform"] = json!(m.platform);
+                }
+                (t.created_at_ms, v)
+            })
+            .collect();
         views.sort_by_key(|(at, _)| *at);
         Ok(Json::Array(views.into_iter().map(|(_, v)| v).collect()))
     })
@@ -823,14 +1020,22 @@ pub async fn run<H: Hold>(h: &H, source: &str, id: Hash, step: Step) -> Result<J
     let h = &bound;
     let (task, info) = observed(h, id).await?;
     ensure(task.available().contains(&step), Error::Forbidden)?;
-    let token: Token = decode(&unb64(&task.token)?, MAX_TOKEN)?;
+    let raw_token = unb64(&task.token)?;
+    let (token_approval_key, token_cosigner) =
+        if let Ok(legacy) = decode::<Token>(&raw_token, MAX_TOKEN) {
+            (legacy.approval_key, legacy.cosigner)
+        } else {
+            let enroll: crate::account::EnrollPacket =
+                decode(&raw_token, crate::account::MAX_ENROLL_TOKEN)?;
+            (enroll.approval_key, enroll.cosigner)
+        };
     match (task.side, step) {
         (Side::Predecessor, Step::Authorize) => {
             accept(h, source, &task.token, &hex::encode(*task.successor)).await
         }
         (side, Step::ApprovalKey) => {
             // The successor has no hardware for one.
-            let Some(key) = token.approval_key else {
+            let Some(key) = token_approval_key else {
                 return record(h, id, step, json!({"approval_key": null})).await;
             };
             // Under a policy that guards account control, only a device
@@ -856,7 +1061,7 @@ pub async fn run<H: Hold>(h: &H, source: &str, id: Hash, step: Step) -> Result<J
             })
             .await
         }
-        (Side::Predecessor, Step::Cosigners) => match token.cosigner {
+        (Side::Predecessor, Step::Cosigners) => match token_cosigner {
             None => record(h, id, step, json!({"cosigner": null})).await,
             Some(successor) => {
                 let result = rotate::rotate(h, &successor).await?;

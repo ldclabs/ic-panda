@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"開啟範例工作區"</string>
     <string name="demo_code_label" formatted="false">"體驗碼"</string>
     <string name="device_content_signing" formatted="false">"內容簽署"</string>
+    <string name="device_continue_approval" formatted="false">"繼續審批"</string>
+    <string name="device_name" formatted="false">"裝置名稱"</string>
+    <string name="device_name_hint" formatted="false">"端對端加密並在你的裝置間同步。"</string>
+    <string name="device_platform" formatted="false">"平台"</string>
+    <string name="device_quota_full_notice" formatted="false">"目前方案已達活躍裝置數量上限。可在下方選擇一台現有裝置直接替換。"</string>
+    <string name="device_quota_used_format" formatted="true">"已啟用 %1$s / %2$s 台裝置"</string>
+    <string name="device_replace_none" formatted="false">"作為新裝置加入"</string>
+    <string name="device_replace_pick" formatted="false">"選擇要替換的裝置"</string>
+    <string name="device_replaces" formatted="false">"替換裝置"</string>
+    <string name="device_review_permissions" formatted="false">"核對權限變更"</string>
     <string name="dynamic_color" formatted="false">"動態取色"</string>
     <string name="dynamic_color_detail" formatted="false">"顏色跟隨桌布。"</string>
     <string name="email_add_cc_bcc" formatted="false">"添加抄送 / 密送"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"核准前，請確認兩部裝置顯示的核對碼相同。"</string>
     <string name="join_confirm" formatted="false">"以此身分登入該帳號，並加入這部裝置"</string>
     <string name="join_create" formatted="false">"建立獨立帳號"</string>
+    <string name="join_generate_qr" formatted="false">"產生本機加入 QR 碼"</string>
     <string name="join_identity" formatted="false">"登入身分"</string>
     <string name="join_other" formatted="false">"此登入身分屬於另一個帳號。請選擇其他登入方式。"</string>
+    <string name="join_ready_to_unlock" formatted="false">"裝置已獲批准，請驗證身分以解鎖工作區。"</string>
     <string name="join_scan_hint" formatted="false">"掃描已授權裝置上的 QR 碼，開啟它的帳號。"</string>
     <string name="join_show_hint" formatted="false">"在新裝置上選擇「開啟現有帳號」，掃描此碼。"</string>
+    <string name="join_show_phone_qr" formatted="false">"出示本機 QR 碼"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"請先完成登入驗證，再產生此手機的 QR 碼供已授權裝置掃描。"</string>
+    <string name="join_target_hint" formatted="false">"輸入你的 @名稱 或 20 位帳號 ID，產生一步授權 QR 碼。"</string>
+    <string name="join_target_label" formatted="false">"帳號 ID 或 @名稱"</string>
     <string name="join_wait_device" formatted="false">"等待核准裝置加入"</string>
     <string name="join_wait_login" formatted="false">"等待核准登入方式"</string>
     <string name="keep_remote_mail" formatted="false">"保留遠端版本"</string>
@@ -1931,7 +1947,7 @@
     <string name="text_scan_a_package_link_6937834" formatted="false">"掃描秘密包連結"</string>
     <string name="text_scan_a_qr_code_bbd1380" formatted="false">"掃描二維碼"</string>
     <string name="text_scan_device_request_c50056e" formatted="false">"掃描裝置請求"</string>
-    <string name="text_scan_invitation_27f0014" formatted="false">"掃描邀請"</string>
+    <string name="text_scan_invitation_27f0014" formatted="false">"掃描邀請碼"</string>
     <string name="text_scan_replacement_request_e6f6043" formatted="false">"掃描裝置替換請求"</string>
     <string name="text_scan_setup_code_8388c0c" formatted="false">"掃描設定二維碼"</string>
     <string name="text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c" formatted="false">"掃描內容會留在草稿中，核對並儲存後才會生效。"</string>

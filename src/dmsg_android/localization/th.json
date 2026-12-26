@@ -1175,5 +1175,8 @@
   "storage_used_format": "ใช้ไป %1$s",
   "storage_available_format": "ว่าง %1$s",
   "storage_of_limit_format": "จาก %1$s",
-  "text_needs_attention_f50f34d": "ต้องดำเนินการ"
+  "text_needs_attention_f50f34d": "ต้องดำเนินการ",
+  "device_quota_used_format": "อุปกรณ์ที่ใช้งานอยู่ %1$s จาก %2$s เครื่อง",
+  "join_show_phone_qr": "แสดง QR ของโทรศัพท์นี้",
+  "join_signin_to_show_qr": "ลงชื่อเข้าใช้ก่อน แล้วแสดงคิวอาร์โค้ดของโทรศัพท์นี้ให้อุปกรณ์ที่ได้รับอนุญาตสแกน"
 }

@@ -701,6 +701,9 @@ pub struct Client {
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
+    /// Accounts whose user home rejected `AccountCommand::EnrollDevice` in this
+    /// session so pairing falls back to classic `AddDevice` / `AddSuccessor`.
+    pub(crate) enroll_unsupported: BTreeSet<(Principal, AccountId)>,
     /// Earliest next relay publication per digest (in ms). Acknowledged blobs
     /// use u64::MAX for the lifetime of this relay client, including across locks.
     pub(crate) pq_mirror_after: BTreeMap<Hash, u64>,
@@ -1147,6 +1150,7 @@ impl Client {
             library_collected_at: None,
             enrollment: Default::default(),
             pq_unsupported: BTreeSet::new(),
+            enroll_unsupported: BTreeSet::new(),
             pq_mirror_after: BTreeMap::new(),
             pending_pq_mirrors: BTreeMap::new(),
             pq_v4_vetkd_root: None,
@@ -1854,6 +1858,17 @@ impl Client {
                 .is_some_and(|key| {
                     key.presence().is_some() || self.workspace.meta.anchor.is_some()
                 }))
+    }
+
+    /// Whether binding and unlocking a newly approved workspace on this device
+    /// will trigger an interactive platform presence/biometric prompt.
+    pub(crate) fn join_needs_interactive_presence(&self) -> Result<bool> {
+        Ok(!self.binding_declined()
+            && !self.workspace.bound()?
+            && self.secure.is_some()
+            && self.presence.as_ref().is_some_and(|key| {
+                key.presence().is_some() || self.workspace.meta.anchor.is_some()
+            }))
     }
 
     /// Use the secret already returned by the login query. A new binding

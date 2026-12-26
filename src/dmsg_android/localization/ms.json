@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s digunakan",
   "storage_available_format": "%1$s tersedia",
   "storage_of_limit_format": "daripada %1$s",
-  "text_needs_attention_f50f34d": "Perlu tindakan"
+  "text_needs_attention_f50f34d": "Perlu tindakan",
+  "device_quota_used_format": "%1$s daripada %2$s peranti aktif",
+  "join_show_phone_qr": "Tunjukkan QR telefon ini",
+  "join_signin_to_show_qr": "Log masuk dahulu, kemudian tunjukkan kod QR telefon ini untuk diimbas oleh peranti yang dibenarkan."
 }

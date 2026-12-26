@@ -18,6 +18,8 @@
 	<string>لا تزال %lld من الأجهزة الملغاة أو التي لم تعد في حسابك مرتبطة بهذه المحفظة.</string>
 	<key>%lld files · %@</key>
 	<string>%lld ملفات · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld من %lld أجهزة نشطة</string>
 	<key>%lld selected</key>
 	<string>تم تحديد %lld</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>الحساب</string>
 	<key>Account ID</key>
 	<string>معرّف الحساب</string>
+	<key>Account ID or @handle</key>
+	<string>معرّف الحساب أو @الاسم</string>
 	<key>Account cloud storage</key>
 	<string>التخزين السحابي للحساب</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>إضافة تسجيل دخول بمفتاح مرور</string>
 	<key>Add account</key>
 	<string>إضافة حساب</string>
+	<key>Add as a new device</key>
+	<string>إضافة كجهاز جديد</string>
 	<key>Add as new</key>
 	<string>إضافة عنصر جديد</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>اختر «مشاركة عبر رابط» في أي ملف لإرساله إلى أي شخص. لا يحتاج إلى حساب أو تطبيق dMsg.</string>
 	<key>Choose a credential for:</key>
 	<string>اختر بيانات الدخول لـ:</string>
+	<key>Choose a device to replace</key>
+	<string>اختر جهازاً لاستبداله</string>
 	<key>Choose a file</key>
 	<string>اختيار ملف</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>تابع هذا الاستيراد في الحساب الذي اخترته أولًا.</string>
 	<key>Continue to DNS records</key>
 	<string>عرض سجلات DNS</string>
+	<key>Continue to approval</key>
+	<string>المتابعة للموافقة</string>
 	<key>Continue with Internet Identity</key>
 	<string>المتابعة باستخدام Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>معرّف الجهاز</string>
 	<key>Device ID shown on the new device</key>
 	<string>معرّف الجهاز المعروض على الجهاز الجديد</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>تمت الموافقة على الجهاز. أكّد هويتك لفتح مساحة العمل.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>مصادقة الجهاز غير متاحة مؤقتًا. مفاتيحك محفوظة؛ حاول مجددًا بعد فتح قفل هذا الجهاز.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>تتيح مصادقة الجهاز فتح المحتوى المحلي حتى بعد انتهاء جلسة Internet Identity.</string>
+	<key>Device name</key>
+	<string>اسم الجهاز</string>
 	<key>Device pairing request QR code</key>
 	<string>رمز QR لطلب اقتران الجهاز</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>ستظهر الرسائل الواردة هنا.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>يمكن تنزيل بيانات العرض المشفرة والمرفقات المخزنة مؤقتًا وقوائم الملفات السحابية مجددًا. يبقى المخزن والرسائل ومكتبة الملفات المحلية والعمل غير المتزامن محفوظًا.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>مشفّر من الطرف إلى الطرف ومتزامن عبر أجهزتك.</string>
 	<key>Encrypting</key>
 	<string>جارٍ التشفير</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>أدخل رمز الجلسة الذي يعرضه الجهاز المستلم.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>أدخل معرّفات حسابات صالحة، واحدًا في كل سطر.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>أدخل @الاسم أو معرّف الحساب المكون من 20 حرفاً لإظهار رمز QR للانضمام بخطوة واحدة.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>أدخل بطاقتك الورقية DMSG-PQK1-... إذا كان هذا الحساب يستخدم الاسترداد ما بعد الكمّي دون اتصال.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>الانضمام إلى محفظة موجودة</string>
 	<key>Join channel</key>
 	<string>الانضمام إلى القناة</string>
+	<key>Join mode</key>
+	<string>وضع الانضمام</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>يتطلب الانتقال إلى جهاز جديد جهازًا معتمدًا يمكنك فتحه. إذا فُقدت كل الأجهزة المعتمدة، فلن يعيد استرداد تسجيل الدخول محتوى السحابة.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>تعذّر تحميل مزايا الخطط. حاول مرة أخرى.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>لا يمكن تغيير الخطة في هذا الإصدار من التطبيق. تبقى خطتك الحالية واستخدامك متاحين.</string>
+	<key>Platform</key>
+	<string>المنصة</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>يمكن لخطة Plus وما فوقها طلب الملفات من أي شخص عبر رابط. لا يحتاج الآخرون إلى حساب، ولا يرون سوى ما أرسلوه، ولا يفتح الملفات سواك.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>المفتاح البديل</string>
 	<key>Replaces %@</key>
 	<string>يحل محل %@</string>
+	<key>Replaces device</key>
+	<string>يستبدل الجهاز</string>
 	<key>Reply</key>
 	<string>رد</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>مراجعة النتيجة المحلية</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>راجع اللقطات القديمة وأبطل الروابط المتبقية عند الحاجة.</string>
+	<key>Review permission changes</key>
+	<string>مراجعة تغييرات الأذونات</string>
 	<key>Review permissions</key>
 	<string>مراجعة الصلاحيات</string>
 	<key>Review publication or resume</key>
@@ -3157,7 +3183,7 @@
 	<key>Scan device request</key>
 	<string>مسح طلب الجهاز</string>
 	<key>Scan invitation</key>
-	<string>مسح الدعوة ضوئيًا</string>
+	<string>مسح الدعوة</string>
 	<key>Scan or paste an invitation from an authorized device.</key>
 	<string>امسح دعوة من جهاز مُصرَّح له أو الصقها.</string>
 	<key>Scan receiver QR code</key>
@@ -3400,10 +3426,14 @@
 	<string>عرض بخط كبير</string>
 	<key>Show in library</key>
 	<string>عرض في المكتبة</string>
+	<key>Show join QR code</key>
+	<string>إظهار رمز QR للانضمام</string>
 	<key>Show my public profile</key>
 	<string>إظهار ملفي العام</string>
 	<key>Show share link</key>
 	<string>إظهار رابط المشاركة</string>
+	<key>Show this iPhone QR</key>
+	<string>إظهار رمز QR لهذا الـ iPhone</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>يُعرض المحتوى المحفوظ. لم تكتمل المزامنة الأخيرة.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>تسجيل الدخول</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>سجّل الدخول مجددًا لفتح مساحة عملك المشفّرة على هذا الـ iPhone.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>سجّل الدخول أولاً، ثم اعرض رمز QR لهذا الـ iPhone ليمسحه جهاز مصرح له.</string>
 	<key>Sign in to another account</key>
 	<string>تسجيل الدخول إلى حساب آخر</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>انتهت عضويتك المدفوعة. أنت الآن على خطة Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>حفظ مدير كلمات المرور مفتاح المرور، لكن dMsg لم يتمكن من تأكيد التسجيل. جرّب تسجيل الدخول به قبل إنشاء مفتاح آخر.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>وصلت خطتك إلى الحد الأقصى للأجهزة النشطة. اختر جهازاً نشطاً أدناه لاستبداله مباشرة.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>مفتاح البريد المقاوم للحوسبة الكمّية (X-Wing + ML-DSA-65) مستقل عن تحديث مفاتيح الجلسة، لذا يمكنك مواصلة قراءة البريد المشفّر السابق.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

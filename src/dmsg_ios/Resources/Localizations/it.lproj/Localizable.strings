@@ -18,6 +18,8 @@
 	<string>%lld dispositivi revocati o non più nel tuo account sono ancora collegati a questo wallet.</string>
 	<key>%lld files · %@</key>
 	<string>%lld file · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld su %lld dispositivi attivi</string>
 	<key>%lld selected</key>
 	<string>%lld selezionate</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Account</string>
 	<key>Account ID</key>
 	<string>ID conto</string>
+	<key>Account ID or @handle</key>
+	<string>ID account o @nome</string>
 	<key>Account cloud storage</key>
 	<string>Spazio cloud dell’account</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Aggiungi un accesso con passkey</string>
 	<key>Add account</key>
 	<string>Aggiungi account</string>
+	<key>Add as a new device</key>
+	<string>Aggiungi come nuovo dispositivo</string>
 	<key>Add as new</key>
 	<string>Aggiungi come nuova</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Scegli Condividi tramite link su un file per inviarlo a chiunque. Non servono account né app dMsg.</string>
 	<key>Choose a credential for:</key>
 	<string>Scegli una credenziale per:</string>
+	<key>Choose a device to replace</key>
+	<string>Scegli un dispositivo da sostituire</string>
 	<key>Choose a file</key>
 	<string>Scegli un file</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Continua questa importazione nell'account originariamente selezionato.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Continua verso l’approvazione</string>
 	<key>Continue with Internet Identity</key>
 	<string>Continuare con Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>ID del dispositivo</string>
 	<key>Device ID shown on the new device</key>
 	<string>ID mostrato sul nuovo dispositivo</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Dispositivo approvato. Conferma la tua identità per sbloccare lo spazio di lavoro.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>L'autenticazione del dispositivo è temporaneamente non disponibile. Le tue chiavi sono conservate; riprova quando il dispositivo sarà sbloccato.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>L’autenticazione del dispositivo sblocca i contenuti locali anche dopo la scadenza dell’accesso a Internet Identity.</string>
+	<key>Device name</key>
+	<string>Nome del dispositivo</string>
 	<key>Device pairing request QR code</key>
 	<string>Richiesta associazione dispositivo Codice QR</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>I dati di visualizzazione cifrati, gli allegati nella cache e gli elenchi cloud possono essere scaricati di nuovo. Cassaforte, messaggi, libreria locale e modifiche non sincronizzate vengono conservati.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Crittografato end-to-end e sincronizzato tra i tuoi dispositivi.</string>
 	<key>Encrypting</key>
 	<string>Crittografia</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Inserisci il codice di sessione mostrato dal dispositivo che riceve.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Inserisci ID account validi, uno per riga.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Inserisci il tuo @nome o l’ID account di 20 caratteri per mostrare un codice QR in un solo passaggio.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Inserisci la scheda cartacea DMSG-PQK1-... se questo account utilizza il recupero post-quantistico offline.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Unisciti a un portafoglio esistente</string>
 	<key>Join channel</key>
 	<string>Unisciti al canale</string>
+	<key>Join mode</key>
+	<string>Modalità di accesso</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Conserva un dispositivo autorizzato che puoi sbloccare per cambiare dispositivo. Se li perdi tutti, recuperare l’accesso non ripristina i contenuti cloud.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Impossibile caricare i vantaggi dei piani. Riprova.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>In questa versione dell'app non è possibile cambiare piano. Il piano attuale e l'utilizzo restano disponibili.</string>
+	<key>Platform</key>
+	<string>Piattaforma</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Da Plus in su puoi chiedere file a chiunque tramite link. Non serve un account, ognuno vede solo ciò che ha inviato e solo tu puoi aprire i file.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Chiave sostitutiva</string>
 	<key>Replaces %@</key>
 	<string>Sostituisce %@</string>
+	<key>Replaces device</key>
+	<string>Sostituisce il dispositivo</string>
 	<key>Reply</key>
 	<string>Rispondi</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Esaminare i risultati locali</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Rivedi le vecchie istantanee e, se opportuno, revoca i collegamenti rimanenti.</string>
+	<key>Review permission changes</key>
+	<string>Verifica modifiche ai permessi</string>
 	<key>Review permissions</key>
 	<string>Esaminare le autorizzazioni</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Mostra a caratteri grandi</string>
 	<key>Show in library</key>
 	<string>Mostra nella libreria</string>
+	<key>Show join QR code</key>
+	<string>Mostra codice QR</string>
 	<key>Show my public profile</key>
 	<string>Mostra il mio profilo pubblico</string>
 	<key>Show share link</key>
 	<string>Mostra link di condivisione</string>
+	<key>Show this iPhone QR</key>
+	<string>Mostra QR di questo iPhone</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Visualizzazione dei contenuti salvati. L'ultima sincronizzazione non è terminata.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Accedi</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Accedi di nuovo per sbloccare il tuo spazio di lavoro crittografato su questo iPhone.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Accedi prima, poi mostra il codice QR di questo iPhone per scansionarlo da un dispositivo autorizzato.</string>
 	<key>Sign in to another account</key>
 	<string>Accedi a un altro account</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Il tuo abbonamento a pagamento è terminato. Ora usi Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Il gestore di password ha salvato la passkey, ma dMsg non ha potuto confermare la registrazione. Prova ad accedere con questa passkey prima di crearne un’altra.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Il tuo piano ha raggiunto il limite di dispositivi attivi. Seleziona un dispositivo attivo qui sotto per sostituirlo direttamente.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

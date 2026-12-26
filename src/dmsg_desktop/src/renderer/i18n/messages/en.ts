@@ -3412,7 +3412,27 @@ const messages = {
     "emailBatchSkipped": "{n} updated · {skipped} skipped (unsupported)",
     "emailBatchPartial": "{n} updated · {failed} failed",
     "emailBatchDeleteConfirmTitle": "Delete {n} screened emails?",
-    "emailBatchDeleteConfirmBody": "These screened emails will be permanently deleted."
+    "emailBatchDeleteConfirmBody": "These screened emails will be permanently deleted.",
+    "deviceName": "Device name",
+    "deviceNameHint": "Encrypted end to end and synced across your devices.",
+    "devicePlatform": "Platform",
+    "deviceQuotaUsed": "{used} of {limit} devices active",
+    "deviceQuotaFull": "Your {plan} plan has reached its {limit}-device limit. Select an active device below to replace it directly.",
+    "deviceQuotaFullGeneric": "Your plan has reached its active device limit. Select an active device below to replace it directly.",
+    "deviceReplaceTarget": "Replaces device",
+    "deviceReplaceNone": "Add as a new device",
+    "deviceReplacePick": "Choose a device to replace",
+    "deviceReplaceLastAdmin": "Last administrator",
+    "joinModeScan": "Scan invitation",
+    "joinModeShow": "Show this device QR",
+    "joinTargetLabel": "Account ID or @handle",
+    "joinTargetHint": "Enter your @handle or 20-character account ID to show a one-step join QR code.",
+    "joinGenerateQr": "Show join QR code",
+    "joinSignInToShowQr": "Sign in first, then show this device’s QR code for an authorized device to scan.",
+    "joinReadyToUnlock": "Device approved. Confirm your identity to unlock your workspace.",
+    "joinUnlockWorkspace": "Unlock workspace",
+    "welcomeJoinCardTitle": "Join an existing account",
+    "welcomeJoinCardHint": "Already use dMsg on a phone or another computer? Authorize this device without creating a duplicate account."
 }
 
 /** Approval states, as the approvals list and the approval window show them. */

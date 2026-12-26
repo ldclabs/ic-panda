@@ -1282,6 +1282,7 @@ async fn sync_once<H: Hold>(
         .with(|c| c.workspace.store.meta::<String>(pull::UPLOAD_BLOCKED))
         .await?;
     let inbox = if unlocked && !receive_only && paused.is_none() {
+        let _ = h.with(|c| c.flush_pending_device_meta()).await;
         crate::inbox::maintenance::prepare(h).await?
     } else {
         None

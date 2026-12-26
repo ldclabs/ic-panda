@@ -331,6 +331,10 @@ private fun approvalSource(source: String): String = when {
                             Text(str(R.string.text_review_this_sensitive_action_carefully_9a6034a), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        body?.text("code")?.let { code ->
+                            Text(str(R.string.join_code), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SelectionContainer { Text(code, style = MaterialTheme.typography.headlineSmall.code().tabular(), color = MaterialTheme.colorScheme.primary) }
+                        }
                         SelectionContainer { LabelValue(str(R.string.text_source_fcdba0f), approvalSource(value.source)) }
                         if (value.state == "awaiting_user") LabelValue(str(R.string.approval_request_expires), messageTime(value.expiresAt))
                         SelectionContainer { LabelValue(str(R.string.text_account_id_43f0a66), state.session?.account.orEmpty(), code = true) }
@@ -472,6 +476,11 @@ private fun approvalSource(source: String): String = when {
     }
 }
 private fun fieldLabel(key: String): String = when (key) {
+    "code" -> str(R.string.join_code)
+    "device_label" -> str(R.string.device_name)
+    "device_platform" -> str(R.string.device_platform)
+    "principal" -> str(R.string.join_identity)
+    "replaces" -> str(R.string.device_replaces)
     "key_id" -> str(R.string.pair_key_fingerprint)
     "this_device" -> str(R.string.text_this_device_ce825c6)
     "account" -> str(R.string.text_account_4ab56e9); "device_id" -> str(R.string.text_device_id_b31993b)

@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s em uso",
   "storage_available_format": "%1$s disponíveis",
   "storage_of_limit_format": "de %1$s",
-  "text_needs_attention_f50f34d": "Requer ação"
+  "text_needs_attention_f50f34d": "Requer ação",
+  "device_quota_used_format": "%1$s de %2$s dispositivos ativos",
+  "join_show_phone_qr": "Mostrar QR deste telefone",
+  "join_signin_to_show_qr": "Entre primeiro e depois mostre o QR code deste telefone para escaneá-lo em um dispositivo autorizado."
 }

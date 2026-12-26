@@ -2,8 +2,8 @@ package net.dmsg.android.ui
 
 import net.dmsg.android.ui.kit.*
 import net.dmsg.android.R
+import net.dmsg.android.platform.localizedNumber
 import net.dmsg.android.platform.str
-import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -64,58 +64,119 @@ import net.dmsg.android.platform.SidecarCrypto
 
 @Composable fun DevicePairingScreen(client: ClientController) {
     val state by client.state.collectAsStateWithLifecycle()
-    var token by remember { mutableStateOf<String?>(null) }
+    var activeJoin by remember { mutableStateOf<JsonObject?>(null) }
+    var replaceTarget by remember { mutableStateOf("") }
     var refreshAt by remember { mutableLongStateOf(0) }
     var failure by remember { mutableStateOf<String?>(null) }
     var needsLogin by remember { mutableStateOf(false) }
+    var readyToUnlock by remember { mutableStateOf(false) }
     var polling by rememberSaveable(state.session?.deviceId) { mutableStateOf(true) }
     val preparing = state.session?.state == "root_required"
-    fun request() = client.perform({ (it.pairRequest().decode() as? JsonPrimitive)?.takeIf { value -> value.isString }?.content ?: error("INTEGRITY_FAILED") }, key = "access:pair-request", onError = { failure = it }) {
-        token = it; refreshAt = android.os.SystemClock.elapsedRealtime() + 270_000; failure = null
-    }
-    fun check(manual: Boolean = false) {
-        if (state.busy || state.concealed || needsLogin || client.qr.state.value is QrRequest) return
-        // The refresh transition cancels other operations in progress.
-        if (client.isWorking("access:pair-request")) return
-        if (!manual && (!polling || state.session?.state !in setOf("pairing_required", "root_required"))) return
-        if (manual) polling = true
-        client.perform({ it.refreshAccount() }, transition = true, userInitiated = manual, onError = { code ->
-            failure = code; needsLogin = code in setOf("AUTH_REQUIRED", "LOGIN_EXPIRED")
-            if (needsLogin || code in setOf("CANCELLED", "LOCKED", "FORBIDDEN", "INTEGRITY_FAILED", "AUTHENTICATION_TIMEOUT") || code.contains("HARDWARE") || code.startsWith("BIOMETRIC") || code.startsWith("DEVICE_CREDENTIAL")) polling = false
-        }) { refreshed ->
+
+    fun request(replaces: String = replaceTarget) {
+        val replacesArg = replaces.trim().ifEmpty { null }
+        client.perform({ core ->
+            core.activeJoinRequest(state.session?.account, replacesArg).decode().objectValue()
+        }, key = "access:pair-request", onError = { failure = it }) { value ->
+            activeJoin = value
+            refreshAt = android.os.SystemClock.elapsedRealtime() + 270_000
             failure = null
-            if (refreshed.state == "pairing_required" && token != null && android.os.SystemClock.elapsedRealtime() >= refreshAt) request()
+        }
+    }
+    fun unlockNow() {
+        if (state.busy || state.concealed) return
+        client.perform({ it.refreshAccount() }, transition = true, userInitiated = true, onError = { code ->
+            failure = code
+            needsLogin = code in setOf("AUTH_REQUIRED", "LOGIN_EXPIRED")
+        }) { failure = null }
+    }
+    fun pollProgress() {
+        if (state.busy || state.concealed || needsLogin || readyToUnlock || !polling || client.qr.state.value is QrRequest) return
+        if (client.isWorking("access:pair-request") || state.session?.state !in setOf("pairing_required", "root_required")) return
+        client.perform({ it.pollJoinProgress(state.session?.account).decode().objectValue() },
+            key = "access:pair-poll", quiet = true, userInitiated = false, onError = { code ->
+                if (code in setOf("AUTH_REQUIRED", "LOGIN_EXPIRED")) {
+                    failure = code; needsLogin = true; polling = false
+                }
+            }) { progress ->
+            if (progress.text("stage") == "ready_to_unlock") {
+                if (progress.flag("auto_unlock")) {
+                    unlockNow()
+                } else {
+                    readyToUnlock = true
+                    polling = false
+                }
+            } else if (state.session?.state == "pairing_required" && activeJoin != null && android.os.SystemClock.elapsedRealtime() >= refreshAt) {
+                request()
+            }
         }
     }
     LaunchedEffect(Unit) {
         if (state.session?.state == "pairing_required") request()
         while (true) {
-            delay(5000)
-            check()
+            delay(4000)
+            pollProgress()
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val currentFailure = failure
+        val quota = parseDeviceQuota(activeJoin?.objOrNull("quota"))
         when {
             currentFailure != null -> Notice(errorText(currentFailure), true)
+            readyToUnlock -> Notice(str(R.string.join_ready_to_unlock))
             preparing -> Notice(str(R.string.pair_preparing_vault))
+            quota?.quotaFull == true && replaceTarget.isEmpty() -> Notice(str(R.string.device_quota_full_notice))
             state.session?.state == "pairing_required" -> Notice(str(R.string.text_your_existing_device_makes_the_final_decision_compare_the_complet_0fdf511))
         }
-        if (state.session?.state == "pairing_required") {
-            token?.let { encoded ->
+        if (state.session?.state == "pairing_required" && !readyToUnlock) {
+            val encoded = activeJoin?.text("token")
+            if (encoded != null) {
                 QrCode(encoded)
                 DetailCard {
+                    activeJoin?.text("code")?.let {
+                        Text(str(R.string.join_code), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SelectionContainer { Text(it, style = MaterialTheme.typography.headlineSmall.code().tabular(), color = MaterialTheme.colorScheme.primary) }
+                        Text(str(R.string.join_compare_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     LabeledCode(str(R.string.text_device_id_b31993b), state.session?.deviceId.orEmpty())
+                    if (quota != null && quota.deviceLimit > 0) {
+                        LabelValue(
+                            str(R.string.text_devices_bebe058),
+                            str(R.string.device_quota_used_format, localizedNumber(quota.deviceCount), localizedNumber(quota.deviceLimit)),
+                        )
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CopyButton(str(R.string.text_copy_device_request_7bde6dd), key = encoded) { client.clipboard.copy(encoded) }
-                        TextButton(onClick = ::request, enabled = !state.working("access:pair-request")) {
+                        TextButton(onClick = { request() }, enabled = !state.working("access:pair-request")) {
                             Icon(Icons.Outlined.Refresh, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_refresh_request_b86a6e2))
                         }
                     }
                 }
-            } ?: DetailCard {
+                if (quota?.quotaFull == true && quota.replaceableDevices.isNotEmpty()) {
+                    Section(title = str(R.string.device_replaces)) {
+                        RadioChoiceRow(
+                            title = str(R.string.device_replace_none),
+                            selected = replaceTarget.isEmpty(),
+                            enabled = !state.working("access:pair-request"),
+                        ) {
+                            replaceTarget = ""
+                            request("")
+                        }
+                        quota.replaceableDevices.forEach { dev ->
+                            RadioChoiceRow(
+                                title = dev.displayLabel(deviceRoleText(dev.role)),
+                                selected = replaceTarget == dev.id,
+                                enabled = !state.working("access:pair-request"),
+                            ) {
+                                replaceTarget = dev.id
+                                request(dev.id)
+                            }
+                        }
+                    }
+                }
+            } else DetailCard {
                 if (state.working("access:pair-request")) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else OutlinedButton(onClick = ::request, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_show_device_request_8145c2f)) }
+                else OutlinedButton(onClick = { request() }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_show_device_request_8145c2f)) }
             }
             OutlinedButton(onClick = { client.showAccountInvitation(true) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_invitation_27f0014))
@@ -125,11 +186,11 @@ import net.dmsg.android.platform.SidecarCrypto
             if (needsLogin) Button(onClick = { client.showAccess(AccessPage.WELCOME) }, modifier = Modifier.fillMaxWidth()) {
                 Text(str(R.string.text_return_to_sign_in_b22d5c4))
             } else Button(
-                onClick = { check(manual = true) },
+                onClick = ::unlockNow,
                 enabled = !state.busy && !state.working("access:pair-request"),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(str(if (!polling || state.session?.state == "locked") R.string.text_unlock_workspace_ec9cb2a else R.string.text_check_authorization_039f8a2))
+                Text(str(if (readyToUnlock || !polling || state.session?.state == "locked") R.string.text_unlock_workspace_ec9cb2a else R.string.text_check_authorization_039f8a2))
             }
             OutlinedButton(onClick = { client.showAccess(AccessPage.HANDOVER) }, modifier = Modifier.fillMaxWidth()) {
                 Text(str(R.string.text_replace_an_old_device_186797a))
@@ -154,8 +215,8 @@ import net.dmsg.android.platform.SidecarCrypto
     }
 }
 
-private fun pairingReceipt(token: String): String =
-    "pair:" + SidecarCrypto.sha256Hex(token.trim().toByteArray())
+private fun pairingReceipt(token: String, role: String = "", caps: Set<String> = emptySet(), replaces: String = ""): String =
+    "pair:" + SidecarCrypto.sha256Hex("${token.trim()}|$role|${caps.sorted().joinToString(",")}|$replaces".toByteArray())
 
 @Composable fun PairApprovalScreen(client: ClientController, enrollmentOnly: Boolean = false) {
     val state by client.state.collectAsStateWithLifecycle()
@@ -163,93 +224,185 @@ private fun pairingReceipt(token: String): String =
     var reviewError by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<JsonObject?>(null) }
     var enrollment by remember { mutableStateOf<JsonObject?>(null) }
+    var chosenRole by remember { mutableStateOf("Administrator") }
+    var chosenCaps by remember { mutableStateOf(setOf("ContentSign", "VaultUnlock", "RootManage")) }
+    var chosenReplaces by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(true) }
     DisposableEffect(Unit) { visible = true; onDispose { visible = false } }
-    fun edit(value: String) { token = value; preview = null; enrollment = null; reviewError = null }
-    val requestKey = remember(token) { pairingReceipt(token) }
-    fun review() {
+
+    fun edit(value: String) {
+        token = value; preview = null; enrollment = null; reviewError = null; chosenReplaces = ""
+    }
+
+    val flexible = preview?.flag("flexible_role") == true
+    val requestKey = remember(token, flexible, chosenRole, chosenCaps, chosenReplaces) {
+        pairingReceipt(
+            token,
+            if (flexible) chosenRole else "",
+            if (flexible) chosenCaps else emptySet(),
+            chosenReplaces,
+        )
+    }
+
+    fun submitInspected(input: String, inspected: JsonObject, role: String, caps: Set<String>, replaces: String) {
+        val isFlexible = inspected.flag("flexible_role")
+        val roleArg = if (isFlexible) role else null
+        val capsArg = if (isFlexible) grantableDeviceCapabilities.filter { it in caps } else null
+        val replacesArg = replaces.trim().ifEmpty { null }
+        val key = pairingReceipt(input, roleArg.orEmpty(), capsArg?.toSet().orEmpty(), replacesArg.orEmpty())
+        client.approvals.request(
+            key,
+            active = { visible && token.trim() == input },
+            onError = { code -> if (visible && input == token.trim()) reviewError = code },
+        ) { core ->
+            core.approveDeviceEnrollment(input, roleArg, capsArg, replacesArg)
+        }
+    }
+
+    fun inspectOrApprove() {
         val input = token.trim()
+        if (input.isEmpty()) return
         reviewError = null
         client.perform({ it.inspectPairingRequest(input).decode().objectValue() }, key = "pair:inspect", replace = true,
             quiet = true, onError = { code -> if (visible && input == token.trim()) reviewError = code }) { inspected ->
             if (!visible || input != token.trim()) return@perform
-            val key = inspected.required("kind") == "approval_key"
-            if (enrollmentOnly && !key) { reviewError = "INVALID_INPUT"; return@perform }
-            val firstLoginPreview = inspected.text("kind") == "login_binding" && preview?.text("principal") != inspected.text("principal")
+            val isApprovalKey = inspected.required("kind") == "approval_key"
+            if (enrollmentOnly && !isApprovalKey) { reviewError = "INVALID_INPUT"; return@perform }
+            val nextRole = inspected.text("role") ?: "Administrator"
+            val nextCaps = inspected.optionalStrings("capabilities").filter { it in grantableDeviceCapabilities }.toSet()
+                .ifEmpty { setOf("ContentSign", "VaultUnlock", "RootManage") }
+            val nextReplaces = inspected.text("replaces").orEmpty()
+            chosenRole = nextRole
+            chosenCaps = nextCaps
+            chosenReplaces = nextReplaces
             preview = inspected
-            if (!firstLoginPreview && inspected.required("route") == "approve") client.approvals.request(
-                pairingReceipt(input),
-                active = { visible && token.trim() == input },
-                onError = { code -> if (visible && input == token.trim()) reviewError = code },
-            ) { core ->
-                if (inspected.text("kind") == "login_binding") return@request core.reviewBinding(input)
-                val device = inspected.required("device_id")
-                if (key) core.approveApprovalKey(input, device) else core.approvePairingRequest(input, device)
+            val needsOptions = inspected.flag("flexible_role") || inspected.required("route") == "quota_full"
+            if (!needsOptions && inspected.required("route") == "approve") {
+                submitInspected(input, inspected, nextRole, nextCaps, nextReplaces)
             }
         }
     }
+
     val qr by client.qr.state.collectAsStateWithLifecycle()
-    LaunchedEffect(qr.result) { client.qr.consume("pair-approval")?.let { edit(it); review() } }
+    LaunchedEffect(qr.result) { client.qr.consume("pair-approval")?.let { edit(it); inspectOrApprove() } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        reviewError?.let { code ->
-            Notice(if (code == "EXPIRED" || code == "VERSION_CONFLICT") str(R.string.pair_refresh_request) else errorText(code), true)
+        val inspected = preview
+        val route = inspected?.text("route")
+        val quota = parseDeviceQuota(inspected?.objOrNull("quota"))
+        when {
+            reviewError != null -> {
+                val code = reviewError!!
+                Notice(if (code == "EXPIRED" || code == "VERSION_CONFLICT") str(R.string.pair_refresh_request) else errorText(code), true)
+            }
+            route == "done" -> Notice(str(R.string.text_completed_6ff49bc))
+            route == "refresh" -> Notice(str(R.string.pair_refresh_request))
+            route == "quota_full" && chosenReplaces.isEmpty() -> Notice(str(R.string.device_quota_full_notice))
         }
-        if (preview?.text("route") != "handoff") {
+        if (route != "handoff") {
             DetailCard {
                 Text(str(if (enrollmentOnly) R.string.text_review_an_enrollment_request_65ae501 else R.string.text_authorize_another_device_d67d951), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(token, ::edit, Modifier.fillMaxWidth(), minLines = 2, maxLines = 5, label = { Text(str(R.string.text_device_request_a29f5e8)) })
                 OutlinedButton(onClick = { client.qr.open("pair-approval") }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_device_request_c50056e))
                 }
-                Button(onClick = ::review, enabled = token.isNotBlank() && !state.working("pair:inspect"), modifier = Modifier.fillMaxWidth()) {
-                    Text(str(R.string.text_review_request_cb6fb73))
+                if (inspected == null) {
+                    Button(onClick = ::inspectOrApprove, enabled = token.isNotBlank() && !state.working("pair:inspect"), modifier = Modifier.fillMaxWidth()) {
+                        Text(str(R.string.text_review_request_cb6fb73))
+                    }
                 }
             }
             ApprovalReceipt(client, requestKey)
         }
-        preview?.let { inspected ->
-            inspected.text("principal")?.let {
-                Section { CodeRow(str(R.string.join_identity), it) }
-            }
-            when (inspected.required("route")) {
-                "done" -> Notice(str(R.string.text_completed_6ff49bc))
-                "refresh" -> Notice(str(R.string.pair_refresh_request))
-                "handoff" -> {
-                    DetailCard {
-                        Text(str(if (enrollment == null) R.string.pair_continue_elsewhere else R.string.pair_enable_approvals), style = MaterialTheme.typography.titleMedium)
-                        Text(str(R.string.pair_scan_with_admin), style = MaterialTheme.typography.bodyMedium)
+        if (inspected != null) {
+            if (route != "handoff") {
+                DetailCard {
+                    inspected.text("code")?.let {
+                        Text(str(R.string.join_code), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SelectionContainer { Text(it, style = MaterialTheme.typography.headlineSmall.code().tabular(), color = MaterialTheme.colorScheme.primary) }
+                        Text(str(R.string.join_compare_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (enrollment == null) {
-                        DeviceRequestCode(client, token.trim(), inspected.text("device_id"), inspected.text("key_id"))
-                        val devices = inspected.strings("approvers")
-                        if (devices.isEmpty()) {
-                            Notice(str(R.string.pair_no_approver))
-                            Section { ListRow(str(R.string.text_account_recovery_04aaf7e), glyph = R.drawable.glyph_recovery) { client.navigation.open("recovery") } }
-                        } else DetailCard {
-                            devices.forEach { id -> LabeledCode(value = id, chunked = true) }
+                    val metaSummary = listOfNotNull(inspected.text("device_label"), inspected.text("device_platform")).joinToString(" · ")
+                    if (metaSummary.isNotBlank()) {
+                        LabelValue(str(R.string.device_name), metaSummary)
+                    }
+                    inspected.text("device_id")?.let { LabeledCode(str(R.string.text_device_id_b31993b), it) }
+                    inspected.text("principal")?.let { LabelValue(str(R.string.join_identity), it, code = true) }
+                }
+                if (inspected.flag("flexible_role")) {
+                    DeviceRoleAndPermissionsEditor(
+                        role = chosenRole,
+                        capabilities = chosenCaps,
+                        enabled = !state.working("approval:request:$requestKey"),
+                        onRoleChange = { nextRole ->
+                            chosenRole = nextRole
+                            chosenCaps = if (nextRole == "Administrator") setOf("ContentSign", "VaultUnlock", "RootManage")
+                            else setOf("ContentSign", "VaultUnlock")
+                        },
+                        onCapabilitiesChange = { chosenCaps = it },
+                    )
+                }
+                val replaceable = quota?.replaceableDevices.orEmpty()
+                if ((route == "quota_full" || quota?.quotaFull == true || inspected.text("replaces") != null) && replaceable.isNotEmpty()) {
+                    Section(title = str(R.string.device_replaces)) {
+                        if (route != "quota_full" && quota?.quotaFull != true) {
+                            RadioChoiceRow(
+                                title = str(R.string.device_replace_none),
+                                selected = chosenReplaces.isEmpty(),
+                            ) { chosenReplaces = "" }
+                        }
+                        replaceable.forEach { dev ->
+                            RadioChoiceRow(
+                                title = dev.displayLabel(deviceRoleText(dev.role)),
+                                selected = chosenReplaces == dev.id,
+                            ) { chosenReplaces = dev.id }
                         }
                     }
-                    if (enrollment == null && inspected.requiredFlag("can_enroll")) {
-                        OutlinedButton(
-                            onClick = {
-                                val input = token
-                                client.perform({ it.approvalKeyRequest(false).decode().objectValue() }, key = "pair:enrollment") {
-                                    if (visible && token == input) enrollment = it
-                                }
-                            },
-                            enabled = !state.working("pair:enrollment"),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(str(R.string.pair_enable_approvals)) }
-                    }
-                    enrollment?.let { key ->
-                        if (inspected.required("kind") == "device_pair") Notice(str(R.string.pair_after_registration))
-                        DeviceRequestCode(client, key.required("token"), key.required("device_id"), key.required("key_id"))
-                    }
-                    OutlinedButton(onClick = { edit(""); client.qr.open("pair-approval") }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_device_request_c50056e))
+                }
+                if (route == "approve" || route == "quota_full") {
+                    val quotaBlocked = route == "quota_full" && chosenReplaces.isEmpty()
+                    val capsValid = !inspected.flag("flexible_role") || chosenCaps.isNotEmpty()
+                    Button(
+                        onClick = { submitInspected(token.trim(), inspected, chosenRole, chosenCaps, chosenReplaces) },
+                        enabled = !quotaBlocked && capsValid && !state.working("approval:request:$requestKey"),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(str(R.string.device_continue_approval)) }
+                }
+            } else {
+                DetailCard {
+                    Text(str(if (enrollment == null) R.string.pair_continue_elsewhere else R.string.pair_enable_approvals), style = MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.pair_scan_with_admin), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (enrollment == null) {
+                    DeviceRequestCode(client, token.trim(), inspected.text("device_id"), inspected.text("key_id"))
+                    val devices = inspected.strings("approvers")
+                    if (devices.isEmpty()) {
+                        if (reviewError == null) Notice(str(R.string.pair_no_approver))
+                        Section { ListRow(str(R.string.text_account_recovery_04aaf7e), glyph = R.drawable.glyph_recovery) { client.navigation.open("recovery") } }
+                    } else DetailCard {
+                        devices.forEach { id -> LabeledCode(value = id, chunked = true) }
                     }
                 }
-                else -> Unit
+                if (enrollment == null && inspected.requiredFlag("can_enroll")) {
+                    OutlinedButton(
+                        onClick = {
+                            val input = token
+                            client.perform({ it.approvalKeyRequest(false).decode().objectValue() }, key = "pair:enrollment") {
+                                if (visible && token == input) enrollment = it
+                            }
+                        },
+                        enabled = !state.working("pair:enrollment"),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(str(R.string.pair_enable_approvals)) }
+                }
+                enrollment?.let { key ->
+                    if (reviewError == null && inspected.required("kind") in setOf("device_pair", "device_enroll")) {
+                        Notice(str(R.string.pair_after_registration))
+                    }
+                    DeviceRequestCode(client, key.required("token"), key.required("device_id"), key.required("key_id"))
+                }
+                OutlinedButton(onClick = { edit(""); client.qr.open("pair-approval") }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_device_request_c50056e))
+                }
             }
         }
     }

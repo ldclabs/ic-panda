@@ -18,6 +18,8 @@
 	<string>有 %lld 台已撤銷或已不在你帳號中的裝置仍綁定在此錢包上。</string>
 	<key>%lld files · %@</key>
 	<string>%lld 個檔案 · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>已啟用 %lld / %lld 台裝置</string>
 	<key>%lld selected</key>
 	<string>已選 %lld 封</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>帳戶</string>
 	<key>Account ID</key>
 	<string>帳號 ID</string>
+	<key>Account ID or @handle</key>
+	<string>帳號 ID 或 @名稱</string>
 	<key>Account cloud storage</key>
 	<string>帳戶雲端儲存</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>新增通行密鑰登入</string>
 	<key>Add account</key>
 	<string>新增帳號</string>
+	<key>Add as a new device</key>
+	<string>作為新裝置加入</string>
 	<key>Add as new</key>
 	<string>新增項目</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>在檔案上選擇「透過連結分享」，就能傳給任何人。對方不需要 dMsg 帳號或應用程式。</string>
 	<key>Choose a credential for:</key>
 	<string>為以下物件選擇登入憑據：</string>
+	<key>Choose a device to replace</key>
+	<string>選擇要替換的裝置</string>
 	<key>Choose a file</key>
 	<string>選擇檔案</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>請在最初選擇的帳號中繼續此匯入。</string>
 	<key>Continue to DNS records</key>
 	<string>下一步：配置 DNS</string>
+	<key>Continue to approval</key>
+	<string>繼續審批</string>
 	<key>Continue with Internet Identity</key>
 	<string>使用 Internet Identity 登入</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>裝置 ID</string>
 	<key>Device ID shown on the new device</key>
 	<string>新裝置顯示的裝置 ID</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>裝置已獲批准，請驗證身分以解鎖工作區。</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>裝置認證暫時不可用。鑰匙已保留，請在解鎖此裝置後重試。</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Internet Identity 登入到期後，仍可透過系統身分驗證解鎖本機內容。</string>
+	<key>Device name</key>
+	<string>裝置名稱</string>
 	<key>Device pairing request QR code</key>
 	<string>裝置配對請求QR 碼</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>加密的顯示資料、附件快取和雲端檔案目錄可以重新下載。清除後保留保險庫、訊息、本機檔案庫和未同步的內容。</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>端對端加密並在你的裝置間同步。</string>
 	<key>Encrypting</key>
 	<string>正在加密</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>輸入接收裝置顯示的工作階段碼。</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>請輸入有效帳號 ID，每行一個。</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>輸入你的 @名稱 或 20 位帳號 ID，產生一步授權 QR 碼。</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>若帳戶啟用了離線紙卡恢復，請在此輸入 DMSG-PQK1-... 紙卡文字。</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>加入已有錢包</string>
 	<key>Join channel</key>
 	<string>加入頻道</string>
+	<key>Join mode</key>
+	<string>加入方式</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>換機需要一台仍可解鎖的授權裝置。遺失全部授權裝置後，即使找回登入，也無法復原雲端內容。</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>無法載入方案權益，請再試一次。</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>此版本的 App 無法變更方案。你目前的方案和用量仍可查看。</string>
+	<key>Platform</key>
+	<string>平台</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus 及以上方案可以透過連結向任何人收取檔案。對方無需帳號，只能看到自己傳送的內容，檔案只有你能開啟。</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>取代為</string>
 	<key>Replaces %@</key>
 	<string>取代了 %@</string>
+	<key>Replaces device</key>
+	<string>替換裝置</string>
 	<key>Reply</key>
 	<string>回覆</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>檢查本機發現</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>檢查舊快照，必要時撤銷仍有效的連結。</string>
+	<key>Review permission changes</key>
+	<string>核對權限變更</string>
 	<key>Review permissions</key>
 	<string>審查權限</string>
 	<key>Review publication or resume</key>
@@ -3157,7 +3183,7 @@
 	<key>Scan device request</key>
 	<string>掃描裝置請求</string>
 	<key>Scan invitation</key>
-	<string>掃描邀請</string>
+	<string>掃描邀請碼</string>
 	<key>Scan or paste an invitation from an authorized device.</key>
 	<string>掃描已授權裝置上的 QR 碼，或貼上該裝置提供的邀請。</string>
 	<key>Scan receiver QR code</key>
@@ -3400,10 +3426,14 @@
 	<string>放大顯示</string>
 	<key>Show in library</key>
 	<string>在檔案庫中顯示</string>
+	<key>Show join QR code</key>
+	<string>產生本機加入 QR 碼</string>
 	<key>Show my public profile</key>
 	<string>顯示我的公開資料</string>
 	<key>Show share link</key>
 	<string>顯示分享連結</string>
+	<key>Show this iPhone QR</key>
+	<string>出示本機 QR 碼</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>正在顯示已儲存的內容，最近一次同步未完成。</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>登入</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>請重新登入，解鎖這台 iPhone 上的加密工作區。</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>請先完成登入驗證，再產生此 iPhone 的 QR 碼供已授權裝置掃描。</string>
 	<key>Sign in to another account</key>
 	<string>登入其他帳號</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>付費會員已結束，目前為 Free 方案。</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>密碼管理器已儲存通行密鑰，但 dMsg 尚未確認註冊。請先嘗試用它登入，再決定是否建立新的密鑰。</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>目前方案已達活躍裝置數量上限。可在下方選擇一台現有裝置直接替換。</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>您的後量子信箱金鑰（X-Wing + ML-DSA-65）獨立於工作階段金鑰輪換，歷史加密郵件始終保持可讀。</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

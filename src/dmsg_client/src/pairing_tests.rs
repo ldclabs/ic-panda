@@ -19,6 +19,8 @@ fn receiver(client: &Client) -> Receiver {
             key: Hash::new([71; 32]),
             submit_token: Hash::new([72; 32]),
             binding: None,
+            replaces: None,
+            single_enroll: false,
         },
         generation: client.session_generation,
     }
@@ -472,4 +474,91 @@ fn v3_invitation_parsing_and_dual_mailbox_resolution() {
         linked_only["candidate"]["code"],
         account_join::comparison(&host.invitation, None, &device_input)
     );
+}
+
+#[test]
+fn v4_single_enroll_invitation_and_device_meta_round_trip() {
+    use dmsg_types::user::{Capability, PendingAuthBinding};
+
+    let now = now_ms();
+    let old_dir = TempDir::new();
+    let new_dir = TempDir::new();
+    let old = unlocked(&old_dir.0, false, None);
+    let mut new = unlocked(&new_dir.0, false, None);
+    let _ = new
+        .set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+        .unwrap();
+
+    let mut host = receiver(&old);
+    host.invitation.single_enroll = true;
+    host.invitation.replaces = Some(Hash::new([0xaa; 32]));
+    host.invitation.expires_at = now + account::APPROVAL_MS;
+    let invite_view = host.view().unwrap();
+    let invite_token = invite_view["token"].as_str().unwrap();
+    assert!(invite_token.starts_with(ENROLL_INVITE_PREFIX));
+    let parsed_invite = Invitation::parse(invite_token, now).unwrap();
+    assert!(parsed_invite.single_enroll);
+    assert_eq!(parsed_invite.replaces, Some(Hash::new([0xaa; 32])));
+    assert!(parsed_invite.binding.is_none());
+
+    let account = old.account().unwrap();
+    let principal = Principal::from_slice(&[88; 29]);
+    let pending_auth = PendingAuthBinding {
+        principal,
+        nonce: Hash::new([0x33; 32]),
+    };
+    let (packet, enroll_token) = new
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            1,
+            ControllerRole::Administrator,
+            None,
+            true,
+            None,
+            None,
+            Some(pending_auth),
+            parsed_invite.replaces,
+            parsed_invite.expires_at,
+        )
+        .unwrap();
+    assert_eq!(packet.label.as_deref(), Some("iPhone 17 Pro"));
+    assert_eq!(packet.platform.as_deref(), Some("iOS"));
+
+    let sealed = delivery(&host, &enroll_token);
+    let preview = host.candidate(&old, &sealed, now).unwrap();
+    assert_eq!(preview["candidate"]["kind"], "device_enroll");
+    assert_eq!(preview["candidate"]["flexible_role"], true);
+    assert_eq!(preview["candidate"]["code"], packet.comparison_code());
+    assert_eq!(preview["candidate"]["device_label"], "iPhone 17 Pro");
+    assert_eq!(preview["candidate"]["device_platform"], "iOS");
+    assert_eq!(preview["candidate"]["principal"], principal.to_text());
+    assert_eq!(preview["candidate"]["replaces"], hex::encode([0xaa; 32]));
+
+    // Admin can override role & capabilities without invalidating the joining device's proof.
+    let mut inspected = old.inspect_pairing_at(&enroll_token, now).unwrap();
+    let mut member_dev = inspected.device.clone();
+    member_dev.role = ControllerRole::Member;
+    member_dev.capabilities = vec![Capability::ContentSign, Capability::VaultUnlock];
+    inspected
+        .apply_admin_choice(member_dev.clone(), Some(Hash::new([0xbb; 32])))
+        .unwrap();
+    assert_eq!(inspected.device.role, ControllerRole::Member);
+    assert_eq!(inspected.replaces, Some(Hash::new([0xbb; 32])));
+
+    // Encrypted device metadata records and reads back cleanly.
+    let recorded = old
+        .record_device_meta(
+            member_dev.device_id,
+            packet.label.as_deref(),
+            packet.platform.as_deref(),
+        )
+        .unwrap();
+    assert_eq!(recorded.label.as_deref(), Some("iPhone 17 Pro"));
+    let map = old.device_meta_map();
+    assert_eq!(
+        map[&member_dev.device_id].label.as_deref(),
+        Some("iPhone 17 Pro")
+    );
+    assert_eq!(map[&member_dev.device_id].platform.as_deref(), Some("iOS"));
 }

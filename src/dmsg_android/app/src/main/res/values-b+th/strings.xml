@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"เปิดพื้นที่ทำงานตัวอย่าง"</string>
     <string name="demo_code_label" formatted="false">"รหัสเข้าถึง"</string>
     <string name="device_content_signing" formatted="false">"การลงนามเนื้อหา"</string>
+    <string name="device_continue_approval" formatted="false">"ดำเนินการอนุมัติต่อ"</string>
+    <string name="device_name" formatted="false">"ชื่ออุปกรณ์"</string>
+    <string name="device_name_hint" formatted="false">"เข้ารหัสแบบต้นทางถึงปลายทางและซิงก์ข้ามอุปกรณ์ของคุณ"</string>
+    <string name="device_platform" formatted="false">"แพลตฟอร์ม"</string>
+    <string name="device_quota_full_notice" formatted="false">"แพ็กเกจของคุณถึงขีดจำกัดอุปกรณ์ที่ใช้งานอยู่แล้ว เลือกอุปกรณ์ด้านล่างเพื่อแทนที่โดยตรง"</string>
+    <string name="device_quota_used_format" formatted="true">"อุปกรณ์ที่ใช้งานอยู่ %1$s จาก %2$s เครื่อง"</string>
+    <string name="device_replace_none" formatted="false">"เพิ่มเป็นอุปกรณ์ใหม่"</string>
+    <string name="device_replace_pick" formatted="false">"เลือกอุปกรณ์ที่จะแทนที่"</string>
+    <string name="device_replaces" formatted="false">"แทนที่อุปกรณ์"</string>
+    <string name="device_review_permissions" formatted="false">"ตรวจสอบการเปลี่ยนสิทธิ์"</string>
     <string name="dynamic_color" formatted="false">"สีแบบไดนามิก"</string>
     <string name="dynamic_color_detail" formatted="false">"สีจะเปลี่ยนตามวอลเปเปอร์ของคุณ"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"ตรวจสอบว่ารหัสบนอุปกรณ์ทั้งสองตรงกันก่อนอนุมัติ"</string>
     <string name="join_confirm" formatted="false">"ใช้วิธีเข้าสู่ระบบนี้กับบัญชีและเพิ่มอุปกรณ์นี้"</string>
     <string name="join_create" formatted="false">"สร้างบัญชีแยกต่างหาก"</string>
+    <string name="join_generate_qr" formatted="false">"แสดงคิวอาร์โค้ดเข้าร่วม"</string>
     <string name="join_identity" formatted="false">"ข้อมูลประจำตัวในการเข้าสู่ระบบ"</string>
     <string name="join_other" formatted="false">"วิธีเข้าสู่ระบบนี้ผูกกับบัญชีอื่น โปรดเลือกวิธีอื่น"</string>
+    <string name="join_ready_to_unlock" formatted="false">"อนุมัติอุปกรณ์แล้ว ยืนยันตัวตนเพื่อปลดล็อกพื้นที่ทำงาน"</string>
     <string name="join_scan_hint" formatted="false">"สแกนรหัสบนอุปกรณ์ที่ได้รับอนุญาตเพื่อเปิดบัญชีนั้น"</string>
     <string name="join_show_hint" formatted="false">"บนอุปกรณ์ใหม่ ให้เลือกเปิดบัญชีที่มีอยู่แล้วสแกนรหัสนี้"</string>
+    <string name="join_show_phone_qr" formatted="false">"แสดง QR ของโทรศัพท์นี้"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"ลงชื่อเข้าใช้ก่อน แล้วแสดงคิวอาร์โค้ดของโทรศัพท์นี้ให้อุปกรณ์ที่ได้รับอนุญาตสแกน"</string>
+    <string name="join_target_hint" formatted="false">"กรอก @ชื่อผู้ใช้ หรือรหัสบัญชี 20 ตัวอักษรเพื่อแสดงคิวอาร์โค้ดเข้าร่วมในขั้นตอนเดียว"</string>
+    <string name="join_target_label" formatted="false">"รหัสบัญชี หรือ @ชื่อผู้ใช้"</string>
     <string name="join_wait_device" formatted="false">"กำลังรออนุมัติอุปกรณ์"</string>
     <string name="join_wait_login" formatted="false">"กำลังรออนุมัติวิธีเข้าสู่ระบบ"</string>
     <string name="keep_remote_mail" formatted="false">"เก็บเวอร์ชันบนเซิร์ฟเวอร์"</string>

@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Abrir espaço de exemplo"</string>
     <string name="demo_code_label" formatted="false">"Código de acesso"</string>
     <string name="device_content_signing" formatted="false">"Assinatura de conteúdo"</string>
+    <string name="device_continue_approval" formatted="false">"Continuar para aprovação"</string>
+    <string name="device_name" formatted="false">"Nome do dispositivo"</string>
+    <string name="device_name_hint" formatted="false">"Criptografado de ponta a ponta e sincronizado entre seus dispositivos."</string>
+    <string name="device_platform" formatted="false">"Plataforma"</string>
+    <string name="device_quota_full_notice" formatted="false">"Seu plano atingiu o limite de dispositivos ativos. Selecione um dispositivo ativo abaixo para substituí-lo diretamente."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s de %2$s dispositivos ativos"</string>
+    <string name="device_replace_none" formatted="false">"Adicionar como novo dispositivo"</string>
+    <string name="device_replace_pick" formatted="false">"Escolher dispositivo para substituir"</string>
+    <string name="device_replaces" formatted="false">"Substitui o dispositivo"</string>
+    <string name="device_review_permissions" formatted="false">"Revisar alterações de permissão"</string>
     <string name="dynamic_color" formatted="false">"Cores dinâmicas"</string>
     <string name="dynamic_color_detail" formatted="false">"As cores acompanham seu plano de fundo."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Antes de aprovar, confira se os dois dispositivos mostram o mesmo código."</string>
     <string name="join_confirm" formatted="false">"Usar este login para esta conta e adicionar este dispositivo"</string>
     <string name="join_create" formatted="false">"Criar uma conta separada"</string>
+    <string name="join_generate_qr" formatted="false">"Mostrar QR code de entrada"</string>
     <string name="join_identity" formatted="false">"Identidade de login"</string>
     <string name="join_other" formatted="false">"Este login pertence a outra conta. Escolha outro login."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Dispositivo aprovado. Confirme sua identidade para desbloquear o espaço de trabalho."</string>
     <string name="join_scan_hint" formatted="false">"Leia o código em um dispositivo autorizado para abrir a conta dele."</string>
     <string name="join_show_hint" formatted="false">"No novo dispositivo, escolha Abrir uma conta existente e leia este código."</string>
+    <string name="join_show_phone_qr" formatted="false">"Mostrar QR deste telefone"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Entre primeiro e depois mostre o QR code deste telefone para escaneá-lo em um dispositivo autorizado."</string>
+    <string name="join_target_hint" formatted="false">"Digite seu @nome ou o ID da conta de 20 caracteres para exibir um QR code em uma etapa."</string>
+    <string name="join_target_label" formatted="false">"ID da conta ou @nome"</string>
     <string name="join_wait_device" formatted="false">"Aguardando aprovação do dispositivo"</string>
     <string name="join_wait_login" formatted="false">"Aguardando aprovação do login"</string>
     <string name="keep_remote_mail" formatted="false">"Manter versão remota"</string>

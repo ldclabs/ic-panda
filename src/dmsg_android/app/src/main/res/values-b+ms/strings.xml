@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Buka ruang kerja sampel"</string>
     <string name="demo_code_label" formatted="false">"Kod akses"</string>
     <string name="device_content_signing" formatted="false">"Tandatangan kandungan"</string>
+    <string name="device_continue_approval" formatted="false">"Teruskan ke kelulusan"</string>
+    <string name="device_name" formatted="false">"Nama peranti"</string>
+    <string name="device_name_hint" formatted="false">"Disulitkan hujung ke hujung dan disegerakkan merentas peranti anda."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Pelan anda telah mencapai had peranti aktif. Pilih peranti aktif di bawah untuk menggantikannya terus."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s daripada %2$s peranti aktif"</string>
+    <string name="device_replace_none" formatted="false">"Tambah sebagai peranti baharu"</string>
+    <string name="device_replace_pick" formatted="false">"Pilih peranti untuk diganti"</string>
+    <string name="device_replaces" formatted="false">"Menggantikan peranti"</string>
+    <string name="device_review_permissions" formatted="false">"Semak perubahan kebenaran"</string>
     <string name="dynamic_color" formatted="false">"Warna dinamik"</string>
     <string name="dynamic_color_detail" formatted="false">"Warna mengikut kertas dinding anda."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Pastikan kedua-dua peranti memaparkan kod yang sama sebelum meluluskan."</string>
     <string name="join_confirm" formatted="false">"Gunakan log masuk ini untuk akaun ini dan tambah peranti ini"</string>
     <string name="join_create" formatted="false">"Cipta akaun berasingan"</string>
+    <string name="join_generate_qr" formatted="false">"Tunjukkan kod QR sertai"</string>
     <string name="join_identity" formatted="false">"Identiti log masuk"</string>
     <string name="join_other" formatted="false">"Log masuk ini milik akaun lain. Pilih log masuk lain."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Peranti diluluskan. Sahkan identiti anda untuk membuka kunci ruang kerja."</string>
     <string name="join_scan_hint" formatted="false">"Imbas kod pada peranti yang dibenarkan untuk membuka akaunnya."</string>
     <string name="join_show_hint" formatted="false">"Pada peranti baharu, pilih Buka akaun sedia ada dan imbas kod ini."</string>
+    <string name="join_show_phone_qr" formatted="false">"Tunjukkan QR telefon ini"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Log masuk dahulu, kemudian tunjukkan kod QR telefon ini untuk diimbas oleh peranti yang dibenarkan."</string>
+    <string name="join_target_hint" formatted="false">"Masukkan @nama atau ID akaun 20 aksara untuk memaparkan kod QR sertai satu langkah."</string>
+    <string name="join_target_label" formatted="false">"ID akaun atau @nama"</string>
     <string name="join_wait_device" formatted="false">"Menunggu kelulusan peranti"</string>
     <string name="join_wait_login" formatted="false">"Menunggu kelulusan log masuk"</string>
     <string name="keep_remote_mail" formatted="false">"Kekalkan versi pelayan"</string>

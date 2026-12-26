@@ -10,6 +10,7 @@
   import Checkbox from '../components/Checkbox.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import QrCamera from '../components/QrCamera.svelte'
   import QrImage from '../components/QrImage.svelte'
   import Icon from '../components/Icon.svelte'
   import DeviceAuthorization from './DeviceAuthorization.svelte'
@@ -38,7 +39,7 @@
     key: 'approvalKey', 'key-request': 'keyRequest', bound: 'deviceBound'
   }
   const descriptions: Record<Editor, Label> = {
-    policy: 'securityApprovalHint', hardware: 'securityApprovalHint', login: 'approveLoginHint',
+    policy: 'securityApprovalHint', hardware: 'securityApprovalHint', login: 'scanDeviceRequestHint',
     key: 'approvalKeysHint', 'key-request': 'keyRequestHint', bound: 'deviceBoundHint'
   }
   const OPTIONAL = ['payment', 'attestation']
@@ -59,7 +60,9 @@
   let purposes = $state<string[]>([])
   let extra = $state<string[]>([])
   let request = $state('')
-  let shown = $state('')
+  let loginPreview = $state<{ principal?: string; code?: string } | null>(null)
+  let loginScanning = $state(false)
+  let loginTurn = 0
   let biometryOnly = $state(false)
   let made = $state<any>(null)
   let unprotected = $state<any>(null)
@@ -78,7 +81,7 @@
     switch (editor) {
       case 'policy': return !!policy && !pending.policy
       case 'hardware': return approvalKnown && hardwareChanged && !!own?.here && !own.fingerprints_changed && !keyError && !pending.hardware
-      case 'login': return !!request.trim() && !!shown.trim()
+      case 'login': return !!request.trim()
       case 'key': return approvalKnown && !!keys?.available && !keyError && !pending.key
       case 'key-request': return approvalKnown && !!keys?.available && !keyError && !made
       case 'bound': return !!canBindDevice && !keys.device_bound && !keyError
@@ -127,16 +130,54 @@
     purposes = [...security.policy.allowed_purposes]
     extra = (keys?.policy ?? []).filter((p: string) => OPTIONAL.includes(p))
     request = ''
-    shown = ''
+    loginPreview = null
+    loginScanning = false
+    loginTurn++
     biometryOnly = false
     made = null
     error = ''
     open = true
   }
 
+  function setLoginRequest(value: string) {
+    const turn = ++loginTurn
+    request = value
+    loginPreview = null
+    error = ''
+    const trimmed = value.trim()
+    if (!trimmed) return
+    void call<any>('device/pair_inspect', { token: trimmed }).then((preview) => {
+      if (alive && open && editor === 'login' && loginTurn === turn && preview?.principal) {
+        loginPreview = { principal: preview.principal, code: preview.code }
+      }
+    }).catch(() => {})
+  }
+
+  async function scanLoginFrame(image: string) {
+    const turn = loginTurn
+    const preview = await call<any>('device/pair_scan', { image })
+    if (!alive || !open || editor !== 'login' || loginTurn !== turn || !loginScanning) return
+    loginScanning = false
+    request = preview.token
+    loginPreview = { principal: preview.principal, code: preview.code }
+  }
+
+  async function scanLoginImage(source: 'file' | 'clipboard') {
+    const turn = ++loginTurn
+    busy = true; error = ''
+    try {
+      const preview = await bridge<any>(() => window.dmsg.deviceQrImage(source))
+      if (alive && open && editor === 'login' && loginTurn === turn && preview) {
+        request = preview.token
+        loginPreview = { principal: preview.principal, code: preview.code }
+      }
+    } catch (e) { if (alive && loginTurn === turn) error = errorText(e) }
+    finally { if (alive && loginTurn === turn) busy = false }
+  }
+
   function setOpen(value: boolean) {
     open = value
-    if (!value) error = ''
+    if (!value) { loginScanning = false; loginTurn++; error = '' }
   }
 
   async function guard(work: () => Promise<void>) {
@@ -174,7 +215,7 @@
     if (editor === 'policy') return ask('account/policy', policy, 'policy')
     if (editor === 'hardware') return ask('account/hardware_policy', { purposes: [...CONTROL, ...extra] }, 'hardware')
     if (editor === 'key') return ask('device/key_register', { biometry_only: biometryOnly }, 'key')
-    if (editor === 'login') return ask('account/bind_approve', { token: request.trim(), principal: shown.trim() })
+    if (editor === 'login') return ask('account/bind_approve', { token: request.trim(), ...(loginPreview?.principal ? { principal: loginPreview.principal } : {}) })
     if (editor === 'key-request') return guard(async () => {
       const result = await call('device/key_request', { biometry_only: biometryOnly })
       if (alive) made = result
@@ -376,8 +417,22 @@
         </div>
       {/if}
     {:else if editor === 'login'}
-      <SecretInput label={t('pasteRequest')} bind:value={request} multiline disabled={blocked} testid="approve-request" />
-      <TextField label={t('principalShown')} bind:value={shown} mono disabled={blocked} data-testid="approve-shown" />
+      {#if loginScanning}
+        <QrCamera onImage={scanLoginFrame} onCancel={() => { loginTurn++; loginScanning = false }} />
+      {:else}
+        <div class="flex flex-wrap gap-2">
+          <button class={buttonClass('secondary', 'sm')} disabled={blocked} onclick={() => { loginTurn++; loginScanning = true }}><Icon name="scan" />{t('scanQrCamera')}</button>
+          <button class={buttonClass('secondary', 'sm')} disabled={blocked} onclick={() => scanLoginImage('file')}>{t('scanQrImage')}</button>
+          <button class={buttonClass('secondary', 'sm')} disabled={blocked} onclick={() => scanLoginImage('clipboard')}>{t('scanQrClipboard')}</button>
+        </div>
+        <SecretInput label={t('pasteRequest')} bind:value={() => request, setLoginRequest} multiline disabled={blocked} testid="approve-request" />
+        {#if loginPreview?.principal}
+          <dl>
+            {#if loginPreview.code}<Fact label={t('joinCode')}><b class="font-mono text-code tabular-nums" dir="ltr">{loginPreview.code}</b></Fact>{/if}
+            <Fact label={t('principalShown')}><Id id={loginPreview.principal} full wrap /></Fact>
+          </dl>
+        {/if}
+      {/if}
     {:else if made && editor === 'key-request'}
       <TextField label={`${t('device')} · ${t('thisDevice')}`} readonly value={made.device_id} mono />
       {#if made.key_id}<Fact label={t('approvalKey')}><Id id={made.key_id} full wrap /></Fact>{/if}

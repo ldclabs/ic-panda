@@ -18,6 +18,8 @@
 	<string>Устройств, отозванных или уже отсутствующих в вашем аккаунте, но всё ещё привязанных к этому кошельку: %lld.</string>
 	<key>%lld files · %@</key>
 	<string>Файлов: %lld · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>Активно устройств: %lld из %lld</string>
 	<key>%lld selected</key>
 	<string>Выбрано: %lld</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Аккаунт</string>
 	<key>Account ID</key>
 	<string>ID аккаунта</string>
+	<key>Account ID or @handle</key>
+	<string>ID аккаунта или @имя</string>
 	<key>Account cloud storage</key>
 	<string>Облачное хранилище аккаунта</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Добавить вход по ключу доступа</string>
 	<key>Add account</key>
 	<string>Добавить аккаунт</string>
+	<key>Add as a new device</key>
+	<string>Добавить как новое устройство</string>
 	<key>Add as new</key>
 	<string>Добавить как новую</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Выберите «Поделиться ссылкой» у файла, чтобы отправить его кому угодно. Аккаунт и приложение dMsg не нужны.</string>
 	<key>Choose a credential for:</key>
 	<string>Выберите учётные данные для:</string>
+	<key>Choose a device to replace</key>
+	<string>Выберите заменяемое устройство</string>
 	<key>Choose a file</key>
 	<string>Выбрать файл</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Продолжите импорт в первоначально выбранном аккаунте.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Перейти к подтверждению</string>
 	<key>Continue with Internet Identity</key>
 	<string>Продолжить с Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>ID устройства</string>
 	<key>Device ID shown on the new device</key>
 	<string>Идентификатор на новом устройстве</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Устройство одобрено. Подтвердите личность, чтобы разблокировать рабочее пространство.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Аутентификация устройства временно недоступна. Ключи сохранены; повторите попытку после разблокировки устройства.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Проверка личности на устройстве открывает локальные данные даже после истечения сеанса Internet Identity.</string>
+	<key>Device name</key>
+	<string>Имя устройства</string>
 	<key>Device pairing request QR code</key>
 	<string>QR-код запроса сопряжения</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Зашифрованные данные отображения, кэш вложений и списки облачных файлов можно загрузить повторно. Сейф, сообщения, локальная библиотека и несинхронизированные изменения сохранятся.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Сквозное шифрование и синхронизация между вашими устройствами.</string>
 	<key>Encrypting</key>
 	<string>Шифрование</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Введите код сеанса, который показывает принимающее устройство.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Введите действительные ID аккаунтов, по одному в строке.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Введите @имя или 20-символьный ID аккаунта, чтобы показать QR-код для входа в один шаг.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Введите текст бумажной карты DMSG-PQK1-..., если для этой учётной записи используется офлайн-восстановление PQ.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Присоединиться к существующему кошельку</string>
 	<key>Join channel</key>
 	<string>Присоединиться к каналу</string>
+	<key>Join mode</key>
+	<string>Способ входа</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Для смены устройства сохраните авторизованное устройство, которое можете разблокировать. Если все они потеряны, восстановление входа не вернёт облачные данные.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Не удалось загрузить возможности планов. Повторите попытку.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>В этой версии приложения нельзя изменить тариф. Текущий тариф и использование остаются доступными.</string>
+	<key>Platform</key>
+	<string>Платформа</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>С тарифом Plus и выше можно попросить файлы у кого угодно по ссылке. Учётная запись не нужна, каждый видит только своё, а открыть файлы можете только вы.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Ключ на замену</string>
 	<key>Replaces %@</key>
 	<string>Заменяет %@</string>
+	<key>Replaces device</key>
+	<string>Заменяет устройство</string>
 	<key>Reply</key>
 	<string>Ответить</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Проверить локальный результат</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Проверьте старые снимки и при необходимости отзовите действующие ссылки.</string>
+	<key>Review permission changes</key>
+	<string>Проверить изменение прав</string>
 	<key>Review permissions</key>
 	<string>Проверить разрешения</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Показать крупным шрифтом</string>
 	<key>Show in library</key>
 	<string>Показать в библиотеке</string>
+	<key>Show join QR code</key>
+	<string>Показать QR-код для входа</string>
 	<key>Show my public profile</key>
 	<string>Показывать мой публичный профиль</string>
 	<key>Show share link</key>
 	<string>Показать ссылку для доступа</string>
+	<key>Show this iPhone QR</key>
+	<string>Показать QR этого iPhone</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Показаны сохранённые данные. Последняя синхронизация не завершилась.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Вход</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Войдите снова, чтобы разблокировать зашифрованное рабочее пространство на этом iPhone.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Сначала войдите, затем покажите QR-код этого iPhone для сканирования с авторизованного устройства.</string>
 	<key>Sign in to another account</key>
 	<string>Войти в другой аккаунт</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Платная подписка закончилась. Теперь действует Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Менеджер паролей сохранил ключ доступа, но dMsg не смог подтвердить регистрацию. Попробуйте войти с этим ключом, прежде чем создавать другой.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Достигнут лимит активных устройств вашего тарифа. Выберите активное устройство ниже для прямой замены.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

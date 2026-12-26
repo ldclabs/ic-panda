@@ -18,6 +18,8 @@
 	<string>%lld ingetrokken of niet meer in je account aanwezige apparaten zijn nog aan deze wallet gekoppeld.</string>
 	<key>%lld files · %@</key>
 	<string>%lld bestanden · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld van %lld apparaten actief</string>
 	<key>%lld selected</key>
 	<string>%lld geselecteerd</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Account</string>
 	<key>Account ID</key>
 	<string>Account-ID</string>
+	<key>Account ID or @handle</key>
+	<string>Account-ID of @naam</string>
 	<key>Account cloud storage</key>
 	<string>Cloudopslag van account</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Aanmelding met toegangssleutel toevoegen</string>
 	<key>Add account</key>
 	<string>Account toevoegen</string>
+	<key>Add as a new device</key>
+	<string>Als nieuw apparaat toevoegen</string>
 	<key>Add as new</key>
 	<string>Als nieuw toevoegen</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Kies Delen via link bij een bestand om het naar iedereen te sturen. Een dMsg-account of -app is niet nodig.</string>
 	<key>Choose a credential for:</key>
 	<string>Kies een referentie voor:</string>
+	<key>Choose a device to replace</key>
+	<string>Kies een apparaat om te vervangen</string>
 	<key>Choose a file</key>
 	<string>Kies een bestand</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Ga door met deze import in het account dat je oorspronkelijk hebt geselecteerd.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Doorgaan naar goedkeuring</string>
 	<key>Continue with Internet Identity</key>
 	<string>Ga verder met Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>Apparaat-ID</string>
 	<key>Device ID shown on the new device</key>
 	<string>Apparaat-ID op het nieuwe apparaat</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Apparaat goedgekeurd. Bevestig je identiteit om je werkruimte te ontgrendelen.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Apparaatverificatie is tijdelijk niet beschikbaar. Je sleutels worden bewaard; probeer het opnieuw wanneer dit apparaat is ontgrendeld.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Apparaatverificatie ontgrendelt lokale inhoud ook nadat je Internet Identity-sessie is verlopen.</string>
+	<key>Device name</key>
+	<string>Apparaatnaam</string>
 	<key>Device pairing request QR code</key>
 	<string>Apparaatkoppelingsverzoek QR-code</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Versleutelde weergavegegevens, bijlagen in cache en bestandslijsten uit de cloud kunnen opnieuw worden gedownload. De kluis, berichten, lokale bibliotheek en niet-gesynchroniseerd werk blijven behouden.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>End-to-end versleuteld en gesynchroniseerd tussen je apparaten.</string>
 	<key>Encrypting</key>
 	<string>Versleutelen</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Voer de sessiecode in die het ontvangende apparaat toont.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Voer geldige account-ID's in, één per regel.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Voer je @naam of 20-tekens account-ID in om een QR-code in één stap te tonen.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Voer uw papieren kaart DMSG-PQK1-... in als dit account offline post-kwantumherstel gebruikt.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Sluit je aan bij een bestaande portemonnee</string>
 	<key>Join channel</key>
 	<string>Deelnemen aan kanaal</string>
+	<key>Join mode</key>
+	<string>Deelnamemodus</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Bewaar een bevoegd apparaat dat je kunt ontgrendelen om van apparaat te wisselen. Als ze allemaal verloren gaan, herstelt opnieuw toegang krijgen geen cloudinhoud.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>De abonnementsvoordelen konden niet worden geladen. Probeer het opnieuw.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>In deze versie van de app kun je je abonnement niet wijzigen. Je huidige abonnement en gebruik blijven beschikbaar.</string>
+	<key>Platform</key>
+	<string>Platform</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Vanaf Plus kun je iedereen via een link om bestanden vragen. Geen account nodig, iedereen ziet alleen wat diegene zelf stuurde, en alleen jij kunt de bestanden openen.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Vervangende sleutel</string>
 	<key>Replaces %@</key>
 	<string>Vervangt %@</string>
+	<key>Replaces device</key>
+	<string>Vervangt apparaat</string>
 	<key>Reply</key>
 	<string>Antwoord</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Controleer lokale bevindingen</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Bekijk oude snapshots en trek indien nodig de resterende links in.</string>
+	<key>Review permission changes</key>
+	<string>Rechtenwijzigingen controleren</string>
 	<key>Review permissions</key>
 	<string>Machtigingen controleren</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>In grote letters tonen</string>
 	<key>Show in library</key>
 	<string>Tonen in bibliotheek</string>
+	<key>Show join QR code</key>
+	<string>Deelname-QR tonen</string>
 	<key>Show my public profile</key>
 	<string>Mijn openbare profiel tonen</string>
 	<key>Show share link</key>
 	<string>Deellink tonen</string>
+	<key>Show this iPhone QR</key>
+	<string>QR van deze iPhone tonen</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Opgeslagen inhoud weergeven. De laatste synchronisatie is niet voltooid.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Log in</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Meld je opnieuw aan om je gecodeerde werkruimte op deze iPhone te ontgrendelen.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Log eerst in en toon daarna de QR-code van deze iPhone om te scannen met een geautoriseerd apparaat.</string>
 	<key>Sign in to another account</key>
 	<string>Log in op een ander account</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Je betaalde lidmaatschap is beëindigd. Je gebruikt nu Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Je wachtwoordmanager heeft de passkey opgeslagen, maar dMsg kon de registratie niet bevestigen. Probeer ermee in te loggen voordat je een andere maakt.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Je abonnement heeft de limiet voor actieve apparaten bereikt. Kies hieronder een actief apparaat om het direct te vervangen.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

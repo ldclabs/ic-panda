@@ -295,6 +295,42 @@ pub fn successor_device_message(
     )
 }
 
+/// Build the version- and role-independent proof-of-possession digest a joining
+/// device signs under `dmsg/device-enroll/v1` for [`AccountCommand::EnrollDevice`].
+///
+/// Binds the user home, account, device identity (`device_id`, `signing_pub`,
+/// `hpke_pub`), optional X-Wing KEM key digest, optional hardware approval key
+/// identifier, optional pending login binding and the request ID. Expected
+/// account version, role, capabilities and replacement target are bound by the
+/// approving administrator's [`AccountMutation`] signature.
+#[allow(clippy::too_many_arguments)]
+pub fn device_enroll_message(
+    home: Principal,
+    account_id: &AccountId,
+    device_id: Hash,
+    signing_pub: Hash,
+    hpke_pub: Hash,
+    pq_kem_digest: Option<Hash>,
+    approval_key_id: Option<Hash>,
+    pending_auth: Option<&PendingAuthBinding>,
+    request_id: OpId,
+) -> Hash {
+    digest(
+        "dmsg/device-enroll/v1",
+        &(
+            home,
+            account_id,
+            device_id,
+            signing_pub,
+            hpke_pub,
+            pq_kem_digest,
+            approval_key_id,
+            pending_auth,
+            request_id,
+        ),
+    )
+}
+
 /// Build the proof-of-possession digest a controller key signs for its
 /// registration under `dmsg/controller-pop/v1`.
 ///

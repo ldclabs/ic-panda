@@ -116,6 +116,7 @@ impl Client {
                 device,
                 succession,
                 moved: None,
+                ..
             } => self.finish_device_pair(token, device, *succession).await,
             Action::Account { change } => self.finish_account_change(&change.command()?).await,
             Action::Principal { .. } => {
@@ -481,16 +482,19 @@ impl HardwareAccountApproval {
             token,
             succession,
             moved: None,
+            replaces,
         } = &self.request.action
         {
             let pairing = h
                 .with(|client| {
-                    let pairing = if *succession {
-                        client.inspect_succession(token)?.0
+                    let mut pairing = if *succession {
+                        client
+                            .inspect_enroll_at(token, now_ms())
+                            .or_else(|_| client.inspect_succession(token).map(|(p, _)| p))?
                     } else {
                         client.inspect_pairing(token)?
                     };
-                    ensure(pairing.device == *device, Error::IntegrityFailed)?;
+                    pairing.apply_admin_choice(device.clone(), *replaces)?;
                     Ok(pairing)
                 })
                 .await?;

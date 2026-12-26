@@ -15,10 +15,11 @@
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
   import Section from '../components/page/Section.svelte'
-  import { buttonClass } from '../components/ui'
+  import { buttonClass, cn } from '../components/ui'
   import { t } from '../i18n/index.svelte'
   import { call, code, errorText, onChange, when } from '../rpc'
   import { nowSecond } from '../window-state.svelte'
+  import { deviceRoleName } from './security'
 
   /** What a login without a ready workspace does next: create or join an account, pair, or recover. */
   let { status, refresh, create }: { status: any; refresh: () => Promise<void>; create: () => Promise<void> } = $props()
@@ -29,6 +30,8 @@
   let pairing = $state<any>(null)
   let member = $state(false)
   let predecessor = $state('')
+  let replaceOpen = $state(false)
+  let quotaInfo = $state<any>(null)
   let succession = $state<any>(null)
   let recovery = $state<any>(null)
   let pqKit = $state('')
@@ -41,6 +44,7 @@
   const now = $derived(recovery?.pending?.this_device ? nowSecond() : Date.now())
   const recoverable = $derived(status?.state === 'pairing_required' || (status?.state === 'root_required' && !status.setup_pending))
   const canComplete = $derived(!!recovery && (recovery.ready || (recovery.pending?.this_device && now >= recovery.pending.execute_after) || (status?.state === 'root_required' && !status.setup_pending && recovery.member)))
+  const replaceableDevices = $derived<any[]>(Array.isArray(quotaInfo?.replaceable_devices) ? quotaInfo.replaceable_devices : [])
   onDestroy(() => { alive = false })
 
   async function attempt(work: () => Promise<void>) {
@@ -66,7 +70,7 @@
   const bindAccept = () =>
     attempt(async () => {
       const principal = status?.principal
-      const bound = await call<{state: string}>('account/bind_accept', { account: account.trim() })
+      const bound = await call<{ state: string }>('account/bind_accept', { account: account.trim() })
       token = ''; bindingQr = ''
       if (bound?.state === 'pairing_required') deviceRequestQr.set({ state: bound.state, principal })
     })
@@ -81,7 +85,7 @@
   const succeed = () =>
     attempt(async () => {
       const value = await call('device/succession_request', { predecessor: predecessor.trim().toLowerCase() })
-      if (alive) succession = value
+      if (alive) { succession = value; polling = true }
     })
 
   const joined = (automatic = false) => attempt(async () => {
@@ -111,6 +115,17 @@
       if (alive) { resetOpen = false; resetConfirm = false }
     })
 
+  async function loadTargetQuota(targetAccount: string) {
+    try {
+      const info: any = await call('device/join_resolve', { target: targetAccount })
+      if (!alive || status?.account !== targetAccount) return
+      quotaInfo = info
+      if (info?.quota_full) replaceOpen = true
+    } catch {
+      /* optional preflight */
+    }
+  }
+
   $effect(() => {
     const request = $deviceRequestQr
     if (!request || !status || busy) return
@@ -119,6 +134,12 @@
     deviceRequestQr.set(null)
     if (request.state === 'no_account') direct = true
     else void pair()
+  })
+
+  $effect(() => {
+    if (status?.state === 'pairing_required' && status?.account && !quotaInfo) {
+      void loadTargetQuota(status.account)
+    }
   })
 
   onMount(() => {
@@ -149,21 +170,21 @@
       <Collapsible bind:open={direct} testid="join-account">
         {#snippet title()}<b class="text-body font-semibold">{t('joinShowRequest')}</b>{/snippet}
         <div class="grid gap-2 py-2">
-        <p class="text-callout text-muted">{t('joinAccountHint')}</p>
-        <div class="flex flex-wrap items-end gap-2">
-          <TextField label={t('accountId')} bind:value={account} oninput={() => { token = ''; bindingQr = '' }} mono disabled={busy} class="min-w-48 flex-1" data-testid="bind-account" />
-          <button class={buttonClass('secondary')} disabled={busy || !account.trim()} onclick={bindRequest}>{t(token ? 'refresh' : 'bindRequest')}</button>
-        </div>
-        {#if token}
-          {#if bindingQr}<QrImage src={bindingQr} alt={t('bindRequest')} size={224} class="justify-self-start" testid="binding-qr" />{/if}
-          <p>{t('principalShown')} <Id id={status.principal} full wrap /></p>
-          <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => token} label={`${t('copy')} · ${t('requestToken')}`} />
-          <Collapsible>
-            {#snippet title()}{t('requestToken')}{/snippet}
-            <p class="rounded-lg bg-surface px-2.5 py-2 font-mono text-code break-all select-all" data-testid="bind-token">{token}</p>
-          </Collapsible>
-          <button class={buttonClass('primary', 'md', 'justify-self-start')} disabled={busy} onclick={bindAccept}>{t('bindAccept')}</button>
-        {/if}
+          <p class="text-callout text-muted">{t('joinAccountHint')}</p>
+          <div class="flex flex-wrap items-end gap-2">
+            <TextField label={t('accountId')} bind:value={account} oninput={() => { token = ''; bindingQr = '' }} mono disabled={busy} class="min-w-48 flex-1" data-testid="bind-account" />
+            <button class={buttonClass('secondary')} disabled={busy || !account.trim()} onclick={bindRequest}>{t(token ? 'refresh' : 'bindRequest')}</button>
+          </div>
+          {#if token}
+            {#if bindingQr}<QrImage src={bindingQr} alt={t('bindRequest')} size={224} class="justify-self-start" testid="binding-qr" />{/if}
+            <p>{t('principalShown')} <Id id={status.principal} full wrap /></p>
+            <CopyButton class={buttonClass('secondary', 'sm', 'justify-self-start')} value={() => token} label={`${t('copy')} · ${t('requestToken')}`} />
+            <Collapsible>
+              {#snippet title()}{t('requestToken')}{/snippet}
+              <p class="rounded-lg bg-surface px-2.5 py-2 font-mono text-code break-all select-all" data-testid="bind-token">{token}</p>
+            </Collapsible>
+            <button class={buttonClass('primary', 'md', 'justify-self-start')} disabled={busy} onclick={bindAccept}>{t('bindAccept')}</button>
+          {/if}
         </div>
       </Collapsible>
     </div>
@@ -173,7 +194,15 @@
     <div class="grid gap-3">
       <div class="flex flex-wrap items-center gap-1.5 text-callout text-muted">
         {t('account')} {#if status.account}<Id id={status.account} />{:else}-{/if} · {t('device')} <Id id={status.device_id} />
+        {#if quotaInfo?.device_limit != null}
+          · <span>{t('deviceQuotaUsed', { used: quotaInfo.device_count ?? 0, limit: quotaInfo.device_limit })}</span>
+        {/if}
       </div>
+      {#if quotaInfo?.quota_full}
+        <Notice tone="warn" testid="onboarding-quota-full">
+          {quotaInfo.plan ? t('deviceQuotaFull', { plan: quotaInfo.plan, limit: quotaInfo.device_limit ?? 0 }) : t('deviceQuotaFullGeneric')}
+        </Notice>
+      {/if}
       <Checkbox bind:checked={member} disabled={busy} onCheckedChange={() => (pairing = null)}>{t('memberRole')}</Checkbox>
       <div class="flex flex-wrap gap-2">
         <button class={buttonClass('primary')} disabled={busy} data-testid="pair-request" onclick={pair}>{t(pairing ? 'refresh' : 'pairRequest')}</button>
@@ -182,6 +211,9 @@
       {#if pairing}
         <Notice>
           <p>{t('pairHint')}</p>
+          {#if pairing.code}
+            <p class="mt-1.5">{t('joinCode')}: <b class="font-mono text-code tabular-nums" dir="ltr">{pairing.code}</b></p>
+          {/if}
           {#if pairing.qr}
             <QrImage src={pairing.qr} alt={t('pairRequest')} size={224} class="mt-2" testid="pair-qr" />
           {/if}
@@ -189,10 +221,34 @@
           <p class="mt-1.5">{t('device')}: <b class="font-mono text-code">{pairing.device_id}</b></p>
         </Notice>
       {/if}
-      <Collapsible testid="succession-request">
+      <Collapsible bind:open={replaceOpen} testid="succession-request">
         {#snippet title()}<b class="text-body font-semibold">{t('successionTitle')}</b>{/snippet}
         <div class="grid gap-2 py-2">
           <p class="text-callout text-muted">{t('successionRequestHint')}</p>
+          {#if replaceableDevices.length > 0}
+            <ul class="grid gap-1.5" data-testid="replaceable-device-list">
+              {#each replaceableDevices as dev (dev.device_id)}
+                {@const picked = predecessor.trim().toLowerCase() === dev.device_id}
+                <li>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={picked}
+                    onclick={() => { predecessor = dev.device_id; succession = null }}
+                    class={cn(
+                      'flex w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-start transition-colors',
+                      picked ? 'border-forest bg-pale' : 'border-line bg-surface hover:bg-wash'
+                    )}
+                  >
+                    <span class="text-body font-medium">{dev.label || deviceRoleName(dev.role, t)}</span>
+                    {#if dev.label}<Pill>{deviceRoleName(dev.role, t)}</Pill>{/if}
+                    {#if dev.platform}<Pill>{dev.platform}</Pill>{/if}
+                    <span class="ms-auto font-mono text-code text-muted">{dev.device_id.slice(0, 8)}…{dev.device_id.slice(-4)}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
           <TextField label={t('successionPredecessor')} hint={t('successionPredecessorHint')} bind:value={predecessor} oninput={() => (succession = null)} mono disabled={busy} data-testid="succession-predecessor" />
           <button class={buttonClass('secondary', 'md', 'justify-self-start')} disabled={busy || !/^[0-9a-f]{64}$/.test(predecessor.trim().toLowerCase()) || !!succession} onclick={succeed} data-testid="succession-request-create">{t('successionRequest')}</button>
           {#if succession}

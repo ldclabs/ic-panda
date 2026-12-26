@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s kullanılıyor",
   "storage_available_format": "%1$s kullanılabilir",
   "storage_of_limit_format": "toplam %1$s",
-  "text_needs_attention_f50f34d": "İşlem gerekiyor"
+  "text_needs_attention_f50f34d": "İşlem gerekiyor",
+  "device_quota_used_format": "%2$s cihazdan %1$s tanesi etkin",
+  "join_show_phone_qr": "Bu telefonun QR kodunu göster",
+  "join_signin_to_show_qr": "Önce oturum açın, ardından yetkili bir cihazla taramak için bu telefonun QR kodunu gösterin."
 }

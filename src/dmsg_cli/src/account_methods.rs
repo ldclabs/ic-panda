@@ -55,7 +55,7 @@ impl Daemon {
 }
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 49] = [
+pub(crate) const METHODS: [&str; 55] = [
     "account/security",
     "account/hardware_policy",
     "device/key",
@@ -64,6 +64,12 @@ pub(crate) const METHODS: [&str; 49] = [
     "device/key_approve",
     "device/key_retire",
     "device/ensure_pq_keys",
+    "device/label_set",
+    "device/local_hint",
+    "device/quota",
+    "device/join_resolve",
+    "device/join_active",
+    "device/join_poll",
     "device/succession_request",
     "device/succession_review",
     "device/succession_approve",
@@ -114,7 +120,9 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "recovery/request"
         | "recovery/complete"
         | "recovery/reset_content_root" => &["session/changed", "approval/changed"],
-        "account/upgrade_pq_root" | "device/ensure_pq_keys" => &["session/changed"],
+        "account/upgrade_pq_root" | "device/ensure_pq_keys" | "device/label_set" => {
+            &["session/changed"]
+        }
         "account/bind_approve"
         | "account/unbind"
         | "account/hardware_policy"
@@ -223,6 +231,69 @@ impl Daemon {
                 let outcome = dmsg_client::account::sync_device_pq_keys(&self.hold()).await?;
                 return Ok(to_json(&outcome));
             }
+            "device/label_set" => {
+                let device = hash(params, "device")?;
+                let label = params["label"].as_str();
+                let record =
+                    dmsg_client::device_meta::set_device_label(&self.hold(), device, label).await?;
+                self.request_content_sync();
+                return Ok(to_json(&record));
+            }
+            "device/local_hint" => {
+                let label = params["label"].as_str();
+                let platform = params["platform"].as_str();
+                let hint = self
+                    .hold()
+                    .with(|c| c.set_local_device_hint(label, platform))
+                    .await?;
+                return Ok(to_json(&hint));
+            }
+            "device/quota" => {
+                return dmsg_client::account::current_account_device_quota(&self.hold()).await;
+            }
+            "device/join_resolve" => {
+                return dmsg_client::account::resolve_join_target(
+                    &self.hold(),
+                    params["target"].as_str(),
+                )
+                .await;
+            }
+            "device/join_active" => {
+                let replaces = optional(params, "replaces", hash)?;
+                let mut view = dmsg_client::account::active_join_request(
+                    &self.hold(),
+                    params["target"].as_str(),
+                    replaces,
+                )
+                .await?;
+                if let Some(token) = view["token"].as_str() {
+                    view["qr"] = json!(dmsg_client::qr::png_data(token).ok());
+                }
+                return Ok(view);
+            }
+            "device/join_poll" => {
+                let hint = optional(params, "account", account)?;
+                let before = self
+                    .hold()
+                    .with(|c| {
+                        let s = c.session_state();
+                        Ok((s.state, s.account))
+                    })
+                    .await?;
+                let view = dmsg_client::account::poll_join_progress(&self.hold(), hint).await?;
+                if let Ok(after) = self
+                    .hold()
+                    .with(|c| {
+                        let s = c.session_state();
+                        Ok((s.state, s.account))
+                    })
+                    .await
+                    && after != before
+                {
+                    self.emit("session/changed", json!({"state": after.0}));
+                }
+                return Ok(view);
+            }
             // The new device's keys prove themselves here, so the person is
             // asked on this device, without the client.
             "device/succession_request" => {
@@ -238,10 +309,16 @@ impl Daemon {
                 return succession::review(&self.hold(), &text(params, "token")?).await;
             }
             "device/succession_approve" => {
-                let (token, device) = (text(params, "token")?, text(params, "device")?);
-                return succession::accept(&self.hold(), source(params)?, &token, &device).await;
+                let token = text(params, "token")?;
+                let device = params["device"].as_str().unwrap_or("");
+                return succession::accept(&self.hold(), source(params)?, &token, device).await;
             }
-            "device/successions" => return succession::list(&self.hold()).await,
+            "device/successions" => {
+                if params["trimmed"] == true {
+                    return succession::list_trimmed(&self.hold()).await;
+                }
+                return succession::list(&self.hold()).await;
+            }
             "device/succession_status" => {
                 return succession::status(&self.hold(), hash(params, "id")?).await;
             }
@@ -342,8 +419,12 @@ impl Daemon {
                     .lock()
                     .await
                     .inspect_binding(&text(params, "token")?)?;
-                // The person names the login shown on the other device.
-                if request.principal.to_text() != text(params, "principal")? {
+                if let Some(expected) = params["principal"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    && request.principal.to_text() != expected
+                {
                     return Err(Error::InvalidInput(
                         "principal does not match the request".into(),
                     ));

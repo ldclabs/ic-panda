@@ -1178,5 +1178,8 @@
   "storage_used_format": "%1$s belegt",
   "storage_available_format": "%1$s verfügbar",
   "storage_of_limit_format": "von %1$s",
-  "text_needs_attention_f50f34d": "Zu erledigen"
+  "text_needs_attention_f50f34d": "Zu erledigen",
+  "device_quota_used_format": "%1$s von %2$s Geräten aktiv",
+  "join_show_phone_qr": "QR dieses Telefons zeigen",
+  "join_signin_to_show_qr": "Melden Sie sich zuerst an und zeigen Sie dann den QR-Code dieses Telefons zum Scannen an."
 }

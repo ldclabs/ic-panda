@@ -31,6 +31,21 @@ import net.dmsg.core.PasskeyOperation
     var logoutAll by remember { mutableStateOf(false) }
     val value = security.valueOrNull()
     val manage = devices.valueOrNull()?.canManage == true && devices is ReadState.Ready
+    val qr by client.qr.state.collectAsStateWithLifecycle()
+    val bindReceiptKey = remember(token) { "login:bind:" + token.trim().hashCode() }
+    fun submitBindingReview(raw: String) {
+        val trimmed = raw.trim()
+        if (!manage || trimmed.isEmpty()) return
+        client.approvals.request("login:bind:" + trimmed.hashCode()) {
+            it.approveDeviceEnrollment(trimmed, null, null, null)
+        }
+    }
+    LaunchedEffect(qr.result) {
+        client.qr.consume("login-bind")?.let { scanned ->
+            token = scanned
+            if (manage) submitBindingReview(scanned)
+        }
+    }
     LaunchedEffect(session.epoch) { client.account.security(); client.approvals.settle() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ReadFeedback(security, devices, client.account::security, client.account::devices)
@@ -71,11 +86,14 @@ import net.dmsg.core.PasskeyOperation
         DetailCard {
             Text(str(R.string.text_approve_a_binding_request_91c89d0), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), minLines = 2, label = { Text(str(R.string.text_binding_request_8d16877)) })
-            Button(onClick = { client.approvals.request("login:bind") { it.reviewBinding(token.trim()) } }, enabled = manage && token.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { client.qr.open("login-bind") }, enabled = manage, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_scan_device_request_c50056e))
+            }
+            Button(onClick = { submitBindingReview(token) }, enabled = manage && token.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(str(R.string.text_review_binding_ff96c1d))
             }
         }
-        ApprovalReceipt(client, "login:bind")
+        ApprovalReceipt(client, bindReceiptKey)
         if (session.session?.loginRenewable == true) Section(iconColor = MaterialTheme.colorScheme.errorContainer) {
             ListRow(str(R.string.text_sign_out_all_devices_ad29137), icon = Icons.AutoMirrored.Outlined.Logout, destructive = true, enabled = !session.busy) { logoutAll = true }
         }
@@ -538,9 +556,18 @@ import net.dmsg.core.PasskeyOperation
             val allDevices = value?.devices.orEmpty()
             if (allDevices.isNotEmpty()) Section(title = str(R.string.text_authorized_devices_7cf82c6)) {
                 allDevices.forEach { device ->
+                    val roleLabel = deviceRoleText(device.role)
+                    val headline = device.displayTitle(str(R.string.text_this_android_device_7a65c2a), roleLabel)
+                    val supporting = listOfNotNull(
+                        device.platform?.takeIf { it.isNotBlank() },
+                        roleLabel,
+                        if (device.current && !device.label.isNullOrBlank()) str(R.string.text_this_device_ce825c6) else null,
+                        device.id.take(12),
+                        if (device.revokedAt != null) str(R.string.text_revoked_c4fbad3) else null,
+                    ).joinToString(" · ")
                     ListRow(
-                        headline = if (device.current) str(R.string.text_this_android_device_7a65c2a) else device.id,
-                        supporting = device.role + if (device.revokedAt != null) " · " + str(R.string.text_revoked_c4fbad3) else "",
+                        headline = headline,
+                        supporting = supporting,
                         glyph = R.drawable.glyph_device,
                     ) { selected = device.id }
                 }
@@ -548,17 +575,69 @@ import net.dmsg.core.PasskeyOperation
         } else {
             val device = value?.devices?.find { it.id == selected }
             if (device != null) {
+                var draftName by remember(device.id, device.label) { mutableStateOf(device.label.orEmpty()) }
+                val savingLabel = session.working("account:device-label:${device.id}")
                 OutlinedButton(onClick = { selected = null }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_all_devices_a5aa921)) }
+                DetailCard {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        enabled = !savingLabel,
+                        label = { Text(str(R.string.device_name)) },
+                        supportingText = { Text(str(R.string.device_name_hint)) },
+                    )
+                    Button(
+                        onClick = { client.account.renameDevice(device.id, draftName) },
+                        enabled = !savingLabel && draftName.trim() != device.label.orEmpty(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(str(R.string.text_save_ec8e6d5)) }
+                }
                 Section {
+                    device.platform?.takeIf { it.isNotBlank() }?.let { ListRow(str(R.string.device_platform), value = it) }
                     CodeRow(str(R.string.text_device_id_b31993b), device.id) { client.clipboard.copy(device.id) }
-                    ListRow(str(R.string.text_role_b9e0249), value = device.role)
+                    ListRow(str(R.string.text_role_b9e0249), value = deviceRoleText(device.role))
                     ListRow(str(R.string.text_added_e8b264d).trimEnd(' ', '·', ':'), value = messageTime(device.addedAt))
                     device.addedBy?.let { CodeRow(str(R.string.text_approved_by_808eaa3).trimEnd(' ', '·', ':'), it) { client.clipboard.copy(it) } }
                     device.revokedAt?.let { ListRow(str(R.string.text_revoked_bc16396).trimEnd(' ', '·', ':'), value = messageTime(it)) }
                 }
                 CopyButton(str(R.string.text_copy_device_id_70ef1a5), outlined = true, key = device.id) { client.clipboard.copy(device.id) }
-                if (device.capabilities.isNotEmpty()) Section(title = str(R.string.text_permissions_be9338a)) {
-                    device.capabilities.forEach { cap -> ListRow(cap, icon = Icons.Outlined.VerifiedUser) }
+                if (device.revokedAt == null && value.canManage) {
+                    var editedCaps by remember(device.id, device.capabilities) {
+                        mutableStateOf(device.capabilities.filter { it in grantableDeviceCapabilities }.toSet())
+                    }
+                    val originalCaps = remember(device.capabilities) {
+                        device.capabilities.filter { it in grantableDeviceCapabilities }.toSet()
+                    }
+                    val sortedCaps = remember(editedCaps) { grantableDeviceCapabilities.filter { it in editedCaps } }
+                    val capsKey = "device:caps:${device.id}:${sortedCaps.joinToString(",")}"
+                    Section(title = str(R.string.text_permissions_be9338a)) {
+                        grantableDeviceCapabilities.forEach { cap ->
+                            val capAllowed = !(device.role == "Member" && cap == "RootManage")
+                            SelectionRow(
+                                title = deviceCapabilityText(cap),
+                                checked = cap in editedCaps,
+                                enabled = capAllowed,
+                            ) { checked ->
+                                editedCaps = if (checked) editedCaps + cap else editedCaps - cap
+                            }
+                        }
+                    }
+                    if (editedCaps != originalCaps && sortedCaps.isNotEmpty()) {
+                        Button(
+                            onClick = {
+                                client.approvals.request(capsKey) { it.setDeviceCapabilities(device.id, sortedCaps) }
+                            },
+                            enabled = !session.working("approval:request:$capsKey"),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(str(R.string.device_review_permissions)) }
+                    }
+                    ApprovalReceipt(client, capsKey)
+                } else if (device.capabilities.isNotEmpty()) {
+                    Section(title = str(R.string.text_permissions_be9338a)) {
+                        device.capabilities.forEach { cap -> ListRow(deviceCapabilityText(cap), icon = Icons.Outlined.VerifiedUser) }
+                    }
                 }
                 if (device.revokedAt == null) Section(
                     footer = str(R.string.text_revocation_stops_new_access_after_state_refresh_and_key_rotation_78b114d),

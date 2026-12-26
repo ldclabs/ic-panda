@@ -35,7 +35,13 @@ use futures_util::future::{Either, join, join3, select, try_join, try_join_all};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, time::Duration};
 
+mod enroll;
 mod prepared_approval;
+pub use enroll::{
+    DEVICE_ENROLL, EnrollPacket, LegacyEnrollFallback, MAX_ENROLL_TOKEN, account_device_quota,
+    active_join_request, current_account_device_quota, enroll_comparison_code, poll_join_progress,
+    resolve_join_target, token_comparison_code,
+};
 pub(crate) use prepared_approval::reconcile_one as reconcile_prepared_approval;
 pub use prepared_approval::{
     HardwareAccountApproval, PreparedAccountApproval, PreparedAccountKey, ProvedAccountApproval,
@@ -645,6 +651,7 @@ fn check_account_info(info: &AccountInfo, snapshot: &SecuritySnapshot) -> Result
 }
 
 /// One account update, journaled before dispatch.
+#[allow(clippy::large_enum_variant)]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// `create_account`.
@@ -796,23 +803,89 @@ pub struct PairingRequest {
     pub account: AccountId,
     /// The requesting device's enrollment record.
     pub device: dmsg_types::user::DeviceInput,
-    /// The signed `AddDevice` mutation the administrator approves.
+    /// The signed `AddDevice` / `AddSuccessor` mutation (or synthetic wrapper for `EnrollPacket`).
     pub mutation: AccountMutation,
     /// Optional verified PQ KEM public key carried by upgraded joining devices.
     pub pq_kem: Option<(String, Vec<u8>)>,
+    /// Optional unified single-approval enrollment packet (`dmsg-device-enroll/1`).
+    pub enroll: Option<EnrollPacket>,
+    /// Optional active device to replace (`EnrollDevice.replaces`).
+    pub replaces: Option<Hash>,
 }
 
 impl PairingRequest {
+    pub(crate) fn from_enroll(packet: EnrollPacket, pq_kem: Option<(String, Vec<u8>)>) -> Self {
+        let expected_version = packet
+            .legacy_fallback
+            .as_ref()
+            .map_or(0, |legacy| legacy.expected_version);
+        let mutation = AccountMutation {
+            account_id: packet.account,
+            expected_version,
+            command: AccountCommand::EnrollDevice {
+                device: packet.device.clone(),
+                proof: packet.proof,
+                pq_public_key: None,
+                approval_key: packet.approval_key.clone(),
+                pending_auth: packet.pending_auth.clone(),
+                replaces: packet.replaces,
+            },
+            approval: Approval {
+                device_id: packet.device.device_id,
+                security_epoch: 0,
+                sequence: 0,
+                request_id: packet.request_id,
+                expires_at: packet.expires_at,
+                signature: Ed25519Signature::new([0; 64]),
+                hardware: None,
+            },
+        };
+        Self {
+            account: packet.account,
+            device: packet.device.clone(),
+            mutation,
+            pq_kem,
+            replaces: packet.replaces,
+            enroll: Some(packet),
+        }
+    }
+
+    /// Apply administrator-chosen role, capabilities and replacement target.
+    ///
+    /// Unified `dmsg-device-enroll/1` tokens allow adjusting role, grantable
+    /// capabilities and `replaces` without invalidating the joining device's PoP.
+    /// Classic tokens only allow exact matches with what the joining device signed.
+    pub fn apply_admin_choice(
+        &mut self,
+        chosen_device: dmsg_types::user::DeviceInput,
+        chosen_replaces: Option<Hash>,
+    ) -> Result<()> {
+        ensure(
+            chosen_device.device_id == self.device.device_id
+                && chosen_device.signing_pub == self.device.signing_pub
+                && chosen_device.hpke_pub == self.device.hpke_pub,
+            Error::IntegrityFailed,
+        )?;
+        dmsg_protocol::DeviceInputExt::validate(&chosen_device)?;
+        if self.enroll.is_some() {
+            self.device = chosen_device;
+            self.replaces = chosen_replaces;
+            Ok(())
+        } else {
+            ensure(
+                chosen_device == self.device && chosen_replaces == self.replaces,
+                Error::UnsupportedProtocol,
+            )?;
+            Ok(())
+        }
+    }
+
     async fn prepare_enrollment<H: Hold>(
         &self,
         h: &H,
         state: &AccountState,
     ) -> Result<(AccountCommand, Option<(Hash, u64)>)> {
-        ensure(
-            self.mutation.expected_version == state.info.account_version,
-            Error::VersionConflict,
-        )?;
-        let command = self.enrollment_command(&state.security)?;
+        check_pairing_pq_lock(&state.security, self)?;
         if self.pq_kem.is_none()
             && self
                 .device
@@ -821,6 +894,85 @@ impl PairingRequest {
         {
             Box::pin(crate::root::check_classic_pairing_root(h, state)).await?;
         }
+        if let Some(enroll) = &self.enroll {
+            let (own_id, enroll_supported) = h
+                .with(|c| {
+                    Ok((
+                        c.workspace.meta.device_id,
+                        !c.enroll_unsupported
+                            .contains(&(state.info.home_user, state.info.account_id)),
+                    ))
+                })
+                .await?;
+            if enroll_supported {
+                if let Some(target) = self.replaces {
+                    let target_dev = state.active(&target)?;
+                    if target == own_id {
+                        ensure(
+                            self.device
+                                .capabilities
+                                .iter()
+                                .all(|c| target_dev.input.capabilities.contains(c)),
+                            Error::Forbidden,
+                        )?;
+                    }
+                }
+                let pq_public_key = self
+                    .pq_kem
+                    .as_ref()
+                    .filter(|_| state.security.supports_pq())
+                    .map(|(_, key)| serde_bytes::ByteBuf::from(key.clone()));
+                return Ok((
+                    AccountCommand::EnrollDevice {
+                        device: self.device.clone(),
+                        proof: enroll.proof,
+                        pq_public_key,
+                        approval_key: enroll.approval_key.clone(),
+                        pending_auth: enroll.pending_auth.clone(),
+                        replaces: self.replaces,
+                    },
+                    Some((enroll.request_id, state.info.account_version)),
+                ));
+            }
+            let legacy = enroll
+                .legacy_fallback
+                .as_ref()
+                .ok_or(Error::UnsupportedProtocol)?;
+            ensure(
+                legacy.device == self.device && legacy.predecessor == self.replaces,
+                Error::UnsupportedProtocol,
+            )?;
+            ensure(
+                legacy.expected_version == state.info.account_version,
+                Error::VersionConflict,
+            )?;
+            let pq_public_key = self
+                .pq_kem
+                .as_ref()
+                .filter(|_| state.security.supports_pq())
+                .map(|(_, key)| serde_bytes::ByteBuf::from(key.clone()));
+            let command = match legacy.predecessor {
+                Some(pred) => {
+                    ensure(pred == own_id, Error::UnsupportedProtocol)?;
+                    AccountCommand::AddSuccessor {
+                        device: legacy.device.clone(),
+                        proof: legacy.proof,
+                        pq_public_key,
+                    }
+                }
+                None => AccountCommand::AddDevice {
+                    device: legacy.device.clone(),
+                    proof: legacy.proof,
+                    pq_public_key,
+                },
+            };
+            return Ok((command, Some((enroll.request_id, legacy.expected_version))));
+        }
+        ensure(
+            self.mutation.expected_version == state.info.account_version,
+            Error::VersionConflict,
+        )?;
+        let command = self.enrollment_command(&state.security)?;
         Ok((
             command,
             Some((
@@ -1234,6 +1386,12 @@ pub struct DeviceView {
     pub revoked_at: Option<u64>,
     /// This device.
     pub current: bool,
+    /// End-to-end encrypted human-readable device name, when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// End-to-end encrypted platform summary (`macOS`, `iOS`, `Android`, etc.), when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
 }
 
 /// The account as this device last verified it.
@@ -1270,22 +1428,28 @@ impl Client {
             state.snapshot.account_id == account.id,
             Error::Unavailable("the account changed".into()),
         )?;
+        let meta_map = self.device_meta_map();
         let devices = state
             .devices
             .iter()
-            .map(|(id, d)| DeviceView {
-                device_id: hex::encode(**id),
-                role: format!("{:?}", d.input.role),
-                capabilities: d
-                    .input
-                    .capabilities
-                    .iter()
-                    .map(|c| format!("{c:?}"))
-                    .collect(),
-                added_at: d.added_at,
-                added_by: d.added_by.map(|h| hex::encode(*h)),
-                revoked_at: d.revoked_at,
-                current: *id == self.workspace.meta.device_id,
+            .map(|(id, d)| {
+                let meta = meta_map.get(id);
+                DeviceView {
+                    device_id: hex::encode(**id),
+                    role: format!("{:?}", d.input.role),
+                    capabilities: d
+                        .input
+                        .capabilities
+                        .iter()
+                        .map(|c| format!("{c:?}"))
+                        .collect(),
+                    added_at: d.added_at,
+                    added_by: d.added_by.map(|h| hex::encode(*h)),
+                    revoked_at: d.revoked_at,
+                    current: *id == self.workspace.meta.device_id,
+                    label: meta.and_then(|m| m.label.clone()),
+                    platform: meta.and_then(|m| m.platform.clone()),
+                }
             })
             .collect();
         let snapshot = &state.snapshot;
@@ -2237,6 +2401,19 @@ impl Client {
     }
 
     pub(crate) fn inspect_pairing_at(&self, token: &str, now: u64) -> Result<PairingRequest> {
+        if let Ok(raw) = unb64(token)
+            && raw.len() <= MAX_ENROLL_TOKEN
+        {
+            #[derive(Deserialize)]
+            struct Header {
+                format: String,
+            }
+            if let Ok(header) = cbor2::from_slice::<Header>(&raw)
+                && header.format == DEVICE_ENROLL
+            {
+                return self.inspect_enroll_at(token, now);
+            }
+        }
         ensure(token.len() <= 4096, Error::QuotaExceeded)?;
         let packet: Pairing = decode(&unb64(token)?, 4096)?;
         let account = self.account()?;
@@ -2276,6 +2453,8 @@ impl Client {
             device: device.clone(),
             mutation: request,
             pq_kem,
+            enroll: None,
+            replaces: None,
         })
     }
 
@@ -2288,6 +2467,20 @@ impl Client {
         succession: bool,
         expected_device: &dmsg_types::user::DeviceInput,
     ) -> Result<Option<(String, Vec<u8>)>> {
+        if let Some(enroll) = self.extract_enroll_packet(token)? {
+            ensure(
+                enroll.device.device_id == expected_device.device_id
+                    && enroll.device.signing_pub == expected_device.signing_pub
+                    && enroll.device.hpke_pub == expected_device.hpke_pub,
+                Error::IntegrityFailed,
+            )?;
+            return verify_pairing_pq_kem(
+                enroll.home,
+                &enroll.account,
+                &enroll.device,
+                enroll.pq_kem.as_ref(),
+            );
+        }
         if succession {
             return self.extract_succession_pq_kem(token, expected_device);
         }
@@ -2312,13 +2505,12 @@ impl Client {
         )
     }
 
-    /// Approve a pairing request: enroll the device with the request ID and
-    /// version it signed. The caller then registers its PQ key (if present) and
-    /// rotates the root to include it.
+    /// Approve a pairing request: enroll the device (preferring single-approval
+    /// `EnrollDevice` and falling back cleanly to `AddDevice` / `AddSuccessor`
+    /// when talking to an unupgraded user home).
     ///
     /// # Errors
-    /// As [`Self::mutate`]; a changed account returns `Error::VersionConflict`
-    /// and the new device must ask again.
+    /// As [`Self::mutate`].
     pub(crate) async fn approve_pairing(
         &mut self,
         request: &PairingRequest,
@@ -2326,21 +2518,51 @@ impl Client {
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
         let (command, fixed) = request.prepare_enrollment(&self.hold(), &state).await?;
-        self.mutate_with_state(&state, command, fixed).await
+        let is_enroll = matches!(command, AccountCommand::EnrollDevice { .. });
+        match self.mutate_with_state(&state, command, fixed).await {
+            Ok(updated) => Ok(updated),
+            Err(error)
+                if is_enroll && is_pq_unsupported_error(&error) && self.pending()?.is_none() =>
+            {
+                self.enroll_unsupported.insert((account.home, account.id));
+                let state = self.refresh(account.home, &account.id).await?;
+                let (fallback_cmd, fallback_fixed) =
+                    request.prepare_enrollment(&self.hold(), &state).await?;
+                self.mutate_with_state(&state, fallback_cmd, fallback_fixed)
+                    .await
+            }
+            Err(error) => Err(error),
+        }
     }
 
-    /// Post-commit follow-up for a paired device or successor: register its
-    /// verified PQ KEM key (when provided by an upgraded device) before rotating
-    /// the content root so `pq_lock` and `pq_root_strict` remain unbroken.
+    /// Post-commit follow-up for a paired device or successor: register any
+    /// unrecorded PQ KEM or approval key (against pre-upgrade homes or legacy
+    /// tokens), rotate the content root when `RekeyRequired`, flush encrypted
+    /// device display metadata, and queue any fallback login binding.
     pub(crate) async fn finish_device_pair(
         &mut self,
         token: &str,
         device: &dmsg_types::user::DeviceInput,
         succession: bool,
     ) -> Result<()> {
+        let enroll = self.extract_enroll_packet(token)?;
+        let legacy_succ_key = if enroll.is_none() && succession {
+            self.extract_succession_approval_key(token, device)?
+        } else {
+            None
+        };
+        if let Some(pkt) = &enroll
+            && (pkt.label.is_some() || pkt.platform.is_some())
+        {
+            let _ = self.record_device_meta(
+                device.device_id,
+                pkt.label.as_deref(),
+                pkt.platform.as_deref(),
+            );
+        }
         let pq_kem = self.extract_pairing_pq_kem(token, succession, device)?;
         let account = self.account()?.clone();
-        let state = self.refresh(account.home, &account.id).await?;
+        let mut state = self.refresh(account.home, &account.id).await?;
         let pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
         if !state
             .security
@@ -2365,7 +2587,7 @@ impl Client {
                         )
                         .await
                     {
-                        Ok(_) => {}
+                        Ok(updated) => state = updated,
                         Err(error) if !pq_lock && is_pq_unsupported_error(&error) => {
                             self.pq_unsupported.insert((account.home, account.id));
                         }
@@ -2380,10 +2602,62 @@ impl Client {
                 return Err(Error::Forbidden);
             }
         }
-        let pairing_key = pq_kem
+        let fallback_key = enroll
             .as_ref()
-            .map(|(_, key)| (device.device_id, key.as_slice()));
-        self.rotate_root_with_pairing_key(pairing_key).await?;
+            .and_then(|e| e.approval_key.clone())
+            .or(legacy_succ_key);
+        if let Some(key) = fallback_key
+            && !state.info.approval_keys.contains_key(&device.device_id)
+            && !state
+                .info
+                .hardware_policy
+                .contains(&HardwarePurpose::AccountControl)
+        {
+            state = self
+                .mutate_with_state(
+                    &state,
+                    AccountCommand::SetApprovalKey {
+                        device_id: device.device_id,
+                        key: Some(key),
+                    },
+                    None,
+                )
+                .await?;
+        }
+        let need_root_rotation = state.info.vault_write_state
+            == dmsg_types::user::VaultWriteState::RekeyRequired
+            || self.root_plan()?.is_some();
+        if need_root_rotation {
+            let pairing_key = pq_kem
+                .as_ref()
+                .map(|(_, key)| (device.device_id, key.as_slice()));
+            self.rotate_root_with_pairing_key(pairing_key).await?;
+        }
+        let _ = self.flush_pending_device_meta();
+        if let Some(auth) = enroll.as_ref().and_then(|e| e.pending_auth.as_ref())
+            && self
+                .enroll_unsupported
+                .contains(&(account.home, account.id))
+        {
+            let latest = self.refresh(account.home, &account.id).await?;
+            if !latest.info.auth_bindings.contains(&auth.principal)
+                && !latest
+                    .info
+                    .hardware_policy
+                    .contains(&HardwarePurpose::AccountControl)
+            {
+                let _ = self
+                    .mutate_with_state(
+                        &latest,
+                        AccountCommand::BindAuth {
+                            principal: auth.principal,
+                            nonce: auth.nonce,
+                        },
+                        None,
+                    )
+                    .await?;
+            }
+        }
         if let Some((suite, public_key)) = pq_kem {
             self.mirror_paired_pq_kem_best_effort(account.id, device.device_id, suite, public_key)
                 .await;

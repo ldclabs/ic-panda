@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Open a sample workspace"</string>
     <string name="demo_code_label" formatted="false">"Access code"</string>
     <string name="device_content_signing" formatted="false">"Content signing"</string>
+    <string name="device_continue_approval" formatted="false">"Continue to approval"</string>
+    <string name="device_name" formatted="false">"Device name"</string>
+    <string name="device_name_hint" formatted="false">"Encrypted end to end and synced across your devices."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Your plan has reached its active device limit. Select an active device below to replace it directly."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s of %2$s devices active"</string>
+    <string name="device_replace_none" formatted="false">"Add as a new device"</string>
+    <string name="device_replace_pick" formatted="false">"Choose a device to replace"</string>
+    <string name="device_replaces" formatted="false">"Replaces device"</string>
+    <string name="device_review_permissions" formatted="false">"Review permission changes"</string>
     <string name="dynamic_color" formatted="false">"Dynamic color"</string>
     <string name="dynamic_color_detail" formatted="false">"Colors follow your wallpaper."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Check that both devices show the same code before approving."</string>
     <string name="join_confirm" formatted="false">"Use this login for this account and add this device"</string>
     <string name="join_create" formatted="false">"Create a separate account"</string>
+    <string name="join_generate_qr" formatted="false">"Show join QR code"</string>
     <string name="join_identity" formatted="false">"Login identity"</string>
     <string name="join_other" formatted="false">"This login belongs to another account. Choose a different login."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Device approved. Confirm your identity to unlock your workspace."</string>
     <string name="join_scan_hint" formatted="false">"Scan the code on an authorized device to open its account."</string>
     <string name="join_show_hint" formatted="false">"On the new device, choose Open an existing account and scan this code."</string>
+    <string name="join_show_phone_qr" formatted="false">"Show this phone QR"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Sign in first, then show this phone’s QR code for an authorized device to scan."</string>
+    <string name="join_target_hint" formatted="false">"Enter your @handle or 20-character account ID to show a one-step join QR code."</string>
+    <string name="join_target_label" formatted="false">"Account ID or @handle"</string>
     <string name="join_wait_device" formatted="false">"Waiting for device approval"</string>
     <string name="join_wait_login" formatted="false">"Waiting for login approval"</string>
     <string name="keep_remote_mail" formatted="false">"Keep remote version"</string>

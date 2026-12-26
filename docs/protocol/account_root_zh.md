@@ -12,7 +12,7 @@ user home 不在客户端配置中固定。客户端读取 `dmsg_handle.get_hand
 
 客户端在联网前把完整请求写入工作区的加密日志。响应丢失时通过 `my_account` / `get_operation` 查询原操作；不会把认证成功或返回账户 ID 当成设备批准。当前账户安全叶（显式恢复策略为 schema 5，旧账户保留 schema 4）、完整设备 map、版本及根摘要先经 IC 证书校验；本机已经看到的更高版本和已安装根不得被旧响应覆盖。
 
-新设备请求绑定目标账户、home、设备公钥、角色、能力、预期版本、请求 ID；管理员核对后批准。默认成员为 ContentSign/VaultUnlock，默认管理员另含 RootManage，不默认开启 FormalApprove/WalletApprove（历史 `PaymentOffer` 已弃用并禁止新增授予）。根包只封装给持有 `VaultUnlock` 的活跃设备：新设备持有它时，管理员换根后它才能读到根；没有它的设备不在根包中，客户端也不尝试打开根。云端同样按 `VaultUnlock` 放行账户密文读取。账户的初始设备和登录恢复的替换设备必须同时持有 `RootManage` 与 `VaultUnlock`。认证绑定分三步：新登录在本机生成 nonce 并把请求（home、账户、Principal、nonce）交给管理员设备；管理员批准 `BindAuth { principal, nonce }`，账户内登记 10 分钟有效的待接受项；新登录用同一 nonce 调用 `accept_auth_binding` 后才绑定。登录身份不等同于设备授权。
+新设备请求绑定目标账户、home、设备公钥、角色、能力、预期版本、请求 ID；管理员核对后批准。已升级的 home 支持复合命令 `EnrollDevice { device, proof, pending_auth, pq_public_key, approval_key, replaces }`：设备以 `dmsg/device-enroll/v1` 仅对 `(home, account_id, request_id, device_id, signing_pubkey, encryption_pubkey, pending_auth, pq_public_key, approval_key_public)` 签名，不锁定角色、能力、账户版本或被替换设备 ID，因此管理员可在审批时调整授予角色（`Administrator` / `Member`）与能力、在满额时指定 `replaces` 原子替换一台现有活跃设备（保留至少一台持 `RootManage` + `VaultUnlock` 的活跃管理员），并在同一次提交中登记 10 分钟待接受登录绑定（新登录随后仍以自身 IC 身份调用 `accept_auth_binding` 完成绑定）、X-Wing 公钥与硬件批准钥匙，也不会因无关的 `account_version` 递增导致新设备重签二维码。未升级的 home 继续使用 `AddDevice` / `AddSuccessor` / `BindAuth` / `SetApprovalKey`。默认成员为 ContentSign/VaultUnlock，默认管理员另含 RootManage，不默认开启 FormalApprove/WalletApprove（历史 `PaymentOffer` 已弃用并禁止新增授予）。根包只封装给持有 `VaultUnlock` 的活跃设备：新设备持有它时，管理员换根后它才能读到根；没有它的设备不在根包中，客户端也不尝试打开根。云端同样按 `VaultUnlock` 放行账户密文读取。账户的初始设备和登录恢复的替换设备必须同时持有 `RootManage` 与 `VaultUnlock`。认证绑定分三步：新登录在本机生成 nonce 并把请求（home、账户、Principal、nonce）交给管理员设备；管理员批准 `BindAuth { principal, nonce }`（或带 `pending_auth` 的 `EnrollDevice`），账户内登记 10 分钟有效的待接受项；新登录用同一 nonce 调用 `accept_auth_binding` 后才绑定。登录身份不等同于设备授权。设备的人类可读名称与平台标签不写入链上 `DeviceInput`，而是封装在 `VRK_g` 下的 `kind = "device_meta"`（`"dmsg-device-meta/1"`）对象同步。
 
 客户端的认证绑定（`dmsg_client::security`）有两种走法，管理员一侧都经审批中心批准：
 
@@ -47,7 +47,7 @@ P-256 签名按 ECDSA-SHA256 处理 32 字节的 `H`（即 CryptoKit `signature(
 
 - `SetApprovalKey { device_id, key }`：登记、替换（`key` 带新公钥与持有证明）或退役（`None`）。任何有效设备可设自己的钥匙，为其他设备设钥匙需要管理员；同一把钥匙不能登记给两台设备。撤销设备时其钥匙一并退役。
 - `SetHardwarePolicy { purposes }`：空集合关闭；非空时必须包含三项控制用途。开启需要批准设备本身的有效证明。
-- 用途：`AccountControl`（批准钥匙、两种政策、恢复延迟、登录绑定）、`DeviceControl`（`AddDevice`、`AddSuccessor`、`RevokeDevice`、`SetDeviceCapabilities`）、`PrincipalControl`（`EnablePrincipal`、`RegisterController`、`RetireController`）为启用即必含；`Payment`（`CashCheckout`、`PandaSubscription` 的 `approve_application`，`AuthorizeHandle`）与 `Attestation`（`attest`、`attest_app_action`、`approve_authentication`）可选。换根、争议恢复、principal 展示文档、controller 改名与标记失陷、多签钱包批准和恢复派生不在其列。
+- 用途：`AccountControl`（批准钥匙、两种政策、恢复延迟、登录绑定）、`DeviceControl`（`AddDevice`、`AddSuccessor`、`EnrollDevice`、`RevokeDevice`、`SetDeviceCapabilities`）与 `PrincipalControl`（`EnablePrincipal`、`RegisterController`、`RetireController`）为启用即必含；`Payment`（`CashCheckout`、`PandaSubscription` 的 `approve_application`，`AuthorizeHandle`）与 `Attestation`（`attest`、`attest_app_action`、`approve_authentication`）可选。换根、争议恢复、principal 展示文档、controller 改名与标记失陷、多签钱包批准和恢复派生不在其列。
 - 核验只在 user home 的设备批准检查中进行：账户政策要求的用途必须带有当前登记钥匙的有效证明；未要求时请求带来的证明同样核验。是否要求只由账户状态决定，旧 Candid（没有 `hardware` 字段）在启用后被拒绝。登记、替换、退役钥匙和修改政策都递增 `security_epoch`，在途的旧批准随之失效；commerce、membership 与多签钱包仍经 `verify_application_authorization` 复核记录与 epoch，不需改动。
 - 登录恢复不需要批准钥匙：`complete_recovery` 在同一提交点退役全部钥匙并清空政策，替换设备再登记、再启用。开启硬件批准后，账户控制从“设备软件钥匙与登录同时失窃即可立即接管”变为“链上恢复开启时仍可经可被争议的延迟恢复接管”。
 

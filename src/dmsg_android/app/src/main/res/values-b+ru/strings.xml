@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Открыть демо-пространство"</string>
     <string name="demo_code_label" formatted="false">"Код доступа"</string>
     <string name="device_content_signing" formatted="false">"Подпись содержимого"</string>
+    <string name="device_continue_approval" formatted="false">"Перейти к подтверждению"</string>
+    <string name="device_name" formatted="false">"Имя устройства"</string>
+    <string name="device_name_hint" formatted="false">"Сквозное шифрование и синхронизация между вашими устройствами."</string>
+    <string name="device_platform" formatted="false">"Платформа"</string>
+    <string name="device_quota_full_notice" formatted="false">"Достигнут лимит активных устройств вашего тарифа. Выберите активное устройство ниже для прямой замены."</string>
+    <string name="device_quota_used_format" formatted="true">"Активно устройств: %1$s из %2$s"</string>
+    <string name="device_replace_none" formatted="false">"Добавить как новое устройство"</string>
+    <string name="device_replace_pick" formatted="false">"Выберите заменяемое устройство"</string>
+    <string name="device_replaces" formatted="false">"Заменяет устройство"</string>
+    <string name="device_review_permissions" formatted="false">"Проверить изменение прав"</string>
     <string name="dynamic_color" formatted="false">"Динамические цвета"</string>
     <string name="dynamic_color_detail" formatted="false">"Цвета подстраиваются под обои."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Перед одобрением убедитесь, что коды на обоих устройствах совпадают."</string>
     <string name="join_confirm" formatted="false">"Использовать этот способ входа в аккаунт и добавить устройство"</string>
     <string name="join_create" formatted="false">"Создать отдельный аккаунт"</string>
+    <string name="join_generate_qr" formatted="false">"Показать QR-код для входа"</string>
     <string name="join_identity" formatted="false">"Учетные данные для входа"</string>
     <string name="join_other" formatted="false">"Этот способ входа привязан к другому аккаунту. Выберите другой способ."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Устройство одобрено. Подтвердите личность, чтобы разблокировать рабочее пространство."</string>
     <string name="join_scan_hint" formatted="false">"Отсканируйте код на авторизованном устройстве, чтобы открыть его аккаунт."</string>
     <string name="join_show_hint" formatted="false">"На новом устройстве выберите «Открыть существующий аккаунт» и отсканируйте этот код."</string>
+    <string name="join_show_phone_qr" formatted="false">"Показать QR этого телефона"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Сначала войдите, затем покажите QR-код этого телефона для сканирования с авторизованного устройства."</string>
+    <string name="join_target_hint" formatted="false">"Введите @имя или 20-символьный ID аккаунта, чтобы показать QR-код для входа в один шаг."</string>
+    <string name="join_target_label" formatted="false">"ID аккаунта или @имя"</string>
     <string name="join_wait_device" formatted="false">"Ожидание одобрения устройства"</string>
     <string name="join_wait_login" formatted="false">"Ожидание одобрения способа входа"</string>
     <string name="keep_remote_mail" formatted="false">"Оставить версию с сервера"</string>

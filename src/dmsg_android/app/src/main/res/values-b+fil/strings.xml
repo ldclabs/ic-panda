@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Magbukas ng halimbawang workspace"</string>
     <string name="demo_code_label" formatted="false">"Access code"</string>
     <string name="device_content_signing" formatted="false">"Paglagda ng nilalaman"</string>
+    <string name="device_continue_approval" formatted="false">"Magpatuloy sa pag-apruba"</string>
+    <string name="device_name" formatted="false">"Pangalan ng device"</string>
+    <string name="device_name_hint" formatted="false">"End-to-end encrypted at naka-sync sa iyong mga device."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Naabot na ng iyong plan ang limitasyon sa aktibong device. Pumili ng aktibong device sa ibaba upang direktang palitan ito."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s sa %2$s device ang aktibo"</string>
+    <string name="device_replace_none" formatted="false">"Idagdag bilang bagong device"</string>
+    <string name="device_replace_pick" formatted="false">"Pumili ng device na papalitan"</string>
+    <string name="device_replaces" formatted="false">"Papalitang device"</string>
+    <string name="device_review_permissions" formatted="false">"Suriin ang mga pagbabago sa pahintulot"</string>
     <string name="dynamic_color" formatted="false">"Dynamic na kulay"</string>
     <string name="dynamic_color_detail" formatted="false">"Sumusunod ang mga kulay sa iyong wallpaper."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Bago aprubahan, tiyaking magkapareho ang code sa dalawang device."</string>
     <string name="join_confirm" formatted="false">"Gamitin ang login na ito sa account at idagdag ang device na ito"</string>
     <string name="join_create" formatted="false">"Gumawa ng hiwalay na account"</string>
+    <string name="join_generate_qr" formatted="false">"Ipakita ang join QR code"</string>
     <string name="join_identity" formatted="false">"Identity sa pag-login"</string>
     <string name="join_other" formatted="false">"Para sa ibang account ang login na ito. Pumili ng ibang login."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Naaprubahan na ang device. Kumpirmahin ang iyong pagkakakilanlan upang ma-unlock ang workspace."</string>
     <string name="join_scan_hint" formatted="false">"I-scan ang code sa awtorisadong device para buksan ang account nito."</string>
     <string name="join_show_hint" formatted="false">"Sa bagong device, piliing magbukas ng kasalukuyang account at i-scan ang code na ito."</string>
+    <string name="join_show_phone_qr" formatted="false">"Ipakita ang QR ng teleponong ito"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Mag-sign in muna, pagkatapos ay ipakita ang QR code ng teleponong ito para ma-scan ng awtorisadong device."</string>
+    <string name="join_target_hint" formatted="false">"Ilagay ang iyong @handle o 20-character na account ID upang magpakita ng one-step join QR code."</string>
+    <string name="join_target_label" formatted="false">"Account ID o @handle"</string>
     <string name="join_wait_device" formatted="false">"Hinihintay ang pag-apruba sa device"</string>
     <string name="join_wait_login" formatted="false">"Hinihintay ang pag-apruba sa login"</string>
     <string name="keep_remote_mail" formatted="false">"Panatilihin ang bersyon sa server"</string>

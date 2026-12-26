@@ -335,6 +335,7 @@ pub async fn approve_successor<H: Hold>(h: &H, source: &str, id: &str) -> Result
                 device: pairing.device,
                 succession: true,
                 moved: Some(id.into()),
+                replaces: None,
             },
             expires_at,
         )?;

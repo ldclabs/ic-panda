@@ -67,6 +67,7 @@ pub(crate) fn invalidates(method: &str) -> &'static [Kind] {
         }
         "email/publish_key" => &[Kind::EmailPublication, Kind::EmailSettings],
         "email/screener_decide" | "email/screener_decide_batch" => &[Kind::Screener],
+        "device/label_set" => &[Kind::Account],
         "device/key_register"
         | "device/key_retire"
         | "device/key_approve"

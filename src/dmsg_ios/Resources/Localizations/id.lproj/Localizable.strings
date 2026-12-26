@@ -18,6 +18,8 @@
 	<string>%lld perangkat yang dicabut atau tidak lagi ada di akun Anda masih terikat ke dompet ini.</string>
 	<key>%lld files · %@</key>
 	<string>%lld file · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld dari %lld perangkat aktif</string>
 	<key>%lld selected</key>
 	<string>%lld dipilih</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Akun</string>
 	<key>Account ID</key>
 	<string>ID Akun</string>
+	<key>Account ID or @handle</key>
+	<string>ID akun atau @nama</string>
 	<key>Account cloud storage</key>
 	<string>Penyimpanan cloud akun</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Tambahkan login kunci sandi</string>
 	<key>Add account</key>
 	<string>Tambah akun</string>
+	<key>Add as a new device</key>
+	<string>Tambahkan sebagai perangkat baru</string>
 	<key>Add as new</key>
 	<string>Tambahkan sebagai baru</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Pilih Bagikan lewat tautan pada file untuk mengirimkannya kepada siapa saja. Mereka tidak memerlukan akun atau aplikasi dMsg.</string>
 	<key>Choose a credential for:</key>
 	<string>Pilih kredensial untuk:</string>
+	<key>Choose a device to replace</key>
+	<string>Pilih perangkat yang akan diganti</string>
 	<key>Choose a file</key>
 	<string>Pilih file</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Lanjutkan impor ini di akun yang Anda pilih semula.</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>Lanjutkan ke persetujuan</string>
 	<key>Continue with Internet Identity</key>
 	<string>Lanjutkan dengan Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>ID Perangkat</string>
 	<key>Device ID shown on the new device</key>
 	<string>ID perangkat yang ditampilkan di perangkat baru</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Perangkat disetujui. Konfirmasikan identitas Anda untuk membuka ruang kerja.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>Otentikasi perangkat untuk sementara tidak tersedia. Kunci Anda disimpan; coba lagi saat perangkat ini tidak terkunci.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>Autentikasi perangkat membuka konten lokal meskipun sesi Internet Identity Anda telah berakhir.</string>
+	<key>Device name</key>
+	<string>Nama perangkat</string>
 	<key>Device pairing request QR code</key>
 	<string>Permintaan pemasangan perangkat kode QR</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Data tampilan terenkripsi, lampiran dalam cache, dan daftar file cloud dapat diunduh kembali. Brankas, pesan, pustaka file lokal, dan pekerjaan yang belum disinkronkan tetap tersimpan.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Terenkripsi ujung-ke-ujung dan disinkronkan di seluruh perangkat Anda.</string>
 	<key>Encrypting</key>
 	<string>Mengenkripsi</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Masukkan kode sesi yang ditampilkan perangkat penerima.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Masukkan ID akun yang valid, satu per baris.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Masukkan @nama atau ID akun 20 karakter untuk menampilkan kode QR bergabung satu langkah.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Masukkan kartu kertas DMSG-PQK1-... Anda jika akun ini menggunakan pemulihan pascakuantum luring.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Bergabunglah dengan dompet yang ada</string>
 	<key>Join channel</key>
 	<string>Gabung saluran</string>
+	<key>Join mode</key>
+	<string>Mode bergabung</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Simpan perangkat berizin yang bisa dibuka untuk pindah perangkat. Jika semuanya hilang, memulihkan login tidak memulihkan konten cloud.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Manfaat paket tidak dapat dimuat. Coba lagi.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>Paket tidak dapat diubah di versi aplikasi ini. Paket dan penggunaan Anda saat ini tetap tersedia.</string>
+	<key>Platform</key>
+	<string>Platform</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Plus ke atas dapat meminta file dari siapa pun lewat tautan. Tanpa akun, setiap orang hanya melihat kirimannya sendiri, dan hanya Anda yang bisa membuka file.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Kunci pengganti</string>
 	<key>Replaces %@</key>
 	<string>Menggantikan %@</string>
+	<key>Replaces device</key>
+	<string>Menggantikan perangkat</string>
 	<key>Reply</key>
 	<string>Membalas</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Tinjau temuan lokal</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Tinjau snapshot lama dan cabut tautan yang tersisa jika perlu.</string>
+	<key>Review permission changes</key>
+	<string>Tinjau perubahan izin</string>
 	<key>Review permissions</key>
 	<string>Tinjau izin</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>Tampilkan dengan huruf besar</string>
 	<key>Show in library</key>
 	<string>Tampilkan di pustaka</string>
+	<key>Show join QR code</key>
+	<string>Tampilkan kode QR bergabung</string>
 	<key>Show my public profile</key>
 	<string>Tampilkan profil publik saya</string>
 	<key>Show share link</key>
 	<string>Tampilkan tautan berbagi</string>
+	<key>Show this iPhone QR</key>
+	<string>Tampilkan QR iPhone ini</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Menampilkan konten yang disimpan. Sinkronisasi terakhir tidak selesai.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Masuk</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Masuk lagi untuk membuka kunci ruang kerja terenkripsi Anda di iPhone ini.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Masuk terlebih dahulu, lalu tampilkan kode QR iPhone ini untuk dipindai oleh perangkat resmi.</string>
 	<key>Sign in to another account</key>
 	<string>Masuk ke akun lain</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Keanggotaan berbayar Anda telah berakhir. Kini Anda menggunakan Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Pengelola kata sandi menyimpan passkey, tetapi dMsg belum dapat mengonfirmasi pendaftaran. Coba masuk dengan passkey itu sebelum membuat yang lain.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Paket Anda telah mencapai batas perangkat aktif. Pilih perangkat aktif di bawah untuk menggantinya secara langsung.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

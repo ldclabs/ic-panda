@@ -298,6 +298,10 @@ pub enum Action {
         /// place of this one ([`crate::moved::approve_successor`]).
         #[serde(default)]
         moved: Option<String>,
+        /// Optional active device replaced atomically or via handover by
+        /// `AccountCommand::EnrollDevice`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        replaces: Option<Hash>,
     },
     /// A web request (dmsg-connect/1).
     Connect {
@@ -1401,12 +1405,15 @@ impl Client {
                 device,
                 succession,
                 moved: None,
+                replaces,
             } => {
-                let pairing = match succession {
-                    true => self.inspect_succession(&token)?.0,
+                let mut pairing = match succession {
+                    true => self
+                        .inspect_enroll_at(&token, now_ms())
+                        .or_else(|_| self.inspect_succession(&token).map(|(p, _)| p))?,
                     false => self.inspect_pairing(&token)?,
                 };
-                ensure(pairing.device == device, Error::IntegrityFailed)?;
+                pairing.apply_admin_choice(device.clone(), replaces)?;
                 self.approve_pairing(&pairing).await?;
                 // Register the joining device's PQ key (if present), then rotate
                 // the root so it joins seamlessly without breaking pq_lock.
@@ -1671,6 +1678,7 @@ impl Client {
                     device,
                     succession,
                     moved: None,
+                    ..
                 } => match self.resume().await {
                     Ok(_) => self
                         .finish_device_pair(&token, &device, succession)
@@ -1847,27 +1855,75 @@ impl Client {
             Action::DeviceCapabilities {
                 device_id,
                 capabilities,
-            } => json!({
-                "device_id": hex::encode(**device_id),
-                "capabilities": capabilities.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>(),
-                "this_device": *device_id == self.workspace.meta.device_id,
-            }),
-            Action::DeviceRevoke { device_id } => json!({
-                "device_id": hex::encode(**device_id),
-                "this_device": *device_id == self.workspace.meta.device_id,
-            }),
+            } => {
+                let meta_map = self.device_meta_map();
+                let meta = meta_map.get(device_id);
+                json!({
+                    "device_id": hex::encode(**device_id),
+                    "device_label": meta.and_then(|m| m.label.clone()),
+                    "device_platform": meta.and_then(|m| m.platform.clone()),
+                    "capabilities": capabilities.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>(),
+                    "this_device": *device_id == self.workspace.meta.device_id,
+                })
+            }
+            Action::DeviceRevoke { device_id } => {
+                let meta_map = self.device_meta_map();
+                let meta = meta_map.get(device_id);
+                json!({
+                    "device_id": hex::encode(**device_id),
+                    "device_label": meta.and_then(|m| m.label.clone()),
+                    "device_platform": meta.and_then(|m| m.platform.clone()),
+                    "this_device": *device_id == self.workspace.meta.device_id,
+                })
+            }
             Action::DevicePair {
+                token,
                 device,
                 succession,
                 moved,
-                ..
-            } => json!({
-                "succession": succession,
-                "moved": moved,
-                "device_id": hex::encode(*device.device_id),
-                "role": format!("{:?}", device.role),
-                "capabilities": device.capabilities.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>(),
-            }),
+                replaces,
+            } => {
+                let meta_map = self.device_meta_map();
+                let enroll = self.extract_enroll_packet(token).ok().flatten();
+                let code = enroll.as_ref().map_or_else(
+                    || crate::account::token_comparison_code(token),
+                    crate::account::EnrollPacket::comparison_code,
+                );
+                let device_label = enroll.as_ref().and_then(|e| e.label.clone()).or_else(|| {
+                    meta_map
+                        .get(&device.device_id)
+                        .and_then(|m| m.label.clone())
+                });
+                let device_platform =
+                    enroll
+                        .as_ref()
+                        .and_then(|e| e.platform.clone())
+                        .or_else(|| {
+                            meta_map
+                                .get(&device.device_id)
+                                .and_then(|m| m.platform.clone())
+                        });
+                let principal = enroll
+                    .as_ref()
+                    .and_then(|e| e.pending_auth.as_ref().map(|a| a.principal.to_text()));
+                let has_approval_key = enroll.as_ref().is_some_and(|e| e.approval_key.is_some());
+                let replaces_meta = replaces.and_then(|id| meta_map.get(&id));
+                json!({
+                    "succession": succession,
+                    "moved": moved,
+                    "device_id": hex::encode(*device.device_id),
+                    "device_label": device_label,
+                    "device_platform": device_platform,
+                    "code": code,
+                    "principal": principal,
+                    "approval_key": has_approval_key,
+                    "replaces": replaces.map(|r| hex::encode(*r)),
+                    "replaces_label": replaces_meta.and_then(|m| m.label.clone()),
+                    "replaces_platform": replaces_meta.and_then(|m| m.platform.clone()),
+                    "role": format!("{:?}", device.role),
+                    "capabilities": device.capabilities.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>(),
+                })
+            }
             Action::Connect {
                 operation,
                 checkout,
@@ -2146,40 +2202,192 @@ pub async fn revoke_request<H: Hold>(h: &H, source: &str, device_id: Hash) -> Re
     .await
 }
 
-/// Ask to enroll the device of a pairing `token`; `device` is the ID the new
-/// device shows, which the person names. Approving also rotates the content
-/// root to include it. The request waits no longer than the token.
+/// Ask to enroll the device of a pairing `token`; `device` (when non-empty) is
+/// checked against the token's `device_id`. Approving also rotates the content
+/// root to include it.
 ///
 /// # Errors
 /// Returns `Error::Forbidden` on a device that cannot approve account
-/// changes, `Error::InvalidInput` when `device` is not the token's, and
-/// `Error::VersionConflict` when the joining device needs to refresh.
-/// Refuses a token of another account, an expired one or a bad proof of possession.
+/// changes, `Error::InvalidInput` when `device` is non-empty and does not match,
+/// and `Error::VersionConflict` when a classic joining device needs to refresh.
 pub async fn add_device_request<H: Hold>(
     h: &H,
     source: &str,
     token: &str,
     device: &str,
 ) -> Result<Json> {
+    enroll_device_request(
+        h,
+        source,
+        token,
+        (!device.trim().is_empty()).then_some(device.trim()),
+        None,
+        None,
+        None,
+    )
+    .await
+}
+
+/// Unified authorization request creator accepting any device or login token
+/// (`dmsg-device-enroll/1`, `dmsg-device-request/2`, `dmsg-succession/1`,
+/// `dmsg-auth-request/1`, or `dmsg-approval-key/1`), with optional administrator
+/// role, capability and replacement-device overrides.
+#[allow(clippy::too_many_arguments)]
+pub async fn enroll_device_request<H: Hold>(
+    h: &H,
+    source: &str,
+    token: &str,
+    expected_device: Option<&str>,
+    role: Option<dmsg_types::user::ControllerRole>,
+    capabilities: Option<Vec<Capability>>,
+    replaces: Option<Hash>,
+) -> Result<Json> {
+    let token = token.trim();
     h.with(|c| c.keys().map(|_| ())).await?;
+
+    // Dispatch non-enrollment request tokens so any unified scanner/paste box
+    // handles all 5 token types directly.
+    #[derive(Clone, Copy)]
+    enum TokenKind {
+        ApprovalKey,
+        LoginBinding,
+        Succession,
+        Device,
+    }
+    let kind_hint = h
+        .with(|c| {
+            if c.inspect_key_request_checked(token).is_ok() {
+                return Ok(TokenKind::ApprovalKey);
+            }
+            if c.inspect_binding(token).is_ok() {
+                return Ok(TokenKind::LoginBinding);
+            }
+            if c.inspect_succession(token).is_ok() {
+                return Ok(TokenKind::Succession);
+            }
+            Ok(TokenKind::Device)
+        })
+        .await?;
+
+    match kind_hint {
+        TokenKind::ApprovalKey => {
+            return crate::approval_key::approve_request(
+                h,
+                source,
+                token,
+                expected_device.unwrap_or(""),
+            )
+            .await;
+        }
+        TokenKind::LoginBinding => {
+            let binding = h.with(|c| c.inspect_binding(token)).await?;
+            return crate::security::account_request(
+                h,
+                source,
+                crate::security::AccountChange::BindLogin {
+                    principal: binding.principal.to_text(),
+                    nonce: binding.nonce,
+                },
+            )
+            .await;
+        }
+        TokenKind::Succession => {
+            return crate::succession::accept(h, source, token, expected_device.unwrap_or(""))
+                .await;
+        }
+        TokenKind::Device => {}
+    }
+
     let security = crate::account::refreshed_security(h).await?;
+    let is_self_handover = h
+        .with(|c| {
+            let own_id = c.workspace.meta.device_id;
+            let pairing = c.inspect_pairing(token)?;
+            let target = replaces.or(pairing.replaces);
+            Ok(target == Some(own_id))
+        })
+        .await?;
+    if is_self_handover
+        && let Some(preflight) =
+            crate::succession::preflight_wallet_creator_bindings(h, source).await?
+    {
+        return Ok(preflight);
+    }
+
     h.with(|c| {
-        let own = security.active(&c.workspace.meta.device_id)?;
+        let own_id = c.workspace.meta.device_id;
+        let own = security.active(&own_id)?;
         ensure(
             own.input.role == dmsg_types::user::ControllerRole::Administrator
                 && own.input.capabilities.contains(&Capability::RootManage),
             Error::Forbidden,
         )?;
-        let pairing = c.inspect_pairing(token)?;
+        let mut pairing = c.inspect_pairing(token)?;
+        if let Some(expected) = expected_device {
+            ensure(
+                hex::encode(*pairing.device.device_id) == expected,
+                Error::InvalidInput("device does not match the request".into()),
+            )?;
+        }
+        let mut chosen_device = pairing.device.clone();
+        if let Some(chosen_role) = role {
+            chosen_device.role = chosen_role.clone();
+            if capabilities.is_none() {
+                chosen_device.capabilities = match chosen_role {
+                    dmsg_types::user::ControllerRole::Administrator => vec![
+                        Capability::ContentSign,
+                        Capability::VaultUnlock,
+                        Capability::RootManage,
+                    ],
+                    dmsg_types::user::ControllerRole::Member => {
+                        vec![Capability::ContentSign, Capability::VaultUnlock]
+                    }
+                };
+            }
+        }
+        if let Some(mut caps) = capabilities {
+            caps.retain(Capability::is_grantable);
+            chosen_device.capabilities = caps;
+        }
+        let chosen_replaces = replaces.or(pairing.replaces);
+        if let Some(target) = chosen_replaces {
+            let target_dev = security.active(&target)?;
+            if target == own_id {
+                ensure(
+                    chosen_device
+                        .capabilities
+                        .iter()
+                        .all(|cap| target_dev.input.capabilities.contains(cap)),
+                    Error::Forbidden,
+                )?;
+            } else {
+                let remaining_admin = security.devices.iter().any(|(id, d)| {
+                    *id != target
+                        && d.revoked_at.is_none()
+                        && d.input.role == dmsg_types::user::ControllerRole::Administrator
+                        && d.input.capabilities.contains(&Capability::RootManage)
+                }) || (chosen_device.role
+                    == dmsg_types::user::ControllerRole::Administrator
+                    && chosen_device.capabilities.contains(&Capability::RootManage));
+                ensure(
+                    remaining_admin,
+                    Error::InvalidInput("last administrator".into()),
+                )?;
+            }
+        }
+        pairing.apply_admin_choice(chosen_device, chosen_replaces)?;
         crate::account::check_pairing_pq_lock(&security, &pairing)?;
-        ensure(
-            hex::encode(*pairing.device.device_id) == device,
-            Error::InvalidInput("device does not match the request".into()),
-        )?;
-        ensure(
-            pairing.mutation.expected_version == security.snapshot.account_version,
-            Error::VersionConflict,
-        )?;
+        if pairing.enroll.is_none() {
+            ensure(
+                pairing.mutation.expected_version == security.snapshot.account_version,
+                Error::VersionConflict,
+            )?;
+        }
+        let self_handover = chosen_replaces == Some(own_id);
+        let mut succession_id = None;
+        if self_handover && let Some(enroll) = &pairing.enroll {
+            succession_id = Some(c.ensure_enroll_succession_task(enroll, token, own_id)?);
+        }
         let expires_at = pairing
             .mutation
             .approval
@@ -2190,12 +2398,17 @@ pub async fn add_device_request<H: Hold>(
             Action::DevicePair {
                 token: token.into(),
                 device: pairing.device,
-                succession: false,
+                succession: self_handover,
                 moved: None,
+                replaces: chosen_replaces,
             },
             expires_at,
         )?;
-        c.approval_view(&request)
+        let mut view = c.approval_view(&request)?;
+        if let Some(id) = succession_id {
+            view["succession"] = json!(hex::encode(*id));
+        }
+        Ok(view)
     })
     .await
 }

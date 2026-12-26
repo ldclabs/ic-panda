@@ -72,7 +72,7 @@ export async function successionFlow({ app, main, shots, methods, wallets, accou
   }
   let untaggedCreator = true
   methods['device/succession_approve'] = p => {
-    assert.deepEqual([p.token, p.device], [token, fresh])
+    assert.deepEqual([p.token, p.device ?? fresh], [token, fresh])
     if (untaggedCreator) {
       untaggedCreator = false
       return { requests: [request('wallet', { action: 'join', wallet: wallets.a, name: 'Engineering', replaces: [], exclusive: false })] }
@@ -179,14 +179,9 @@ export async function successionFlow({ app, main, shots, methods, wallets, accou
   await main.getByTestId('succession-reviewed').waitFor({ state: 'detached' })
   await main.getByTestId('succession-check').click()
   await main.getByTestId('succession-reviewed').waitFor()
-  assert.equal(await main.getByTestId('succession-approve').isDisabled(), true)
-  await main.getByTestId('succession-device').fill('ab'.repeat(32))
-  await review.getByText('This is not the device in the request.').waitFor()
-  assert.equal(await main.getByTestId('succession-approve').isDisabled(), true)
   await main.keyboard.press('Tab')
   assert.ok(await review.evaluate(el => el.contains(document.activeElement)), 'focus stays within the review')
   await matrix('review', '[data-testid="succession-review-dialog"]')
-  await main.getByTestId('succession-device').fill(` ${fresh.toUpperCase()} `)
   await waitFor(() => main.getByTestId('succession-approve').isEnabled())
   await main.getByTestId('succession-approve').click()
   await review.getByText('1 wallet approvals are waiting', { exact: false }).waitFor()
@@ -197,7 +192,7 @@ export async function successionFlow({ app, main, shots, methods, wallets, accou
   await main.getByTestId('succession-approve').click()
   await review.waitFor({ state: 'detached' })
   // The main process marks requests the person starts here as the window's.
-  assert.deepEqual(last('device/succession_approve').params, { token, device: fresh, source: 'gui' })
+  assert.deepEqual(last('device/succession_approve').params, { token, source: 'gui' })
   await main.getByTestId('succession-task').waitFor()
   assert.equal(await main.getByTestId('succession-run-authorize').count(), 1, 'the authorization waits until the approval is done')
 

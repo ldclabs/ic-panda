@@ -2080,8 +2080,15 @@ impl Daemon {
                     .await?
             )),
             "device/pair_invite" => {
+                let replaces = optional(params, "replaces", hash)?;
+                let single_enroll = params["single_enroll"] == true || replaces.is_some();
                 self.pairing
-                    .start(&self.hold(), params["with_login"] == true)
+                    .start_with_options(
+                        &self.hold(),
+                        params["with_login"] == true,
+                        single_enroll,
+                        replaces,
+                    )
                     .await
             }
             "device/pair_invite_status" => {
@@ -2096,14 +2103,28 @@ impl Daemon {
                 Ok(Value::Null)
             }
             "device/approve" => {
-                // The owner names the device shown on the new device's
-                // screen; the approval center decides the enrollment.
-                let (token, device) = (text(params, "token")?, text(params, "device")?);
-                dmsg_client::approval::add_device_request(
+                let token = text(params, "token")?;
+                let expected_device = params["device"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty());
+                let role = match params["role"].as_str() {
+                    Some("administrator" | "Administrator") => Some(ControllerRole::Administrator),
+                    Some("member" | "Member") => Some(ControllerRole::Member),
+                    None => None,
+                    Some(_) => return Err(Error::InvalidInput("role".into())),
+                };
+                let capabilities: Option<Vec<dmsg_types::user::Capability>> =
+                    optional(params, "capabilities", parse)?;
+                let replaces = optional(params, "replaces", hash)?;
+                dmsg_client::approval::enroll_device_request(
                     &self.hold(),
                     source(params)?,
                     &token,
-                    &device,
+                    expected_device,
+                    role,
+                    capabilities,
+                    replaces,
                 )
                 .await
             }
@@ -2235,12 +2256,22 @@ impl Daemon {
                     .await
             }
             "daemon/status" => self.status().await,
-            "app/initialize" => Ok(json!({
-                "protocol": APP_PROTOCOL,
-                "daemonVersion": env!("CARGO_PKG_VERSION"),
-                "instanceId": self.instance,
-                "status": self.status().await?,
-            })),
+            "app/initialize" => {
+                if params["device_label"].is_string() || params["device_platform"].is_string() {
+                    let label = params["device_label"].as_str();
+                    let platform = params["device_platform"].as_str();
+                    let _ = self
+                        .hold()
+                        .with(|c| c.set_local_device_hint(label, platform))
+                        .await;
+                }
+                Ok(json!({
+                    "protocol": APP_PROTOCOL,
+                    "daemonVersion": env!("CARGO_PKG_VERSION"),
+                    "instanceId": self.instance,
+                    "status": self.status().await?,
+                }))
+            }
             "app/activity" => Ok(Value::Null),
             "app/network" => {
                 if !self.local_mode().await {

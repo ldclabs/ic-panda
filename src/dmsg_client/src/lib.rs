@@ -23,6 +23,7 @@ pub mod connect;
 pub mod contacts;
 pub mod content;
 pub mod crypto;
+pub mod device_meta;
 pub mod diagnostic;
 pub mod display;
 #[cfg(test)]

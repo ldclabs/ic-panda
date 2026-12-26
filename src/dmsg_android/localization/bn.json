@@ -1175,5 +1175,8 @@
   "storage_used_format": "%1$s ব্যবহৃত",
   "storage_available_format": "%1$s উপলব্ধ",
   "storage_of_limit_format": "%1$s এর মধ্যে",
-  "text_needs_attention_f50f34d": "পদক্ষেপ প্রয়োজন"
+  "text_needs_attention_f50f34d": "পদক্ষেপ প্রয়োজন",
+  "device_quota_used_format": "%2$s টির মধ্যে %1$s টি ডিভাইস সক্রিয়",
+  "join_show_phone_qr": "এই ফোনের QR দেখান",
+  "join_signin_to_show_qr": "আগে সাইন ইন করুন, তারপর অনুমোদিত ডিভাইস দিয়ে স্ক্যান করার জন্য এই ফোনের QR কোড দেখান।"
 }

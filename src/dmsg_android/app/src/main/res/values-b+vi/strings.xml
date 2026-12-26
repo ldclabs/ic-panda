@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Mở không gian mẫu"</string>
     <string name="demo_code_label" formatted="false">"Mã truy cập"</string>
     <string name="device_content_signing" formatted="false">"Ký nội dung"</string>
+    <string name="device_continue_approval" formatted="false">"Tiếp tục phê duyệt"</string>
+    <string name="device_name" formatted="false">"Tên thiết bị"</string>
+    <string name="device_name_hint" formatted="false">"Mã hóa đầu cuối và đồng bộ trên các thiết bị của bạn."</string>
+    <string name="device_platform" formatted="false">"Nền tảng"</string>
+    <string name="device_quota_full_notice" formatted="false">"Gói của bạn đã đạt giới hạn thiết bị hoạt động. Chọn một thiết bị đang hoạt động bên dưới để thay thế trực tiếp."</string>
+    <string name="device_quota_used_format" formatted="true">"Đang hoạt động %1$s/%2$s thiết bị"</string>
+    <string name="device_replace_none" formatted="false">"Thêm làm thiết bị mới"</string>
+    <string name="device_replace_pick" formatted="false">"Chọn thiết bị cần thay thế"</string>
+    <string name="device_replaces" formatted="false">"Thay thế thiết bị"</string>
+    <string name="device_review_permissions" formatted="false">"Xem lại thay đổi quyền"</string>
     <string name="dynamic_color" formatted="false">"Màu động"</string>
     <string name="dynamic_color_detail" formatted="false">"Màu sắc theo hình nền của bạn."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Trước khi duyệt, hãy kiểm tra xem mã trên hai thiết bị có khớp nhau không."</string>
     <string name="join_confirm" formatted="false">"Dùng cách đăng nhập này cho tài khoản và thêm thiết bị này"</string>
     <string name="join_create" formatted="false">"Tạo tài khoản riêng"</string>
+    <string name="join_generate_qr" formatted="false">"Hiển thị mã QR tham gia"</string>
     <string name="join_identity" formatted="false">"Danh tính đăng nhập"</string>
     <string name="join_other" formatted="false">"Cách đăng nhập này thuộc về một tài khoản khác. Hãy chọn cách khác."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Thiết bị đã được phê duyệt. Xác nhận danh tính để mở khóa không gian làm việc."</string>
     <string name="join_scan_hint" formatted="false">"Quét mã trên thiết bị đã được cấp quyền để mở tài khoản của thiết bị đó."</string>
     <string name="join_show_hint" formatted="false">"Trên thiết bị mới, chọn Mở tài khoản hiện có rồi quét mã này."</string>
+    <string name="join_show_phone_qr" formatted="false">"Hiện mã QR của điện thoại này"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Đăng nhập trước, sau đó hiển thị mã QR của điện thoại này để thiết bị đã ủy quyền quét."</string>
+    <string name="join_target_hint" formatted="false">"Nhập @tên hoặc ID tài khoản 20 ký tự để hiển thị mã QR tham gia một bước."</string>
+    <string name="join_target_label" formatted="false">"ID tài khoản hoặc @tên"</string>
     <string name="join_wait_device" formatted="false">"Đang chờ duyệt thiết bị"</string>
     <string name="join_wait_login" formatted="false">"Đang chờ duyệt cách đăng nhập"</string>
     <string name="keep_remote_mail" formatted="false">"Giữ phiên bản trên máy chủ"</string>

@@ -5,9 +5,65 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import net.dmsg.core.*
 
-data class AccountDevice(val id: String, val role: String, val capabilities: List<String>, val addedAt: ULong, val addedBy: String?, val revokedAt: ULong?, val current: Boolean) {
+data class AccountDevice(
+    val id: String,
+    val role: String,
+    val capabilities: List<String>,
+    val addedAt: ULong,
+    val addedBy: String?,
+    val revokedAt: ULong?,
+    val current: Boolean,
+    val label: String? = null,
+    val platform: String? = null,
+) {
     val managesAccount: Boolean get() = revokedAt == null && role == "Administrator" && "RootManage" in capabilities
+    fun displayTitle(currentFallback: String, roleText: String): String =
+        label?.takeIf { it.isNotBlank() } ?: if (current) currentFallback else roleText
 }
+
+data class ReplaceableDevice(
+    val id: String,
+    val role: String,
+    val label: String? = null,
+    val platform: String? = null,
+    val current: Boolean = false,
+) {
+    fun displayLabel(roleText: String): String {
+        val base = label?.takeIf { it.isNotBlank() } ?: roleText
+        val plat = platform?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        return "$base$plat · ${id.take(8)}"
+    }
+}
+
+data class DeviceQuota(
+    val plan: String?,
+    val deviceCount: Int,
+    val deviceLimit: Int,
+    val quotaFull: Boolean,
+    val replaceableDevices: List<ReplaceableDevice>,
+)
+
+fun parseDeviceQuota(row: JsonObject?): DeviceQuota? {
+    val quota = row ?: return null
+    val limit = quota.int("device_limit", 0)
+    if (limit <= 0 && !quota.containsKey("replaceable_devices")) return null
+    return DeviceQuota(
+        plan = quota.text("plan"),
+        deviceCount = quota.int("device_count", 0),
+        deviceLimit = limit,
+        quotaFull = quota.flag("quota_full"),
+        replaceableDevices = quota.optionalRows("replaceable_devices").map {
+            ReplaceableDevice(
+                id = it.required("device_id"),
+                role = it.text("role") ?: "Member",
+                label = it.text("label"),
+                platform = it.text("platform"),
+                current = it.flag("current"),
+            )
+        },
+    )
+}
+
 data class AccountDevices(val account: String, val home: String, val version: ULong, val epoch: ULong, val rootState: String, val rootGeneration: ULong, val devices: List<AccountDevice>) {
     val canManage: Boolean get() = devices.any { it.current && it.managesAccount }
 }
@@ -47,7 +103,7 @@ data class RecoveryStatus(
 fun parseDevices(value: JsonElement): AccountDevices {
     val row = value.objectValue()
     return AccountDevices(row.required("account"), row.required("home"), row.requiredUnsigned("account_version"), row.requiredUnsigned("security_epoch"), row.required("vault_write_state"), row.requiredUnsigned("root_generation"), row.rows("devices").map {
-        AccountDevice(it.required("device_id"), it.required("role"), it.strings("capabilities"), it.requiredUnsigned("added_at"), it.text("added_by"), it.unsigned("revoked_at"), it.requiredFlag("current"))
+        AccountDevice(it.required("device_id"), it.required("role"), it.strings("capabilities"), it.requiredUnsigned("added_at"), it.text("added_by"), it.unsigned("revoked_at"), it.requiredFlag("current"), it.text("label"), it.text("platform"))
     })
 }
 fun parseSecurity(value: JsonElement): AccountSecurity {
@@ -118,6 +174,16 @@ class AccountCoordinator(private val client: ClientController) {
     fun editHardware(value: HardwareDraft) { mutableHardware.value = value; hardwareDirty = true }
     fun editRecovery(value: RecoveryDraft) { mutableRecovery.value = value; recoveryDirty = true }
     fun devices() = client.display("account-summary", devices, ::parseDevices, key = "account:devices")
+    fun renameDevice(deviceId: String, label: String?, onDone: () -> Unit = {}) {
+        val cleaned = label?.trim()?.takeIf { it.isNotEmpty() }
+        client.perform({ core ->
+            core.setDeviceLabel(deviceId, cleaned)
+            runCatching { core.retrySyncEarly(false); core.requestContentSync() }
+        }, key = "account:device-label:$deviceId") {
+            devices()
+            onDone()
+        }
+    }
     fun security() {
         client.display("account", security, ::parseSecurity) {
             if (!recoveryDirty) {

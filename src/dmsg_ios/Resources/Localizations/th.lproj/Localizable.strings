@@ -18,6 +18,8 @@
 	<string>อุปกรณ์ %lld เครื่องที่ถูกเพิกถอนหรือไม่อยู่ในบัญชีของคุณแล้วยังผูกอยู่กับกระเป๋าเงินนี้</string>
 	<key>%lld files · %@</key>
 	<string>%lld ไฟล์ · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>อุปกรณ์ที่ใช้งานอยู่ %lld จาก %lld เครื่อง</string>
 	<key>%lld selected</key>
 	<string>เลือกแล้ว %lld ฉบับ</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>บัญชี</string>
 	<key>Account ID</key>
 	<string>รหัสบัญชี</string>
+	<key>Account ID or @handle</key>
+	<string>รหัสบัญชี หรือ @ชื่อผู้ใช้</string>
 	<key>Account cloud storage</key>
 	<string>พื้นที่คลาวด์ของบัญชี</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>เพิ่มการเข้าสู่ระบบด้วยพาสคีย์</string>
 	<key>Add account</key>
 	<string>เพิ่มบัญชี</string>
+	<key>Add as a new device</key>
+	<string>เพิ่มเป็นอุปกรณ์ใหม่</string>
 	<key>Add as new</key>
 	<string>เพิ่มเป็นรายการใหม่</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>เลือกแชร์ผ่านลิงก์ที่ไฟล์เพื่อส่งให้ใครก็ได้ โดยไม่ต้องมีบัญชีหรือแอป dMsg</string>
 	<key>Choose a credential for:</key>
 	<string>เลือกข้อมูลรับรองสำหรับ:</string>
+	<key>Choose a device to replace</key>
+	<string>เลือกอุปกรณ์ที่จะแทนที่</string>
 	<key>Choose a file</key>
 	<string>เลือกไฟล์</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>ดำเนินการนำเข้านี้ต่อในบัญชีที่คุณเลือกไว้ตั้งแต่แรก</string>
 	<key>Continue to DNS records</key>
 	<string>Continue to DNS records</string>
+	<key>Continue to approval</key>
+	<string>ดำเนินการอนุมัติต่อ</string>
 	<key>Continue with Internet Identity</key>
 	<string>ดำเนินการต่อด้วย Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>รหัสอุปกรณ์</string>
 	<key>Device ID shown on the new device</key>
 	<string>ID อุปกรณ์ที่แสดงบนอุปกรณ์ใหม่</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>อนุมัติอุปกรณ์แล้ว ยืนยันตัวตนเพื่อปลดล็อกพื้นที่ทำงาน</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>การยืนยันตัวตนของอุปกรณ์ไม่พร้อมใช้งานชั่วคราว คีย์ของคุณยังคงอยู่ โปรดลองอีกครั้งเมื่อปลดล็อกอุปกรณ์นี้</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>การยืนยันตัวตนบนอุปกรณ์ปลดล็อกเนื้อหาในเครื่องได้แม้เซสชัน Internet Identity จะหมดอายุ</string>
+	<key>Device name</key>
+	<string>ชื่ออุปกรณ์</string>
 	<key>Device pairing request QR code</key>
 	<string>คำขอจับคู่อุปกรณ์ขอรหัส QR</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>ดาวน์โหลดข้อมูลการแสดงผลที่เข้ารหัส ไฟล์แนบในแคช และรายการไฟล์คลาวด์ใหม่ได้ คลังลับ ข้อความ คลังไฟล์ในเครื่อง และงานที่ยังไม่ซิงค์จะยังคงอยู่</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>เข้ารหัสแบบต้นทางถึงปลายทางและซิงก์ข้ามอุปกรณ์ของคุณ</string>
 	<key>Encrypting</key>
 	<string>กำลังเข้ารหัส</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>ป้อนรหัสเซสชันที่อุปกรณ์ผู้รับแสดง</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>ป้อนรหัสบัญชีที่ถูกต้อง หนึ่งรายการต่อบรรทัด</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>กรอก @ชื่อผู้ใช้ หรือรหัสบัญชี 20 ตัวอักษรเพื่อแสดงคิวอาร์โค้ดเข้าร่วมในขั้นตอนเดียว</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>กรอกรหัสการ์ดกระดาษ DMSG-PQK1-... หากบัญชีนี้ใช้การกู้คืนหลังควอนตัมแบบออฟไลน์</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>เข้าร่วมกระเป๋าเงินที่มีอยู่</string>
 	<key>Join channel</key>
 	<string>เข้าร่วมช่อง</string>
+	<key>Join mode</key>
+	<string>วิธีเข้าร่วม</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>เก็บอุปกรณ์ที่ได้รับอนุญาตและปลดล็อกได้ไว้สำหรับย้ายเครื่อง หากสูญหายทั้งหมด แม้กู้คืนการเข้าสู่ระบบได้ก็ไม่สามารถกู้คืนเนื้อหาบนคลาวด์ได้</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>ไม่สามารถโหลดสิทธิประโยชน์ของแพ็กเกจได้ โปรดลองอีกครั้ง</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>ไม่สามารถเปลี่ยนแผนในแอปเวอร์ชันนี้ได้ แผนปัจจุบันและการใช้งานของคุณยังคงดูได้</string>
+	<key>Platform</key>
+	<string>แพลตฟอร์ม</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>แผน Plus ขึ้นไปขอไฟล์จากใครก็ได้ผ่านลิงก์ ผู้ส่งไม่ต้องมีบัญชี เห็นเฉพาะสิ่งที่ตนส่ง และมีเพียงคุณที่เปิดไฟล์ได้</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>คีย์ทดแทน</string>
 	<key>Replaces %@</key>
 	<string>แทนที่ %@</string>
+	<key>Replaces device</key>
+	<string>แทนที่อุปกรณ์</string>
 	<key>Reply</key>
 	<string>ตอบกลับ</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>ตรวจสอบการค้นพบในท้องถิ่น</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>ตรวจสอบสแนปชอตเก่าและเพิกถอนลิงก์ที่เหลือตามความเหมาะสม</string>
+	<key>Review permission changes</key>
+	<string>ตรวจสอบการเปลี่ยนสิทธิ์</string>
 	<key>Review permissions</key>
 	<string>ตรวจสอบสิทธิ์</string>
 	<key>Review publication or resume</key>
@@ -3400,10 +3426,14 @@
 	<string>แสดงตัวอักษรขนาดใหญ่</string>
 	<key>Show in library</key>
 	<string>แสดงในคลัง</string>
+	<key>Show join QR code</key>
+	<string>แสดงคิวอาร์โค้ดเข้าร่วม</string>
 	<key>Show my public profile</key>
 	<string>แสดงโปรไฟล์สาธารณะของฉัน</string>
 	<key>Show share link</key>
 	<string>แสดงลิงก์แชร์</string>
+	<key>Show this iPhone QR</key>
+	<string>แสดง QR ของ iPhone นี้</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>กำลังแสดงเนื้อหาที่บันทึกไว้ การซิงค์ครั้งล่าสุดไม่เสร็จสิ้น</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>เข้าสู่ระบบ</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>ลงชื่อเข้าใช้อีกครั้งเพื่อปลดล็อกพื้นที่ทำงานที่เข้ารหัสของคุณบน iPhone เครื่องนี้</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>ลงชื่อเข้าใช้ก่อน แล้วแสดงคิวอาร์โค้ดของ iPhone นี้ให้อุปกรณ์ที่ได้รับอนุญาตสแกน</string>
 	<key>Sign in to another account</key>
 	<string>ลงชื่อเข้าใช้บัญชีอื่น</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>สมาชิกแบบชำระเงินสิ้นสุดแล้ว ขณะนี้คุณใช้แผน Free</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>ตัวจัดการรหัสผ่านบันทึกพาสคีย์แล้ว แต่ dMsg ยังยืนยันการลงทะเบียนไม่ได้ ลองเข้าสู่ระบบด้วยพาสคีย์นั้นก่อนสร้างรายการใหม่</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>แพ็กเกจของคุณถึงขีดจำกัดอุปกรณ์ที่ใช้งานอยู่แล้ว เลือกอุปกรณ์ด้านล่างเพื่อแทนที่โดยตรง</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

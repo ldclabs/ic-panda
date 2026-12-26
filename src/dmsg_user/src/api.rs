@@ -215,9 +215,8 @@ fn inspect_message() {
     let allowed = with_config(|cfg| {
         let init = &cfg.init;
         let is_admin = || admin::check_admin(caller, init.governance).is_ok();
-        let is_bound = || {
-            authenticated(caller).is_ok() && AUTH.with_borrow(|t| t.contains(caller.as_slice()))
-        };
+        let is_bound =
+            || authenticated(caller).is_ok() && AUTH.with_borrow(|t| t.contains(caller.as_slice()));
         match method.as_str() {
             "consume_handle_authorization" | "consume_handle_transfer_authorizations" => {
                 args.len() <= 4 * 1024 && caller == init.handle_canister
@@ -228,9 +227,9 @@ fn inspect_message() {
             }
             // Only a registered product adapter, always a canister, calls it.
             "verify_product_account" => false,
-            "admin_set_account_limits" | "admin_set_admission_key" | "admin_set_pq_blob_storage" => {
-                args.len() <= 256 && is_admin()
-            }
+            "admin_set_account_limits"
+            | "admin_set_admission_key"
+            | "admin_set_pq_blob_storage" => args.len() <= 256 && is_admin(),
             "prune_executions" | "prune_external_approvals" | "prune_device_pq_blobs" => {
                 args.len() <= 256 && is_admin()
             }
@@ -572,13 +571,7 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     let mut s = load(&input.account_id)?;
     let mut plan = PlanId::Free;
     let mut verified_approval = None;
-    if matches!(input.command, AccountCommand::AddDevice { .. })
-        && s.devices
-            .values()
-            .filter(|d| d.revoked_at.is_none())
-            .count()
-            >= plan.device_limit()
-    {
+    if account::needs_plan_check(&s, &input) {
         // Reject unauthorized calls before spending cycles on commerce, and
         // return committed retries even after expiry, downgrade or an outage.
         match account::authorize_mutation(&s, caller, &input, at)? {
@@ -814,9 +807,7 @@ async fn attest_statement(
     let mut at = now();
     let mut s = own(&account_id, caller)?;
     ensure(
-        pq_signature
-            .as_ref()
-            .is_none_or(|b| b.len() <= MAX_PAYLOAD)
+        pq_signature.as_ref().is_none_or(|b| b.len() <= MAX_PAYLOAD)
             && pq_signing_pub
                 .as_ref()
                 .is_none_or(|b| b.len() <= MAX_PAYLOAD)
@@ -870,7 +861,9 @@ async fn attest_statement(
                                 .flatten()
                         })
                         .ok_or_else(|| {
-                            invalid("pq_signing_pub is required when device PQ key blobs are off-chain")
+                            invalid(
+                                "pq_signing_pub is required when device PQ key blobs are off-chain",
+                            )
                         })?;
                     Some(stored)
                 }
@@ -945,8 +938,7 @@ async fn derive_root(input: DeriveRootRequest) -> Result<ExecutionResult> {
     let caller = ic_cdk::api::msg_caller();
     let at = now();
     let mut s = own(&input.account_id, caller)?;
-    let pq = pqc::load_state(&s.account_id)
-        .unwrap_or_else(|| pqc::AccountPqState::default_for(&s));
+    let pq = pqc::load_state(&s.account_id).unwrap_or_else(|| pqc::AccountPqState::default_for(&s));
     ensure(
         s.recovery_enabled.unwrap_or(true)
             && matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic),
@@ -1207,7 +1199,9 @@ fn security_snapshot_with_pq_batch(accounts: Vec<AccountId>) -> Result<Certified
                 (AccountId::try_from(key.strip_prefix(b"pq/")?).ok()?, true)
             };
             let account = match &last {
-                Some((cached_id, _)) if *cached_id == id => last.as_ref().and_then(|(_, s)| s.as_ref()),
+                Some((cached_id, _)) if *cached_id == id => {
+                    last.as_ref().and_then(|(_, s)| s.as_ref())
+                }
                 _ => {
                     last = Some((id, load(&id).ok()));
                     last.as_ref().and_then(|(_, s)| s.as_ref())

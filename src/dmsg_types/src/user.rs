@@ -439,10 +439,44 @@ pub struct CreateAccount {
     pub root_op_id: Option<OpId>,
 }
 
+/// Pending login Principal binding proposed alongside a device enrollment.
+/// Becomes active when that Principal calls `accept_auth_binding` with the
+/// matching `nonce` within ten minutes.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PendingAuthBinding {
+    /// Authenticated login Principal to bind.
+    pub principal: Principal,
+    /// One-time challenge from the joining login.
+    pub nonce: Hash,
+}
+
 /// Sensitive account mutation covered by an [`Approval`].
 /// Apply through [`AccountMutation`] with the expected account version.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum AccountCommand {
+    /// Enroll a device (optionally replacing an active device or starting a
+    /// succession handover from the approving device) and atomically record
+    /// its X-Wing KEM key, hardware approval key and pending login binding.
+    EnrollDevice {
+        /// New device identity, keys and administrator-selected permissions.
+        device: DeviceInput,
+        /// New device Ed25519 proof of possession over `dmsg_protocol::device_enroll_message`.
+        proof: Ed25519Signature,
+        /// Optional X-Wing KEM public key (1,216 B) enrolled atomically.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pq_public_key: Option<serde_bytes::ByteBuf>,
+        /// Optional P-256 hardware approval key registered atomically for this device.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        approval_key: Option<ApprovalKeyInput>,
+        /// Optional login Principal and challenge queued for `accept_auth_binding`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pending_auth: Option<PendingAuthBinding>,
+        /// Optional active device to replace. Naming the approving device starts
+        /// a quota-exempt succession handover; naming another active device
+        /// revokes that device atomically in the same mutation.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        replaces: Option<Hash>,
+    },
     /// Enroll a device with proof of possession.
     AddDevice {
         /// New device identity, keys and permissions to enroll.

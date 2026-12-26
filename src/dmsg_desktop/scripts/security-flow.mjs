@@ -75,6 +75,11 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
     await main.getByTestId(`security-pending-${group}`).waitFor({ state: 'detached' })
   }
   const closeEditor = async () => {
+    await main.mouse.move(0, 0)
+    if (await main.locator('[data-tooltip-content]').count()) {
+      await main.keyboard.press('Escape')
+      await main.locator('[data-tooltip-content]').waitFor({ state: 'detached' })
+    }
     await main.keyboard.press('Escape')
     await main.getByTestId('security-editor').waitFor({ state: 'detached' })
   }
@@ -441,10 +446,9 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
   await main.getByTestId('security-approve-login').click()
   assert.equal(await submit.isDisabled(), true)
   await main.getByTestId('approve-request').fill('binding-token')
-  await main.getByTestId('approve-shown').fill('aaaaa-aa')
   await submit.click()
   await main.getByTestId('security-editor').waitFor({ state: 'detached' })
-  assert.deepEqual(last('account/bind_approve').params, { token: 'binding-token', principal: 'aaaaa-aa', source: 'gui' })
+  assert.deepEqual(last('account/bind_approve').params, { token: 'binding-token', source: 'gui' })
 
   // A failed hardware read is visible and retryable, without hiding account settings.
   failKeys = true
@@ -483,7 +487,6 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
       }
       if (name === 'login') {
         await main.getByTestId('approve-request').fill('fixture-request-'.repeat(100))
-        await main.getByTestId('approve-shown').fill('34'.repeat(32))
       }
       if (name === 'key-request') {
         await submit.click()

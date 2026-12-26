@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"サンプルワークスペースを開く"</string>
     <string name="demo_code_label" formatted="false">"アクセスコード"</string>
     <string name="device_content_signing" formatted="false">"コンテンツの署名"</string>
+    <string name="device_continue_approval" formatted="false">"承認へ進む"</string>
+    <string name="device_name" formatted="false">"デバイス名"</string>
+    <string name="device_name_hint" formatted="false">"エンドツーエンド暗号化され、デバイス間で同期されます。"</string>
+    <string name="device_platform" formatted="false">"プラットフォーム"</string>
+    <string name="device_quota_full_notice" formatted="false">"有効なデバイスの上限に達しています。下から既存のデバイスを選択して直接置き換えられます。"</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s / %2$s 台のデバイスが有効"</string>
+    <string name="device_replace_none" formatted="false">"新しいデバイスとして追加"</string>
+    <string name="device_replace_pick" formatted="false">"置き換えるデバイスを選択"</string>
+    <string name="device_replaces" formatted="false">"置換対象デバイス"</string>
+    <string name="device_review_permissions" formatted="false">"権限の変更を確認"</string>
     <string name="dynamic_color" formatted="false">"ダイナミックカラー"</string>
     <string name="dynamic_color_detail" formatted="false">"色が壁紙に合わせて変わります。"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"承認する前に、両方の端末に同じコードが表示されていることを確認してください。"</string>
     <string name="join_confirm" formatted="false">"このログイン方法をアカウントに登録し、この端末を追加"</string>
     <string name="join_create" formatted="false">"別のアカウントを作成"</string>
+    <string name="join_generate_qr" formatted="false">"参加用 QR コードを表示"</string>
     <string name="join_identity" formatted="false">"ログインID"</string>
     <string name="join_other" formatted="false">"このログイン方法は別のアカウントに登録されています。他のログイン方法を選んでください。"</string>
+    <string name="join_ready_to_unlock" formatted="false">"デバイスが承認されました。本人確認を行ってワークスペースのロックを解除してください。"</string>
     <string name="join_scan_hint" formatted="false">"承認済みの端末に表示されたコードをスキャンして、そのアカウントを開きます。"</string>
     <string name="join_show_hint" formatted="false">"新しい端末で「既存のアカウントを開く」を選び、このコードをスキャンしてください。"</string>
+    <string name="join_show_phone_qr" formatted="false">"このスマートフォンの QR を表示"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"先にサインインしてから、認証済みデバイスでスキャンするためのスマートフォンの QR コードを表示してください。"</string>
+    <string name="join_target_hint" formatted="false">"@ハンドルまたは 20 文字のアカウント ID を入力すると、1 ステップ参加用 QR コードを表示します。"</string>
+    <string name="join_target_label" formatted="false">"アカウント ID または @ハンドル"</string>
     <string name="join_wait_device" formatted="false">"端末の承認待ち"</string>
     <string name="join_wait_login" formatted="false">"ログイン方法の承認待ち"</string>
     <string name="keep_remote_mail" formatted="false">"サーバーの内容を保持"</string>

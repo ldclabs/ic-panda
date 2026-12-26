@@ -720,6 +720,7 @@ fn high_risk_requests_are_the_ones_held() {
                 },
                 succession: false,
                 moved: None,
+                replaces: None,
             },
             now_ms() + 60_000,
         )

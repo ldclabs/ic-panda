@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"نمونہ ورک اسپیس کھولیں"</string>
     <string name="demo_code_label" formatted="false">"رسائی کوڈ"</string>
     <string name="device_content_signing" formatted="false">"مواد پر دستخط"</string>
+    <string name="device_continue_approval" formatted="false">"منظوری کے لیے آگے بڑھیں"</string>
+    <string name="device_name" formatted="false">"ڈیوائس کا نام"</string>
+    <string name="device_name_hint" formatted="false">"اینڈ ٹو اینڈ انکرپٹڈ اور آپ کی تمام ڈیوائسز پر مطابقت پذیر۔"</string>
+    <string name="device_platform" formatted="false">"پلیٹ فارم"</string>
+    <string name="device_quota_full_notice" formatted="false">"آپ کے پلان کی فعال ڈیوائسز کی حد پوری ہو گئی ہے۔ براہِ راست تبدیل کرنے کے لیے نیچے کوئی فعال ڈیوائس منتخب کریں۔"</string>
+    <string name="device_quota_used_format" formatted="true">"%2$s میں سے %1$s ڈیوائسز فعال"</string>
+    <string name="device_replace_none" formatted="false">"نئی ڈیوائس کے طور پر شامل کریں"</string>
+    <string name="device_replace_pick" formatted="false">"تبدیل کرنے کے لیے ڈیوائس منتخب کریں"</string>
+    <string name="device_replaces" formatted="false">"تبدیل ہونے والی ڈیوائس"</string>
+    <string name="device_review_permissions" formatted="false">"اجازتوں کی تبدیلی کا جائزہ لیں"</string>
     <string name="dynamic_color" formatted="false">"متحرک رنگ"</string>
     <string name="dynamic_color_detail" formatted="false">"رنگ آپ کے وال پیپر کے مطابق ہوتے ہیں۔"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"منظوری سے پہلے دیکھیں کہ دونوں آلات پر ایک ہی کوڈ دکھائی دے رہا ہے۔"</string>
     <string name="join_confirm" formatted="false">"اس اکاؤنٹ کے لیے یہ لاگ ان استعمال کریں اور یہ آلہ شامل کریں"</string>
     <string name="join_create" formatted="false">"علیحدہ اکاؤنٹ بنائیں"</string>
+    <string name="join_generate_qr" formatted="false">"شمولیت کا QR کوڈ دکھائیں"</string>
     <string name="join_identity" formatted="false">"لاگ ان شناخت"</string>
     <string name="join_other" formatted="false">"یہ لاگ ان دوسرے اکاؤنٹ سے منسلک ہے۔ کوئی اور لاگ ان منتخب کریں۔"</string>
+    <string name="join_ready_to_unlock" formatted="false">"ڈیوائس منظور ہو گئی۔ ورک اسپیس ان لاک کرنے کے لیے اپنی شناخت کی تصدیق کریں۔"</string>
     <string name="join_scan_hint" formatted="false">"اکاؤنٹ کھولنے کے لیے مجاز آلے پر دکھایا گیا کوڈ اسکین کریں۔"</string>
     <string name="join_show_hint" formatted="false">"نئے آلے پر موجودہ اکاؤنٹ کھولنے کا اختیار منتخب کریں اور یہ کوڈ اسکین کریں۔"</string>
+    <string name="join_show_phone_qr" formatted="false">"اس فون کا QR دکھائیں"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"پہلے سائن ان کریں، پھر مجاز ڈیوائس سے اسکین کرنے کے لیے اس فون کا QR کوڈ دکھائیں۔"</string>
+    <string name="join_target_hint" formatted="false">"ایک مرحلے میں شمولیت کا QR کوڈ دکھانے کے لیے اپنا @ہینڈل یا 20 حروف کی اکاؤنٹ ID درج کریں۔"</string>
+    <string name="join_target_label" formatted="false">"اکاؤنٹ ID یا @ہینڈل"</string>
     <string name="join_wait_device" formatted="false">"آلے کی منظوری کا انتظار ہے"</string>
     <string name="join_wait_login" formatted="false">"لاگ ان کی منظوری کا انتظار ہے"</string>
     <string name="keep_remote_mail" formatted="false">"سرور والا ورژن رکھیں"</string>

@@ -595,6 +595,33 @@ fn validate_root_commit(
     }
 }
 
+/// Whether applying `m` against `s` may exceed [`PlanId::Free`]'s device limit
+/// and therefore needs the account's authoritative commerce plan first.
+pub(crate) fn needs_plan_check(s: &AccountState, m: &AccountMutation) -> bool {
+    let active = s
+        .devices
+        .values()
+        .filter(|d| d.revoked_at.is_none())
+        .count();
+    match &m.command {
+        AccountCommand::AddDevice { .. } | AccountCommand::EnrollDevice { replaces: None, .. } => {
+            active >= PlanId::Free.device_limit()
+        }
+        AccountCommand::EnrollDevice {
+            replaces: Some(target),
+            ..
+        } if *target != m.approval.device_id => {
+            let revoking = usize::from(
+                s.devices
+                    .get(target)
+                    .is_some_and(|d| d.revoked_at.is_none()),
+            );
+            active.saturating_sub(revoking) >= PlanId::Free.device_limit()
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 pub(crate) fn apply(
     s: &mut AccountState,
@@ -632,15 +659,8 @@ pub(crate) fn apply_with_pq_cached(
     plan: &PlanId,
     cached: Option<&VerifiedApproval>,
 ) -> Result<OperationReceipt> {
-    let fp = match authorize_mutation_with_context(
-        s,
-        caller,
-        m,
-        now,
-        Some(pq_ctx),
-        false,
-        cached,
-    )? {
+    let fp = match authorize_mutation_with_context(s, caller, m, now, Some(pq_ctx), false, cached)?
+    {
         Authorized::Replay(r) => return Ok(r),
         Authorized::Fresh(fp, _) => fp,
     };
@@ -649,6 +669,155 @@ pub(crate) fn apply_with_pq_cached(
     let mut next = s.clone();
     let mut next_pq = pq_ctx.clone();
     match &m.command {
+        AccountCommand::EnrollDevice {
+            device,
+            proof,
+            pq_public_key,
+            approval_key,
+            pending_auth,
+            replaces,
+        } => {
+            device.validate()?;
+            let pq_kem_digest = match pq_public_key.as_ref() {
+                Some(key) => {
+                    validate_pq_kem_public(XWING_SUITE, key)?;
+                    Some(pq_kem_key_digest(XWING_SUITE, key))
+                }
+                None => None,
+            };
+            let approved_key_id = match approval_key.as_ref() {
+                Some(key) => Some(verify_approval_key(
+                    &key.public_key,
+                    approval_key_message(
+                        s.home_user,
+                        &s.account_id,
+                        device.device_id,
+                        &key.public_key,
+                    )
+                    .as_slice(),
+                    &key.proof,
+                )?),
+                None => None,
+            };
+            verify(
+                &device.signing_pub,
+                device_enroll_message(
+                    s.home_user,
+                    &s.account_id,
+                    device.device_id,
+                    device.signing_pub,
+                    device.hpke_pub,
+                    pq_kem_digest,
+                    approved_key_id,
+                    pending_auth.as_ref(),
+                    m.approval.request_id,
+                )
+                .as_slice(),
+                proof.as_slice(),
+            )?;
+            match replaces {
+                Some(target) if *target == m.approval.device_id => {
+                    ensure(s.successions.is_empty(), Error::Pending)?;
+                    let rights = &s.devices[target].input.capabilities;
+                    ensure(
+                        device.capabilities.iter().all(|c| rights.contains(c)),
+                        Error::Forbidden,
+                    )?;
+                    enroll(
+                        &mut next,
+                        &mut next_pq,
+                        device,
+                        pq_public_key.as_ref(),
+                        *target,
+                        now,
+                    )?;
+                    next.successions.insert(*target, device.device_id);
+                }
+                Some(target) => {
+                    ensure_valid(*target != device.device_id, "replacement target")?;
+                    let old = next.devices.get_mut(target).ok_or(Error::NotFound)?;
+                    ensure(old.revoked_at.is_none(), Error::DeviceNotApproved)?;
+                    old.revoked_at = Some(now);
+                    next.approval_keys.remove(target);
+                    next_pq.remove_device(target);
+                    next.successions
+                        .retain(|old_id, new_id| old_id != target && new_id != target);
+                    if let Some(receipt) = &mut next.completed_recovery
+                        && receipt.device_id == *target
+                    {
+                        receipt.root_generation = None;
+                    }
+                    ensure(
+                        next.devices
+                            .values()
+                            .filter(|d| d.revoked_at.is_none())
+                            .count()
+                            < plan.device_limit(),
+                        Error::QuotaExceeded,
+                    )?;
+                    enroll(
+                        &mut next,
+                        &mut next_pq,
+                        device,
+                        pq_public_key.as_ref(),
+                        m.approval.device_id,
+                        now,
+                    )?;
+                    ensure_valid(has_administrator(&next), "last administrator")?;
+                }
+                None => {
+                    ensure(
+                        next.devices
+                            .values()
+                            .filter(|d| d.revoked_at.is_none())
+                            .count()
+                            < plan.device_limit(),
+                        Error::QuotaExceeded,
+                    )?;
+                    enroll(
+                        &mut next,
+                        &mut next_pq,
+                        device,
+                        pq_public_key.as_ref(),
+                        m.approval.device_id,
+                        now,
+                    )?;
+                }
+            }
+            if let (Some(key), Some(key_id)) = (approval_key, approved_key_id) {
+                ensure(
+                    next.approval_keys
+                        .iter()
+                        .all(|(id, k)| *id == device.device_id || k.key_id != key_id),
+                    Error::IdempotencyConflict,
+                )?;
+                next.approval_keys.insert(
+                    device.device_id,
+                    ApprovalKey {
+                        key_id,
+                        public_key: key.public_key.clone(),
+                        registered_at: now,
+                        registered_by: m.approval.device_id,
+                    },
+                );
+            }
+            changed(&mut next, &s.root_recipients());
+            if let Some(auth) = pending_auth {
+                authenticated(auth.principal)?;
+                nonzero(auth.nonce.as_slice())?;
+                if !next.auth_bindings.contains(&auth.principal) {
+                    ensure(
+                        next.auth_bindings.len() < MAX_AUTH_BINDINGS,
+                        Error::QuotaExceeded,
+                    )?;
+                    next.pending_bindings.push(PendingBinding {
+                        principal: auth.principal,
+                        nonce: auth.nonce,
+                        expires_at: now.saturating_add(BINDING_ACCEPT_MS),
+                    });
+                }
+            }
+        }
         AccountCommand::AddDevice {
             device,
             proof,
@@ -1101,8 +1270,8 @@ pub(crate) fn apply_with_pq_cached(
             verify_mldsa65(public_key.as_slice(), pop.as_slice(), proof.as_slice())?;
             let sig_digest = pq_sig_key_digest(suite, public_key.as_slice());
             let had_sig = prev.sig_digest.is_some();
-            let unchanged =
-                prev.sig_suite.as_deref() == Some(suite.as_str()) && prev.sig_digest == Some(sig_digest);
+            let unchanged = prev.sig_suite.as_deref() == Some(suite.as_str())
+                && prev.sig_digest == Some(sig_digest);
             next_pq.set_signing_commitment(
                 *device_id,
                 suite.clone(),

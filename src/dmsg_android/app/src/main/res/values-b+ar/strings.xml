@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"فتح مساحة عمل تجريبية"</string>
     <string name="demo_code_label" formatted="false">"رمز الوصول"</string>
     <string name="device_content_signing" formatted="false">"توقيع المحتوى"</string>
+    <string name="device_continue_approval" formatted="false">"المتابعة للموافقة"</string>
+    <string name="device_name" formatted="false">"اسم الجهاز"</string>
+    <string name="device_name_hint" formatted="false">"مشفّر من الطرف إلى الطرف ومتزامن عبر أجهزتك."</string>
+    <string name="device_platform" formatted="false">"المنصة"</string>
+    <string name="device_quota_full_notice" formatted="false">"وصلت خطتك إلى الحد الأقصى للأجهزة النشطة. اختر جهازاً نشطاً أدناه لاستبداله مباشرة."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s من %2$s أجهزة نشطة"</string>
+    <string name="device_replace_none" formatted="false">"إضافة كجهاز جديد"</string>
+    <string name="device_replace_pick" formatted="false">"اختر جهازاً لاستبداله"</string>
+    <string name="device_replaces" formatted="false">"يستبدل الجهاز"</string>
+    <string name="device_review_permissions" formatted="false">"مراجعة تغييرات الأذونات"</string>
     <string name="dynamic_color" formatted="false">"الألوان الديناميكية"</string>
     <string name="dynamic_color_detail" formatted="false">"تتبع الألوان خلفية شاشتك."</string>
     <string name="email_add_cc_bcc" formatted="false">"إضافة نسخة أو نسخة مخفية"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"تأكد من تطابق الرمزين على الجهازين قبل الموافقة."</string>
     <string name="join_confirm" formatted="false">"استخدم تسجيل الدخول هذا لهذا الحساب وأضف هذا الجهاز"</string>
     <string name="join_create" formatted="false">"إنشاء حساب مستقل"</string>
+    <string name="join_generate_qr" formatted="false">"إظهار رمز QR للانضمام"</string>
     <string name="join_identity" formatted="false">"هوية تسجيل الدخول"</string>
     <string name="join_other" formatted="false">"يرتبط تسجيل الدخول هذا بحساب آخر. اختر طريقة تسجيل دخول أخرى."</string>
+    <string name="join_ready_to_unlock" formatted="false">"تمت الموافقة على الجهاز. أكّد هويتك لفتح مساحة العمل."</string>
     <string name="join_scan_hint" formatted="false">"امسح الرمز الموجود على جهاز مصرح له لفتح حسابه."</string>
     <string name="join_show_hint" formatted="false">"اختر فتح حساب موجود على الجهاز الجديد، ثم امسح هذا الرمز."</string>
+    <string name="join_show_phone_qr" formatted="false">"إظهار رمز QR لهذا الهاتف"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"سجّل الدخول أولاً، ثم اعرض رمز QR لهذا الهاتف ليمسحه جهاز مصرح له."</string>
+    <string name="join_target_hint" formatted="false">"أدخل @الاسم أو معرّف الحساب المكون من 20 حرفاً لإظهار رمز QR للانضمام بخطوة واحدة."</string>
+    <string name="join_target_label" formatted="false">"معرّف الحساب أو @الاسم"</string>
     <string name="join_wait_device" formatted="false">"بانتظار الموافقة على الجهاز"</string>
     <string name="join_wait_login" formatted="false">"بانتظار الموافقة على تسجيل الدخول"</string>
     <string name="keep_remote_mail" formatted="false">"الاحتفاظ بالنسخة البعيدة"</string>
@@ -1931,7 +1947,7 @@
     <string name="text_scan_a_package_link_6937834" formatted="false">"مسح رابط حزمة"</string>
     <string name="text_scan_a_qr_code_bbd1380" formatted="false">"مسح رمز QR"</string>
     <string name="text_scan_device_request_c50056e" formatted="false">"مسح طلب الجهاز"</string>
-    <string name="text_scan_invitation_27f0014" formatted="false">"مسح الدعوة ضوئيًا"</string>
+    <string name="text_scan_invitation_27f0014" formatted="false">"مسح الدعوة"</string>
     <string name="text_scan_replacement_request_e6f6043" formatted="false">"مسح طلب استبدال"</string>
     <string name="text_scan_setup_code_8388c0c" formatted="false">"مسح رمز الإعداد"</string>
     <string name="text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c" formatted="false">"تبقى المدخلات الممسوحة في هذه المسودة حتى تراجعها وتحفظها."</string>

@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Otwórz przykładową przestrzeń"</string>
     <string name="demo_code_label" formatted="false">"Kod dostępu"</string>
     <string name="device_content_signing" formatted="false">"Podpisywanie treści"</string>
+    <string name="device_continue_approval" formatted="false">"Przejdź do zatwierdzenia"</string>
+    <string name="device_name" formatted="false">"Nazwa urządzenia"</string>
+    <string name="device_name_hint" formatted="false">"Szyfrowana end-to-end i synchronizowana między Twoimi urządzeniami."</string>
+    <string name="device_platform" formatted="false">"Platforma"</string>
+    <string name="device_quota_full_notice" formatted="false">"Twój plan osiągnął limit aktywnych urządzeń. Wybierz poniżej aktywne urządzenie, aby bezpośrednio je zastąpić."</string>
+    <string name="device_quota_used_format" formatted="true">"Aktywne urządzenia: %1$s z %2$s"</string>
+    <string name="device_replace_none" formatted="false">"Dodaj jako nowe urządzenie"</string>
+    <string name="device_replace_pick" formatted="false">"Wybierz urządzenie do zastąpienia"</string>
+    <string name="device_replaces" formatted="false">"Zastępuje urządzenie"</string>
+    <string name="device_review_permissions" formatted="false">"Sprawdź zmiany uprawnień"</string>
     <string name="dynamic_color" formatted="false">"Kolory dynamiczne"</string>
     <string name="dynamic_color_detail" formatted="false">"Kolory dopasowują się do tapety."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Przed zatwierdzeniem sprawdź, czy oba urządzenia wyświetlają ten sam kod."</string>
     <string name="join_confirm" formatted="false">"Użyj tej metody logowania do tego konta i dodaj to urządzenie"</string>
     <string name="join_create" formatted="false">"Utwórz osobne konto"</string>
+    <string name="join_generate_qr" formatted="false">"Pokaż kod QR dołączenia"</string>
     <string name="join_identity" formatted="false">"Tożsamość logowania"</string>
     <string name="join_other" formatted="false">"Ta metoda logowania należy do innego konta. Wybierz inną metodę."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Urządzenie zatwierdzone. Potwierdź tożsamość, aby odblokować obszar roboczy."</string>
     <string name="join_scan_hint" formatted="false">"Zeskanuj kod na autoryzowanym urządzeniu, aby otworzyć jego konto."</string>
     <string name="join_show_hint" formatted="false">"Na nowym urządzeniu wybierz otwarcie istniejącego konta i zeskanuj ten kod."</string>
+    <string name="join_show_phone_qr" formatted="false">"Pokaż kod QR tego telefonu"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Najpierw się zaloguj, a następnie pokaż kod QR tego telefonu do zeskanowania na autoryzowanym urządzeniu."</string>
+    <string name="join_target_hint" formatted="false">"Wpisz @nazwę lub 20-znakowe ID konta, aby wyświetlić jednoetapowy kod QR dołączenia."</string>
+    <string name="join_target_label" formatted="false">"ID konta lub @nazwa"</string>
     <string name="join_wait_device" formatted="false">"Oczekiwanie na zatwierdzenie urządzenia"</string>
     <string name="join_wait_login" formatted="false">"Oczekiwanie na zatwierdzenie logowania"</string>
     <string name="keep_remote_mail" formatted="false">"Zachowaj wersję z serwera"</string>

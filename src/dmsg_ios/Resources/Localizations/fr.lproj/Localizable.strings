@@ -18,6 +18,8 @@
 	<string>%lld appareils révoqués ou absents de votre compte sont encore liés à ce portefeuille.</string>
 	<key>%lld files · %@</key>
 	<string>%lld fichiers · %@</string>
+	<key>%lld of %lld devices active</key>
+	<string>%lld sur %lld appareils actifs</string>
 	<key>%lld selected</key>
 	<string>%lld sélectionné(s)</string>
 	<key>%lld updated</key>
@@ -94,6 +96,8 @@
 	<string>Compte</string>
 	<key>Account ID</key>
 	<string>ID du compte</string>
+	<key>Account ID or @handle</key>
+	<string>ID du compte ou @nom</string>
 	<key>Account cloud storage</key>
 	<string>Stockage cloud du compte</string>
 	<key>Account information</key>
@@ -142,6 +146,8 @@
 	<string>Ajouter une connexion par clé d’accès</string>
 	<key>Add account</key>
 	<string>Ajouter un compte</string>
+	<key>Add as a new device</key>
+	<string>Ajouter comme nouvel appareil</string>
 	<key>Add as new</key>
 	<string>Ajouter une entrée</string>
 	<key>Add custom domain</key>
@@ -648,6 +654,8 @@
 	<string>Choisissez Partager par lien sur un fichier pour l’envoyer à n’importe qui. Aucun compte ni application dMsg n’est nécessaire.</string>
 	<key>Choose a credential for:</key>
 	<string>Choisir un identifiant pour :</string>
+	<key>Choose a device to replace</key>
+	<string>Choisir un appareil à remplacer</string>
 	<key>Choose a file</key>
 	<string>Choisir un fichier</string>
 	<key>Choose a login when an app or website asks for a password.</key>
@@ -844,6 +852,8 @@
 	<string>Continuez l’importation dans le compte choisi initialement.</string>
 	<key>Continue to DNS records</key>
 	<string>Voir les enregistrements DNS</string>
+	<key>Continue to approval</key>
+	<string>Continuer vers l’approbation</string>
 	<key>Continue with Internet Identity</key>
 	<string>Continuer avec Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -1128,10 +1138,14 @@
 	<string>Identifiant de l’appareil</string>
 	<key>Device ID shown on the new device</key>
 	<string>Identifiant affiché sur le nouvel appareil</string>
+	<key>Device approved. Confirm your identity to unlock your workspace.</key>
+	<string>Appareil approuvé. Confirmez votre identité pour déverrouiller l’espace.</string>
 	<key>Device authentication is temporarily unavailable. Your keys are kept; try again when this device is unlocked.</key>
 	<string>L’authentification de l’appareil est temporairement indisponible. Vos clés sont conservées ; réessayez une fois l’appareil déverrouillé.</string>
 	<key>Device authentication unlocks local content even after your Internet Identity login expires.</key>
 	<string>L’authentification de l’appareil permet de déverrouiller le contenu local même après l’expiration de votre connexion Internet Identity.</string>
+	<key>Device name</key>
+	<string>Nom de l’appareil</string>
 	<key>Device pairing request QR code</key>
 	<string>Code QR de la demande d’association</string>
 	<key>Device permissions</key>
@@ -1276,6 +1290,8 @@
 	<string>Les messages reçus s’afficheront ici.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Les données d’affichage chiffrées, les pièces jointes en cache et les listes cloud peuvent être téléchargées à nouveau. Le coffre, les messages, la bibliothèque locale et les modifications non synchronisées sont conservés.</string>
+	<key>Encrypted end to end and synced across your devices.</key>
+	<string>Chiffré de bout en bout et synchronisé entre vos appareils.</string>
 	<key>Encrypting</key>
 	<string>Chiffrement en cours</string>
 	<key>Encrypting and uploading a new copy…</key>
@@ -1314,6 +1330,8 @@
 	<string>Saisissez le code de session affiché par l’appareil qui reçoit.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Saisissez des identifiants de compte valides, un par ligne.</string>
+	<key>Enter your @handle or 20-character account ID to show a one-step join QR code.</key>
+	<string>Saisissez votre @nom ou l’ID de compte à 20 caractères pour afficher un code QR en une étape.</string>
 	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
 	<string>Saisissez votre carte papier DMSG-PQK1-... si ce compte utilise la récupération post-quantique hors ligne.</string>
 	<key>Error details</key>
@@ -1692,6 +1710,8 @@
 	<string>Rejoindre un portefeuille existant</string>
 	<key>Join channel</key>
 	<string>Rejoindre le canal</string>
+	<key>Join mode</key>
+	<string>Mode de connexion</string>
 	<key>Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.</key>
 	<string>Gardez un appareil autorisé que vous pouvez déverrouiller pour changer d’appareil. Si tous sont perdus, retrouver votre connexion ne restaure pas le contenu cloud.</string>
 	<key>Keep current version</key>
@@ -2440,6 +2460,8 @@
 	<string>Impossible de charger les avantages des offres. Réessayez.</string>
 	<key>Plans cannot be changed in this version of the app. Your current plan and usage remain available.</key>
 	<string>Cette version de l'app ne permet pas de changer d'offre. Votre offre actuelle et votre utilisation restent disponibles.</string>
+	<key>Platform</key>
+	<string>Plateforme</string>
 	<key>Plus and above can ask anyone for files by link. People need no account, see only what they sent, and only you can open the files.</key>
 	<string>Les offres Plus et supérieures permettent de demander des fichiers à n’importe qui par lien. Pas de compte requis, chacun ne voit que ce qu’il a envoyé, et vous seul pouvez ouvrir les fichiers.</string>
 	<key>Policy ID</key>
@@ -2822,6 +2844,8 @@
 	<string>Clé de remplacement</string>
 	<key>Replaces %@</key>
 	<string>Remplace %@</string>
+	<key>Replaces device</key>
+	<string>Remplace l’appareil</string>
 	<key>Reply</key>
 	<string>Répondre</string>
 	<key>Reply all</key>
@@ -2982,6 +3006,8 @@
 	<string>Examiner le constat local</string>
 	<key>Review old snapshots and revoke remaining links if appropriate.</key>
 	<string>Vérifiez les anciens instantanés et révoquez les liens restants si nécessaire.</string>
+	<key>Review permission changes</key>
+	<string>Vérifier les modifications d’autorisations</string>
 	<key>Review permissions</key>
 	<string>Examiner les autorisations</string>
 	<key>Review publication or resume</key>
@@ -3157,7 +3183,7 @@
 	<key>Scan device request</key>
 	<string>Scanner la demande d’appareil</string>
 	<key>Scan invitation</key>
-	<string>Scanner l'invitation</string>
+	<string>Scanner l’invitation</string>
 	<key>Scan or paste an invitation from an authorized device.</key>
 	<string>Scannez ou collez une invitation provenant d’un appareil autorisé.</string>
 	<key>Scan receiver QR code</key>
@@ -3400,10 +3426,14 @@
 	<string>Afficher en grands caractères</string>
 	<key>Show in library</key>
 	<string>Afficher dans la bibliothèque</string>
+	<key>Show join QR code</key>
+	<string>Afficher le code QR</string>
 	<key>Show my public profile</key>
 	<string>Afficher mon profil public</string>
 	<key>Show share link</key>
 	<string>Afficher le lien de partage</string>
+	<key>Show this iPhone QR</key>
+	<string>Afficher le QR de cet iPhone</string>
 	<key>Showing saved content. The latest sync did not finish.</key>
 	<string>Affichage du contenu enregistré. La dernière synchronisation ne s’est pas terminée.</string>
 	<key>Shown in Devices on that device, which must be an administrator.</key>
@@ -3414,6 +3444,8 @@
 	<string>Connexion</string>
 	<key>Sign in again to unlock your encrypted workspace on this iPhone.</key>
 	<string>Reconnectez-vous pour déverrouiller votre espace de travail chiffré sur cet iPhone.</string>
+	<key>Sign in first, then show this iPhone’s QR code for an authorized device to scan.</key>
+	<string>Connectez-vous d’abord, puis affichez le code QR de cet iPhone pour le scanner avec un appareil autorisé.</string>
 	<key>Sign in to another account</key>
 	<string>Se connecter à un autre compte</string>
 	<key>Sign in to the same account on the new device, scan the desktop QR code, then review and approve on the desktop.</key>
@@ -4328,6 +4360,8 @@
 	<string>Votre abonnement payant a pris fin. Vous utilisez maintenant Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Votre gestionnaire de mots de passe a enregistré la clé d’accès, mais dMsg n’a pas pu confirmer son inscription. Essayez de vous connecter avec cette clé avant d’en créer une autre.</string>
+	<key>Your plan has reached its active device limit. Select an active device below to replace it directly.</key>
+	<string>Votre offre a atteint sa limite d’appareils actifs. Sélectionnez un appareil actif ci-dessous pour le remplacer directement.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
 	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>

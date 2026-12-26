@@ -111,6 +111,16 @@
     <string name="demo_access_title" formatted="false">"Buka ruang kerja contoh"</string>
     <string name="demo_code_label" formatted="false">"Kode akses"</string>
     <string name="device_content_signing" formatted="false">"Penandatanganan konten"</string>
+    <string name="device_continue_approval" formatted="false">"Lanjutkan ke persetujuan"</string>
+    <string name="device_name" formatted="false">"Nama perangkat"</string>
+    <string name="device_name_hint" formatted="false">"Terenkripsi ujung-ke-ujung dan disinkronkan di seluruh perangkat Anda."</string>
+    <string name="device_platform" formatted="false">"Platform"</string>
+    <string name="device_quota_full_notice" formatted="false">"Paket Anda telah mencapai batas perangkat aktif. Pilih perangkat aktif di bawah untuk menggantinya secara langsung."</string>
+    <string name="device_quota_used_format" formatted="true">"%1$s dari %2$s perangkat aktif"</string>
+    <string name="device_replace_none" formatted="false">"Tambahkan sebagai perangkat baru"</string>
+    <string name="device_replace_pick" formatted="false">"Pilih perangkat yang akan diganti"</string>
+    <string name="device_replaces" formatted="false">"Menggantikan perangkat"</string>
+    <string name="device_review_permissions" formatted="false">"Tinjau perubahan izin"</string>
     <string name="dynamic_color" formatted="false">"Warna dinamis"</string>
     <string name="dynamic_color_detail" formatted="false">"Warna mengikuti wallpaper Anda."</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
@@ -303,10 +313,16 @@
     <string name="join_compare_hint" formatted="false">"Pastikan kedua perangkat menampilkan kode yang sama sebelum menyetujui."</string>
     <string name="join_confirm" formatted="false">"Gunakan login ini untuk akun ini dan tambahkan perangkat ini"</string>
     <string name="join_create" formatted="false">"Buat akun terpisah"</string>
+    <string name="join_generate_qr" formatted="false">"Tampilkan kode QR bergabung"</string>
     <string name="join_identity" formatted="false">"Identitas masuk"</string>
     <string name="join_other" formatted="false">"Login ini terhubung ke akun lain. Pilih login yang berbeda."</string>
+    <string name="join_ready_to_unlock" formatted="false">"Perangkat disetujui. Konfirmasikan identitas Anda untuk membuka ruang kerja."</string>
     <string name="join_scan_hint" formatted="false">"Pindai kode pada perangkat yang diizinkan untuk membuka akunnya."</string>
     <string name="join_show_hint" formatted="false">"Di perangkat baru, pilih Buka akun yang sudah ada lalu pindai kode ini."</string>
+    <string name="join_show_phone_qr" formatted="false">"Tampilkan QR ponsel ini"</string>
+    <string name="join_signin_to_show_qr" formatted="false">"Masuk terlebih dahulu, lalu tampilkan kode QR ponsel ini untuk dipindai oleh perangkat resmi."</string>
+    <string name="join_target_hint" formatted="false">"Masukkan @nama atau ID akun 20 karakter untuk menampilkan kode QR bergabung satu langkah."</string>
+    <string name="join_target_label" formatted="false">"ID akun atau @nama"</string>
     <string name="join_wait_device" formatted="false">"Menunggu persetujuan perangkat"</string>
     <string name="join_wait_login" formatted="false">"Menunggu persetujuan login"</string>
     <string name="keep_remote_mail" formatted="false">"Pertahankan versi server"</string>
