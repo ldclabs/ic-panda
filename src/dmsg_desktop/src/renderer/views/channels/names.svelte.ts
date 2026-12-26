@@ -158,14 +158,13 @@ export function avatarOf(account: string | undefined): string | null {
     avatarRequests.set(url, Infinity)
     const read = generation
     void (async () => {
-      const cached = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh: false })
-      if (read !== generation) return
-      if (cached?.url) {
-        storeAvatar(url, cached.url)
-        return
+      // The kept picture shows first. The daemon then rechecks one older than
+      // a day, as the same address can serve a new picture.
+      for (const refresh of [false, true]) {
+        if (read !== generation) return
+        const image = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh })
+        if (read === generation) storeAvatar(url, image?.url ?? null)
       }
-      const fetched = await call<{ url: string } | null>('channel/avatar', { avatar_url: url, refresh: true })
-      if (read === generation) storeAvatar(url, fetched?.url ?? null)
     })()
       .catch(() => { /* A missing avatar keeps the initials. */ })
       .finally(() => {

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { WebSocketServer } from 'ws'
 import { Daemon } from '../src/main/daemon.ts'
@@ -86,6 +89,26 @@ test('cold start retries the shared runtime and validates it before opening a so
   await daemon.connect()
   assert.equal(installs, 3)
   assert.equal(sockets, 2)
+})
+
+test('connecting runs dmsg start beside a running daemon, so an outdated one is replaced', { skip: process.platform === 'win32' }, async (t) => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+  await new Promise<void>(resolve => server.on('listening', resolve))
+  server.on('connection', socket => socket.on('message', raw => socket.send(JSON.stringify({ id: JSON.parse(String(raw)).id, result: {} }))))
+  const home = mkdtempSync(join(tmpdir(), 'dmsg-start-'))
+  const binary = join(home, 'dmsg'), log = join(home, 'calls')
+  writeFileSync(join(home, 'daemon.json'), '{}')
+  writeFileSync(binary, `#!${process.execPath}
+const args = process.argv.slice(4)
+require('node:fs').appendFileSync(${JSON.stringify(log)}, args.join(' ') + '\\n')
+console.log(JSON.stringify(args.includes('start') ? { version: '2.2.8' } : { url: 'http://127.0.0.1:${(server.address() as { port: number }).port}', token: 'test' }))
+`, { mode: 0o755 })
+  const daemon = new Daemon({ binary, home, minimumVersion: '2.2.8' })
+  t.after(() => { daemon.close(); for (const socket of server.clients) socket.terminate(); server.close(); rmSync(home, { recursive: true, force: true }) })
+  await daemon.connect()
+  assert.equal(daemon.lastError, undefined)
+  assert.equal(daemon.connected, true)
+  assert.equal(readFileSync(log, 'utf8'), '--json start\napp-token\n')
 })
 
 test('initialization owns the connection attempt and business calls are refused until it finishes', async (t) => {

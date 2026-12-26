@@ -10,7 +10,7 @@ const status = () => ({ state: 'unlocked', session: 'fixture', account, device_i
 const invitee = '040g2083040g2083040g'
 const invitationId = '66'.repeat(32)
 const makePacket = (target) => ({ format: 'dmsg-channel-invitation/1', channel: id, genesis: '44'.repeat(32), head: '77'.repeat(32), invitation: invitationId, account: target, name: '频道消息 · Conversation', expires_at: Date.now() + 86_400_000 })
-const channel = { id, name: '频道消息 · Conversation', genesis: '44'.repeat(32), ledger: { channel_id: id, type: 'collaboration', owner: account, epoch: 1, status: 'active', members: Object.fromEntries([account, peer].map((account, index) => [account, { account, role: index ? 'member' : 'owner', joined_epoch: 1, can_rotate: !index, history: [] }])), invitations: {} }, invites: {}, message_cursor: 2, readable_epochs: [1] }
+const channel = { id, name: '频道消息 · Conversation', genesis: '44'.repeat(32), ledger: { channel_id: id, type: 'collaboration', owner: account, epoch: 1, status: 'active', members: Object.fromEntries([account, peer].map((account, index) => [account, { account, role: index ? 'member' : 'owner', joined_epoch: 1, can_rotate: !index, history: [] }])), invitations: {} }, invites: {}, get message_cursor() { return messages.at(-1).seq }, readable_epochs: [1] }
 const row = (seq, account, text) => ({ seq, account, text, message_id: String(seq).padStart(64, '0'), digest: 'dd'.repeat(32), epoch: 1, created_at: Date.now(), stored_at: Date.now(), file: null })
 const messages = [row(1, peer, '收到 👋 你好，欢迎加入频道。'), row(2, account, '测试消息 · My message')]
 const previewAuthor = '040g2082040g2082040g'
@@ -34,6 +34,7 @@ const methods = {
   'qr/png': () => ({ qr: png }),
   'channel/message_page': () => ({ items: messages, has_more: false, next_before: null }),
   'channel/messages': p => messages.filter(m => m.seq > (p.after ?? 0)),
+  'channel/messages_after': p => ({ items: messages.filter(m => m.seq > p.after), has_more: false, next_before: null }),
   'channel/search_rich': async p => {
     if (p.query === 'hold') await new Promise(resolve => { releaseSearch = resolve })
     return { hits: [{ channel: id, message: messages[0], snippet_spans: [{ text: 'example', matched: true }] }], has_more: false }
@@ -168,6 +169,14 @@ try {
   while (!releaseSend) await new Promise(resolve => setTimeout(resolve, 20))
   await main.screenshot({ path: join(shots, 'pending-light.png') })
   releaseSend(); await pending.waitFor({ state: 'detached' }); await right(main.locator('article[data-seq="3"]'))
+  // New messages are added to those shown without reading the page again.
+  // The changes to shown messages below come without a new one and reread it.
+  const pageReads = () => calls.filter(call => call.method === 'channel/message_page').length
+  const beforeAdded = pageReads()
+  messages.push(row(4, peer, 'Added after the shown ones'))
+  emit('channel/changed')
+  await main.locator('article[data-seq="4"]').waitFor()
+  assert.equal(pageReads(), beforeAdded, 'a new message alone does not reread the page')
   await main.evaluate(() => { Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => true }) })
   const plan = { system_id: 'a'.repeat(64), delivery_id: 'b'.repeat(64), account, category: 'message', target: { kind: 'channel', id }, covered: [{ id: 'c'.repeat(64), version: '1', stage: 1 }], count: null, sound: false, in_app: true, update: false, attempted_at: Date.now() }
   emit('notifications/present', plan)
@@ -265,9 +274,9 @@ try {
   await main.getByTestId('message-unreadable').locator('time').waitFor()
   const beforeNames = calls.filter(call => call.method === 'channel/names').length
   await main.getByTestId('channel-messages').evaluate(el => { el.scrollTop = el.scrollHeight })
-  messages.push(...Array.from({ length: 60 }, (_, i) => row(4 + i, `${(i + 1).toString(16).padStart(19, '0')}0`, `Participant ${i + 1}`)))
+  messages.push(...Array.from({ length: 60 }, (_, i) => row(5 + i, `${(i + 1).toString(16).padStart(19, '0')}0`, `Participant ${i + 1}`)))
   emit('channel/changed')
-  await main.locator('article[data-seq="63"]').scrollIntoViewIfNeeded()
+  await main.locator('article[data-seq="64"]').scrollIntoViewIfNeeded()
   await main.waitForTimeout(300)
   const requested = new Set(calls.filter(call => call.method === 'channel/names').slice(beforeNames).flatMap(call => call.params.accounts))
   assert.ok(requested.size > 0 && requested.size < 20, `only visible authors should be fetched, got ${requested.size}/60`)

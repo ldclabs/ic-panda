@@ -59,7 +59,7 @@ import { filesFlow } from './files-flow.mjs'
 import { fileTransfersFlow } from './file-transfers-flow.mjs'
 import { successionFlow } from './succession-flow.mjs'
 import { trayFlow } from './tray-flow.mjs'
-import { formMatrix } from './lib/harness.mjs'
+import { browseVault, formMatrix } from './lib/harness.mjs'
 import { WALLET_CREATION_PAUSED } from '../src/shared/principal.ts'
 import { _electron as electron } from 'playwright'
 import electronPath from 'electron'
@@ -536,6 +536,7 @@ const methods = {
     if (session !== 'unlocked') throw { code: 'LOCKED', message: 'Locked' }
     return p?.trash ? trash : vault
   },
+  'vault/browse': (p) => browseVault(methods['vault/list'](p), p),
   'search/global': ({ query, scopes }) => ({
     query, channels: [], messages: [], letters: [], files: [],
     vault: scopes.includes('vault') || !scopes.length
@@ -1158,6 +1159,7 @@ const methods = {
     const items = rows.slice(-(p.limit ?? 200)), has_more = rows.length > items.length
     return { items, has_more, next_before: has_more ? items[0].seq : null }
   },
+  'channel/messages_after': (p) => ({ items: messages.filter((m) => m.seq > p.after).slice(0, p.limit), has_more: false, next_before: null }),
   'channel/earlier': (p) => methods['channel/message_page'](p),
   'channel/send': (p) => {
     // An edit changes the message it names, as the daemon applies it.
@@ -3342,7 +3344,18 @@ smoke: try {
   channel.message_cursor = 5
   emit('channel/changed', {})
   await main.waitForSelector('[data-testid="channel-messages"] article >> text=Earlier incoming message')
-  assert.deepEqual(await main.locator('[data-testid="channel-messages"] article[data-seq]').evaluateAll((rows) => rows.map((r) => Number(r.dataset.seq))), [1, 2, 3, 4, 5])
+  const shownSeqs = () => main.locator('[data-testid="channel-messages"] article[data-seq]').evaluateAll((rows) => rows.map((r) => Number(r.dataset.seq)))
+  assert.deepEqual(await shownSeqs(), [1, 2, 3, 4, 5])
+  // The gap can also fill in the same sync that brings a later message.
+  messages.push({ ...messages[0], seq: 7, account, text: 'Acknowledged ahead again', digest: 'd1'.repeat(32) })
+  emit('channel/changed', {})
+  await main.waitForSelector('[data-testid="channel-messages"] article >> text=Acknowledged ahead again')
+  messages.splice(5, 0, { ...messages[0], seq: 6, account: peer, text: 'Another earlier message', digest: 'd2'.repeat(32) })
+  messages.push({ ...messages[0], seq: 8, account: peer, text: 'A later message', digest: 'd3'.repeat(32) })
+  channel.message_cursor = 8
+  emit('channel/changed', {})
+  await main.waitForSelector('[data-testid="channel-messages"] article >> text=A later message')
+  assert.deepEqual(await shownSeqs(), [1, 2, 3, 4, 5, 6, 7, 8])
 
   // A failure before the daemon journals a message must retain its original
   // text and ID. Pending rows belong to their channel, even during navigation.
@@ -3395,7 +3408,7 @@ smoke: try {
   await waitFor(async () => !(await main.getByTestId('channel-news').count()))
   await main.getByTestId('outgoing-retry').focus()
   await main.keyboard.press('Enter')
-  await main.waitForSelector('[data-testid="channel-messages"] article[data-seq="6"]')
+  await main.waitForSelector('[data-testid="channel-messages"] article[data-seq="9"]')
   assert.equal(latest('channel/send').params.message_id, failedId)
   assert.equal(await main.getByTestId('message-outgoing').count(), 0)
   const keptMessages = messages.length
@@ -5118,9 +5131,9 @@ smoke: try {
   await main.waitForSelector('[data-testid="vault-issue"]')
   const healthReads = () => calls.filter((c) => c.method === 'vault/health').length
   const checked = healthReads()
-  const listReads = calls.filter((c) => c.method === 'vault/list').length
+  const listReads = calls.filter((c) => c.method === 'vault/browse').length
   emit('sync/changed')
-  await waitFor(() => calls.filter((c) => c.method === 'vault/list').length > listReads)
+  await waitFor(() => calls.filter((c) => c.method === 'vault/browse').length > listReads)
   await settled(main, '[data-testid="vault"]')
   assert.equal(healthReads(), checked, 'a sync ACK must not repeat the security check')
 
@@ -5368,9 +5381,9 @@ smoke: try {
   await main.waitForSelector('[data-testid="vault-item-title"] >> text=Smoke login 2')
 
   // A list captured before locking cannot repopulate the locked view.
-  const releaseOldVault = hold('vault/list')
+  const releaseOldVault = hold('vault/browse')
   emit('sync/changed')
-  await waitFor(() => typeof held.get('vault/list') === 'function')
+  await waitFor(() => typeof held.get('vault/browse') === 'function')
   session = 'locked'
   emit('session/changed', { state: 'locked' })
   await main.waitForSelector('[data-testid="vault-locked"]')

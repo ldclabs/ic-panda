@@ -24,6 +24,7 @@ import {
   sections,
   sorted,
   spaced,
+  summaryToEntry,
   type Field,
   type Random
 } from '../src/renderer/views/vault/vault.ts'
@@ -51,6 +52,22 @@ test('a search looks in the title, tags, notes, labels and shown values, never h
   for (const query of ['github', 'WORK', 'Mira', 'github.com', 'admin', 'recovery', '  ']) assert.equal(matches(login.item, query), true, query)
   assert.equal(matches(login.item, '****'), false)
   assert.equal(matches(login.item, 'gitlab'), false)
+})
+
+test('a summary from the daemon carries what rows, filters and nearby sharing read', () => {
+  const summary = {
+    id: 'a', revision: 'r2', kind: 'login', title: 'GitHub', subtitle: 'mira', favorite: true, tags: ['work'], synced: false,
+    saveState: 'pending', conflict: true, reserved: false, deleted: false, createdAt: 1, updatedAt: 9
+  }
+  const row = summaryToEntry(summary)
+  assert.deepEqual([row.id, row.revision, row.synced, row.save_state, row.conflict, row.deleted, row.summaryOnly], ['a', 'r2', false, 'pending', true, false, true])
+  assert.equal(line(row.item, t), 'mira')
+  assert.equal(line(summaryToEntry({ ...summary, subtitle: '' }).item, t), '<typeLogin>')
+  for (const scope of ['starred', 'type:login', 'tag:work'] as const) assert.equal(inScope(row, scope), true, scope)
+  // When the daemon cannot search, a row still matches by what it shows.
+  for (const query of ['github', 'mira', 'work']) assert.equal(matches(row.item, query), true, query)
+  assert.equal(isManaged(row.item), false)
+  assert.equal(isManaged(summaryToEntry({ ...summary, reserved: true }).item), true)
 })
 
 test('filters show starred items, flagged items, one type or one tag, and count them', () => {
@@ -153,11 +170,12 @@ test('a line diff marks the lines each side lacks', () => {
   )
   assert.deepEqual(lineDiff('', 'x').copy, [{ text: 'x', changed: true }])
 
-  const prefix = Array.from({ length: 1500 }, (_, i) => `line ${i}`).join('\n')
-  const suffix = Array.from({ length: 1500 }, (_, i) => `tail ${i}`).join('\n')
+  // Long enough that comparing every pair of lines would take far longer than the limit.
+  const prefix = Array.from({ length: 10_000 }, (_, i) => `line ${i}`).join('\n')
+  const suffix = Array.from({ length: 10_000 }, (_, i) => `tail ${i}`).join('\n')
   const started = performance.now()
   const large = lineDiff(`${prefix}\nold middle\n${suffix}`, `${prefix}\nnew middle 1\nnew middle 2\n${suffix}`)
-  assert.ok(performance.now() - started < 50, 'linear-space diff handles multi-thousand-line notes quickly')
+  assert.ok(performance.now() - started < 2_000, 'only the changed middle of a long note is compared')
   assert.equal(large.current.filter((l) => l.changed).length, 1)
   assert.equal(large.copy.filter((l) => l.changed).length, 2)
 })

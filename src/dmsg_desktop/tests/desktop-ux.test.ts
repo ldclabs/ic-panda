@@ -47,10 +47,11 @@ test('addresses become links without the punctuation of their sentence', () => {
   for (const plain of ['no address here', 'javascript:alert(1)', 'file:///etc/passwd', 'ftp://host/x', 'https://dmsg.net@evil.example/phish', 'dmsg://user@connect/pair']) {
     assert.deepEqual(linkParts(plain), [{ text: plain }])
   }
-  const deepUrl = 'https://example.org/path' + ')'.repeat(15_000)
+  // Long enough that trimming brackets in quadratic time would take far longer than the limit.
+  const deepUrl = 'https://example.org/path' + ')'.repeat(300_000)
   const started = performance.now()
   const deepParts = linkParts(`(${deepUrl})`)
-  assert.ok(performance.now() - started < 50, 'linear trailing-bracket trim stays fast on pathological inputs')
+  assert.ok(performance.now() - started < 2_000, 'trailing brackets are trimmed in linear time')
   assert.equal(deepParts[1].url, 'https://example.org/path')
 })
 

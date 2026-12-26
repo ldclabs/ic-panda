@@ -17,6 +17,13 @@ const entries = [
   entry('77'.repeat(32), 'Second fixture', [field('username', 'text', 'second@example.test')]),
   entry('88'.repeat(32), 'Managed fixture', [field('private_key', 'concealed', '********')], 'key', ['dmsg-test'])
 ]
+// Every change makes a new version, as in the daemon.
+let version = 0
+const change = changes => {
+  entries[0] = { ...entries[0], revision: String(++version).padStart(64, 'a'), item: { ...entries[0].item, ...changes, updatedAt: Date.now() } }
+  emit('vault/changed')
+  return entries[0]
+}
 const methods = {
   'app/initialize': () => ({ protocol: 'dmsg-app/1', status: status() }),
   'app/activity': () => null, 'daemon/status': status, 'session/status': status,
@@ -31,7 +38,8 @@ const methods = {
   'vault/show': p => entries.find(e => e.id === p.id),
   'vault/health': () => [], 'vault/conflicts': () => [],
   'vault/history': () => [{ revision: '11'.repeat(32), at: Date.now() - 60000, device: '55'.repeat(32), current: false, synced: true }],
-  'vault/edit': p => { Object.assign(entries[0].item, p.changes); emit('vault/changed'); return entries[0] },
+  // A hidden field sent without a value keeps the one it has.
+  'vault/edit': ({ changes }) => change(changes.fields ? { ...changes, fields: changes.fields.map(f => ({ ...entries[0].item.fields.find(kept => kept.id === f.id), ...f })) } : changes),
   'vault/reveal': async p => {
     if (holdReveal) await new Promise(resolve => { releaseReveal = resolve })
     if (rejectReveal) throw Error('LOCKED')
@@ -411,7 +419,67 @@ try {
   methods['vault/edit'] = editItem
   await notes.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
   await edit.waitFor()
-  assert.equal(await main.getByTestId('vault-notes-text').innerText(), 'Saved from the header')
+  await main.getByTestId('vault-notes-text').getByText('Saved from the header', { exact: true }).waitFor()
+
+  // Another device changes the item while it is edited here: the form and
+  // what was typed stay, and the save names the version it started from.
+  await main.evaluate(() => window.dmsg.setLocale('en'))
+  await main.waitForSelector('html[lang="en"]')
+  await edit.click()
+  await notes.fill('Typed before the other device saved')
+  const started = entries[0].revision, showItem = methods['vault/show']
+  let releaseShow
+  methods['vault/show'] = async p => { await new Promise(resolve => { releaseShow = resolve }); return showItem(p) }
+  change({ title: 'Changed on another device' })
+  await main.getByTestId('vault-list').getByText('Changed on another device', { exact: true }).waitFor()
+  await waitFor(() => releaseShow)
+  assert.equal(await notes.inputValue(), 'Typed before the other device saved')
+  methods['vault/show'] = showItem
+  releaseShow()
+  await main.waitForTimeout(150)
+  assert.equal(await notes.inputValue(), 'Typed before the other device saved')
+  await save.click()
+  await edit.waitFor()
+  assert.equal(calls.filter(c => c.method === 'vault/edit').at(-1).params.base, started)
+
+  // The relay's receipt changes only how far a version has synced, not its revision.
+  const footer = main.getByTestId('vault-inspector').locator('footer')
+  entries[0] = { ...entries[0], synced: false }
+  emit('vault/changed')
+  await footer.getByText('This item is not synced', { exact: true }).waitFor()
+  entries[0] = { ...entries[0], synced: true }
+  emit('sync/changed')
+  await footer.getByText('This item is synced', { exact: true }).waitFor()
+
+  // A search the daemon cannot run matches what the rows show; the next one also finds other fields.
+  const searchBox = main.getByTestId('vault-search'), rows = main.getByTestId('vault-list').locator('[data-id]'), browse = methods['vault/browse']
+  const found = async ids => waitFor(async () => (await rows.evaluateAll(all => all.map(el => el.dataset.id))).join() === ids.join(), { message: 'search results' })
+  methods['vault/browse'] = p => { if (p.query) throw Error('UNAVAILABLE'); return browse(p) }
+  await searchBox.fill('second@example.test')
+  await found([entries[1].id])
+  methods['vault/browse'] = browse
+  await searchBox.fill('keep the complete value readable')
+  await found([itemId])
+  await searchBox.fill('')
+
+  // The trash goes by when items were deleted, not by their last edit.
+  const deleted = (id, title, at, updatedAt) => ({ ...entry(id, title, []), deleted: true, at, item: { ...entry(id, title, []).item, updatedAt } })
+  const listItems = methods['vault/list'], day = 86400000
+  const trash = [deleted('99'.repeat(32), 'Edited last', Date.now() - 5 * day, Date.now() - 5 * day), deleted('aa'.repeat(32), 'Deleted last', Date.now() - day, Date.now() - 300 * day)]
+  methods['vault/list'] = p => p.trash ? trash : listItems(p)
+  await main.getByTestId('vault-scope-trash').click()
+  await found(['aa'.repeat(32), '99'.repeat(32)])
+  await main.getByTestId('vault-scope-all').click()
+
+  // A nearby share sends the version chosen for it, or asks to choose again once the item has another.
+  await main.locator(`[data-id="${itemId}"]`).click()
+  await edit.waitFor()
+  await main.evaluate(id => { location.hash = `/vault/sharing?item=${id}&mode=nearby` }, itemId)
+  await main.getByTestId('snapshot-review').click()
+  await main.getByTestId('nearby-vault-preset').waitFor()
+  methods['vault/show'] = () => new Promise(() => {})
+  change({ title: 'Changed after it was chosen' })
+  await main.getByTestId('nearby-vault-blocked').waitFor()
   assert.deepEqual(errors, [])
   console.log('vault detail Electron smoke passed: unlock and password copy without II login, non-blocking account notice, field menus, clipboard feedback, keyboard/focus, full values, secret consent/expiry and stale replies, history/managed policy, OTP lifetime/refresh, multilingual narrow and zoomed layouts')
 } catch (error) {

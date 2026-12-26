@@ -24,7 +24,8 @@
   let alive = true
   onDestroy(() => { alive = false })
   let requested = $state(false)
-  const now = $derived(nowSecond())
+  /** Ticks only while a pass, or the wait for a retry, is on screen. */
+  const now = $derived(requested || status?.syncing || status?.last_sync?.retry_at ? nowSecond() : Date.now())
   /** Active app update progress or ready restart, kept in view rather than only in the tray or About. */
   let updateInfo = $state<AppUpdates | null>(null)
   let applyingUpdate = $state(false)

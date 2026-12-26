@@ -188,12 +188,11 @@ export const isManaged = (item: any) => Boolean(item?.reserved) || (item?.tags ?
 /** The one-time-password field an item shows a code for. */
 export const otpField = (item: any): Field | undefined => (item.fields ?? []).find((f: Field) => f.type === 'otp' && f.value)
 
-/** Project a `vault/browse` lightweight summary into a list entry without loading full notes or fields. */
+/** A `vault/browse` summary as a list entry: all a row and the filters need, without notes, files and fields. */
 export function summaryToEntry(summary: any) {
   return {
     id: summary.id,
     revision: summary.revision,
-    at: summary.updatedAt ?? 0,
     synced: !!summary.synced,
     save_state: summary.saveState ?? 'synced',
     conflict: !!summary.conflict,
@@ -237,7 +236,7 @@ export function matches(item: any, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
   const fields: Field[] = item.fields ?? []
-  return [item.title, item.notes, ...(item.tags ?? []), ...fields.map((f) => f.label), ...fields.filter((f) => !isHidden(f)).map((f) => f.value)].some((text) =>
+  return [item.title, item.subtitle, item.notes, ...(item.tags ?? []), ...fields.map((f) => f.label), ...fields.filter((f) => !isHidden(f)).map((f) => f.value)].some((text) =>
     String(text ?? '')
       .toLowerCase()
       .includes(q)

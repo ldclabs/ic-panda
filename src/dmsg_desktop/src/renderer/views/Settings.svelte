@@ -56,7 +56,8 @@
   type BrowserCandidate = { pairing_id: string; label: string }
   let invite = $state.raw<BrowserInvite | null>(null)
   let candidates = $state<BrowserCandidate[]>([])
-  const now = $derived(nowSecond())
+  /** Ticks only while a sync, the wait for a retry or a browser invitation is on screen. */
+  const now = $derived(status?.syncing || status?.last_sync?.retry_at || invite ? nowSecond() : Date.now())
   const syncStatus = $derived(syncState(status, now))
   let error = $state('')
   let actionBusy = $state(false)

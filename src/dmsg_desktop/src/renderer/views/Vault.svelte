@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
+  import { SvelteMap } from 'svelte/reactivity'
   import { ContextMenu, DropdownMenu } from 'bits-ui'
   import { copyText, copyVaultSecret } from '../components/clipboard'
   import { readStorage, sliceRange, toggleChoice, writeStorage } from '../../shared/selection'
@@ -68,15 +69,16 @@
   const SORT_KEY = 'dmsg.vault.sort'
   /** Rows rendered at first and added each time the list's end comes into view. */
   const PAGE = 200
+  /** The most items the daemon lists at once. */
+  const ALL = 10_000
 
+  /** The items without their notes, files and fields. The trash is read in full, with when each was deleted. */
   let entries = $state.raw<any[]>([])
   let trashed = $state.raw<any[]>([])
   let conflicts = $state.raw<any[]>([])
   let findings = $state.raw<any[]>([])
-  let browseSupported: boolean | null = null
-  const MAX_DETAIL_CACHE = 64
-  const detailCache = new Map<string, any>()
-  let loadedDetail = $state.raw<any>(null)
+  /** The items opened here in full, by ID. */
+  const details = new SvelteMap<string, any>()
   let detailSeq = 0
   let templates = $state<Templates | null>(null)
   let scope = $state<Scope>(rememberedPlain<Scope>('vault.tag') ?? remembered<Scope>('vault.scope') ?? 'all')
@@ -85,7 +87,8 @@
   let query = $state('')
   let sort = $state<Sort>(readSort())
   let searchSortOverride = $state<Sort | 'relevance'>('relevance')
-  let searchResult = $state<{ key: string; hits: Map<string, VaultSearchMeta> } | null>(null)
+  /** What the daemon found; null hits when it could not search, and the list matches what it shows. */
+  let searchResult = $state.raw<{ key: string; hits: Map<string, VaultSearchMeta> | null } | null>(null)
   let searchSeq = 0
   let searchVersion = $state(0)
   let selected = $state<string | null>(remembered('vault.selected') ?? null)
@@ -143,53 +146,42 @@
   const flagged = $derived(new Set(issues.keys()))
   const trimmedQuery = $derived(query.trim())
   const searchKey = $derived(trimmedQuery ? `${sessionKey}:${trash}:${scope}:${searchSortOverride}:${trimmedQuery}` : '')
-  const activeHits = $derived(searchResult && searchResult.key === searchKey ? searchResult.hits : null)
+  const answered = $derived(searchResult?.key === searchKey)
+  const activeHits = $derived(answered ? searchResult!.hits : null)
   let previousShown: any[] = []
   const shown = $derived.by(() => {
+    // The list holds still until the daemon answers a search.
+    if (trimmedQuery && !answered) return previousShown
     const base = trash ? trashed : entries
-    if (trimmedQuery) {
-      if (activeHits) {
-        const matched = base.filter((entry) => (editing && entry.id === selected) || (activeHits.has(entry.id) && (scope !== 'health' || flagged.has(entry.id))))
-        const next =
-          searchSortOverride === 'relevance'
-            ? matched.sort((a, b) => (activeHits.get(a.id)?.rank ?? 1e9) - (activeHits.get(b.id)?.rank ?? 1e9))
-            : sorted(matched, searchSortOverride, trash)
-        previousShown = next
-        return next
-      }
-      // Keep the current list steady while the debounced daemon browse runs; only fall back to
-      // synchronous client scan on mock daemons that do not implement `vault/browse`.
-      if (browseSupported !== false) return previousShown
-      const fallback = sorted(
-        base.filter((entry) => (editing && entry.id === selected) || (inScope(entry, scope, flagged) && matches(entry.item, query))),
-        sort,
-        trash
-      )
-      previousShown = fallback
-      return fallback
+    const kept = (entry: any) => editing && entry.id === selected
+    const order = trimmedQuery && searchSortOverride !== 'relevance' ? searchSortOverride : sort
+    let next: any[]
+    if (activeHits) {
+      const matched = base.filter((entry) => kept(entry) || (activeHits.has(entry.id) && (scope !== 'health' || flagged.has(entry.id))))
+      next = searchSortOverride === 'relevance'
+        ? matched.sort((a, b) => (activeHits.get(a.id)?.rank ?? 1e9) - (activeHits.get(b.id)?.rank ?? 1e9))
+        : sorted(matched, order, trash)
+    } else {
+      next = sorted(base.filter((entry) => kept(entry) || (inScope(entry, scope, flagged) && matches(entry.item, query))), order, trash)
     }
-    const next = sorted(
-      base.filter((entry) => (editing && entry.id === selected) || inScope(entry, scope, flagged)),
-      sort,
-      trash
-    )
     previousShown = next
     return next
   })
   const listed = $derived(shown.slice(0, limit))
   const selectedRow = $derived(shown.find((entry) => entry.id === selected) ?? null)
+  /**
+   * The open item in full. The version read last stays open, with any edit
+   * of it, until a newer one is read; how far it has synced comes from its row.
+   */
   const current = $derived.by(() => {
-    if (!selectedRow) return null
-    if (!selectedRow.summaryOnly) return selectedRow
-    if (loadedDetail && loadedDetail.id === selectedRow.id && loadedDetail.revision === selectedRow.revision) return loadedDetail
-    return detailCache.get(`${selectedRow.id}:${selectedRow.revision}`) ?? null
+    if (!selectedRow?.summaryOnly) return selectedRow
+    const detail = details.get(selectedRow.id)
+    return detail ? { ...detail, synced: selectedRow.synced, save_state: selectedRow.save_state } : null
   })
   const nearbyVaultEntry = $derived.by(() => {
     const active = nearby
     if (active?.mode !== 'send-vault') return null
-    const id = active.selection.item_id
-    if (loadedDetail?.id === id) return loadedDetail
-    return entries.find((e) => e.id === id)
+    return entries.find((e) => e.id === active.selection.item_id)
   })
   const nearbyVaultConflict = $derived(
     nearby?.mode === 'send-vault' ? conflicted.has(nearby.selection.item_id) : false
@@ -262,44 +254,11 @@
     }
   })
 
-  async function fetchVaultEntries(inTrash: boolean): Promise<any[]> {
-    if (browseSupported !== false) {
-      const browsed = await call<{ items?: any[] } | null>('vault/browse', {
-        trash: inTrash,
-        sort: 'updated',
-        offset: 0,
-        limit: 10_000
-      }).catch((e) => {
-        if (closed(e, status)) throw e
-        return null
-      })
-      if (browsed && Array.isArray(browsed.items)) {
-        browseSupported = true
-        return browsed.items.map(summaryToEntry)
-      }
-      browseSupported = false
-    }
-    return call('vault/list', inTrash ? { trash: true } : undefined)
-  }
-
-  function rememberDetail(full: any) {
-    if (!full?.id || !full?.revision) return
-    const key = `${full.id}:${full.revision}`
-    detailCache.delete(key)
-    detailCache.set(key, full)
-    while (detailCache.size > MAX_DETAIL_CACHE) {
-      const oldest = detailCache.keys().next().value
-      if (!oldest) break
-      detailCache.delete(oldest)
-    }
-    loadedDetail = full
-  }
-
   const loadTrash = single(async () => {
     const at = generation
     if (!valid(at) || !trash) return
     try {
-      const next = await fetchVaultEntries(true)
+      const next = await call('vault/list', { trash: true })
       if (valid(at)) {
         trashed = next
         searchVersion += 1
@@ -315,9 +274,9 @@
     const at = generation
     if (!valid(at)) return
     try {
-      const next = await fetchVaultEntries(false)
+      const { items } = await call<{ items: any[] }>('vault/browse', { sort: 'updated', limit: ALL })
       if (!valid(at)) return
-      entries = next
+      entries = items.map(summaryToEntry)
       searchVersion += 1
       loaded = true
       error = ''
@@ -341,8 +300,7 @@
       generation += 1
       entries = trashed = conflicts = findings = []
       previousShown = []
-      detailCache.clear()
-      loadedDetail = null
+      details.clear()
       detailSeq += 1
       contentKey = checkedKey = ''
       editing = dirty = savingEdit = trashing = applyingTags = creating = importing = backingUp = comparing = false
@@ -382,7 +340,7 @@
     const key = searchKey
     const at = generation
     void searchVersion
-    if (!q || !unlocked || browseSupported === false) {
+    if (!q || !unlocked) {
       searchResult = null
       if (!q) searchSortOverride = 'relevance'
       return
@@ -393,40 +351,22 @@
     const currentSort = searchSortOverride
     let cancelled = false
     const timer = setTimeout(async () => {
+      let hits: Map<string, VaultSearchMeta> | null = null
       try {
-        const res = await call<{ items: any[] } | null>('vault/browse', {
+        const { items } = await call<{ items: any[] }>('vault/browse', {
           trash: currentTrash,
           query: q,
           kind: currentScope.startsWith('type:') ? currentScope.slice(5) : null,
           favorites: currentScope === 'starred',
           tag: currentScope.startsWith('tag:') ? currentScope.slice(4) : null,
           sort: currentSort,
-          offset: 0,
           // Every match: the list below shows only the items this page ranks.
-          limit: 10_000
+          limit: ALL
         })
-        if (cancelled || !valid(at) || req !== searchSeq) return
-        if (!res || !Array.isArray(res.items)) {
-          browseSupported = false
-          searchResult = null
-          return
-        }
-        browseSupported = true
-        const hits = new Map<string, VaultSearchMeta>()
-        for (let i = 0; i < res.items.length; i++) {
-          const item = res.items[i]
-          hits.set(item.id, {
-            rank: i,
-            titleSpans: item.titleSpans,
-            subtitleSpans: item.subtitleSpans,
-            matchField: item.matchField,
-            matchValue: item.matchValue
-          })
-        }
-        searchResult = { key, hits }
-      } catch {
-        // Fallback to local matches() if daemon browse fails transiently.
-      }
+        hits = new Map(items.map(({ id, titleSpans, subtitleSpans, matchField, matchValue }, rank) =>
+          [id, { rank, titleSpans, subtitleSpans, matchField, matchValue }]))
+      } catch { /* An earlier answer stays; without one the list matches what it shows. */ }
+      if (!cancelled && valid(at) && req === searchSeq && (hits || searchResult?.key !== key)) searchResult = { key, hits }
     }, 60)
     return () => {
       cancelled = true
@@ -434,38 +374,15 @@
     }
   })
 
-  // Load full item detail on demand when the selected list row holds only a lightweight summary.
+  // The open item is read in full, and again when its row names another version.
   $effect(() => {
     const row = selectedRow
     const at = generation
-    if (!row || !unlocked || !row.summaryOnly) return
-    const key = `${row.id}:${row.revision}`
-    const cached = detailCache.get(key)
-    if (cached) {
-      loadedDetail = cached
-      return
-    }
+    if (!row?.summaryOnly || !unlocked || untrack(() => details.get(row.id))?.revision === row.revision) return
     const req = ++detailSeq
     void call('vault/show', { id: row.id })
-      .then((full: any) => {
-        if (valid(at) && req === detailSeq && full?.id === row.id) rememberDetail(full)
-      })
-      .catch((e) => {
-        if (valid(at) && req === detailSeq && !closed(e, status)) toast(() => errorText(e))
-      })
-  })
-
-  // Also ensure nearby share vault sends fetch full entry if summary-only.
-  $effect(() => {
-    const active = nearby
-    const at = generation
-    if (!unlocked || active?.mode !== 'send-vault') return
-    const id = active.selection.item_id
-    const row = entries.find((e) => e.id === id)
-    if (!row?.summaryOnly || loadedDetail?.id === id) return
-    void call('vault/show', { id }).then((full: any) => {
-      if (valid(at) && full?.id === id) rememberDetail(full)
-    }).catch(() => {})
+      .then((full) => { if (valid(at) && req === detailSeq) details.set(row.id, full) })
+      .catch((e) => { if (valid(at) && req === detailSeq && !closed(e, status)) toast(() => errorText(e)) })
   })
 
   // A filter that no longer has items falls back to everything.
@@ -1058,7 +975,7 @@
           />
         {/key}
       {:else if selectedRow}
-        <Placeholder />
+        <ul class="p-6"><Placeholder rows={3} testid="vault-detail-loading" /></ul>
       {:else if loaded}
         <div class="grid h-full place-items-center p-8 text-center text-body text-faint">
           <p>{shown.length ? t('selectItem') : ''}</p>

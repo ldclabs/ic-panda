@@ -562,10 +562,10 @@ export function registerFileBridge(ctx: FileBridgeContext) {
   })
 
   return {
-    invalidateSession(cancelImports = true) {
+    invalidateSession() {
       fileSession++
       closeBackup()
-      if (cancelImports) cancelImport()
+      cancelImport()
     },
     cancelImport
   }

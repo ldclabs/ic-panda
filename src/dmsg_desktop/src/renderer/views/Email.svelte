@@ -282,7 +282,7 @@
   onMount(() => window.dmsg.onMailLink(fragment => {
     if (!unlocked || selecting || (compact && !reading) || modalOpen() || detail?.summary.email_id !== readingId) return
     const link = htmlBody?.links.get(fragment)
-    if (link) followLink(link.url, link.host)
+    if (link) followLink(link.url)
   }))
   const formatMiB = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
   const formatBytes = (bytes: number) =>
@@ -1103,7 +1103,7 @@
       const returning = previousFolder === null && !trimmedQuery
       previousFolder = currentFolder
       if (!searchChanged && !folderChanged) return
-      // Coming back to the view keeps the rows, and the message, that were open.
+      // Coming back to the view keeps the folder and the message that were open.
       if (returning) return void reloadLocal()
       pageSize = PAGE
       hasMore = false
@@ -1601,7 +1601,7 @@
               <li
                 class="group relative"
                 data-id={item.email_id}
-                style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px;' : undefined}
+                style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 4px;' : undefined}
                 onpointerenter={() => (activeQuickId = item.email_id)}
                 onfocusin={() => (activeQuickId = item.email_id)}
               >
@@ -2093,7 +2093,7 @@
                   {/each}
                   {#each detail.cloud_attachments ?? [] as cloud, index (index)}
                     {@const link = webDestination(cloud.share_url)}
-                    <button type="button" disabled={!link?.url} onclick={() => link?.url && followLink(link.url, link.host)} class="inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-forest/30 bg-pale px-3 py-1.5 text-callout">
+                    <button type="button" disabled={!link?.url} onclick={() => link?.url && followLink(link.url)} class="inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-forest/30 bg-pale px-3 py-1.5 text-callout">
                       <Icon name="link" class="size-4 text-forest" />
                       <span class="font-medium text-ink">{cloud.filename}</span>
                       <span class="text-caption tabular-nums text-muted">{formatBytes(cloud.size)}</span>

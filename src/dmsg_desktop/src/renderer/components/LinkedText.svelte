@@ -30,6 +30,6 @@
       onclick={(event) => {
         event.preventDefault()
         event.stopPropagation()
-        followLink(part.url, part.host)
+        followLink(part.url)
       }}
       data-testid="message-link"><HighlightText text={part.text} spans={part.spans} /></a>{:else}<HighlightText text={part.text} spans={part.spans} />{/if}{/each}

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import electronPath from 'electron'
 import { _electron as electron } from 'playwright'
 import { WebSocketServer } from 'ws'
+import { isManaged, line, matches, sorted } from '../../src/renderer/views/vault/vault.ts'
 
 export async function waitFor(predicate, { timeoutMs = 10000, intervalMs = 20, message = 'fixture condition timed out' } = {}) {
   const until = Date.now() + timeoutMs
@@ -14,6 +15,17 @@ export async function waitFor(predicate, { timeoutMs = 10000, intervalMs = 20, m
     await new Promise((r) => setTimeout(r, intervalMs))
   }
   assert.ok(await predicate(), message)
+}
+
+/** The daemon's `vault/browse` answer, for a mock that keeps whole items: summaries without notes, files and fields. */
+export function browseVault(entries, { query, kind, tag, favorites, sort } = {}) {
+  const found = entries.filter(({ item }) => matches(item, query ?? '') && (!kind || item.type === kind) && (!tag || item.tags.includes(tag)) && (!favorites || item.favorite))
+  return {
+    items: sorted(found, sort === 'title' ? 'title' : 'updated').map(({ id, revision, item, synced = true, save_state, conflict = false, deleted = false }) => ({
+      id, revision, kind: item.type, title: item.title, subtitle: line(item, () => ''), favorite: item.favorite, tags: item.tags,
+      synced, saveState: save_state ?? (synced ? 'synced' : 'pending'), conflict, deleted, reserved: isManaged(item), createdAt: item.createdAt, updatedAt: item.updatedAt
+    }))
+  }
 }
 
 /** Capture language, theme and window-size combinations, checking for overflow. */
@@ -84,6 +96,11 @@ export async function launchMockDesktop({
   }
 
   const table = typeof methods === 'function' ? methods({ emit }) : methods
+  // A mock names its items once, in `vault/list`; the vault reads them as summaries and opens one in full.
+  if (table['vault/list']) {
+    table['vault/browse'] ??= async (p) => browseVault(await table['vault/list']({ trash: p.trash }), p)
+    table['vault/show'] ??= async (p) => (await table['vault/list']({})).find((entry) => entry.id === p.id)
+  }
 
   const server = createServer((req, res) => {
     if (onRequest) return onRequest(req, res)

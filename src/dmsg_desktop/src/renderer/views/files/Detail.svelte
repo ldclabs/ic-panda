@@ -195,10 +195,7 @@
 <section class="@container flex h-full min-w-0 flex-col" aria-label={file.name} data-testid="files-detail">
   <header class="flex flex-wrap items-start gap-x-3 gap-y-2 px-6 pt-5 pb-4">
     <div class="flex min-w-[min(100%,15rem)] flex-1 items-start gap-3">
-      <span
-        class="grid size-9 shrink-0 place-items-center text-forest [&_svg]:size-5"
-        data-testid="files-drag"
-      >
+      <span class="grid size-9 shrink-0 place-items-center text-forest [&_svg]:size-5">
         <Icon name={fileIcon(file.mime)} />
       </span>
       <div class="min-w-0 flex-1">

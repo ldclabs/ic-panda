@@ -22,27 +22,27 @@ export type Text = RawEntry['strings'] & {
 
 const built = new Map<Locale, Text>()
 
+/** A template with its `{name}` places filled; the values, such as file names, are taken as they are. */
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (place, name: string) => String(values[name] ?? place))
+
 function buildText(locale: Locale): Text {
   const existing = built.get(locale)
   if (existing) return existing
-  const entry = mainCatalogs[locale]
+  const { strings, states, templates } = mainCatalogs[locale]
   const table: Text = {
-    ...entry.strings,
-    state: (s) => (entry.states as Record<string, string>)[s] ?? s,
-    waiting: (n) => entry.templates.waiting.replace('{n}', String(n)),
+    ...strings,
+    state: (s) => (states as Record<string, string>)[s] ?? s,
+    waiting: (n) => fill(templates.waiting, { n }),
     tooltip: (version, state, n) =>
-      entry.templates.tooltipBase.replace('{version}', version).replace('{state}', state) +
-      (n ? entry.templates.tooltipWaiting.replace('{n}', String(n)) : ''),
-    restartToUpdate: (version) => entry.templates.restartToUpdate.replace('{version}', version),
-    downloadUpdate: (version) => entry.templates.downloadUpdate.replace('{version}', version),
-    upToDate: (version) => entry.templates.upToDate.replace('{version}', version),
-    updateAvailable: (version) => entry.templates.updateAvailable.replace('{version}', version),
-    updateBusy: (busy) => entry.templates.updateBusy.replace('{busy}', busy),
-    inFlightApprovals: (n) => entry.templates.inFlightApprovals.replace('{n}', String(n)),
-    nameTaken: (n, name) =>
-      n === 1
-        ? entry.templates.nameTakenOne.replace('{name}', name)
-        : entry.templates.nameTakenMany.replace('{n}', String(n))
+      fill(templates.tooltipBase, { version, state }) + (n ? fill(templates.tooltipWaiting, { n }) : ''),
+    restartToUpdate: (version) => fill(templates.restartToUpdate, { version }),
+    downloadUpdate: (version) => fill(templates.downloadUpdate, { version }),
+    upToDate: (version) => fill(templates.upToDate, { version }),
+    updateAvailable: (version) => fill(templates.updateAvailable, { version }),
+    updateBusy: (busy) => fill(templates.updateBusy, { busy }),
+    inFlightApprovals: (n) => fill(templates.inFlightApprovals, { n }),
+    nameTaken: (n, name) => (n === 1 ? fill(templates.nameTakenOne, { name }) : fill(templates.nameTakenMany, { n }))
   }
   built.set(locale, table)
   return table

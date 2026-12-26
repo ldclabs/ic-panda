@@ -46,6 +46,8 @@ test('the tray, notifications and dialogs speak every interface language', () =>
     }
   }
   for (const text of tables.slice(1)) assert.notEqual(text.state('locked'), 'locked')
+  // A file name is shown as it is, whatever it contains.
+  for (const text of tables) assert.ok(text.nameTaken(1, "$& $$ $' {n}.txt").includes("$& $$ $' {n}.txt"))
 })
 
 /** The `{name}` placeholders of a label, sorted. */

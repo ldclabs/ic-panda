@@ -67,7 +67,7 @@ const home = resolve(homeArg || process.env.DMSG_HOME || join(homedir(), '.dmsg'
 const daemon = new Daemon({
   binary: process.env.DMSG_BIN || 'dmsg',
   minimumVersion: app.isPackaged ? app.getVersion() : undefined,
-  resolveRuntime: () => resolveRuntime(app.isPackaged, process.resourcesPath, join(app.getPath('userData'), 'runtime-cache.json')),
+  resolveRuntime: () => resolveRuntime(app.isPackaged, process.resourcesPath),
   home,
   fixed:
     testMode && process.env.DMSG_DESKTOP_DAEMON
@@ -1146,7 +1146,7 @@ function updateMenu() {
 }
 
 daemon.on('event', (event: DaemonEvent) => {
-  if (event.type === 'session/changed') fileBridge.invalidateSession(true)
+  if (event.type === 'session/changed') fileBridge.invalidateSession()
   else if (event.type === 'resync') fileBridge.cancelImport()
   if (event.type === 'session/changed') { cancelAllPreviews(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
@@ -1160,7 +1160,7 @@ daemon.on('event', (event: DaemonEvent) => {
 // The tray follows the connection: the daemon's state once connected, else connecting again.
 daemon.on('state', () => {
   if (!daemon.connected) {
-    fileBridge.invalidateSession(true)
+    fileBridge.invalidateSession()
     cancelAllPreviews()
   }
   broadcast('dmsg:event', { type: 'connection/changed' })

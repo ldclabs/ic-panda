@@ -335,28 +335,25 @@
   const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
   const ref = (message: any) => ({ seq: message.seq, digest: message.digest })
 
-  const reloadListOnly = single(async () => {
-    try {
-      channels = await call('channel/list')
-      error = ''
-      readAhead()
-      if (selected && !channels.some((c) => c.id === selected)) selected = channel = null
-    } catch (e) {
-      channels = []
-      error = closed(e, status) ? 'LOCKED' : errorText(e)
-    }
+  /** The only reader of the list, so an older answer never replaces a newer one. */
+  const readList = single(async () => {
+    channels = await call('channel/list')
+    error = ''
+    readAhead()
+    if (selected && !channels.some((c) => c.id === selected)) selected = channel = null
   })
+
+  function listFailed(e: unknown) {
+    channels = []
+    error = closed(e, status) ? 'LOCKED' : errorText(e)
+  }
 
   const reload = single(async () => {
     try {
-      channels = await call('channel/list')
-      error = ''
-      readAhead()
-      if (selected && !channels.some((c) => c.id === selected)) selected = channel = null
+      await readList()
       if (selected) await open(selected)
     } catch (e) {
-      channels = []
-      error = closed(e, status) ? 'LOCKED' : errorText(e)
+      listFailed(e)
     }
   })
 
@@ -413,8 +410,9 @@
 
   /**
    * A channel, its latest messages and outbox. The one already shown reads
-   * its last page again with the messages after it, as edits, withdrawals
-   * and hides change messages already shown.
+   * only the messages after its last one when nothing else came; otherwise
+   * its last page again, as edits, withdrawals, deleted files and history
+   * grants change messages already shown.
    */
   async function open(id: string, atSeq?: number, spans?: HighlightSpan[] | null) {
     const request = ++openRequest
@@ -457,37 +455,26 @@
       for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
       return
     }
-    if (!switching && !reading && !moreAfter && messages.length > 0) {
-      const tailSeq = messages[messages.length - 1]?.seq ?? 0
-      const prevCursor = channel?.message_cursor
-      const prevEpoch = channel?.ledger?.epoch
-      const [next, box] = await Promise.all([
+    // New messages alone are added to those shown, once these are complete
+    // up to their last one. Anything else changes rows already shown.
+    const tail = messages[messages.length - 1]?.seq ?? 0
+    const complete = !switching && !reading && !moreAfter && tail > 0 && channel.message_cursor >= tail
+    const ahead = complete ? (channels.find((c) => c.id === id)?.message_cursor ?? 0) - tail : 0
+    if (ahead > 0 && ahead < PAGE) {
+      const [next, added, box] = await Promise.all([
         call<any>('channel/show', { id }),
+        call<{ items: any[] } | null>('channel/messages_after', { id, after: tail, limit: PAGE }).catch(() => null),
         call<Outgoing[]>('channel/outbox', { id }).catch(() => [])
       ])
       if (!alive || selected !== id || openRequest !== request) return
-      const nextCursor = typeof next?.message_cursor === 'number' ? next.message_cursor : null
-      const deltaCount = nextCursor !== null ? nextCursor - tailSeq : -1
-      if (deltaCount >= 0 && deltaCount < PAGE && next?.ledger?.epoch === prevEpoch) {
-        const delta = await call<{ items?: any[] } | null>('channel/messages_after', { id, after: tailSeq, limit: PAGE }).catch(() => null)
-        if (!alive || selected !== id || openRequest !== request) return
-        if (
-          delta &&
-          Array.isArray(delta.items) &&
-          ((deltaCount === 0 && prevCursor === nextCursor && delta.items.length === 0) ||
-            (deltaCount > 0 && delta.items.length === deltaCount && delta.items.every((m: any) => m.seq > tailSeq)))
-        ) {
-          if (delta.items.length > 0) {
-            messages = [...messages, ...delta.items]
-            messageDeliveries.loaded(id, delta.items.map((m: any) => m.seq), sendRevision)
-          } else {
-            messageDeliveries.loaded(id, [], sendRevision)
-          }
-          channel = next
-          outbox = box
-          for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
-          return
-        }
+      // Fewer messages than sequences: some were edits or withdrawals. New keys open earlier messages.
+      if (added && added.items.length === next.message_cursor - tail && next.readable_epochs?.length === channel.readable_epochs?.length) {
+        messages = [...messages, ...added.items]
+        channel = next
+        outbox = box
+        messageDeliveries.loaded(id, messages.map((m: any) => m.seq), sendRevision)
+        for (const item of box) if (!persistent && messageDeliveries.adopt(id, item)) retry(item)
+        return
       }
     }
     // Edits and withdrawals update their original rows; reread the opening
@@ -1196,7 +1183,7 @@
         if (event.type === 'channel/changed') {
           const changedId = (event.data as { id?: string } | null)?.id
           if (typeof changedId === 'string' && changedId && selected && changedId !== selected) {
-            void reloadListOnly()
+            void readList().catch(listFailed)
             return
           }
         } else if (event.type !== 'session/changed' && event.type !== 'sync/changed' && event.type !== 'resync') {

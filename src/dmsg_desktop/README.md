@@ -8,8 +8,8 @@ desktop is one of its clients, like the CLI.
   when none runs) and gets the daemon's address and owner credential from
   `dmsg app-token`, keeps one `/ws/app/v1` connection, forwards its events,
   owns the tray, notifications, file dialogs, the clipboard, `dmsg://` links
-  and updates. `src/main/text.ts` selects its interface text from the per-language
-  catalogs in `src/main/messages`; `messages/en.ts` defines their `Text` contract.
+  and updates. `src/main/text.ts` builds its interface text for each language from
+  `src/main/messages.json`; the English entry there defines the `Text` contract.
   While it is not connected, the main window shows why: the error `dmsg`
   reported, such as a `config.toml` it refused. Without a `config.toml` the
   daemon uses the production deployment built into `dmsg`.
@@ -124,19 +124,20 @@ desktop is one of its clients, like the CLI.
     copy another program changed is offered as a new version before it is
     removed (`files/open_changed`). Routes `/files`, `/files/cloud`,
     `/files/trash`.
-  - Channels: the list, the open channel's timeline by day and its
-    composer, and the members in a drawer. A channel opens with its latest
-    200 messages and then reads only those after the last one shown. The
-    library's files for an attachment are read when its menu opens. A
-    message follows the composer immediately, including when reading older
-    history. The verified ACK replaces its pending row without waiting for a
-    channel-list refresh. Text, references and attachment versions are sealed
-    before network preparation, so a failed send remains available after
-    reopening the page or restarting; retries retain the original message ID.
-    Pending rows stay with their channel. Attachments come from the
-    file library (as shared editions under their own keys) or a file added
-    to it on the spot, and a received file can be saved into the library;
-    roles, rotation, removal and history grants are
+  - Channels: the list, the open channel's timeline by day and its composer,
+    and the members in a drawer. A channel opens with its latest 200
+    messages and then reads only those after the last one shown; when
+    something else changed, such as an edit or a deleted file, it reads the
+    latest page again. The library's files for an attachment are read when
+    its menu opens. A message follows the composer immediately, including
+    when reading older history. The verified ACK replaces its pending row
+    without waiting for a channel-list refresh. Text, references and
+    attachment versions are sealed before network preparation, so a failed
+    send remains available after reopening the page or restarting; retries
+    retain the original message ID. Pending rows stay with their channel.
+    Attachments come from the file library (as shared editions under their
+    own keys) or a file added to it on the spot, and a received file can be
+    saved into the library; roles, rotation, removal and history grants are
     in each member's menu; creating, joining, leaving, and ownership and
     billing transfers by packet open in dialogs, a transfer in its three
     steps.
