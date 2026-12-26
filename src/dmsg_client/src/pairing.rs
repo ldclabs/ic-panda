@@ -11,10 +11,8 @@ use crate::codec::{b64, canonical, decode, sha256, unb64};
 use crate::crypto::{aes_gcm_open, aes_gcm_seal, random_id, random_key};
 use crate::hold::{Hold, Session, Unlocked};
 use crate::now_ms;
-pub use account_join::{
-    SavedInvitationDetail, account_invitation, clear_saved_invitation, saved_invitation,
-    saved_invitation_detail,
-};
+pub use account_join::{account_invitation, saved_invitation};
+pub(crate) use account_join::{clear_saved_invitation, saved_invitation_detail, sent_enrollment};
 use candid::Principal;
 use dmsg_types::user::{Capability, ControllerRole};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure};
@@ -68,6 +66,13 @@ struct Cancellation {
 
 impl Invitation {
     fn parse(token: &str, now: u64) -> Result<Self> {
+        let invite = Self::decode(token)?;
+        invite.check(now)?;
+        Ok(invite)
+    }
+
+    /// An invitation answered earlier, which may have expired since.
+    fn decode(token: &str) -> Result<Self> {
         ensure(token.len() <= 4096, Error::QuotaExceeded)?;
         let (text, dual, single_enroll) =
             if let Some(text) = token.strip_prefix(ENROLL_INVITE_PREFIX) {
@@ -90,7 +95,6 @@ impl Invitation {
         if let Some(login) = &invite.binding {
             ensure(login.invite_id != invite.invite_id, Error::IntegrityFailed)?;
         }
-        invite.check(now)?;
         Ok(invite)
     }
 
@@ -323,9 +327,6 @@ impl Receiver {
                 let preview = if let Some(enroll) = &pairing.enroll {
                     json!({
                         "kind": "device_enroll",
-                        "flexible_role": !c
-                            .enroll_unsupported
-                            .contains(&(self.invitation.home, self.invitation.account)),
                         "device_id": hex::encode(*pairing.device.device_id),
                         "device_label": enroll.label,
                         "device_platform": enroll.platform,
@@ -413,12 +414,14 @@ impl Receiver {
     pub async fn status<H: Hold>(&self, h: &H) -> Result<Value> {
         let device = self.read(h, &self.invitation).await?;
         let Some(slot) = self.invitation.binding_slot() else {
-            return h
-                .with(|c| {
-                    self.candidate_with_device(c, &device, now_ms())
-                        .map(|(view, _)| view)
-                })
-                .await;
+            let (mut view, _) = h
+                .with(|c| self.candidate_with_device(c, &device, now_ms()))
+                .await?;
+            if view["candidate"]["kind"] == "device_enroll" {
+                let combined = account::enrolls_devices(h, self.invitation.home).await?;
+                view["candidate"]["flexible_role"] = json!(combined);
+            }
+            return Ok(view);
         };
         let login = self.read(h, &slot).await?;
         let bound = if device["sealed"].is_string() && login["sealed"].is_string() {

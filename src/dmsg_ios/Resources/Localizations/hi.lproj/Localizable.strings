@@ -2246,8 +2246,8 @@
 	<string>चालू</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>अधिकृत डिवाइस पर, स्वीकृतियाँ खोलें और इस डिवाइस की पूर्ण फ़िंगरप्रिंट, भूमिका और अनुमतियों की समीक्षा करें। स्कैनिंग कभी भी स्वतः स्वीकृत नहीं होती।</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>बदले जाने वाले उपकरण पर उपकरण → उपकरण बदलें → अनुरोध की समीक्षा करें खोलें, यह अनुरोध स्कैन करें या चिपकाएँ और इस उपकरण की ID दर्ज करें। फिर यहाँ प्राधिकरण की जाँच करें।</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>बदले जाने वाले उपकरण पर उपकरण → उपकरण बदलें → अनुरोध की समीक्षा करें खोलें, यह अनुरोध स्कैन करें या चिपकाएँ और इस उपकरण की ID का मिलान करें। फिर यहाँ प्राधिकरण की जाँच करें।</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>नए डिवाइस पर मौजूदा खाता खोलने का विकल्प चुनें और यह कोड स्कैन करें।</string>
 	<key>On this device</key>

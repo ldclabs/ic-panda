@@ -27,6 +27,13 @@ import net.dmsg.core.PasskeyOperation
 
 private val transientPollCodes = setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "SYNC_BUSY", "POLICY_STALE")
 
+/** This login cannot join the account the person asked for. */
+private val wrongLoginStages = setOf("other_account", "linked_login_required")
+
+/** Nobody can approve this request any more; one approved in time is no longer waiting. */
+internal fun JsonObject.expired(): Boolean =
+    (unsigned("expires_at") ?: ULong.MAX_VALUE) <= System.currentTimeMillis().toULong()
+
 internal val grantableDeviceCapabilities = listOf(
     "ContentSign",
     "VaultUnlock",
@@ -55,6 +62,8 @@ internal val grantableDeviceCapabilities = listOf(
     val activeStage = activeJoin?.text("stage")
     val key = "access:join-invitation"
     val working = state.busy || state.working(key)
+    // A login the account already knows needs no @handle or account ID.
+    val linked = state.session?.state == "pairing_required"
 
     fun edit(input: String) { token = input; view = null; failure = null; paused = false; retryAdvance = false }
     fun close() { if (visible && !working) client.showAccountInvitation(false) }
@@ -103,7 +112,7 @@ internal val grantableDeviceCapabilities = listOf(
                     }
                 } else if (progress.text("stage") == "waiting_root" && current != null && phase != "waiting_root") {
                     view = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
-                } else if ((current?.unsigned("expires_at") ?: ULong.MAX_VALUE) <= System.currentTimeMillis().toULong()) {
+                } else if (current?.expired() == true) {
                     failed("EXPIRED")
                 }
             }
@@ -158,6 +167,8 @@ internal val grantableDeviceCapabilities = listOf(
                 }
             } else if (progress.text("stage") == "waiting_root" && activeStage != "waiting_root") {
                 activeJoin = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
+            } else if (progress.text("stage") == "waiting_approval" && current.expired()) {
+                generateActiveQr()
             }
         }
     }
@@ -178,7 +189,8 @@ internal val grantableDeviceCapabilities = listOf(
             if (modeIndex == 0 && view != null && view?.text("principal") != signedIn && token.isNotBlank()) {
                 paused = false
                 check()
-            } else if (modeIndex == 1 && signedIn != null && activeJoin == null && targetQuery.isNotBlank()) {
+            } else if (modeIndex == 1 && signedIn != null && (targetQuery.isNotBlank() || linked) &&
+                (activeJoin == null || activeStage in wrongLoginStages && activeJoin?.text("principal") != signedIn)) {
                 generateActiveQr()
             }
         }
@@ -308,7 +320,7 @@ internal val grantableDeviceCapabilities = listOf(
                         } else if (activeJoin == null) {
                             Button(
                                 onClick = { generateActiveQr() },
-                                enabled = !working && (targetQuery.isNotBlank() || state.session?.account != null),
+                                enabled = !working && (targetQuery.isNotBlank() || linked),
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(str(R.string.join_generate_qr)) }
                         }
@@ -316,9 +328,9 @@ internal val grantableDeviceCapabilities = listOf(
                     activeJoin?.let { active ->
                         val quota = parseDeviceQuota(active.objOrNull("quota"))
                         when (activeStage) {
-                            "other_account" -> {
-                                if (failure == null) Notice(str(R.string.join_other))
-                                JoinSignInActions(client, state, allowRegister = true, openLogin = openLogin)
+                            in wrongLoginStages -> {
+                                if (failure == null) Notice(str(if (activeStage == "other_account") R.string.join_other else R.string.access_linked_login))
+                                JoinSignInActions(client, state, allowRegister = activeStage == "other_account", openLogin = openLogin)
                             }
                             "ready_to_unlock" -> {
                                 if (failure == null) Notice(str(R.string.join_ready_to_unlock))

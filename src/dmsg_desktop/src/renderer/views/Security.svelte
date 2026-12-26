@@ -60,7 +60,7 @@
   let purposes = $state<string[]>([])
   let extra = $state<string[]>([])
   let request = $state('')
-  let loginPreview = $state<{ principal?: string; code?: string } | null>(null)
+  let loginPreview = $state<{ principal?: string } | null>(null)
   let loginScanning = $state(false)
   let loginTurn = 0
   let biometryOnly = $state(false)
@@ -148,7 +148,7 @@
     if (!trimmed) return
     void call<any>('device/pair_inspect', { token: trimmed }).then((preview) => {
       if (alive && open && editor === 'login' && loginTurn === turn && preview?.kind === 'login_binding' && preview?.principal) {
-        loginPreview = { principal: preview.principal, code: preview.code }
+        loginPreview = { principal: preview.principal }
       }
     }).catch(() => {})
   }
@@ -163,7 +163,7 @@
       return
     }
     request = preview.token
-    loginPreview = { principal: preview.principal, code: preview.code }
+    loginPreview = { principal: preview.principal }
   }
 
   async function scanLoginImage(source: 'file' | 'clipboard') {
@@ -177,7 +177,7 @@
           return
         }
         request = preview.token
-        loginPreview = { principal: preview.principal, code: preview.code }
+        loginPreview = { principal: preview.principal }
       }
     } catch (e) { if (alive && loginTurn === turn) error = errorText(e) }
     finally { if (alive && loginTurn === turn) busy = false }
@@ -436,7 +436,6 @@
         <SecretInput label={t('pasteRequest')} bind:value={() => request, setLoginRequest} multiline disabled={blocked} testid="approve-request" />
         {#if loginPreview?.principal}
           <dl>
-            {#if loginPreview.code}<Fact label={t('joinCode')}><b class="font-mono text-code tabular-nums" dir="ltr">{loginPreview.code}</b></Fact>{/if}
             <Fact label={t('principalShown')}><Id id={loginPreview.principal} full wrap /></Fact>
           </dl>
         {/if}

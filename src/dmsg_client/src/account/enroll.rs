@@ -8,6 +8,7 @@ use crate::{
     device_meta::{clean_device_label, clean_device_platform},
     hold::Session,
     store::Store,
+    succession::Side,
     wallet::rotate::Successor as SuccessorKey,
     workspace::{META, Meta, Workspace},
 };
@@ -37,9 +38,8 @@ const QUOTA_QUERY_TIMEOUT: Duration = Duration::from_secs(3);
 pub struct LegacyEnrollFallback {
     /// Account version signed in `proof`.
     pub expected_version: u64,
-    /// Exact `DeviceInput` signed in `proof`.
-    pub device: DeviceInput,
-    /// Classic `dmsg/add-device/v1` or `dmsg/add-successor/v1` proof.
+    /// Classic `dmsg/add-device/v1` or `dmsg/add-successor/v1` proof of the
+    /// packet's `device`.
     pub proof: Ed25519Signature,
     /// Optional predecessor bound by `dmsg/add-successor/v1`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -120,20 +120,10 @@ pub fn enroll_comparison_code(
     format!("{} {}", &code[..4], &code[4..])
 }
 
-/// Deterministic 8-hex (`XXXX XXXX`) visual comparison code for any legacy request token.
-#[must_use]
-pub fn token_comparison_code(token: &str) -> String {
-    let hash = digest("dmsg/token-comparison/v1", &token.trim());
-    let code = hex::encode_upper(&hash.as_slice()[..4]);
-    format!("{} {}", &code[..4], &code[4..])
-}
-
 pub(crate) type PendingPqProof = Option<(String, Vec<u8>)>;
 
-pub(crate) fn provisional_target_workspace(
-    c: &Client,
-    account: AccountId,
-) -> Result<Option<Workspace>> {
+/// This device's workspace of `account`, while another one is selected.
+fn account_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
     let slot = Slot::Account(account);
     if c.slot == slot {
         return Ok(None);
@@ -148,8 +138,44 @@ pub(crate) fn provisional_target_workspace(
         meta.environment == c.workspace.meta.environment,
         Error::IntegrityFailed,
     )?;
-    let workspace = Workspace { store, meta };
-    Ok(workspace.provisional().then_some(workspace))
+    Ok(Some(Workspace { store, meta }))
+}
+
+/// The workspace an earlier login left waiting to join `account`. Its device
+/// joins, not the one of the login's own workspace.
+pub(crate) fn waiting_workspace(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
+    Ok(account_workspace(c, account)?.filter(Workspace::provisional))
+}
+
+/// Whether this installation already is a device of the account through another
+/// login. Joining again with this one would enroll a second device for it,
+/// unless its own request was approved and only has to settle.
+pub(crate) fn joined_here(c: &Client, security: &Security) -> Result<bool> {
+    let account = security.snapshot.account_id;
+    let Some(workspace) = account_workspace(c, account)? else {
+        return Ok(false);
+    };
+    Ok(!workspace.provisional()
+        || security.active(&workspace.meta.device_id).is_ok()
+            && c.pending_binding_nonce(&account)?.is_none())
+}
+
+/// Whether `home` takes `AccountCommand::EnrollDevice`, read once per session.
+/// Homes released before it add the device and bind its login one by one.
+///
+/// # Errors
+/// Returns `Error::Unavailable` when the home's interface cannot be read.
+pub(crate) async fn enrolls_devices<H: Hold>(h: &H, home: Principal) -> Result<bool> {
+    let known = h.with(|c| Ok(c.enroll_homes.get(&home).copied())).await?;
+    if let Some(known) = known {
+        return Ok(known);
+    }
+    let takes = h.reader().await?.declares(home, "EnrollDevice").await?;
+    h.with(|c| {
+        c.enroll_homes.insert(home, takes);
+        Ok(takes)
+    })
+    .await
 }
 
 impl EnrollPacket {
@@ -246,18 +272,11 @@ impl EnrollPacket {
             packet.proof.as_slice(),
         )?;
         if let Some(legacy) = &packet.legacy_fallback {
-            ensure(
-                legacy.device.device_id == packet.device.device_id
-                    && legacy.device.signing_pub == packet.device.signing_pub
-                    && legacy.device.hpke_pub == packet.device.hpke_pub,
-                Error::IntegrityFailed,
-            )?;
-            legacy.device.validate()?;
             let legacy_msg = match legacy.predecessor {
                 Some(pred) => successor_device_message(
                     packet.home,
                     &packet.account,
-                    &legacy.device,
+                    &packet.device,
                     legacy.expected_version,
                     packet.request_id,
                     pred,
@@ -267,7 +286,7 @@ impl EnrollPacket {
                     &(
                         packet.home,
                         &packet.account,
-                        &legacy.device,
+                        &packet.device,
                         legacy.expected_version,
                         packet.request_id,
                     ),
@@ -301,7 +320,7 @@ impl Client {
         replaces: Option<Hash>,
         expires_at: u64,
     ) -> Result<(EnrollPacket, String)> {
-        let mut target = provisional_target_workspace(self, account)?;
+        let mut target = waiting_workspace(self, account)?;
         let mut temp_keys = target
             .as_ref()
             .map(Workspace::unlock_provisional)
@@ -384,11 +403,10 @@ impl Client {
         };
         let legacy_fallback = Some(LegacyEnrollFallback {
             expected_version,
-            device: device.clone(),
             proof: Ed25519Signature::new(sign(&signing, legacy_msg.as_slice())),
             predecessor: replaces,
         });
-        let hint = self.resolved_local_device_hint();
+        let hint = self.local_device_hint();
         let packet = EnrollPacket {
             format: DEVICE_ENROLL.into(),
             home,
@@ -451,8 +469,51 @@ impl Client {
             .put_private(self.keys()?, ACTIVE_JOIN_KEY, record)
     }
 
-    pub(crate) fn clear_active_join(&self) -> Result<()> {
-        self.workspace.delete_private(ACTIVE_JOIN_KEY)
+    /// Continue in the workspace of the account that approved this device: the
+    /// login's own workspace moves there, unless one already waits. Returns
+    /// whether unlocking it asks for presence.
+    fn enter_joined(&mut self, security: &Security) -> Result<bool> {
+        let account = security.snapshot.account_id;
+        let requests = [
+            crate::pairing::sent_enrollment(self, &account)?,
+            self.load_active_join()?
+                .filter(|join| join.account == account)
+                .map(|join| join.token),
+        ];
+        crate::pairing::clear_saved_invitation(self)?;
+        self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
+        self.forget_binding_nonce(&account)?;
+        self.select(Slot::Account(account))?;
+        if self.workspace.provisional() && self.keys.is_none() {
+            self.keys = Some(self.workspace.unlock_provisional()?);
+        }
+        self.located = Some((security.snapshot.home_user, account));
+        self.observe(&account, security)?;
+        for token in requests.into_iter().flatten() {
+            if self.continue_handover(security, &token)? {
+                break;
+            }
+        }
+        self.join_needs_interactive_presence()
+    }
+
+    /// A device that approved its own replacement only starts the handover.
+    /// This device finishes it, and revokes the other one. Returns whether
+    /// that device approved `token` so.
+    fn continue_handover(&self, security: &Security, token: &str) -> Result<bool> {
+        let snapshot = &security.snapshot;
+        let (packet, _) =
+            EnrollPacket::decode_checked(token, snapshot.home_user, &snapshot.account_id, None)?;
+        let sponsor = security
+            .device(&packet.device.device_id)
+            .and_then(|device| device.added_by);
+        match packet.replaces {
+            Some(old) if sponsor == Some(old) && security.active(&old).is_ok() => {
+                self.ensure_enroll_succession_task(Side::Successor, &packet, token, old)?;
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
     }
 }
 
@@ -681,28 +742,32 @@ pub async fn active_join_request<H: Hold>(
     if let Some(target_replace) = replaces {
         security.active(&target_replace)?;
     }
-    let quota = account_device_quota(&session, home, &account, &security).await;
-    let already_active = session
+    let need_binding = found.is_none();
+    let (joined_here, already_active) = session
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
-            let target_ws = provisional_target_workspace(c, account)?;
-            let dev_id = target_ws.as_ref().unwrap_or(&c.workspace).meta.device_id;
-            Ok(security.active(&dev_id).is_ok())
+            let target = waiting_workspace(c, account)?;
+            let device_id = target.as_ref().unwrap_or(&c.workspace).meta.device_id;
+            Ok((
+                need_binding && joined_here(c, &security)?,
+                security.active(&device_id).is_ok(),
+            ))
         })
         .await?;
+    if joined_here {
+        return Ok(json!({
+            "stage": "linked_login_required",
+            "account": account.to_string(),
+            "principal": principal.to_text(),
+            "handle": handle,
+        }));
+    }
     if already_active {
         return poll_join_progress(&session, Some(account)).await;
     }
+    let quota = account_device_quota(&session, home, &account, &security).await;
 
     let now = now_ms();
-    let need_binding = found.is_none();
-    // Keep visual QRs compact (~520 chars) for instant phone camera scanning unless
-    // the target account enforces strict PQ enrollment at admission time.
-    let pq_required = security
-        .pq
-        .as_ref()
-        .is_some_and(|p| p.pq_lock || p.offline_recovery_digest.is_some());
-
     let record = session
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
@@ -720,7 +785,9 @@ pub async fn active_join_request<H: Hold>(
             {
                 return Ok(existing);
             }
-            let nonce = need_binding.then(|| Hash::new(random_id()));
+            let nonce = need_binding
+                .then(|| c.binding_nonce(home, &account))
+                .transpose()?;
             let pending_auth = nonce.map(|nonce| PendingAuthBinding { principal, nonce });
             let expires_at = now + APPROVAL_MS;
             let (packet, token) = c.create_enroll_packet(
@@ -729,7 +796,8 @@ pub async fn active_join_request<H: Hold>(
                 security.snapshot.account_version,
                 ControllerRole::Administrator,
                 None,
-                pq_required,
+                // An account that keeps PQ keys only opens its root to devices with one.
+                security.pq.is_some(),
                 None,
                 None,
                 pending_auth,
@@ -773,144 +841,126 @@ pub async fn active_join_request<H: Hold>(
 /// and its content root is ready, automatically accepting any queued login
 /// binding without triggering an unprompted OS biometric dialog in the background.
 pub async fn poll_join_progress<H: Hold>(h: &H, account_hint: Option<AccountId>) -> Result<Json> {
-    let (
-        generation,
-        ic,
-        login_principal,
-        handle_canister,
-        pins,
-        active_join,
-        saved_invite,
-        located,
-        needs_presence,
-    ) = h
+    let (generation, login, handle_canister, pins, active_join, saved_invite, located) = h
         .with(|c| {
-            let login = c.session().ok().map(|l| (l.ic.clone(), l.principal));
             if c.workspace.provisional() && c.keys.is_none() {
                 c.keys = c.workspace.unlock_provisional().ok();
             }
-            let active_join = c.load_active_join().ok().flatten();
-            let saved_invite = crate::pairing::saved_invitation_detail(c).ok().flatten();
-            let located = c
-                .located
-                .or_else(|| c.workspace.meta.account.as_ref().map(|a| (a.home, a.id)));
-            let needs_presence = c.join_needs_interactive_presence().unwrap_or(true);
             Ok((
                 c.session_generation,
-                login.as_ref().map(|(ic, _)| ic.clone()),
-                login.map(|(_, p)| p),
+                c.session().ok().map(|l| (l.ic.clone(), l.principal)),
                 c.config.handle,
                 c.config.user_homes.clone(),
-                active_join,
-                saved_invite,
-                located,
-                needs_presence,
+                c.load_active_join().ok().flatten(),
+                crate::pairing::saved_invitation_detail(c).ok().flatten(),
+                c.located
+                    .or_else(|| c.workspace.meta.account.as_ref().map(|a| (a.home, a.id))),
             ))
         })
         .await?;
-
-    let reader = match &ic {
-        Some(ic) => ic.clone(),
+    let reader = match &login {
+        Some((ic, _)) => ic.clone(),
         None => h.reader().await?,
     };
 
-    let (home, account, mut pending_nonce, legacy_invite_token) = if let Some(inv) = saved_invite {
-        (inv.home, inv.account, inv.nonce, inv.legacy_two_step_token)
-    } else if let Some(aj) = active_join {
-        (aj.home, aj.account, aj.nonce, None)
-    } else if let Some((home, account)) = located {
-        (home, account, None, None)
-    } else if let Some(account) = account_hint {
-        let homes = user_homes(&reader, handle_canister, &pins).await?;
-        let (home, _) = locate_account_security(&reader, &homes.user_homes, &account).await?;
-        (home, account, None, None)
-    } else {
-        return Err(Error::NotFound);
-    };
-
-    if pending_nonce.is_none() {
-        pending_nonce = h
-            .with(|c| Ok(c.pending_binding_nonce_for(&account)))
-            .await?;
-    }
+    // A request for another account may still be kept here.
+    let polled = |account: &AccountId| account_hint.is_none_or(|hint| hint == *account);
+    let (home, account, legacy_invite_token) =
+        if let Some(invite) = saved_invite.filter(|invite| polled(&invite.account)) {
+            (invite.home, invite.account, invite.legacy_two_step_token)
+        } else if let Some(join) = active_join.filter(|join| polled(&join.account)) {
+            (join.home, join.account, None)
+        } else if let Some((home, account)) = located.filter(|(_, account)| polled(account)) {
+            (home, account, None)
+        } else if let Some(account) = account_hint {
+            let homes = user_homes(&reader, handle_canister, &pins).await?;
+            let (home, _) = locate_account_security(&reader, &homes.user_homes, &account).await?;
+            (home, account, None)
+        } else {
+            return Err(Error::NotFound);
+        };
 
     let security = fetch_security(&reader, home, &account).await?;
     let device_id = h
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
-            let target = provisional_target_workspace(c, account)?;
-            Ok(target.as_ref().unwrap_or(&c.workspace).meta.device_id)
+            let waiting = waiting_workspace(c, account)?;
+            Ok(waiting.as_ref().unwrap_or(&c.workspace).meta.device_id)
         })
         .await?;
-
+    let mut view = json!({
+        "stage": "waiting_approval",
+        "account": account.to_string(),
+        "device_id": hex::encode(*device_id),
+    });
     if security.active(&device_id).is_err() {
-        if let (Some(inv_token), Some(principal)) = (legacy_invite_token, login_principal) {
-            let view =
-                crate::pairing::account_invitation(h, &inv_token, Some(&principal.to_text()), true)
-                    .await?;
-            return Ok(view);
+        if let (Some(token), Some((_, principal))) = (legacy_invite_token, login) {
+            return crate::pairing::account_invitation(h, &token, Some(&principal.to_text()), true)
+                .await;
         }
-        return Ok(json!({
-            "stage": "waiting_approval",
-            "account": account.to_string(),
-            "device_id": hex::encode(*device_id),
-        }));
+        return Ok(view);
     }
+    let Some(needs_presence) = settle_join(h, generation, &security).await? else {
+        view["stage"] = json!("waiting_root");
+        return Ok(view);
+    };
+    view["stage"] = json!("ready_to_unlock");
+    view["home"] = json!(home.to_text());
+    view["needs_presence"] = json!(needs_presence);
+    view["auto_unlock"] = json!(!needs_presence);
+    Ok(view)
+}
 
+/// Finish a join an administrator approved: once the content root is ready for
+/// this device, bind the login that asked, then continue in the account's
+/// workspace. Returns whether unlocking it asks for presence, or `None` while
+/// the root is not ready.
+pub(crate) async fn settle_join<H: Hold>(
+    h: &H,
+    generation: u64,
+    security: &Security,
+) -> Result<Option<bool>> {
     if security.snapshot.vault_write_state == VaultWriteState::RekeyRequired {
-        return Ok(json!({
-            "stage": "waiting_root",
-            "account": account.to_string(),
-            "device_id": hex::encode(*device_id),
-        }));
+        return Ok(None);
     }
-
-    if let Some(nonce) = pending_nonce {
-        let login_ic = ic.as_ref().ok_or(Error::AuthRequired)?;
-        let homes = user_homes(login_ic, handle_canister, &pins).await?;
-        let bound = find_account(login_ic, &homes.user_homes).await?;
-        if bound != Some((home, account)) {
-            match login_ic
-                .update::<_, Result<()>>(home, "accept_auth_binding", (&account, nonce))
-                .await
-            {
-                Ok(Ok(())) => {}
-                Ok(Err(Error::NotFound)) => {
-                    let recheck = find_account(login_ic, &homes.user_homes).await?;
-                    ensure(recheck == Some((home, account)), Error::NotFound)?;
-                }
-                Ok(Err(error)) | Err(error) => return Err(error),
-            }
-        }
-    }
-
-    let target_needs_presence = h
+    let (home, account) = (security.snapshot.home_user, security.snapshot.account_id);
+    let (login, nonce, handle_canister, pins) = h
         .with(|c| {
             ensure(c.session_generation == generation, Error::Locked)?;
-            c.observe(&account, &security)?;
-            if login_principal.is_some() {
-                c.located = Some((home, account));
-                let _ = c.clear_active_join();
-                let _ = crate::pairing::clear_saved_invitation(c);
-            }
-            if let Some(target_ws) = provisional_target_workspace(c, account)? {
-                Ok(!target_ws.meta.bound_declined
-                    && c.secure().is_some()
-                    && c.presence.as_ref().is_some_and(|key| {
-                        key.presence().is_some() || target_ws.meta.anchor.is_some()
-                    }))
-            } else {
-                Ok(needs_presence)
-            }
+            Ok((
+                c.session().ok().map(|l| l.ic.clone()),
+                c.pending_binding_nonce(&account)?,
+                c.config.handle,
+                c.config.user_homes.clone(),
+            ))
         })
         .await?;
-
-    Ok(json!({
-        "stage": "ready_to_unlock",
-        "account": account.to_string(),
-        "home": home.to_text(),
-        "device_id": hex::encode(*device_id),
-        "needs_presence": target_needs_presence,
-        "auto_unlock": !target_needs_presence,
-    }))
+    if let Some(nonce) = nonce {
+        let ic = login.ok_or(Error::AuthRequired)?;
+        let homes = user_homes(&ic, handle_canister, &pins).await?.user_homes;
+        if find_account(&ic, &homes).await? != Some((home, account)) {
+            let accepted: Result<()> = ic
+                .update(home, "accept_auth_binding", (&account, nonce))
+                .await?;
+            match accepted {
+                // A repeated acceptance finds nothing pending: the login is bound already.
+                Err(Error::NotFound) => ensure(
+                    find_account(&ic, &homes).await? == Some((home, account)),
+                    Error::NotFound,
+                )?,
+                accepted => accepted?,
+            }
+        }
+    }
+    h.with(|c| {
+        ensure(c.session_generation == generation, Error::Locked)?;
+        if c.session().is_ok() {
+            c.enter_joined(security)
+        } else {
+            c.observe(&account, security)?;
+            c.join_needs_interactive_presence()
+        }
+    })
+    .await
+    .map(Some)
 }

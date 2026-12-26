@@ -2246,8 +2246,8 @@
 	<string>Naka-on</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Sa awtorisadong device, buksan ang Mga Pag-apruba at suriin ang buong fingerprint, tungkulin at mga pahintulot ng device na ito. Ang pag-scan ay hindi kailanman awtomatikong nag-aapruba.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Sa device na papalitan, buksan ang Mga device → Palitan ang isang device → Suriin ang isang kahilingan, i-scan o i-paste ang kahilingang ito at ilagay ang ID ng device na ito. Saka suriin dito ang awtorisasyon.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Sa device na papalitan, buksan ang Mga device → Palitan ang isang device → Suriin ang isang kahilingan, i-scan o i-paste ang kahilingang ito at ihambing ang ID ng device na ito. Saka suriin dito ang awtorisasyon.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Sa bagong device, piliing magbukas ng kasalukuyang account at i-scan ang code na ito.</string>
 	<key>On this device</key>

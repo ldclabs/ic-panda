@@ -40,8 +40,9 @@ mod prepared_approval;
 pub use enroll::{
     DEVICE_ENROLL, EnrollPacket, LegacyEnrollFallback, MAX_ENROLL_TOKEN, account_device_quota,
     active_join_request, current_account_device_quota, enroll_comparison_code, poll_join_progress,
-    resolve_join_target, token_comparison_code,
+    resolve_join_target,
 };
+pub(crate) use enroll::{enrolls_devices, joined_here, settle_join, waiting_workspace};
 pub(crate) use prepared_approval::reconcile_one as reconcile_prepared_approval;
 pub use prepared_approval::{
     HardwareAccountApproval, PreparedAccountApproval, PreparedAccountKey, ProvedAccountApproval,
@@ -895,16 +896,8 @@ impl PairingRequest {
             Box::pin(crate::root::check_classic_pairing_root(h, state)).await?;
         }
         if let Some(enroll) = &self.enroll {
-            let (own_id, enroll_supported) = h
-                .with(|c| {
-                    Ok((
-                        c.workspace.meta.device_id,
-                        !c.enroll_unsupported
-                            .contains(&(state.info.home_user, state.info.account_id)),
-                    ))
-                })
-                .await?;
-            if enroll_supported {
+            let own_id = h.with(|c| Ok(c.workspace.meta.device_id)).await?;
+            if enrolls_devices(h, state.info.home_user).await? {
                 if let Some(target) = self.replaces {
                     let target_dev = state.active(&target)?;
                     if target == own_id {
@@ -939,7 +932,7 @@ impl PairingRequest {
                 .as_ref()
                 .ok_or(Error::UnsupportedProtocol)?;
             ensure(
-                legacy.device == self.device && legacy.predecessor == self.replaces,
+                enroll.device == self.device && legacy.predecessor == self.replaces,
                 Error::UnsupportedProtocol,
             )?;
             ensure(
@@ -955,13 +948,13 @@ impl PairingRequest {
                 Some(pred) => {
                     ensure(pred == own_id, Error::UnsupportedProtocol)?;
                     AccountCommand::AddSuccessor {
-                        device: legacy.device.clone(),
+                        device: self.device.clone(),
                         proof: legacy.proof,
                         pq_public_key,
                     }
                 }
                 None => AccountCommand::AddDevice {
-                    device: legacy.device.clone(),
+                    device: self.device.clone(),
                     proof: legacy.proof,
                     pq_public_key,
                 },
@@ -2395,6 +2388,24 @@ impl Client {
         })
     }
 
+    /// The request a `DevicePair` approval enrolls, as the administrator set it.
+    pub(crate) fn approved_pairing(
+        &self,
+        token: &str,
+        device: &dmsg_types::user::DeviceInput,
+        succession: bool,
+        replaces: Option<Hash>,
+    ) -> Result<PairingRequest> {
+        // A handover comes in the unified format or in its own older one.
+        let mut pairing = if succession && self.extract_enroll_packet(token)?.is_none() {
+            self.inspect_succession(token)?.0
+        } else {
+            self.inspect_pairing(token)?
+        };
+        pairing.apply_admin_choice(device.clone(), replaces)?;
+        Ok(pairing)
+    }
+
     /// The validated mutation used only by the approval state machine.
     pub(crate) fn inspect_pairing(&self, token: &str) -> Result<PairingRequest> {
         self.inspect_pairing_at(token, now_ms())
@@ -2505,9 +2516,8 @@ impl Client {
         )
     }
 
-    /// Approve a pairing request: enroll the device (preferring single-approval
-    /// `EnrollDevice` and falling back cleanly to `AddDevice` / `AddSuccessor`
-    /// when talking to an unupgraded user home).
+    /// Approve a pairing request: enroll the device with one `EnrollDevice`, or
+    /// with `AddDevice` / `AddSuccessor` at a user home not upgraded yet.
     ///
     /// # Errors
     /// As [`Self::mutate`].
@@ -2518,21 +2528,7 @@ impl Client {
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
         let (command, fixed) = request.prepare_enrollment(&self.hold(), &state).await?;
-        let is_enroll = matches!(command, AccountCommand::EnrollDevice { .. });
-        match self.mutate_with_state(&state, command, fixed).await {
-            Ok(updated) => Ok(updated),
-            Err(error)
-                if is_enroll && is_pq_unsupported_error(&error) && self.pending()?.is_none() =>
-            {
-                self.enroll_unsupported.insert((account.home, account.id));
-                let state = self.refresh(account.home, &account.id).await?;
-                let (fallback_cmd, fallback_fixed) =
-                    request.prepare_enrollment(&self.hold(), &state).await?;
-                self.mutate_with_state(&state, fallback_cmd, fallback_fixed)
-                    .await
-            }
-            Err(error) => Err(error),
-        }
+        self.mutate_with_state(&state, command, fixed).await
     }
 
     /// Post-commit follow-up for a paired device or successor: register any
@@ -2626,14 +2622,12 @@ impl Client {
         }
         if !succession
             && let Some(auth) = enroll.as_ref().and_then(|e| e.pending_auth.as_ref())
-            && self
-                .enroll_unsupported
-                .contains(&(account.home, account.id))
             && !state.info.auth_bindings.contains(&auth.principal)
             && !state
                 .info
                 .hardware_policy
                 .contains(&HardwarePurpose::AccountControl)
+            && !enrolls_devices(&self.hold(), account.home).await?
         {
             state = self
                 .mutate_with_state(

@@ -147,6 +147,22 @@ impl Ic {
         decode(&reply)
     }
 
+    /// Whether the interface `canister` publishes names `item`. Released builds
+    /// all publish theirs; one without it is a local build of this source.
+    ///
+    /// # Errors
+    /// As [`Self::query`].
+    pub async fn declares(&self, canister: Principal, item: &str) -> Result<bool> {
+        let read = self
+            .agent
+            .read_state_canister_metadata(canister, "candid:service");
+        match bounded(read, Duration::from_secs(25)).await {
+            Ok(interface) => Ok(String::from_utf8_lossy(&interface).contains(item)),
+            Err(AgentError::LookupPathAbsent(_)) => Ok(true),
+            Err(error) => Err(unavailable(error)),
+        }
+    }
+
     /// An update with Candid arguments and reply.
     ///
     /// # Errors

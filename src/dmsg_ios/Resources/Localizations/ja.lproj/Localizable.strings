@@ -2246,8 +2246,8 @@
 	<string>オン</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>認証されたデバイスで「承認」を開き、このデバイスの完全なフィンガープリント、役割、権限を確認します。スキャンが自動的に承認されることはありません。</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>置き換えられるデバイスで「デバイス → デバイスを置き換える → 依頼を確認」を開き、この依頼をスキャンまたは貼り付けて、このデバイスの ID を入力します。その後、ここで権限を確認してください。</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>置き換えられるデバイスで「デバイス → デバイスを置き換える → 依頼を確認」を開き、この依頼をスキャンまたは貼り付けて、このデバイスの ID を照合します。その後、ここで権限を確認してください。</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>新しい端末で「既存のアカウントを開く」を選び、このコードをスキャンしてください。</string>
 	<key>On this device</key>

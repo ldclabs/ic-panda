@@ -66,7 +66,6 @@ import net.dmsg.android.platform.SidecarCrypto
     val state by client.state.collectAsStateWithLifecycle()
     var activeJoin by remember { mutableStateOf<JsonObject?>(null) }
     var replaceTarget by remember { mutableStateOf("") }
-    var refreshAt by remember { mutableLongStateOf(0) }
     var failure by remember { mutableStateOf<String?>(null) }
     var needsLogin by remember { mutableStateOf(false) }
     var readyToUnlock by remember { mutableStateOf(false) }
@@ -79,7 +78,6 @@ import net.dmsg.android.platform.SidecarCrypto
             core.activeJoinRequest(state.session?.account, replacesArg).decode().objectValue()
         }, key = "access:pair-request", onError = { failure = it }) { value ->
             activeJoin = value
-            refreshAt = android.os.SystemClock.elapsedRealtime() + 270_000
             failure = null
         }
     }
@@ -106,7 +104,7 @@ import net.dmsg.android.platform.SidecarCrypto
                     readyToUnlock = true
                     polling = false
                 }
-            } else if (state.session?.state == "pairing_required" && activeJoin != null && android.os.SystemClock.elapsedRealtime() >= refreshAt) {
+            } else if (state.session?.state == "pairing_required" && activeJoin?.expired() == true) {
                 request()
             }
         }
@@ -240,7 +238,7 @@ private fun pairingReceipt(token: String, role: String = "", caps: Set<String> =
             token,
             if (flexible) chosenRole else "",
             if (flexible) chosenCaps else emptySet(),
-            chosenReplaces,
+            if (flexible) chosenReplaces else "",
         )
     }
 
@@ -248,7 +246,7 @@ private fun pairingReceipt(token: String, role: String = "", caps: Set<String> =
         val isFlexible = inspected.flag("flexible_role")
         val roleArg = if (isFlexible) role else null
         val capsArg = if (isFlexible) grantableDeviceCapabilities.filter { it in caps } else null
-        val replacesArg = replaces.trim().ifEmpty { null }
+        val replacesArg = if (isFlexible) replaces else null
         val key = pairingReceipt(input, roleArg.orEmpty(), capsArg?.toSet().orEmpty(), replacesArg.orEmpty())
         client.approvals.request(
             key,
@@ -341,7 +339,8 @@ private fun pairingReceipt(token: String, role: String = "", caps: Set<String> =
                         onCapabilitiesChange = { chosenCaps = it },
                     )
                 }
-                val replaceable = quota?.replaceableDevices.orEmpty()
+                // This device only goes when the request says so: its successor then finishes the handover.
+                val replaceable = quota?.replaceableDevices.orEmpty().filter { !it.current || it.id == inspected.text("replaces") }
                 if (inspected.flag("flexible_role") && (route == "quota_full" || quota?.quotaFull == true || inspected.text("replaces") != null) && replaceable.isNotEmpty()) {
                     Section(title = str(R.string.device_replaces)) {
                         if (route != "quota_full" && quota?.quotaFull != true) {

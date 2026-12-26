@@ -324,7 +324,6 @@
     {/if}
     {#if review}
       <dl data-testid="succession-reviewed">
-        {#if review.code}<Fact label={t('joinCode')}><b class="font-mono text-code tabular-nums" dir="ltr">{review.code}</b></Fact>{/if}
         <Fact label={t('device')}><Id id={review.device_id} full wrap /></Fact>
         <Fact label={t('role')}>{deviceRoleName(review.role, t)}</Fact>
         <Fact label={t('capabilities')}>{#each review.capabilities as capability (capability)}<Pill tone="ok" class="font-normal">{deviceCapabilityName(capability, t)}</Pill>{/each}</Fact>

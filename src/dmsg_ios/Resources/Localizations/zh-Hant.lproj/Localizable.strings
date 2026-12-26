@@ -2246,8 +2246,8 @@
 	<string>開啟</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>在已授權裝置上開啟審批中心，核對這台裝置的完整指紋、角色與權限。掃描不會自動批准。</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>在被取代的裝置上開啟「裝置 → 取代裝置 → 審閱請求」，掃描或貼上此請求並輸入本裝置的 ID。然後在這裡檢查授權狀態。</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>在被取代的裝置上開啟「裝置 → 取代裝置 → 審閱請求」，掃描或貼上此請求並核對本裝置的 ID。然後在這裡檢查授權狀態。</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>在新裝置上選擇「開啟現有帳號」，掃描此碼。</string>
 	<key>On this device</key>

@@ -2246,8 +2246,8 @@
 	<string>Ligado</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>No dispositivo autorizado, abra Aprovações e revise a impressão digital completa, a função e as permissões deste dispositivo. A digitalização nunca é aprovada automaticamente.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>No dispositivo substituído, abra Dispositivos → Substituir um dispositivo → Revisar um pedido, escaneie ou cole este pedido e digite o ID deste dispositivo. Depois verifique a autorização aqui.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>No dispositivo substituído, abra Dispositivos → Substituir um dispositivo → Revisar um pedido, escaneie ou cole este pedido e compare o ID deste dispositivo. Depois verifique a autorização aqui.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>No novo dispositivo, escolha Abrir uma conta existente e leia este código.</string>
 	<key>On this device</key>

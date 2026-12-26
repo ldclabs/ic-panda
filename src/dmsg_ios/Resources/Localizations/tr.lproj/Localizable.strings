@@ -2246,8 +2246,8 @@
 	<string>Açık</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Yetkili cihazda Onaylar'ı açın ve bu cihazın tam parmak izini, rolünü ve izinlerini inceleyin. Tarama hiçbir zaman otomatik olarak onaylanmaz.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Değiştirilecek cihazda Cihazlar → Cihaz değiştir → İsteği incele’yi açın, bu isteği tarayın veya yapıştırın ve bu cihazın kimliğini girin. Ardından yetkilendirmeyi burada kontrol edin.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Değiştirilecek cihazda Cihazlar → Cihaz değiştir → İsteği incele’yi açın, bu isteği tarayın veya yapıştırın ve bu cihazın kimliğini karşılaştırın. Ardından yetkilendirmeyi burada kontrol edin.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Yeni cihazda Mevcut hesabı aç seçeneğini seçin ve bu kodu tarayın.</string>
 	<key>On this device</key>

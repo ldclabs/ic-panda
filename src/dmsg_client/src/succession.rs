@@ -293,6 +293,40 @@ impl Task {
         changed
     }
 
+    /// The approval key and cosigner the successor's request brought.
+    fn new_keys(&self) -> Result<(Option<ApprovalKeyInput>, Option<SuccessorKey>)> {
+        let raw = unb64(&self.token)?;
+        if let Ok(token) = decode::<Token>(&raw, MAX_TOKEN) {
+            return Ok((token.approval_key, token.cosigner));
+        }
+        let enroll: crate::account::EnrollPacket = decode(&raw, crate::account::MAX_ENROLL_TOKEN)?;
+        Ok((enroll.approval_key, enroll.cosigner))
+    }
+
+    /// Settle the steps with nothing to do once the successor joined.
+    fn settle_unneeded(&mut self, no_wallets: bool, nothing_local: bool, now: u64) -> bool {
+        if self.cancelled_at_ms.is_some() || !self.steps.contains_key(&Step::Authorize) {
+            return false;
+        }
+        let mut changed = false;
+        if self.new_keys().is_ok_and(|(key, _)| key.is_none()) {
+            changed |= self.record(
+                Step::ApprovalKey,
+                json!({"auto": true, "approval_key": null}),
+                now,
+            );
+        }
+        if no_wallets {
+            for step in [Step::Cosigners, Step::Wallets, Step::NativeAddresses] {
+                changed |= self.record(step, json!({"auto": true, "wallets": []}), now);
+            }
+        }
+        if self.side == Side::Predecessor && nothing_local {
+            changed |= self.record(Step::Content, json!({"auto": true, "empty": true}), now);
+        }
+        changed
+    }
+
     fn view(&self) -> Json {
         json!({
             "id": hex::encode(*self.id),
@@ -301,17 +335,17 @@ impl Task {
             "predecessor": hex::encode(*self.predecessor),
             "successor": hex::encode(*self.successor),
             "steps": Step::ALL.iter().map(|s| {
-        let outcome = self.steps.get(s);
-        let is_auto = outcome.is_some_and(|o| o.evidence["auto"] == true);
-        json!({
-            "step": s,
-            "settled": outcome.is_some(),
-            "auto": is_auto,
-            "visible": !is_auto,
-            "at": outcome.map(|o| o.at_ms),
-            "evidence": outcome.map(|o| o.evidence.clone()),
-            "skipped": outcome.map(|o| o.skipped.clone()).unwrap_or_default(),
-        })
+                let outcome = self.steps.get(s);
+                let is_auto = outcome.is_some_and(|o| o.evidence["auto"] == true);
+                json!({
+                    "step": s,
+                    "settled": outcome.is_some(),
+                    "auto": is_auto,
+                    "visible": !is_auto,
+                    "at": outcome.map(|o| o.at_ms),
+                    "evidence": outcome.map(|o| o.evidence.clone()),
+                    "skipped": outcome.map(|o| o.skipped.clone()).unwrap_or_default(),
+                })
             }).collect::<Vec<_>>(),
             "available": self.available(),
             "cancelled_at": self.cancelled_at_ms,
@@ -430,10 +464,11 @@ impl Client {
         Ok(token.approval_key)
     }
 
-    /// Ensure a predecessor succession task exists when approving self-replacement
-    /// via a unified `dmsg-device-enroll/1` packet.
+    /// Keep this device's side of a handover that a unified
+    /// `dmsg-device-enroll/1` packet asked `predecessor` for.
     pub(crate) fn ensure_enroll_succession_task(
         &self,
+        side: Side,
         enroll: &crate::account::EnrollPacket,
         token: &str,
         predecessor: Hash,
@@ -442,7 +477,7 @@ impl Client {
         if matches!(self.succession(&id), Err(Error::NotFound)) {
             let task = Task {
                 id,
-                side: Side::Predecessor,
+                side,
                 account: enroll.account,
                 predecessor,
                 successor: enroll.device.device_id,
@@ -455,30 +490,6 @@ impl Client {
             self.save_succession(&task)?;
         }
         Ok(id)
-    }
-
-    /// Whether this workspace holds unsynced cloud writes or local-only file
-    /// versions that have not been backed up to the cloud.
-    pub(crate) fn has_unbacked_local_content(&self) -> Result<bool> {
-        if self.workspace.store.count_in(crate::store::LOCAL)? > 0 {
-            return Ok(true);
-        }
-        let keys = self.keys()?;
-        for key in self
-            .workspace
-            .store
-            .sealed_keys(crate::library::catalog::VERSION)?
-        {
-            if let Some(raw) = self.workspace.open_sealed(keys, &key)?
-                && let Ok(ver) =
-                    decode::<crate::library::catalog::Version>(&raw, crate::workspace::MAX_PRIVATE)
-                && ver.local
-                && ver.backup.is_none()
-            {
-                return Ok(true);
-            }
-        }
-        Ok(false)
     }
 
     /// Extract and verify only the optional PQ KEM key from a succession token
@@ -810,7 +821,7 @@ async fn accept_pairing<H: Hold>(
                 device: pairing.device,
                 succession: true,
                 moved: None,
-                replaces: None,
+                replaces: pairing.replaces,
             },
             expires_at,
         )?;
@@ -879,51 +890,17 @@ pub async fn status<H: Hold>(h: &H, id: Hash) -> Result<Json> {
 /// # Errors
 /// Returns `Error::Locked` while locked.
 pub async fn list<H: Hold>(h: &H) -> Result<Json> {
-    let bound = crate::hold::Session::new(h).await?;
-    let h = &bound;
-    let tasks: Vec<Task> = h
-        .with(|c| c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS))
-        .await?;
-    if tasks.is_empty() {
-        return Ok(json!([]));
-    }
-    let info = account(h).await?;
-    h.with(|c| {
-        // Read again after the network wait: another step may have settled
-        // meanwhile. Both apps use this list to decide which step to offer.
-        let mut tasks: Vec<Task> = c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS)?;
-        let now = now_ms();
-        let meta_map = c.device_meta_map();
-        for task in &mut tasks {
-            if task.observe(&info, now) {
-                c.save_succession(task)?;
-            }
-        }
-        let mut views: Vec<(u64, Json)> = tasks
-            .iter()
-            .map(|t| {
-                let mut v = t.view();
-                if let Some(m) = meta_map.get(&t.predecessor) {
-                    v["predecessor_label"] = json!(m.label);
-                    v["predecessor_platform"] = json!(m.platform);
-                }
-                if let Some(m) = meta_map.get(&t.successor) {
-                    v["successor_label"] = json!(m.label);
-                    v["successor_platform"] = json!(m.platform);
-                }
-                (t.created_at_ms, v)
-            })
-            .collect();
-        views.sort_by_key(|(at, _)| *at);
-        Ok(Json::Array(views.into_iter().map(|(_, v)| v).collect()))
-    })
-    .await
+    views(h, false).await
 }
 
 /// GUI-oriented variant of [`list`] that automatically settles and hides
 /// irrelevant steps (missing hardware approval key, accounts with zero multisig
 /// wallets, and predecessors with zero unbacked local files).
 pub async fn list_trimmed<H: Hold>(h: &H) -> Result<Json> {
+    views(h, true).await
+}
+
+async fn views<H: Hold>(h: &H, trim: bool) -> Result<Json> {
     let bound = crate::hold::Session::new(h).await?;
     let h = &bound;
     let tasks: Vec<Task> = h
@@ -933,59 +910,30 @@ pub async fn list_trimmed<H: Hold>(h: &H) -> Result<Json> {
         return Ok(json!([]));
     }
     let info = account(h).await?;
-    let zero_wallets = wallets(h)
-        .await
-        .ok()
-        .and_then(|v| v.as_array().map(Vec::is_empty))
-        .unwrap_or(false);
+    let no_wallets = trim
+        && wallets(h)
+            .await
+            .is_ok_and(|v| v.as_array().is_some_and(Vec::is_empty));
     h.with(|c| {
+        // Read again after the network wait: another step may have settled
+        // meanwhile. Both apps use this list to decide which step to offer.
         let mut tasks: Vec<Task> = c.workspace.private_after(c.keys()?, TASK, "", MAX_TASKS)?;
         let now = now_ms();
-        let empty_local = !c.has_unbacked_local_content().unwrap_or(true);
-        let meta_map = c.device_meta_map();
+        let nothing_local = trim
+            && c.local_only()
+                .is_ok_and(|only| only.pending_sync == 0 && only.unbacked_versions == 0);
         for task in &mut tasks {
             let mut changed = task.observe(&info, now);
-            if task.cancelled_at_ms.is_none() && task.steps.contains_key(&Step::Authorize) {
-                let token_has_key = unb64(&task.token).ok().is_some_and(|raw| {
-                    decode::<Token>(&raw, MAX_TOKEN)
-                        .map(|t| t.approval_key.is_some())
-                        .or_else(|_| {
-                            decode::<crate::account::EnrollPacket>(
-                                &raw,
-                                crate::account::MAX_ENROLL_TOKEN,
-                            )
-                            .map(|e| e.approval_key.is_some())
-                        })
-                        .unwrap_or(true)
-                });
-                if !token_has_key {
-                    changed |= task.record(
-                        Step::ApprovalKey,
-                        json!({"auto": true, "approval_key": null}),
-                        now,
-                    );
-                }
-                if zero_wallets {
-                    changed |=
-                        task.record(Step::Cosigners, json!({"auto": true, "wallets": []}), now);
-                    changed |=
-                        task.record(Step::Wallets, json!({"auto": true, "wallets": []}), now);
-                    changed |= task.record(
-                        Step::NativeAddresses,
-                        json!({"auto": true, "wallets": []}),
-                        now,
-                    );
-                }
-                if task.side == Side::Predecessor && empty_local {
-                    changed |=
-                        task.record(Step::Content, json!({"auto": true, "empty": true}), now);
-                }
+            if trim {
+                changed |= task.settle_unneeded(no_wallets, nothing_local, now);
             }
             if changed {
                 c.save_succession(task)?;
             }
         }
-        let mut views: Vec<(u64, Json)> = tasks
+        tasks.sort_by_key(|t| t.created_at_ms);
+        let meta_map = c.device_meta_map();
+        Ok(tasks
             .iter()
             .map(|t| {
                 let mut v = t.view();
@@ -997,11 +945,9 @@ pub async fn list_trimmed<H: Hold>(h: &H) -> Result<Json> {
                     v["successor_label"] = json!(m.label);
                     v["successor_platform"] = json!(m.platform);
                 }
-                (t.created_at_ms, v)
+                v
             })
-            .collect();
-        views.sort_by_key(|(at, _)| *at);
-        Ok(Json::Array(views.into_iter().map(|(_, v)| v).collect()))
+            .collect())
     })
     .await
 }
@@ -1020,15 +966,7 @@ pub async fn run<H: Hold>(h: &H, source: &str, id: Hash, step: Step) -> Result<J
     let h = &bound;
     let (task, info) = observed(h, id).await?;
     ensure(task.available().contains(&step), Error::Forbidden)?;
-    let raw_token = unb64(&task.token)?;
-    let (token_approval_key, token_cosigner) =
-        if let Ok(legacy) = decode::<Token>(&raw_token, MAX_TOKEN) {
-            (legacy.approval_key, legacy.cosigner)
-        } else {
-            let enroll: crate::account::EnrollPacket =
-                decode(&raw_token, crate::account::MAX_ENROLL_TOKEN)?;
-            (enroll.approval_key, enroll.cosigner)
-        };
+    let (token_approval_key, token_cosigner) = task.new_keys()?;
     match (task.side, step) {
         (Side::Predecessor, Step::Authorize) => {
             accept(h, source, &task.token, &hex::encode(*task.successor)).await

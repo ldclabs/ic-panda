@@ -15,7 +15,7 @@
   import Pill from '../components/page/Pill.svelte'
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText } from '../rpc'
+  import { bridge, call, CallError, code, errorText } from '../rpc'
   import { login, startLogin } from '../shell/login.svelte'
   import { deviceRoleName } from './security'
 
@@ -33,7 +33,6 @@
     principal?: string
     replaces?: string | null
     expires_at?: number
-    needs_presence?: boolean
     auto_unlock?: boolean
     quota?: {
       plan?: string | null
@@ -77,6 +76,12 @@
 
   onMount(() => accountJoinRequested.subscribe(value => { if (value && !open) show(true) }))
   onDestroy(() => { revision++; clearTimeout(timer); if (open) accountJoinRequested.set(false) })
+
+  /** Nobody can approve this request any more; one approved in time is no longer waiting. */
+  const hasExpired = (request: { expires_at?: number }) => (request.expires_at ?? Infinity) <= Date.now()
+
+  /** A login the account already knows needs no @handle or account ID. */
+  const linked = $derived(status?.state === 'pairing_required')
 
   function schedule() {
     clearTimeout(timer)
@@ -124,14 +129,12 @@
       const progress = await call<ActiveJoin>('device/join_poll', { account: activeView.account })
       if (turn !== revision) return
       if (progress.stage === 'ready_to_unlock') {
-        if (progress.auto_unlock) {
-          await unlockWorkspace()
-          return
-        }
-        activeView = { ...activeView, stage: 'ready_to_unlock', needs_presence: progress.needs_presence }
-        paused = true
+        if (progress.auto_unlock) await unlockWorkspace()
+        // Still here: the person unlocks, or tries again.
+        if (turn === revision) activeView = { ...activeView, stage: 'ready_to_unlock' }
         return
       }
+      if (progress.stage === 'waiting_approval' && hasExpired(activeView)) { void loadActiveJoin(); return }
       if (progress.stage === 'waiting_root' && activeView.stage !== 'waiting_root') {
         activeView = { ...activeView, stage: 'waiting_root' }
       }
@@ -185,15 +188,11 @@
           const progress = await call<ActiveJoin>('device/join_poll', { account: view.account })
           if (turn !== revision) return
           if (progress.stage === 'ready_to_unlock') {
-            if (progress.auto_unlock) {
-              busy = false
-              await unlockWorkspace()
-              return
-            }
-            view = { ...view, stage: 'ready_to_unlock' }
-            paused = true
+            if (progress.auto_unlock) { busy = false; await unlockWorkspace() }
+            if (turn === revision) view = { ...view, stage: 'ready_to_unlock' }
             return
           }
+          if (progress.stage === 'waiting_approval' && hasExpired(view)) throw new CallError('EXPIRED')
           if (progress.stage === 'waiting_root' && view.stage !== 'waiting_root') {
             view = { ...view, stage: 'waiting_root' }
           }
@@ -215,7 +214,6 @@
       if (result.stage === 'authorized' && status?.state === 'unlocked' && status?.account === result.account) { show(false); return }
       if (result.stage === 'authorized' && result.single_enroll && result.needs_presence) {
         view = { ...result, stage: 'ready_to_unlock' }
-        paused = true
         return
       }
       view = result; schedule()
@@ -248,6 +246,12 @@
     finally { if (turn === revision) busy = false }
   }
 
+  /** Sign in, then show this device's QR code under that login. */
+  function signInToShow() {
+    resumeActiveAfterLogin = true
+    void startLogin()
+  }
+
   function showRequest() {
     const state = status?.state
     if (state === 'no_account' || state === 'pairing_required') {
@@ -278,7 +282,7 @@
       if (directAfterLogin && ['no_account', 'pairing_required'].includes(checked.state)) { showRequest(); return }
       if (resumeActiveAfterLogin && principal && mode === 'show') {
         resumeActiveAfterLogin = false
-        if (targetQuery.trim() || checked.account) void loadActiveJoin()
+        if (targetQuery.trim() || linked) void loadActiveJoin()
         return
       }
       if (!view || !changed) return
@@ -352,14 +356,14 @@
       />
       {#if status?.state === 'logged_out'}
         <Notice>{t('joinSignInToShowQr')}</Notice>
-        <button class={buttonClass('primary')} disabled={busy} onclick={() => { resumeActiveAfterLogin = true; void startLogin() }}>{t('login')}</button>
+        <button class={buttonClass('primary')} disabled={busy} onclick={signInToShow}>{t('login')}</button>
       {:else if !activeView}
-        <button class={buttonClass('primary')} disabled={busy || (!targetQuery.trim() && !status?.account)} onclick={() => void loadActiveJoin()} data-testid="join-generate-qr">
+        <button class={buttonClass('primary')} disabled={busy || (!targetQuery.trim() && !linked)} onclick={() => void loadActiveJoin()} data-testid="join-generate-qr">
           {t('joinGenerateQr')}
         </button>
-      {:else if activeView.stage === 'other_account'}
-        <Notice>{t('joinOther')}</Notice>
-        <button class={buttonClass('primary')} disabled={busy} onclick={() => startLogin()}>{t('login')}</button>
+      {:else if activeView.stage === 'other_account' || activeView.stage === 'linked_login_required'}
+        <Notice>{t(activeView.stage === 'other_account' ? 'joinOther' : 'passkeyExistingHint')}</Notice>
+        <button class={buttonClass('primary')} disabled={busy} onclick={signInToShow}>{t('login')}</button>
       {:else if activeView.stage === 'ready_to_unlock'}
         <Notice tone="ok">{t('joinReadyToUnlock')}</Notice>
         <button class={buttonClass('primary')} disabled={busy} onclick={unlockWorkspace} data-testid="join-unlock-workspace">{t('joinUnlockWorkspace')}</button>

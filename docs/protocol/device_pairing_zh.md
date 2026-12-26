@@ -5,7 +5,7 @@
 桌面、iOS 和 Android 设备都可以申请加入，也可以在具有管理员权限时批准其他设备。
 
 - **管理员出码。** 管理员在「设备 → 授权另一台设备」显示短期单步邀请（`dmsg-device-invite/4:`）。新设备选择「打开已有账号 → 扫描邀请码」，扫描或粘贴邀请。两台设备可以使用不同网络。管理员核对两端的 8 位十六进制比对码（`XXXX XXXX`），按需选择设备角色（管理员 / 成员）、权限和被替换设备，并在单次审批中完成登录绑定、设备授权、PQ 公钥与可选硬件批准钥匙登记。
-- **新设备出码。** 新设备在「打开已有账号 → 出示本机二维码」中输入目标账号的 `@handle` 或 20 位账号 ID，展示统一请求令牌 `dmsg-device-enroll/1` 与 8 位比对码。管理员用手机或桌面摄像头、二维码图片、剪贴板图片或粘贴文本直接读取，单次审批即可完成授权；若目标 home 尚未升级到 `EnrollDevice`，客户端自动按旧版 `BindAuth` / `AddDevice` / `AddSuccessor` 兼容回退。
+- **新设备出码。** 新设备在「打开已有账号 → 出示本机二维码」中输入目标账号的 `@handle` 或 20 位账号 ID，展示统一请求令牌 `dmsg-device-enroll/1` 与 8 位比对码。管理员用手机或桌面摄像头、二维码图片、剪贴板图片或粘贴文本直接读取，单次审批即可完成授权；管理员端在审批前读取目标 home 公开的 `candid:service` 接口；若它尚未升级到 `EnrollDevice`，客户端自动改用旧版 `BindAuth` / `AddDevice` / `AddSuccessor`，此时只能按请求中的角色与能力添加设备。
 
 扫码或中继收据不等于设备授权，也不绑定登录身份。原有 `AddDevice` 校验和内容
 换根继续生效，新设备最终从账户认证状态检查加入结果。
@@ -16,9 +16,9 @@
 
 ## 单次审批加入与旧版兼容
 
-新版管理员默认生成单邮箱 `dmsg-device-invite/4:` 邀请，字段与 `v2` 相同，AAD 首项为 `"dmsg-device-invite/4:"`，仅占用一个中继邮箱。新设备（无论当前登录是否已绑定该账号）向该邮箱提交一份 `dmsg-device-enroll/1` 请求包（确定性 CBOR 的无填充 base64url）：包含目标 `home`、`account`、设备公钥与角色/能力建议、可选待绑定登录 `{principal, nonce}`、可选 X-Wing `pq_public_key`、可选硬件 `approval_key`、可选 `replaces` 设备摘要、加密传输的人类可读 `device_label` / `device_platform` 以及 `dmsg/device-enroll/v1` 设备持有证明。比对码取 `digest("dmsg/device-enroll-comparison/v1", (home, account, request_id, device_id, principal_or_null))` 的前 4 字节，两端均显示为 `XXXX XXXX`。
+新版管理员默认生成单邮箱 `dmsg-device-invite/4:` 邀请，字段在 `v2` 基础上增加可选的 `replaces`（被替换设备的 32 字节 ID），仅占用一个中继邮箱。AAD 为 `["dmsg-device-invite/4:", home, account, relay, invite_id, expires_at, replaces]`，没有 `replaces` 时末项为 null。新设备（无论当前登录是否已绑定该账号）向该邮箱提交一份 `dmsg-device-enroll/1` 请求包（确定性 CBOR 的无填充 base64url）：包含目标 `home`、`account`、设备公钥与角色/能力建议、可选待绑定登录 `pending_auth` `{principal, nonce}`、可选 X-Wing `pq_kem` `{suite, public_key, proof}`（账户保存 PQ 公钥时总是附上）、可选硬件 `approval_key`、可选 `replaces` 设备 ID、加密传输的人类可读 `label` / `platform` 以及 `dmsg/device-enroll/v1` 设备持有证明。本机已是该账号设备时，换用其他登录不会重复登记设备，须使用该账号已绑定的登录。比对码取 `digest("dmsg/device-enroll-comparison/v1", (home, account, request_id, device_id, principal_or_null))` 的前 4 字节，两端均显示为 `XXXX XXXX`。
 
-管理员端可在审批前预检套餐设备额度（满额时引导直接选择一台现有设备作为 `replaces` 替换），也可修改授予的角色与能力，并通过单条 `AccountCommand::EnrollDevice` 提交链上审批；批准与换根完成后，新设备后台轮询就绪状态，若本机启用了交互式硬件绑定，则等待用户点击「解锁工作区」再触发系统生物识别确认。设备名称与平台标签不进入链上 `DeviceInput` 明文，而是作为 `kind = "device_meta"`（`"dmsg-device-meta/1"`）端到端加密对象在设备间同步。
+管理员端可在审批前预检套餐设备额度（满额时引导直接选择一台现有设备作为 `replaces` 替换），也可修改授予的角色与能力，并通过单条 `AccountCommand::EnrollDevice` 提交链上审批。只有请求包的 `replaces` 指定了当前管理员设备时，它才能批准替换自己：随后由新设备完成交接并撤销它。批准与换根完成后，新设备后台轮询就绪状态，若本机启用了交互式硬件绑定，则等待用户点击「解锁工作区」再触发系统生物识别确认。设备名称与平台标签不进入链上 `DeviceInput` 明文，而是作为 `kind = "device_meta"`（`"dmsg-device-meta/1"`）端到端加密对象在设备间同步。
 
 为保持向后兼容，客户端继续完整支持 `dmsg-device-invite/3:`（双邮箱分步登录绑定 + 设备请求）与 `dmsg-device-invite/2:`。下文保留 `v3` 与 `v2` 的编码约定供兼容核对：
 

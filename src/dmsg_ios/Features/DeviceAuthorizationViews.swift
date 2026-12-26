@@ -15,11 +15,14 @@ let grantableDeviceCapabilities = ["ContentSign", "VaultUnlock", "RootManage", "
 struct ReplaceableDeviceOption: Decodable, Identifiable {
     let deviceId: String
     let role: String
+    let capabilities: [String]
     var label: String?
     var platform: String?
     var current: Bool?
     var isLastAdmin: Bool?
     var id: String { deviceId }
+    /// Only an administrator that manages the content root can hand over to a new device.
+    var canHandOver: Bool { role == "Administrator" && capabilities.contains("RootManage") }
 
     func displayLabel() -> String {
         let base = label ?? deviceRoleTitle(role)
@@ -261,7 +264,9 @@ struct PairApprovalView: View {
                     }
                     if inspected.flexibleRole == true,
                        (inspected.route == "quota_full" || inspected.quota?.quotaFull == true || inspected.replaces != nil),
-                       let devices = inspected.quota?.replaceableDevices, !devices.isEmpty {
+                       // This device only goes when the request says so: its successor then finishes the handover.
+                       let devices = inspected.quota?.replaceableDevices?.filter({ $0.current != true || $0.deviceId == inspected.replaces }),
+                       !devices.isEmpty {
                         if inspected.route == "quota_full" && chosenReplaces.isEmpty {
                             NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
                         }
@@ -357,7 +362,7 @@ struct PairApprovalView: View {
         do {
             let roleArg = preview.flexibleRole == true ? chosenRole : nil
             let capsArg = preview.flexibleRole == true ? grantableDeviceCapabilities.filter { chosenCaps.contains($0) } : nil
-            let replacesArg = chosenReplaces.isEmpty ? nil : chosenReplaces
+            let replacesArg = preview.flexibleRole == true ? chosenReplaces : nil
             guard let engine = model.engine else { return }
             let raw = try await engine.approveDeviceEnrollment(
                 token: input,

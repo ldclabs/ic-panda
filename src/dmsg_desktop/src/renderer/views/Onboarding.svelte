@@ -44,7 +44,8 @@
   const now = $derived(recovery?.pending?.this_device ? nowSecond() : Date.now())
   const recoverable = $derived(status?.state === 'pairing_required' || (status?.state === 'root_required' && !status.setup_pending))
   const canComplete = $derived(!!recovery && (recovery.ready || (recovery.pending?.this_device && now >= recovery.pending.execute_after) || (status?.state === 'root_required' && !status.setup_pending && recovery.member)))
-  const replaceableDevices = $derived<any[]>(Array.isArray(quotaInfo?.replaceable_devices) ? quotaInfo.replaceable_devices : [])
+  /** The devices that can hand over to this one: administrators managing the content root. */
+  const handoverDevices = $derived<any[]>((quotaInfo?.replaceable_devices ?? []).filter((dev: any) => dev.role === 'Administrator' && dev.capabilities.includes('RootManage')))
   onDestroy(() => { alive = false })
 
   async function attempt(work: () => Promise<void>) {
@@ -115,10 +116,11 @@
       if (alive) { resetOpen = false; resetConfirm = false }
     })
 
-  async function loadTargetQuota(targetAccount: string) {
+  /** The devices of the account this login already belongs to. */
+  async function loadQuota(principal: string) {
     try {
-      const info: any = await call('device/join_resolve', { target: targetAccount })
-      if (!alive || status?.account !== targetAccount) return
+      const info: any = await call('device/join_resolve')
+      if (!alive || status?.principal !== principal) return
       quotaInfo = info
       if (info?.quota_full) replaceOpen = true
     } catch {
@@ -136,11 +138,10 @@
     else void pair()
   })
 
+  const linkedPrincipal = $derived(status?.state === 'pairing_required' ? status.principal : undefined)
   $effect(() => {
-    if (status?.state === 'pairing_required' && status?.account && quotaInfo?.account !== status.account) {
-      quotaInfo = null
-      void loadTargetQuota(status.account)
-    }
+    quotaInfo = null
+    if (linkedPrincipal) void loadQuota(linkedPrincipal)
   })
 
   onMount(() => {
@@ -194,7 +195,7 @@
   <Section title={t('pairingRequired')} icon="pair" testid="onboarding">
     <div class="grid gap-3">
       <div class="flex flex-wrap items-center gap-1.5 text-callout text-muted">
-        {t('account')} {#if status.account}<Id id={status.account} />{:else}-{/if} · {t('device')} <Id id={status.device_id} />
+        {t('account')} {#if quotaInfo}<Id id={quotaInfo.account} />{:else}-{/if} · {t('device')} <Id id={status.device_id} />
         {#if quotaInfo?.device_limit != null}
           · <span>{t('deviceQuotaUsed', { used: quotaInfo.device_count ?? 0, limit: quotaInfo.device_limit })}</span>
         {/if}
@@ -212,9 +213,6 @@
       {#if pairing}
         <Notice>
           <p>{t('pairHint')}</p>
-          {#if pairing.code}
-            <p class="mt-1.5">{t('joinCode')}: <b class="font-mono text-code tabular-nums" dir="ltr">{pairing.code}</b></p>
-          {/if}
           {#if pairing.qr}
             <QrImage src={pairing.qr} alt={t('pairRequest')} size={224} class="mt-2" testid="pair-qr" />
           {/if}
@@ -226,9 +224,9 @@
         {#snippet title()}<b class="text-body font-semibold">{t('successionTitle')}</b>{/snippet}
         <div class="grid gap-2 py-2">
           <p class="text-callout text-muted">{t('successionRequestHint')}</p>
-          {#if replaceableDevices.length > 0}
+          {#if handoverDevices.length > 0}
             <ul class="grid gap-1.5" data-testid="replaceable-device-list">
-              {#each replaceableDevices as dev (dev.device_id)}
+              {#each handoverDevices as dev (dev.device_id)}
                 {@const picked = predecessor.trim().toLowerCase() === dev.device_id}
                 <li>
                   <button

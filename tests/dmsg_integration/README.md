@@ -171,3 +171,5 @@ fixed daemon completes it and becomes eligible for an idle-only stop again.
 Desktop update choices and stop failures are covered by
 `pnpm --dir src/dmsg_desktop exec node scripts/update-install-smoke.mjs`; set
 `DMSG_UPDATE_DIALOG_PREVIEW=1` to inspect its native dialogs with synthetic state.
+
+`pairing::one_approval_joins_a_device_at_a_home_without_enroll_device` checks that one approval still adds a device, and binds its login, at a home released before `EnrollDevice`. Set `DMSG_PRE_ENROLL_USER_WASM` to the `dmsg_user.wasm.gz` of canisters 3.4.1 or older.

@@ -588,6 +588,8 @@ pub struct Client {
     pub(crate) vault_backup: Option<crate::vault::backup::Operation>,
     pub(crate) local_import: Option<Box<crate::vault::backup::direct::Import>>,
     pub(crate) lock_drafts: crate::draft_checkpoint::LockDraftCheckpoint,
+    /// What the host calls this device; every workspace here shares it.
+    pub(crate) device_hint: crate::device_meta::LocalDeviceHint,
     /// Mobile policy: hardware presence is required for every fast unlock.
     pub(crate) require_fast_presence: bool,
     /// Changes on every explicit lock, invalidating in-flight sync work and
@@ -701,9 +703,9 @@ pub struct Client {
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
-    /// Accounts whose user home rejected `AccountCommand::EnrollDevice` in this
-    /// session so pairing falls back to classic `AddDevice` / `AddSuccessor`.
-    pub(crate) enroll_unsupported: BTreeSet<(Principal, AccountId)>,
+    /// Whether each user home read in this session takes
+    /// `AccountCommand::EnrollDevice`; see [`crate::account::enrolls_devices`].
+    pub(crate) enroll_homes: BTreeMap<Principal, bool>,
     /// Earliest next relay publication per digest (in ms). Acknowledged blobs
     /// use u64::MAX for the lifetime of this relay client, including across locks.
     pub(crate) pq_mirror_after: BTreeMap<Hash, u64>,
@@ -1084,6 +1086,7 @@ impl Client {
             vault_backup: None,
             local_import: None,
             lock_drafts: Default::default(),
+            device_hint: Default::default(),
             require_fast_presence: false,
             session_generation: 0,
             display_generation: 0,
@@ -1150,7 +1153,7 @@ impl Client {
             library_collected_at: None,
             enrollment: Default::default(),
             pq_unsupported: BTreeSet::new(),
-            enroll_unsupported: BTreeSet::new(),
+            enroll_homes: BTreeMap::new(),
             pq_mirror_after: BTreeMap::new(),
             pending_pq_mirrors: BTreeMap::new(),
             pq_v4_vetkd_root: None,
@@ -2921,6 +2924,7 @@ impl Client {
         self.library_lock();
         self.search_cache.clear();
         self.email_index.clear();
+        self.enroll_homes.clear();
         // A pass still finishing in the old session cannot take new requests.
         self.mail = Arc::default();
         let signing = self.keys.as_ref().map(|k| k.signing.clone());

@@ -2116,7 +2116,11 @@ impl Daemon {
                 };
                 let capabilities: Option<Vec<dmsg_types::user::Capability>> =
                     optional(params, "capabilities", parse)?;
-                let replaces = optional(params, "replaces", hash)?;
+                // Left out, the request decides; null only adds the device.
+                let replaces = params
+                    .get("replaces")
+                    .map(|_| optional(params, "replaces", hash))
+                    .transpose()?;
                 dmsg_client::approval::enroll_device_request(
                     &self.hold(),
                     source(params)?,

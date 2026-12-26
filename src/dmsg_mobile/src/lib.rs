@@ -1014,13 +1014,7 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         let replaces = replaces
             .filter(|s| !s.trim().is_empty())
-            .map(|value| {
-                let bytes = hex::decode(value.trim())
-                    .ok()
-                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
-                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
-                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
-            })
+            .map(|id| transfer::hash(id.trim(), "replaces"))
             .transpose()?;
         let host = self.invitations.clone();
         self.held_object(move |h| {
@@ -1045,13 +1039,7 @@ impl MobileEngine {
     ) -> Result<ObjectSnapshot> {
         let replaces = replaces
             .filter(|s| !s.trim().is_empty())
-            .map(|value| {
-                let bytes = hex::decode(value.trim())
-                    .ok()
-                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
-                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
-                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
-            })
+            .map(|id| transfer::hash(id.trim(), "replaces"))
             .transpose()?;
         self.held_object(move |h| {
             Box::pin(async move {
@@ -1098,11 +1086,7 @@ impl MobileEngine {
         device: String,
         label: Option<String>,
     ) -> Result<ObjectSnapshot> {
-        let bytes = hex::decode(device.trim())
-            .ok()
-            .and_then(|v| <[u8; 32]>::try_from(v).ok())
-            .ok_or_else(|| dmsg_types::invalid("device"))?;
-        let device_id = dmsg_types::Hash::new(bytes);
+        let device_id = transfer::hash(device.trim(), "device")?;
         self.held_object(move |h| {
             Box::pin(async move {
                 let record =
@@ -2401,14 +2385,11 @@ impl MobileEngine {
                     .collect::<dmsg_types::Result<Vec<_>>>()
             })
             .transpose()?;
+        // Left out, the request decides; empty only adds the device.
         let parsed_replaces = replaces
-            .filter(|s| !s.trim().is_empty())
-            .map(|value| {
-                let bytes = hex::decode(value.trim())
-                    .ok()
-                    .and_then(|v| <[u8; 32]>::try_from(v).ok())
-                    .ok_or_else(|| dmsg_types::invalid("replaces"))?;
-                Ok::<_, Error>(dmsg_types::Hash::new(bytes))
+            .map(|id| match id.trim() {
+                "" => Ok(None),
+                id => transfer::hash(id, "replaces").map(Some),
             })
             .transpose()?;
         self.object(move |c| {

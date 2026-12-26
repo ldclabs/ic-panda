@@ -2246,8 +2246,8 @@
 	<string>Aan</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Open Goedkeuringen op het geautoriseerde apparaat en bekijk de volledige vingerafdruk, rol en machtigingen van dit apparaat. Scannen wordt nooit automatisch goedgekeurd.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Open op het te vervangen apparaat Apparaten → Een apparaat vervangen → Een verzoek beoordelen, scan of plak dit verzoek en voer de ID van dit apparaat in. Controleer daarna hier de autorisatie.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Open op het te vervangen apparaat Apparaten → Een apparaat vervangen → Een verzoek beoordelen, scan of plak dit verzoek en vergelijk de ID van dit apparaat. Controleer daarna hier de autorisatie.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Kies op het nieuwe apparaat ‘Bestaand account openen’ en scan deze code.</string>
 	<key>On this device</key>

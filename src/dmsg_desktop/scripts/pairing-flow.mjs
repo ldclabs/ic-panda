@@ -333,7 +333,11 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   const target = '040g2081040g2081040g'
   const originalStatus = methods['daemon/status']
   let principal = 'first-principal'
-  methods['daemon/status'] = () => ({ ...originalStatus(), principal })
+  // The daemon names no account until this device belongs to one.
+  methods['daemon/status'] = () => {
+    const status = originalStatus()
+    return { ...status, principal, account: ['no_account', 'pairing_required'].includes(status.state) ? null : status.account }
+  }
   methods['device/join_invitation'] = p => ({
     account: target, principal, code:loginCandidate.code, expires_at:Date.now()+240000,
     stage: p.invitation === 'other-login' && principal === 'first-principal' ? 'other_account' : p.principal ? 'waiting_login' : 'bind_login',
@@ -414,6 +418,58 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   await input.waitFor()
   await wizard.getByTestId('dialog-close').click()
 
+  // One approval joins the device: an invitation that runs out while waiting asks for a new one.
+  let progress = { stage: 'waiting_approval' }, unlocks = 0
+  const unlockSession = methods['session/unlock']
+  methods['device/join_poll'] = p => ({ ...progress, account: p.account, device_id: '34'.repeat(32) })
+  methods['device/join_invitation'] = p => ({ account: target, principal, single_enroll: true, code: '1111 AAAA', expires_at: Date.now() - 1, stage: p.principal ? 'waiting_device' : 'bind_login' })
+  await openJoin.click(); await input.fill('one-step-invite')
+  await wizard.getByRole('button', { name: 'Review', exact: true }).click()
+  await confirm.click()
+  await wizard.getByText('Waiting for device approval').waitFor()
+  await input.waitFor()
+  await wizard.getByText('EXPIRED').waitFor()
+  await wizard.getByTestId('dialog-close').click()
+
+  // Its own code is replaced as it runs out. Another login gets one of its own.
+  let shown = 0
+  methods['device/join_active'] = p => {
+    assert.equal(p.target, '@alice')
+    if (principal === 'new-principal') return { stage: 'other_account', account: target, principal }
+    const code = ++shown === 1 ? '2222 BBBB' : '3333 CCCC'
+    return { stage: 'waiting_approval', account: target, handle: 'alice', principal, token: code, qr: vector.qr, code, expires_at: Date.now() + (shown === 1 ? -1 : 240000) }
+  }
+  methods['session/unlock'] = p => {
+    assert.equal(p.account, target)
+    if (++unlocks === 1) throw { code: 'NETWORK_UNAVAILABLE', message: 'Fixture connection interrupted' }
+    return { state: 'no_account' }
+  }
+  await openJoin.click()
+  await wizard.getByRole('radio', { name: 'Show this device QR' }).click()
+  assert.ok(await wizard.getByTestId('join-generate-qr').isDisabled())
+  await wizard.getByTestId('join-target-input').fill('@alice')
+  await wizard.getByTestId('join-generate-qr').click()
+  await wizard.getByText('This login belongs to another account. Choose a different login.').waitFor()
+  await wizard.getByRole('button', { name: 'Log in', exact: true }).click()
+  await main.locator('[data-testid="login-steps"][data-phase="browser"]').waitFor()
+  principal = 'third-principal'
+  methods['session/login_result'] = () => ({ done: true, status: methods['daemon/status']() })
+  emit('session/changed')
+  emit('login/changed')
+  await wizard.getByText('2222 BBBB').waitFor()
+  await wizard.getByText('3333 CCCC').waitFor()
+  methods['session/login_result'] = originalLoginResult
+  await main.screenshot({ path: join(shots, 'one-step-join-show.png'), animations: 'disabled' })
+  // A failed automatic unlock leaves the button to try again.
+  progress = { stage: 'ready_to_unlock', auto_unlock: true, needs_presence: false }
+  const unlockJoined = wizard.getByTestId('join-unlock-workspace')
+  await unlockJoined.waitFor()
+  assert.equal(unlocks, 1)
+  await unlockJoined.click()
+  await waitFor(() => unlocks === 2)
+  await wizard.getByTestId('dialog-close').click()
+  methods['session/unlock'] = unlockSession
+
   // Without a desktop camera, the authorized phone can scan the desktop display.
   methods['account/bind_request'] = () => ({ token:'binding-for-phone', qr:vector.qr })
   await openJoin.click()
@@ -425,6 +481,14 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   assert.equal(await main.getByTestId('bind-token').innerText(),'binding-for-phone')
   // The joining desktop can replace a still-valid request and retry after losing its connection.
   let made = 0, checks = 0
+  const known = (id, role, capabilities) => ({ device_id: id.repeat(32), role, capabilities, label: null, platform: 'macOS' })
+  methods['device/join_resolve'] = p => {
+    assert.equal(p?.target, undefined)
+    return {
+      account: target, plan: 'Free', device_count: 2, device_limit: 2, quota_full: true,
+      replaceable_devices: [known('aa', 'Administrator', ['VaultUnlock', 'RootManage']), known('bb', 'Member', ['VaultUnlock'])],
+    }
+  }
   methods['device/pair_request'] = () => ({ ...preview(`joining-request-${++made}`), qr: vector.qr })
   methods['device/moved_list'] = () => []
   methods['recovery/status'] = () => ({ enabled: false })
@@ -447,6 +511,9 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   await main.getByTestId('join-account').getByRole('button', { name: 'Finish after an administrator approved', exact: true }).click()
   const generate = main.getByTestId('onboarding').getByTestId('pair-request')
   await main.getByTestId('pair-token').filter({ hasText: 'joining-request-1' }).waitFor()
+  // The account's plan is full; only its administrator can hand over.
+  await main.getByTestId('onboarding-quota-full').waitFor()
+  assert.equal(await main.getByTestId('replaceable-device-list').getByRole('button').count(), 1)
   await generate.focus()
   await main.keyboard.press('Enter')
   await main.getByTestId('pair-token').filter({ hasText: 'joining-request-2' }).waitFor()

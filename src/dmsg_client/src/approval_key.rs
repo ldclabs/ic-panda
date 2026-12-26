@@ -134,7 +134,7 @@ pub(crate) struct Seen {
 
 /// A key another device made and proved, for an administrator to register.
 #[derive(Serialize, Deserialize)]
-struct KeyRequest {
+pub(crate) struct KeyRequest {
     format: String,
     home: Principal,
     account: AccountId,
@@ -762,11 +762,7 @@ impl Client {
     }
 
     /// Check a key request of another device of this account.
-    pub(crate) fn inspect_key_request_checked(&self, token: &str) -> Result<()> {
-        self.inspect_key_request(token).map(|_| ())
-    }
-
-    fn inspect_key_request(&self, token: &str) -> Result<KeyRequest> {
+    pub(crate) fn inspect_key_request(&self, token: &str) -> Result<KeyRequest> {
         ensure(token.len() <= 1024, Error::QuotaExceeded)?;
         let request: KeyRequest = decode(&unb64(token)?, 1024)?;
         let account = self.account()?;
@@ -914,7 +910,10 @@ pub async fn inspect_device_request<H: Hold>(h: &H, token: &str) -> Result<Json>
     )?;
     let h = crate::hold::Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    let mut view = h.with(|c| c.device_request_view(&state, token)).await?;
+    let combined = crate::account::enrolls_devices(&h, state.info.home_user).await?;
+    let mut view = h
+        .with(|c| c.device_request_view(&state, combined, token))
+        .await?;
     if matches!(
         view["kind"].as_str(),
         Some("device_pair" | "device_enroll" | "succession")
@@ -949,13 +948,15 @@ impl Client {
             "token": token,
             "device_id": hex::encode(*request.device_id),
             "key_id": hex::encode(*approval_key_id(&request.key.public_key)?),
-            "code": crate::account::token_comparison_code(token),
         }))
     }
 
+    /// `combined` is whether the home enrolls a device as the administrator
+    /// sets it; others only add it as requested.
     fn device_request_view(
         &self,
         state: &crate::account::AccountState,
+        combined: bool,
         token: &str,
     ) -> Result<Json> {
         let own = self.workspace.meta.device_id;
@@ -979,7 +980,6 @@ impl Client {
                     "device_label": meta.and_then(|m| m.label.clone()),
                     "device_platform": meta.and_then(|m| m.platform.clone()),
                     "key_id": hex::encode(*id),
-                    "code": crate::account::token_comparison_code(token),
                 }),
                 HardwarePurpose::AccountControl,
                 complete,
@@ -993,7 +993,6 @@ impl Client {
                         "kind": "login_binding",
                         "principal": login.principal.to_text(),
                         "expires_at": login.expires_at,
-                        "code": crate::account::token_comparison_code(token),
                     }),
                     HardwarePurpose::AccountControl,
                     state.info.auth_bindings.contains(&login.principal),
@@ -1018,7 +1017,6 @@ impl Client {
                                 "approval_key": parsed.approval_key.is_some(),
                                 "cosigner": parsed.cosigner.is_some(),
                                 "replaces": hex::encode(*own),
-                                "code": crate::account::token_comparison_code(token),
                             }),
                             HardwarePurpose::DeviceControl,
                             complete,
@@ -1030,22 +1028,16 @@ impl Client {
                     Err(_) => {
                         let pair = self.inspect_pairing(token)?;
                         let device = &pair.device;
-                        let complete = state
-                            .active(&device.device_id)
-                            .is_ok_and(|d| d.input.device_id == device.device_id);
+                        let complete = state.active(&device.device_id).is_ok();
                         if let Some(enroll) = &pair.enroll {
-                            let stale = self
-                                .enroll_unsupported
-                                .contains(&(state.info.home_user, state.info.account_id))
+                            let stale = !combined
                                 && enroll.legacy_fallback.as_ref().is_none_or(|legacy| {
                                     legacy.expected_version != state.info.account_version
                                 });
                             (
                                 json!({
                                     "kind": "device_enroll",
-                                    "flexible_role": !self
-                                        .enroll_unsupported
-                                        .contains(&(state.info.home_user, state.info.account_id)),
+                                    "flexible_role": combined,
                                     "device_id": hex::encode(*device.device_id),
                                     "device_label": enroll.label,
                                     "device_platform": enroll.platform,
@@ -1073,7 +1065,6 @@ impl Client {
                                     "capabilities": device.capabilities,
                                     "account": pair.account.to_string(),
                                     "expires_at": pair.mutation.approval.expires_at,
-                                    "code": crate::account::token_comparison_code(token),
                                 }),
                                 HardwarePurpose::DeviceControl,
                                 complete,

@@ -418,12 +418,9 @@ impl Client {
             home,
             account: *account,
             principal,
-            nonce: Hash::new(crate::crypto::random_id()),
+            nonce: self.binding_nonce(home, account)?,
             expires_at: now_ms() + REQUEST_MS,
         };
-        self.workspace
-            .store
-            .set_meta(&format!("{BINDING}{account}"), &(home, packet.nonce))?;
         Ok(b64(&canonical(&packet)))
     }
 
@@ -474,15 +471,32 @@ impl Client {
         }
     }
 
-    /// Read any stored pending login-binding nonce for `account` on this workspace.
-    pub(crate) fn pending_binding_nonce_for(&self, account: &AccountId) -> Option<Hash> {
-        let key = format!("{BINDING}{account}");
+    /// The nonce this login's requests to join `account` carry. They share
+    /// one until it is accepted: an administrator may approve any of them.
+    pub(crate) fn binding_nonce(&self, home: Principal, account: &AccountId) -> Result<Hash> {
+        if let Some(nonce) = self.pending_binding_nonce(account)? {
+            return Ok(nonce);
+        }
+        let nonce = Hash::new(crate::crypto::random_id());
         self.workspace
             .store
-            .meta::<(Principal, Hash)>(&key)
-            .ok()
-            .flatten()
-            .map(|(_, nonce)| nonce)
+            .set_meta(&format!("{BINDING}{account}"), &(home, nonce))?;
+        Ok(nonce)
+    }
+
+    /// The nonce of this login's requests to join `account`, if it made any.
+    pub(crate) fn pending_binding_nonce(&self, account: &AccountId) -> Result<Option<Hash>> {
+        Ok(self
+            .workspace
+            .store
+            .meta::<(Principal, Hash)>(&format!("{BINDING}{account}"))?
+            .map(|(_, nonce)| nonce))
+    }
+
+    pub(crate) fn forget_binding_nonce(&self, account: &AccountId) -> Result<()> {
+        self.workspace
+            .store
+            .delete_meta(&format!("{BINDING}{account}"))
     }
 
     /// Accept the login binding without waiting for a bound workspace's
@@ -502,7 +516,7 @@ impl Client {
             .update(home, "accept_auth_binding", (account, nonce))
             .await?;
         accepted?;
-        self.workspace.store.delete_meta(&key)?;
+        self.forget_binding_nonce(account)?;
         self.prepare_enter().await
     }
 

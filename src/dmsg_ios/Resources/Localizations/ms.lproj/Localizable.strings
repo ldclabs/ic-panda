@@ -2246,8 +2246,8 @@
 	<string>Hidup</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Pada peranti yang dibenarkan, buka Kelulusan dan semak cap jari, peranan dan kebenaran penuh peranti ini. Pengimbasan tidak pernah meluluskan secara automatik.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Pada peranti yang digantikan, buka Peranti → Gantikan peranti → Semak permintaan, imbas atau tampal permintaan ini dan masukkan ID peranti ini. Kemudian semak kebenaran di sini.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Pada peranti yang digantikan, buka Peranti → Gantikan peranti → Semak permintaan, imbas atau tampal permintaan ini dan bandingkan ID peranti ini. Kemudian semak kebenaran di sini.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Pada peranti baharu, pilih Buka akaun sedia ada dan imbas kod ini.</string>
 	<key>On this device</key>

@@ -2941,7 +2941,7 @@ const messages = {
     "successionPredecessorHint": "Shown in Settings → Devices on that device, which must be an administrator.",
     "successionRequest": "Create request",
     "successionRequestHint": "Moving from an old device? This device takes over its role, keys and wallets, then the old device is revoked.",
-    "successionRequestShown": "On the device being replaced, open Settings → Devices → Review a request, paste this request and enter this device's ID. Then choose Approved, continue.",
+    "successionRequestShown": "On the device being replaced, open Settings → Devices → Review a request, paste this request and compare this device's ID. Then choose Approved, continue.",
     "deviceTransferTitle": "Transfer between devices",
     "deviceTransferHint": "Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.",
     "deviceTransferReceive": "Receive here",

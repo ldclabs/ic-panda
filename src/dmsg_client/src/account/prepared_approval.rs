@@ -486,17 +486,7 @@ impl HardwareAccountApproval {
         } = &self.request.action
         {
             let pairing = h
-                .with(|client| {
-                    let mut pairing = if *succession {
-                        client
-                            .inspect_enroll_at(token, now_ms())
-                            .or_else(|_| client.inspect_succession(token).map(|(p, _)| p))?
-                    } else {
-                        client.inspect_pairing(token)?
-                    };
-                    pairing.apply_admin_choice(device.clone(), *replaces)?;
-                    Ok(pairing)
-                })
+                .with(|client| client.approved_pairing(token, device, *succession, *replaces))
                 .await?;
             Some(pairing.prepare_enrollment(&h, &state).await?)
         } else {

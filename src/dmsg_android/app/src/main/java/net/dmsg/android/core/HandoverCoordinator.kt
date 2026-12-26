@@ -61,7 +61,7 @@ class HandoverCoordinator(private val client: ClientController) {
     }
     fun loadCopies() = client.read(copies, "handover:copies", work = { parseMovedCopies(it.movedCopies().decode()) })
     fun loadReplaceableDevices() {
-        client.perform({ parseDeviceQuota(it.resolveJoinTarget(null).decode().objectValue())?.replaceableDevices.orEmpty() },
+        client.perform({ parseDeviceQuota(it.resolveJoinTarget(null).decode().objectValue())?.replaceableDevices.orEmpty().filter { device -> device.canHandOver } },
             key = "handover:replaceable", replace = true, quiet = true) { list ->
             replaceableValue.value = list
             if (predecessorValue.value.isBlank() && list.size == 1) {

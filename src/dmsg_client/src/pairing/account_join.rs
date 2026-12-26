@@ -1,12 +1,12 @@
 //! A joining login accepts its own binding before signing the device request
 //! at the resulting account version. Both replies use the original QR.
 use super::*;
-use crate::client::{Slot, WORKSPACE};
+use crate::account::{joined_here, settle_join, waiting_workspace};
+use crate::client::Slot;
 use crate::codec::digest;
 use crate::crypto::sign;
 use crate::security::{AUTH_REQUEST, AuthPacket};
-use crate::store::Store;
-use crate::workspace::{META, Meta, Workspace};
+use crate::workspace::Workspace;
 use dmsg_protocol::{DeviceInputExt, verify};
 use dmsg_types::{Ed25519Signature, user::DeviceInput};
 
@@ -102,11 +102,10 @@ struct Delivery {
     single_enroll: bool,
 }
 
-/// Summary of an active saved invitation for background progress polling.
-pub struct SavedInvitationDetail {
+/// The account an answered invitation joins, for background progress polling.
+pub(crate) struct SavedInvitationDetail {
     pub(crate) home: Principal,
     pub(crate) account: AccountId,
-    pub(crate) nonce: Option<Hash>,
     pub(crate) legacy_two_step_token: Option<String>,
 }
 
@@ -130,25 +129,6 @@ impl Delivery {
     }
 }
 
-fn provisional_target(c: &Client, account: AccountId) -> Result<Option<Workspace>> {
-    let slot = Slot::Account(account);
-    if c.slot == slot {
-        return Ok(None);
-    }
-    let path = c.slot_dir(&slot).join(WORKSPACE);
-    if !path.try_exists().map_err(crate::storage)? {
-        return Ok(None);
-    }
-    let store = Store::read_only(&path)?;
-    let meta: Meta = store.meta(META)?.ok_or(Error::IntegrityFailed)?;
-    ensure(
-        meta.environment == c.workspace.meta.environment,
-        Error::IntegrityFailed,
-    )?;
-    let workspace = Workspace { store, meta };
-    Ok(workspace.provisional().then_some(workspace))
-}
-
 /// The unexpired invitation this login already agreed to continue.
 /// # Errors
 /// Returns a storage error if the encrypted workspace cannot be read.
@@ -166,8 +146,9 @@ pub fn saved_invitation(c: &Client) -> Result<Option<String>> {
     Ok((saved.principal == session.principal).then_some(saved.invitation))
 }
 
-/// Inspect saved invitation metadata for non-intrusive background polling.
-pub fn saved_invitation_detail(c: &Client) -> Result<Option<SavedInvitationDetail>> {
+/// Inspect saved invitation metadata for non-intrusive background polling. An
+/// approval may still settle after the invitation expired.
+pub(crate) fn saved_invitation_detail(c: &Client) -> Result<Option<SavedInvitationDetail>> {
     let (Ok(session), Ok(_)) = (c.session(), c.keys()) else {
         return Ok(None);
     };
@@ -177,21 +158,31 @@ pub fn saved_invitation_detail(c: &Client) -> Result<Option<SavedInvitationDetai
     if saved.principal != session.principal || c.workspace.bound()? {
         return Ok(None);
     }
-    let Ok(invite) = Invitation::parse(&saved.invitation, now_ms()) else {
-        c.workspace.delete_private(DELIVERY)?;
-        return Ok(None);
-    };
+    let invite = Invitation::decode(&saved.invitation)?;
+    let two_step = !saved.single_enroll && saved.nonce.is_some() && invite.check(now_ms()).is_ok();
     Ok(Some(SavedInvitationDetail {
         home: invite.home,
         account: invite.account,
-        nonce: saved.nonce,
-        legacy_two_step_token: (!saved.single_enroll && saved.nonce.is_some())
-            .then_some(saved.invitation),
+        legacy_two_step_token: two_step.then_some(saved.invitation),
     }))
 }
 
+/// The enrollment request this device answered an invitation of `account` with.
+pub(crate) fn sent_enrollment(c: &Client, account: &AccountId) -> Result<Option<String>> {
+    if c.keys().is_err() {
+        return Ok(None);
+    }
+    let Some(saved) = Delivery::load(c)?.filter(|saved| saved.single_enroll) else {
+        return Ok(None);
+    };
+    let invite = Invitation::decode(&saved.invitation)?;
+    (invite.account == *account)
+        .then(|| invite.open(&saved.sealed))
+        .transpose()
+}
+
 /// Remove a completed saved invitation record.
-pub fn clear_saved_invitation(c: &Client) -> Result<()> {
+pub(crate) fn clear_saved_invitation(c: &Client) -> Result<()> {
     c.workspace.delete_private(DELIVERY)
 }
 
@@ -278,75 +269,41 @@ pub async fn account_invitation<H: Hold>(
         return Ok(view);
     }
     let security = account::fetch_security(&ic, invite.home, &invite.account).await?;
-    let mut device = h
+    let binding = found.is_none();
+    let (mut device, joined_here) = h
         .with(|c| {
             check_login(c)?;
-            let target = provisional_target(c, invite.account)?;
-            Ok(target.as_ref().unwrap_or(&c.workspace).device_input(ROLE))
+            let waiting = waiting_workspace(c, invite.account)?;
+            Ok((
+                waiting.as_ref().unwrap_or(&c.workspace).device_input(ROLE),
+                binding && joined_here(c, &security)?,
+            ))
         })
         .await?;
     let version = security.snapshot.account_version;
-    let mut binding = found.is_none();
     if let Some(replaces) = invite.replaces {
         view["replaces"] = json!(hex::encode(*replaces));
     }
 
     if invite.single_enroll {
         view["single_enroll"] = json!(true);
+        if joined_here {
+            view["stage"] = json!("linked_login_required");
+            return Ok(view);
+        }
         view["device_id"] = json!(hex::encode(*device.device_id));
         if let Some(existing) = saved.as_ref().filter(|d| d.single_enroll) {
             view["code"] = json!(existing.code);
         }
         if security.active(&device.device_id).is_ok() {
-            if security.snapshot.vault_write_state
-                == dmsg_types::user::VaultWriteState::RekeyRequired
-            {
-                view["stage"] = json!("waiting_root");
-                return Ok(view);
-            }
-            if binding {
-                let nonce = saved
-                    .as_ref()
-                    .and_then(|d| d.nonce)
-                    .ok_or(Error::AuthRequired)?;
-                match ic
-                    .update::<_, Result<()>>(
-                        invite.home,
-                        "accept_auth_binding",
-                        (&invite.account, nonce),
-                    )
-                    .await
-                {
-                    Ok(Ok(())) => {}
-                    Ok(Err(Error::NotFound)) => {
-                        let recheck = account::find_account(&ic, &homes.user_homes).await?;
-                        ensure(
-                            recheck == Some((invite.home, invite.account)),
-                            Error::NotFound,
-                        )?;
-                    }
-                    Ok(Err(error)) | Err(error) => return Err(error),
+            h.with(|c| check_login(c)).await?;
+            match settle_join(h, generation, &security).await? {
+                Some(needs_presence) => {
+                    view["stage"] = json!("authorized");
+                    view["needs_presence"] = json!(needs_presence);
                 }
+                None => view["stage"] = json!("waiting_root"),
             }
-            let needs_presence = h
-                .with(|c| {
-                    check_login(c)?;
-                    c.observe(&invite.account, &security)?;
-                    c.located = Some((invite.home, invite.account));
-                    let _ = c.workspace.delete_private(DELIVERY);
-                    if let Some(target_ws) = provisional_target(c, invite.account)? {
-                        Ok(!target_ws.meta.bound_declined
-                            && c.secure().is_some()
-                            && c.presence.as_ref().is_some_and(|key| {
-                                key.presence().is_some() || target_ws.meta.anchor.is_some()
-                            }))
-                    } else {
-                        c.join_needs_interactive_presence()
-                    }
-                })
-                .await?;
-            view["stage"] = json!("authorized");
-            view["needs_presence"] = json!(needs_presence);
             return Ok(view);
         }
         let sent_existing = saved.as_ref().filter(|d| d.single_enroll && d.sent);
@@ -377,7 +334,9 @@ pub async fn account_invitation<H: Hold>(
                     {
                         return Ok(existing);
                     }
-                    let nonce = binding.then(|| Hash::new(random_id()));
+                    let nonce = binding
+                        .then(|| c.binding_nonce(invite.home, &invite.account))
+                        .transpose()?;
                     let pending_auth = nonce
                         .map(|nonce| dmsg_types::user::PendingAuthBinding { principal, nonce });
                     let (packet, enroll_token) = c.create_enroll_packet(
@@ -509,7 +468,9 @@ pub async fn account_invitation<H: Hold>(
         reply.clone()
     } else {
         let (plaintext, nonce) = if binding {
-            let nonce = Hash::new(random_id());
+            let nonce = session
+                .with(|c| c.binding_nonce(invite.home, &invite.account))
+                .await?;
             let packet = AuthPacket {
                 format: AUTH_REQUEST.into(),
                 home: invite.home,
@@ -525,7 +486,7 @@ pub async fn account_invitation<H: Hold>(
             };
             reply.proof = session
                 .with(|c| {
-                    let target = provisional_target(c, invite.account)?;
+                    let target = waiting_workspace(c, invite.account)?;
                     let workspace = target.as_ref().unwrap_or(&c.workspace);
                     ensure(
                         workspace.device_input(ROLE) == reply.device,
@@ -601,75 +562,8 @@ pub async fn account_invitation<H: Hold>(
             .update(invite.home, "accept_auth_binding", (&invite.account, nonce))
             .await;
         match accepted {
-            Ok(Ok(())) | Ok(Err(Error::NotFound)) => {
-                // Immediately check if the login is now bound and advance to
-                // the device request in the same call without losing a poll cycle.
-                if let Ok(Some((found_home, found_acc))) =
-                    account::find_account(&ic, &homes.user_homes).await
-                    && (found_home, found_acc) == (invite.home, invite.account)
-                {
-                    binding = false;
-                    let _ = binding;
-                    let (actual, ready) = session
-                        .with(|c| {
-                            check_login(c)?;
-                            c.select(Slot::Account(invite.account))?;
-                            c.located = Some((invite.home, invite.account));
-                            if c.workspace.provisional() && c.keys.is_none() {
-                                c.keys = Some(c.workspace.unlock_provisional()?);
-                            }
-                            let actual = c.workspace.device_input(ROLE);
-                            let ready = security.active(&actual.device_id).is_ok();
-                            if !ready
-                                && Delivery::load(c)?.is_none_or(|current| {
-                                    current.invitation != token || current.principal != principal
-                                })
-                            {
-                                reply.save(c)?;
-                            }
-                            Ok((actual, ready))
-                        })
-                        .await?;
-                    if ready {
-                        view["device_id"] = json!(hex::encode(*actual.device_id));
-                        view["stage"] = json!("authorized");
-                        return Ok(view);
-                    }
-                    let request = account::pair_request(&session, ROLE).await?;
-                    if (request.home, request.account) == (invite.home, invite.account) {
-                        let iv: [u8; 12] = random_id()[..12].try_into().unwrap();
-                        let next_draft = Delivery {
-                            invitation: token.into(),
-                            principal,
-                            nonce: None,
-                            version,
-                            sealed: invite.seal(&request.token, &iv)?,
-                            code: reply.code.clone(),
-                            sent: false,
-                            single_enroll: false,
-                        };
-                        let saved_next = session
-                            .with(|c| {
-                                next_draft.save(c)?;
-                                Ok(next_draft)
-                            })
-                            .await?;
-                        submit(&session, &invite, &saved_next.sealed).await?;
-                        session
-                            .with(|c| {
-                                if let Some(mut current) = Delivery::load(c)?
-                                    && current.sealed == saved_next.sealed
-                                {
-                                    current.sent = true;
-                                    current.save(c)?;
-                                }
-                                Ok(())
-                            })
-                            .await?;
-                        view["stage"] = json!("waiting_device");
-                    }
-                }
-            }
+            // The next call finds the login bound and asks to add the device.
+            Ok(Ok(()) | Err(Error::NotFound)) => {}
             // An unrelated version bump before BindAuth triggers inspect_message
             // rejection at the IC HTTP boundary; ignore until BindAuth is live.
             Err(Error::Unavailable(_)) => {}

@@ -24,6 +24,7 @@ use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
 use crate::secure::{ApprovalKeys, Authorized, PresenceKey};
 use crate::store::ApprovalRow;
+use crate::succession::Side;
 use dmsg_protocol::digest;
 use dmsg_types::{
     DAY, Error, Hash, MINUTE, P256Signature, Result, Statement, StatementContent,
@@ -1407,13 +1408,7 @@ impl Client {
                 moved: None,
                 replaces,
             } => {
-                let mut pairing = match succession {
-                    true => self
-                        .inspect_enroll_at(&token, now_ms())
-                        .or_else(|_| self.inspect_succession(&token).map(|(p, _)| p))?,
-                    false => self.inspect_pairing(&token)?,
-                };
-                pairing.apply_admin_choice(device.clone(), replaces)?;
+                let pairing = self.approved_pairing(&token, &device, succession, replaces)?;
                 self.approve_pairing(&pairing).await?;
                 // Register the joining device's PQ key (if present), then rotate
                 // the root so it joins seamlessly without breaking pq_lock.
@@ -1885,10 +1880,9 @@ impl Client {
             } => {
                 let meta_map = self.device_meta_map();
                 let enroll = self.extract_enroll_packet(token).ok().flatten();
-                let code = enroll.as_ref().map_or_else(
-                    || crate::account::token_comparison_code(token),
-                    crate::account::EnrollPacket::comparison_code,
-                );
+                let code = enroll
+                    .as_ref()
+                    .map(crate::account::EnrollPacket::comparison_code);
                 let device_label = enroll.as_ref().and_then(|e| e.label.clone()).or_else(|| {
                     meta_map
                         .get(&device.device_id)
@@ -2231,7 +2225,12 @@ pub async fn add_device_request<H: Hold>(
 /// Unified authorization request creator accepting any device or login token
 /// (`dmsg-device-enroll/1`, `dmsg-device-request/2`, `dmsg-succession/1`,
 /// `dmsg-auth-request/1`, or `dmsg-approval-key/1`), with optional administrator
-/// role, capability and replacement-device overrides.
+/// role, capability and replacement-device overrides. Without `replaces` the
+/// request decides; `Some(None)` only adds the device.
+///
+/// # Errors
+/// As [`add_device_request`], and `Error::Forbidden` for a replacement of this
+/// device its successor did not ask for: that one has to finish the handover.
 #[allow(clippy::too_many_arguments)]
 pub async fn enroll_device_request<H: Hold>(
     h: &H,
@@ -2240,7 +2239,7 @@ pub async fn enroll_device_request<H: Hold>(
     expected_device: Option<&str>,
     role: Option<dmsg_types::user::ControllerRole>,
     capabilities: Option<Vec<Capability>>,
-    replaces: Option<Hash>,
+    replaces: Option<Option<Hash>>,
 ) -> Result<Json> {
     let token = token.trim();
     h.with(|c| c.keys().map(|_| ())).await?;
@@ -2256,7 +2255,7 @@ pub async fn enroll_device_request<H: Hold>(
     }
     let kind_hint = h
         .with(|c| {
-            if c.inspect_key_request_checked(token).is_ok() {
+            if c.inspect_key_request(token).is_ok() {
                 return Ok(TokenKind::ApprovalKey);
             }
             match c.inspect_binding(token) {
@@ -2306,9 +2305,10 @@ pub async fn enroll_device_request<H: Hold>(
     let is_self_handover = h
         .with(|c| {
             let own_id = c.workspace.meta.device_id;
-            let pairing = c.inspect_pairing(token)?;
-            let target = replaces.or(pairing.replaces);
-            Ok(target == Some(own_id))
+            let requested = c.inspect_pairing(token)?.replaces;
+            let handover = replaces.unwrap_or(requested) == Some(own_id);
+            ensure(!handover || requested == Some(own_id), Error::Forbidden)?;
+            Ok(handover)
         })
         .await?;
     if is_self_handover
@@ -2353,7 +2353,7 @@ pub async fn enroll_device_request<H: Hold>(
             caps.retain(Capability::is_grantable);
             chosen_device.capabilities = caps;
         }
-        let chosen_replaces = replaces.or(pairing.replaces);
+        let chosen_replaces = replaces.unwrap_or(pairing.replaces);
         if let Some(target) = chosen_replaces {
             let target_dev = security.active(&target)?;
             if target == own_id {
@@ -2390,7 +2390,8 @@ pub async fn enroll_device_request<H: Hold>(
         let self_handover = chosen_replaces == Some(own_id);
         let mut succession_id = None;
         if self_handover && let Some(enroll) = &pairing.enroll {
-            succession_id = Some(c.ensure_enroll_succession_task(enroll, token, own_id)?);
+            succession_id =
+                Some(c.ensure_enroll_succession_task(Side::Predecessor, enroll, token, own_id)?);
         }
         let expires_at = pairing
             .mutation

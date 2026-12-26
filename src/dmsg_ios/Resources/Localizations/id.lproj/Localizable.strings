@@ -2246,8 +2246,8 @@
 	<string>Aktif</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Di perangkat yang diotorisasi, buka Persetujuan dan tinjau sidik jari lengkap, peran, dan izin perangkat ini. Pemindaian tidak pernah menyetujui secara otomatis.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Pada perangkat yang digantikan, buka Perangkat → Ganti perangkat → Tinjau permintaan, pindai atau tempel permintaan ini, dan masukkan ID perangkat ini. Lalu periksa otorisasi di sini.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Pada perangkat yang digantikan, buka Perangkat → Ganti perangkat → Tinjau permintaan, pindai atau tempel permintaan ini, dan cocokkan ID perangkat ini. Lalu periksa otorisasi di sini.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Di perangkat baru, pilih Buka akun yang sudah ada lalu pindai kode ini.</string>
 	<key>On this device</key>

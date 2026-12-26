@@ -2246,8 +2246,8 @@
 	<string>เปิด</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>บนอุปกรณ์ที่ได้รับอนุญาต ให้เปิดการอนุมัติและตรวจสอบลายนิ้วมือ บทบาท และสิทธิ์ทั้งหมดของอุปกรณ์นี้ การสแกนจะไม่อนุมัติโดยอัตโนมัติ</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>บนอุปกรณ์ที่จะถูกแทนที่ ให้เปิด อุปกรณ์ → แทนที่อุปกรณ์ → ตรวจสอบคำขอ สแกนหรือวางคำขอนี้และป้อน ID ของอุปกรณ์นี้ จากนั้นตรวจสอบการอนุญาตที่นี่</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>บนอุปกรณ์ที่จะถูกแทนที่ ให้เปิด อุปกรณ์ → แทนที่อุปกรณ์ → ตรวจสอบคำขอ สแกนหรือวางคำขอนี้และเทียบ ID ของอุปกรณ์นี้ จากนั้นตรวจสอบการอนุญาตที่นี่</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>บนอุปกรณ์ใหม่ ให้เลือกเปิดบัญชีที่มีอยู่แล้วสแกนรหัสนี้</string>
 	<key>On this device</key>

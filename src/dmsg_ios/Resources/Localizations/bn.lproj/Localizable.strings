@@ -2246,8 +2246,8 @@
 	<string>চালু</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>অনুমোদিত ডিভাইসে, অনুমোদনগুলি খুলুন এবং এই ডিভাইসের সম্পূর্ণ আঙ্গুলের ছাপ, ভূমিকা এবং অনুমতিগুলি পর্যালোচনা করুন৷ স্ক্যানিং কখনই স্বয়ংক্রিয়ভাবে অনুমোদন করে না।</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>যে ডিভাইস প্রতিস্থাপিত হবে তাতে ডিভাইস → ডিভাইস প্রতিস্থাপন → অনুরোধ পর্যালোচনা খুলুন, এই অনুরোধ স্ক্যান বা পেস্ট করুন এবং এই ডিভাইসের ID লিখুন। তারপর এখানে অনুমোদন চেক করুন।</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>যে ডিভাইস প্রতিস্থাপিত হবে তাতে ডিভাইস → ডিভাইস প্রতিস্থাপন → অনুরোধ পর্যালোচনা খুলুন, এই অনুরোধ স্ক্যান বা পেস্ট করুন এবং এই ডিভাইসের ID মিলিয়ে দেখুন। তারপর এখানে অনুমোদন চেক করুন।</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>নতুন ডিভাইসে বিদ্যমান অ্যাকাউন্ট খোলার বিকল্পটি বেছে নিয়ে এই কোডটি স্ক্যান করুন।</string>
 	<key>On this device</key>

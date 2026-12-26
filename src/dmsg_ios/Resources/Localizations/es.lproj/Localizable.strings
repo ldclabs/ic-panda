@@ -2246,8 +2246,8 @@
 	<string>Activado</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>En el dispositivo autorizado, abre Aprobaciones y revisa la huella completa, el rol y los permisos de este dispositivo. Escanear nunca aprueba automáticamente.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>En el dispositivo que se reemplaza, abre Dispositivos → Reemplazar un dispositivo → Revisar una solicitud, escanea o pega esta solicitud e introduce el ID de este dispositivo. Después comprueba la autorización aquí.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>En el dispositivo que se reemplaza, abre Dispositivos → Reemplazar un dispositivo → Revisar una solicitud, escanea o pega esta solicitud e compara el ID de este dispositivo. Después comprueba la autorización aquí.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>En el dispositivo nuevo, elige «Abrir una cuenta existente» y escanea este código.</string>
 	<key>On this device</key>

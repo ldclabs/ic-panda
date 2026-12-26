@@ -29,21 +29,15 @@ pub const MAX_DEVICE_LABEL_BYTES: usize = 80;
 /// Maximum UTF-8 byte length of a device platform label.
 pub const MAX_DEVICE_PLATFORM_BYTES: usize = 40;
 
-const LOCAL_HINT_META: &str = "local-device-hint";
 const PENDING_META_PREFIX: &str = "device-meta-pending:";
 
 /// Host-supplied local device display defaults (e.g. `"MacBook Pro"`, `"macOS"`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct LocalDeviceHint {
     /// Human-readable local device name or model.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// Short OS / platform label (`macOS`, `iOS`, `Android`, `Windows`, `Linux`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
-    /// Whether the label was explicitly set or cleared by the user.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub user_edited: bool,
 }
 
 /// Encrypted device metadata record persisted inside a `kind = "device_meta"` object.
@@ -140,77 +134,32 @@ fn pending_key(device_id: &Hash) -> String {
 }
 
 impl Client {
-    /// Save the host-detected local device name and platform hint in workspace metadata.
-    ///
-    /// Preserves an explicitly user-edited (or cleared) label so repeated startup
-    /// probes never overwrite a custom device name.
+    /// Keep what the host calls this device. It belongs to the installation,
+    /// so it stays while logins and accounts select other workspaces; a name
+    /// the person sets is the device's synced record, which wins over it.
     ///
     /// # Errors
-    /// Returns validation or storage errors.
+    /// Returns validation errors.
     pub fn set_local_device_hint(
-        &self,
+        &mut self,
         label: Option<&str>,
         platform: Option<&str>,
     ) -> Result<LocalDeviceHint> {
-        let existing = self
-            .workspace
-            .store
-            .meta::<LocalDeviceHint>(LOCAL_HINT_META)
-            .ok()
-            .flatten()
-            .unwrap_or_default();
-        let incoming_label = clean_device_label(label)?;
-        let incoming_platform = clean_device_platform(platform)?;
-        let hint = LocalDeviceHint {
-            label: if existing.user_edited {
-                existing.label
-            } else {
-                incoming_label
-            },
-            platform: incoming_platform
-                .or(existing.platform)
-                .or_else(|| Some(default_platform_label().to_string())),
-            user_edited: existing.user_edited,
-        };
-        self.workspace.store.set_meta(LOCAL_HINT_META, &hint)?;
-        Ok(hint)
-    }
-
-    /// Save an explicit user-edited (or cleared) label for this device.
-    pub(crate) fn set_user_device_hint(
-        &self,
-        label: Option<&str>,
-        platform: Option<&str>,
-    ) -> Result<LocalDeviceHint> {
-        let hint = LocalDeviceHint {
+        self.device_hint = LocalDeviceHint {
             label: clean_device_label(label)?,
-            platform: clean_device_platform(platform)?
-                .or_else(|| Some(default_platform_label().to_string())),
-            user_edited: true,
+            platform: clean_device_platform(platform)?,
         };
-        self.workspace.store.set_meta(LOCAL_HINT_META, &hint)?;
-        Ok(hint)
+        Ok(self.local_device_hint())
     }
 
-    /// Read the stored local device hint, falling back to environment hostname and OS family.
-    pub fn resolved_local_device_hint(&self) -> LocalDeviceHint {
-        let stored = self
-            .workspace
-            .store
-            .meta::<LocalDeviceHint>(LOCAL_HINT_META)
-            .ok()
-            .flatten()
-            .unwrap_or_default();
+    /// The host's hint, falling back to environment hostname and OS family.
+    pub(crate) fn local_device_hint(&self) -> LocalDeviceHint {
+        let hint = self.device_hint.clone();
         LocalDeviceHint {
-            label: if stored.user_edited {
-                stored.label
-            } else {
-                stored.label.or_else(env_hostname)
-            },
-            platform: stored
+            label: hint.label.or_else(env_hostname),
+            platform: hint
                 .platform
                 .or_else(|| Some(default_platform_label().to_string())),
-            user_edited: stored.user_edited,
         }
     }
 
@@ -278,7 +227,7 @@ impl Client {
             }
         }
         let own = self.workspace.meta.device_id;
-        let hint = self.resolved_local_device_hint();
+        let hint = self.local_device_hint();
         out.entry(own)
             .and_modify(|entry| {
                 if entry.platform.is_none() {
@@ -355,8 +304,8 @@ impl Client {
     }
 
     /// Flush any `LDK`-staged device metadata records into synced `device_meta`
-    /// content objects once the content root is open, and publish this device's
-    /// own host hint if a host hint was explicitly configured and never synced.
+    /// content objects once the content root is open, and publish what the host
+    /// calls this device while it has no record yet.
     pub fn flush_pending_device_meta(&self) -> Result<usize> {
         if self.is_local() || self.roots().is_err() {
             return Ok(0);
@@ -376,25 +325,24 @@ impl Client {
                 written += 1;
             }
         }
-        if let Some(hint) = self
-            .workspace
-            .store
-            .meta::<LocalDeviceHint>(LOCAL_HINT_META)?
-            && (hint.label.is_some() || hint.platform.is_some())
+        let own = self.workspace.meta.device_id;
+        if self.device_hint != LocalDeviceHint::default()
+            && self
+                .workspace
+                .store
+                .head(&device_meta_object_id(&own))?
+                .is_none()
         {
-            let own = self.workspace.meta.device_id;
-            let obj_id = device_meta_object_id(&own);
-            if self.workspace.store.head(&obj_id)?.is_none() {
-                let meta = DeviceMetaRecord {
-                    format: DEVICE_META_FORMAT.into(),
-                    device_id: hex::encode(*own),
-                    label: hint.label,
-                    platform: hint.platform,
-                    updated_at: now_ms(),
-                };
-                self.write_device_meta_object(own, &meta)?;
-                written += 1;
-            }
+            let hint = self.local_device_hint();
+            let meta = DeviceMetaRecord {
+                format: DEVICE_META_FORMAT.into(),
+                device_id: hex::encode(*own),
+                label: hint.label,
+                platform: hint.platform,
+                updated_at: now_ms(),
+            };
+            self.write_device_meta_object(own, &meta)?;
+            written += 1;
         }
         Ok(written)
     }
@@ -431,10 +379,6 @@ pub async fn set_device_label<H: Hold>(
                     .is_some_and(|sec| sec.devices.contains_key(&device_id)),
                 Error::NotFound,
             )?;
-        }
-        if device_id == c.workspace.meta.device_id {
-            let current_hint = c.resolved_local_device_hint();
-            let _ = c.set_user_device_hint(clean.as_deref(), current_hint.platform.as_deref());
         }
         c.record_device_meta(device_id, clean.as_deref(), None)
     })

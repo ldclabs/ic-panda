@@ -2246,8 +2246,8 @@
 	<string>پر</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>مجاز ڈیوائس پر، منظوریاں کھولیں اور اس ڈیوائس کے مکمل فنگر پرنٹ، کردار اور اجازتوں کا جائزہ لیں۔ اسکیننگ کبھی بھی خود بخود منظور نہیں ہوتی۔</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>بدلے جانے والے آلے پر آلات ← آلہ بدلیں ← درخواست کا جائزہ لیں کھولیں، یہ درخواست اسکین یا چسپاں کریں اور اس آلے کی ID درج کریں۔ پھر یہاں اجازت چیک کریں۔</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>بدلے جانے والے آلے پر آلات ← آلہ بدلیں ← درخواست کا جائزہ لیں کھولیں، یہ درخواست اسکین یا چسپاں کریں اور اس آلے کی ID ملا لیں۔ پھر یہاں اجازت چیک کریں۔</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>نئے آلے پر موجودہ اکاؤنٹ کھولنے کا اختیار منتخب کریں اور یہ کوڈ اسکین کریں۔</string>
 	<key>On this device</key>

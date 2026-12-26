@@ -723,7 +723,9 @@ fn key_requests_prove_the_key_for_this_device_of_this_account() {
     let peer_token = token(device_id, account.id);
     let own_token = signed_token(own, own, account.id);
     let inspect = |state: &crate::account::AccountState| {
-        client.device_request_view(state, &peer_token).unwrap()
+        client
+            .device_request_view(state, true, &peer_token)
+            .unwrap()
     };
     let preview = inspect(&state);
     assert_eq!(preview["kind"], "approval_key");
@@ -740,7 +742,9 @@ fn key_requests_prove_the_key_for_this_device_of_this_account() {
     assert_eq!(missing["route"], "handoff");
     assert_eq!(missing["can_enroll"], true);
     assert_eq!(missing["approvers"], json!([hex::encode(*device_id)]));
-    let own_request = client.device_request_view(&state, &own_token).unwrap();
+    let own_request = client
+        .device_request_view(&state, true, &own_token)
+        .unwrap();
     assert_eq!(own_request["route"], "handoff");
     assert_eq!(own_request["can_enroll"], false);
     state.info.approval_keys.get_mut(&device_id).unwrap().key_id = key.key_id;
@@ -907,7 +911,7 @@ fn scanning_an_expired_login_binding_preserves_the_expiry_error() {
         expires_at: crate::now_ms() - 1,
     }));
     assert_eq!(
-        client.device_request_view(&state(info(&client, None, &[])), &token),
+        client.device_request_view(&state(info(&client, None, &[])), true, &token),
         Err(Error::Expired)
     );
 }

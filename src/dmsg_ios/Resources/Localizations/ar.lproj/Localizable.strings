@@ -2246,8 +2246,8 @@
 	<string>مفعّل</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>افتح الموافقات على الجهاز المفوّض، وراجع بصمة هذا الجهاز كاملةً ودوره وأذوناته. المسح لا يمنح الموافقة تلقائيًا.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>على الجهاز المراد استبداله افتح الأجهزة ← استبدال جهاز ← مراجعة طلب، وامسح هذا الطلب أو الصقه وأدخل معرّف هذا الجهاز. ثم تحقّق من التفويض هنا.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>على الجهاز المراد استبداله افتح الأجهزة ← استبدال جهاز ← مراجعة طلب، وامسح هذا الطلب أو الصقه وقارن معرّف هذا الجهاز. ثم تحقّق من التفويض هنا.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>اختر فتح حساب موجود على الجهاز الجديد، ثم امسح هذا الرمز.</string>
 	<key>On this device</key>

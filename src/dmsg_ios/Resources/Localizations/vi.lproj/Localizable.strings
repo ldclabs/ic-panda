@@ -2246,8 +2246,8 @@
 	<string>Bật</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Trên thiết bị được ủy quyền, hãy mở Phê duyệt và xem lại toàn bộ dấu vân tay, vai trò và quyền của thiết bị này. Quá trình quét không bao giờ tự động phê duyệt.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Trên thiết bị được thay thế, mở Thiết bị → Thay thế thiết bị → Xem xét yêu cầu, quét hoặc dán yêu cầu này và nhập ID của thiết bị này. Sau đó kiểm tra ủy quyền tại đây.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Trên thiết bị được thay thế, mở Thiết bị → Thay thế thiết bị → Xem xét yêu cầu, quét hoặc dán yêu cầu này và đối chiếu ID của thiết bị này. Sau đó kiểm tra ủy quyền tại đây.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Trên thiết bị mới, chọn Mở tài khoản hiện có rồi quét mã này.</string>
 	<key>On this device</key>

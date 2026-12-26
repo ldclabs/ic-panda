@@ -24,10 +24,14 @@ data class AccountDevice(
 data class ReplaceableDevice(
     val id: String,
     val role: String,
+    val capabilities: List<String>,
     val label: String? = null,
     val platform: String? = null,
     val current: Boolean = false,
 ) {
+    /** Only an administrator that manages the content root can hand over to a new device. */
+    val canHandOver: Boolean get() = role == "Administrator" && "RootManage" in capabilities
+
     fun displayLabel(roleText: String): String {
         val base = label?.takeIf { it.isNotBlank() } ?: roleText
         val plat = platform?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
@@ -56,6 +60,7 @@ fun parseDeviceQuota(row: JsonObject?): DeviceQuota? {
             ReplaceableDevice(
                 id = it.required("device_id"),
                 role = it.text("role") ?: "Member",
+                capabilities = it.strings("capabilities"),
                 label = it.text("label"),
                 platform = it.text("platform"),
                 current = it.flag("current"),

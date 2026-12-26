@@ -336,7 +336,6 @@ struct SuccessionReviewView: View {
         let cosigner: Bool
         let expiresAt: UInt64
         let wallets: [Wallet]
-        var code: String? = nil
     }
 
     @Environment(SessionModel.self) private var model
@@ -366,9 +365,6 @@ struct SuccessionReviewView: View {
             }
             if let review {
                 Section("Device") {
-                    if let code = review.code {
-                        FingerprintRow(title: "Comparison code", value: code)
-                    }
                     FingerprintRow(title: "Device ID", value: groupedFingerprint(review.deviceId))
                     LabeledContent("Role", value: deviceRoleTitle(review.role))
                     LabeledContent("Permissions", value: review.capabilities.map(deviceCapabilityTitle).joined(separator: ", "))
@@ -478,7 +474,7 @@ struct SuccessionRequestView: View {
                     CopyButton("Copy request", value: made.token)
                     Button("Check authorization") { Task { await refresh() } }.disabled(working)
                 } footer: {
-                    Text("On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.")
+                    Text("On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.")
                 }
             }
         }.privateScreen().navigationTitle("Replace a device").navigationBarTitleDisplayMode(.inline)
@@ -488,7 +484,7 @@ struct SuccessionRequestView: View {
     private func loadReplaceable() async {
         guard let engine = model.engine else { return }
         if let resolved: ResolvedTarget = try? model.decode(try await engine.resolveJoinTarget(target: model.session?.account)) {
-            replaceable = resolved.replaceableDevices ?? []
+            replaceable = (resolved.replaceableDevices ?? []).filter(\.canHandOver)
         }
     }
 

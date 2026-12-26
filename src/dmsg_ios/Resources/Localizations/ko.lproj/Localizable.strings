@@ -2246,8 +2246,8 @@
 	<string>켜짐</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>승인된 장치에서 승인을 열고 이 장치의 전체 지문, 역할 및 권한을 검토하세요. 스캔이 자동으로 승인되지 않습니다.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>대체될 장치에서 장치 → 장치 대체 → 요청 검토를 열고 이 요청을 스캔하거나 붙여 넣은 뒤 이 장치의 ID를 입력하세요. 그런 다음 여기에서 승인을 확인하세요.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>대체될 장치에서 장치 → 장치 대체 → 요청 검토를 열고 이 요청을 스캔하거나 붙여 넣은 뒤 이 장치의 ID를 비교하세요. 그런 다음 여기에서 승인을 확인하세요.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>새 기기에서 기존 계정 열기를 선택하고 이 코드를 스캔하세요.</string>
 	<key>On this device</key>

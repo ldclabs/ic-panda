@@ -528,7 +528,6 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
     let sealed = delivery(&host, &enroll_token);
     let preview = host.candidate(&old, &sealed, now).unwrap();
     assert_eq!(preview["candidate"]["kind"], "device_enroll");
-    assert_eq!(preview["candidate"]["flexible_role"], true);
     assert_eq!(preview["candidate"]["code"], packet.comparison_code());
     assert_eq!(preview["candidate"]["device_label"], "iPhone 17 Pro");
     assert_eq!(preview["candidate"]["device_platform"], "iOS");
@@ -562,27 +561,88 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
     );
     assert_eq!(map[&member_dev.device_id].platform.as_deref(), Some("iOS"));
 
-    // User-edited and cleared own-device labels survive repeated startup host hints.
-    let own_id = new.workspace.meta.device_id;
-    new.set_user_device_hint(Some("Work Phone"), Some("iOS"))
-        .unwrap();
-    new.record_device_meta(own_id, Some("Work Phone"), None)
-        .unwrap();
-    new.set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+    // A handover approved too late says so.
+    let (late, late_token) = new
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            1,
+            ControllerRole::Administrator,
+            None,
+            true,
+            None,
+            None,
+            None,
+            Some(old.workspace.meta.device_id),
+            now - 1,
+        )
         .unwrap();
     assert_eq!(
-        new.resolved_local_device_hint().label.as_deref(),
-        Some("Work Phone")
-    );
-    assert_eq!(
-        new.device_meta_map()[&own_id].label.as_deref(),
-        Some("Work Phone")
+        old.approved_pairing(&late_token, &late.device, true, late.replaces)
+            .unwrap_err(),
+        Error::Expired
     );
 
-    new.set_user_device_hint(None, Some("iOS")).unwrap();
-    new.record_device_meta(own_id, None, None).unwrap();
-    new.set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+    // A name the person set or cleared wins over what the host calls the device.
+    let own_id = new.workspace.meta.device_id;
+    assert_eq!(
+        new.device_meta_map()[&own_id].label.as_deref(),
+        Some("iPhone 17 Pro")
+    );
+    for name in [Some("Work Phone"), None] {
+        new.record_device_meta(own_id, name, None).unwrap();
+        new.set_local_device_hint(Some("iPhone 17 Pro"), Some("iOS"))
+            .unwrap();
+        assert_eq!(new.device_meta_map()[&own_id].label.as_deref(), name);
+    }
+}
+
+#[test]
+fn a_join_request_with_every_field_fits_a_qr_code() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let label = "\u{754c}".repeat(26);
+    client
+        .set_local_device_hint(Some(&label), Some(&"x".repeat(40)))
         .unwrap();
-    assert_eq!(new.resolved_local_device_hint().label, None);
-    assert_eq!(new.device_meta_map()[&own_id].label, None);
+    let account = client.account().unwrap().clone();
+    let (packet, token) = client
+        .create_enroll_packet(
+            account.home,
+            account.id,
+            u64::MAX,
+            ControllerRole::Administrator,
+            None,
+            true,
+            None,
+            None,
+            Some(dmsg_types::user::PendingAuthBinding {
+                principal: Principal::from_slice(&[88; 29]),
+                nonce: Hash::new([0x33; 32]),
+            }),
+            Some(Hash::new([0xaa; 32])),
+            now_ms() + account::APPROVAL_MS,
+        )
+        .unwrap();
+    assert!(packet.pq_kem.is_some() && packet.legacy_fallback.is_some());
+    assert_eq!(packet.label.as_ref(), Some(&label));
+    crate::qr::png_data(&token).unwrap();
+}
+
+#[test]
+fn requests_of_one_login_share_a_nonce_until_it_is_accepted() {
+    let dir = TempDir::new();
+    let client = unlocked(&dir.0, false, None);
+    let account = client.account().unwrap();
+    let nonce = client.binding_nonce(account.home, &account.id).unwrap();
+    assert_eq!(
+        client.binding_nonce(account.home, &account.id).unwrap(),
+        nonce
+    );
+    client.forget_binding_nonce(&account.id).unwrap();
+    assert_eq!(client.pending_binding_nonce(&account.id).unwrap(), None);
+    assert_ne!(
+        client.binding_nonce(account.home, &account.id).unwrap(),
+        nonce
+    );
 }

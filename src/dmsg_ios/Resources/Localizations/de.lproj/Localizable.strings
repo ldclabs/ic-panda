@@ -2246,8 +2246,8 @@
 	<string>Ein</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Öffnen Sie auf dem autorisierten Gerät „Genehmigungen“ und überprüfen Sie den vollständigen Fingerabdruck, die Rolle und die Berechtigungen dieses Geräts. Das Scannen wird nie automatisch genehmigt.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Öffnen Sie auf dem zu ersetzenden Gerät Geräte → Gerät ersetzen → Anfrage prüfen, scannen Sie diese Anfrage oder fügen Sie sie ein und geben Sie die ID dieses Geräts ein. Prüfen Sie danach hier die Berechtigung.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Öffnen Sie auf dem zu ersetzenden Gerät Geräte → Gerät ersetzen → Anfrage prüfen, scannen Sie diese Anfrage oder fügen Sie sie ein und vergleichen Sie die ID dieses Geräts. Prüfen Sie danach hier die Berechtigung.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Wähle auf dem neuen Gerät „Bestehendes Konto öffnen“ und scanne diesen Code.</string>
 	<key>On this device</key>

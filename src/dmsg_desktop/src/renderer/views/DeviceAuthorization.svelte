@@ -74,6 +74,8 @@
   const handoff = $derived(candidate?.route === 'handoff' && !wrongKind)
   const expired = $derived(!!candidate?.expires_at && candidate.expires_at <= now)
   const candidateQuotaFull = $derived(candidate?.route === 'quota_full' && !chosenReplaces)
+  /** This device only goes when the request says so: its successor then finishes the handover. */
+  const replaceOptions = $derived((candidate?.quota?.replaceable_devices ?? []).filter(dev => !dev.current || dev.device_id === candidate?.replaces))
   const canApproveCandidate = $derived(
     !!candidate &&
     (!candidate.route || candidate.route === 'approve' || (candidate.route === 'quota_full' && !!chosenReplaces)) &&
@@ -271,8 +273,7 @@
           result = await call<{ id?: string; requests?: { id: string }[] }>('device/approve', {
             token: candidate.token,
             device: candidate.device_id,
-            ...(candidate.flexible_role ? { role: chosenRole, capabilities: chosenCaps } : {}),
-            ...(chosenReplaces ? { replaces: chosenReplaces } : {})
+            ...(candidate.flexible_role ? { role: chosenRole, capabilities: chosenCaps, replaces: chosenReplaces || null } : {})
           })
         }
         if (!current(turn)) return
@@ -424,14 +425,14 @@
                   </Checkbox>
                 {/each}
               </div>
-              {#if candidate.quota?.replaceable_devices?.length && (candidate.quota?.quota_full || candidate.replaces || chosenReplaces)}
+              {#if replaceOptions.length && (candidate.quota?.quota_full || candidate.replaces || chosenReplaces)}
                 <Select
                   value={chosenReplaces}
                   label={t('deviceReplaceTarget')}
                   placeholder={candidate.quota?.quota_full ? t('deviceReplacePick') : undefined}
                   options={[
                     ...(candidate.quota?.quota_full ? [] : [{ value: '', label: t('deviceReplaceNone') }]),
-                    ...candidate.quota.replaceable_devices.map(dev => ({ value: dev.device_id, label: deviceOptionLabel(dev) }))
+                    ...replaceOptions.map(dev => ({ value: dev.device_id, label: deviceOptionLabel(dev) }))
                   ]}
                   onChange={(next) => { pending = ''; chosenReplaces = next }}
                   disabled={!!busy}

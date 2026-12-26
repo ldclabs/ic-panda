@@ -2246,8 +2246,8 @@
 	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>On the new device, choose Open an existing account and scan this code.</string>
 	<key>On this device</key>

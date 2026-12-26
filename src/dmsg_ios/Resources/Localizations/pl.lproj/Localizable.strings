@@ -2246,8 +2246,8 @@
 	<string>Włączone</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Na autoryzowanym urządzeniu otwórz Zatwierdzenia i przejrzyj pełny odcisk palca, rolę i uprawnienia tego urządzenia. Skanowanie nigdy nie jest zatwierdzane automatycznie.</string>
-	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
-	<string>Na zastępowanym urządzeniu otwórz Urządzenia → Zastąp urządzenie → Sprawdź prośbę, zeskanuj lub wklej tę prośbę i wpisz identyfikator tego urządzenia. Następnie sprawdź tutaj autoryzację.</string>
+	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and compare this device's ID. Then check authorization here.</key>
+	<string>Na zastępowanym urządzeniu otwórz Urządzenia → Zastąp urządzenie → Sprawdź prośbę, zeskanuj lub wklej tę prośbę i porównaj identyfikator tego urządzenia. Następnie sprawdź tutaj autoryzację.</string>
 	<key>On the new device, choose Open an existing account and scan this code.</key>
 	<string>Na nowym urządzeniu wybierz otwarcie istniejącego konta i zeskanuj ten kod.</string>
 	<key>On this device</key>

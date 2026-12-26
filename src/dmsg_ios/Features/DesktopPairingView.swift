@@ -70,6 +70,8 @@ struct DesktopPairingView: View {
 
     private var token: String { invitation.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var targetText: String { targetQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// A login the account already knows needs no @handle or account ID.
+    private var linked: Bool { model.session?.state == "pairing_required" }
     private var waiting: Bool {
         if mode == .show { return ["waiting_approval", "waiting_root"].contains(activeJoin?.stage ?? "") }
         return ["waiting_login", "waiting_device", "waiting_root", "authorized"].contains(preview?.stage ?? "")
@@ -194,11 +196,11 @@ struct DesktopPairingView: View {
                 .accessibilityIdentifier("pair.desktop.target")
             if model.session?.state == "logged_out" {
                 signInButtons(allowRegister: true) {
-                    if !targetText.isEmpty || model.session?.account != nil { await generateActiveQr() }
+                    if !targetText.isEmpty || linked { await generateActiveQr() }
                 }
             } else if activeJoin == nil {
                 Button("Show join QR code") { Task { await generateActiveQr() } }
-                    .disabled(targetText.isEmpty && model.session?.account == nil)
+                    .disabled(targetText.isEmpty && !linked)
                     .accessibilityIdentifier("pair.desktop.generate")
             }
         } footer: {
@@ -207,9 +209,11 @@ struct DesktopPairingView: View {
                 : "Enter your @handle or 20-character account ID to show a one-step join QR code."))
         }
         if let active = activeJoin {
-            if active.stage == "other_account" {
-                NoticeBar(text: String(localized: "This login belongs to another account. Choose a different login."))
-                signInButtons(allowRegister: true) { await generateActiveQr() }
+            if active.stage == "other_account" || active.stage == "linked_login_required" {
+                NoticeBar(text: active.stage == "other_account"
+                    ? String(localized: "This login belongs to another account. Choose a different login.")
+                    : String(localized: "Use a login already linked to the account you want to open."))
+                signInButtons(allowRegister: active.stage == "other_account") { await generateActiveQr() }
             } else if active.stage == "ready_to_unlock" {
                 NoticeBar(text: String(localized: "Device approved. Confirm your identity to unlock your workspace."))
                 Button("Unlock workspace") { Task { await unlockJoinedWorkspace() } }
@@ -267,6 +271,11 @@ struct DesktopPairingView: View {
         Button("Continue with Internet Identity") { Task { if await model.login(usingInternetIdentity: true) { await after() } } }
     }
 
+    /// Nobody can approve this request any more; one approved in time is no longer waiting.
+    private func hasExpired(_ deadline: UInt64?) -> Bool {
+        deadline.map { $0 <= UInt64(Date.now.timeIntervalSince1970 * 1000) } ?? false
+    }
+
     private func replaceableLabel(_ dev: ReplaceableDevice) -> String {
         let base = dev.label ?? deviceRoleTitle(dev.role)
         let plat = dev.platform.map { " (\($0))" } ?? ""
@@ -322,6 +331,8 @@ struct DesktopPairingView: View {
                 }
             } else if progress.stage == "waiting_root" {
                 activeJoin?.stage = "waiting_root"
+            } else if hasExpired(active.expiresAt) {
+                await generateActiveQr()
             }
         } catch {
             if let err = error as? MobileError, case .Failure(let code) = err,
@@ -364,6 +375,8 @@ struct DesktopPairingView: View {
                         }
                     } else if progress.stage == "waiting_root" {
                         preview?.stage = "waiting_root"
+                    } else if hasExpired(preview?.expiresAt) {
+                        expired = true; preview = nil; paused = true
                     }
                     return
                 }
