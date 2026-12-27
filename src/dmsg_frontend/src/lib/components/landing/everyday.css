@@ -123,11 +123,16 @@ html:is([lang='zh'], [lang='zh-Hant']) .home .hero h1 > span {
   color: var(--forest);
   background: #fff;
 }
-.home .everyday-tabs button[aria-selected='true']::after {
+.home .everyday-tabs button::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
   border-block-end: 2.5px solid var(--forest);
+  transform: scaleX(0);
+  transition: transform 0.2s var(--ease);
+}
+.home .everyday-tabs button[aria-selected='true']::after {
+  transform: none;
 }
 .home .ev-tab-icon {
   display: inline-grid;
@@ -1516,18 +1521,24 @@ html[dir='rtl'] .home .sb-conduit {
 .home .inbox-row-btn[aria-pressed='true'] {
   background: #f4f9f5;
 }
-.home .inbox-row-btn[aria-pressed='true']::before {
+.home .inbox-row-btn::before {
   content: '';
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
   width: 3.5px;
   background: var(--forest);
+  transform: scaleY(0);
+  transition: transform 0.2s var(--ease);
+}
+.home .inbox-row-btn[aria-pressed='true']::before {
+  transform: none;
 }
 .home .inbox-row-btn:focus-visible {
   outline-offset: -3px;
 }
 .home .inbox-inspector {
+  transition: background 0.2s;
   display: flex;
   align-items: flex-start;
   gap: 12px;

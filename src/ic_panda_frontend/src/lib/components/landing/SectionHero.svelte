@@ -44,10 +44,10 @@
     </p>
 
     <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <a class="btn-ink" href="#panda">{$t('Explore PANDA')}</a>
-      <a class="btn-outline" href="#projects">
+      <a class="btn-ink press" href="#panda">{$t('Explore PANDA')}</a>
+      <a class="btn-outline press" href="#projects">
         {$t('What We Build')}
-        <span class="*:size-4"><IconArrowDownLine /></span>
+        <span class="nudge-down *:size-4"><IconArrowDownLine /></span>
       </a>
     </div>
 

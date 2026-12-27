@@ -823,7 +823,9 @@
                   name={activeMail.external ? 'globe' : 'shield'}
                   size={18}
                 />
-                <p>{$t(activeMail.detail)}</p>
+                {#key selectedMailIdx}
+                  <p class="ev-enter">{$t(activeMail.detail)}</p>
+                {/key}
               </div>
             {/if}
           </div>
@@ -1202,7 +1204,7 @@
                 </div>
               </div>
               <div class="install-body">
-                {#each INSTALL[install].lines as line}
+                {#each INSTALL[install].lines as line (line)}
                   <div class="install-line">
                     <code dir="ltr"><span class="tp">$</span>{line}</code>
                     <button
@@ -1327,7 +1329,7 @@
   <footer class="site-footer">
     <div class="wrap footer-row">
       <span>
-        <a href="https://panda.fans" target="_blank" rel="noopener noreferrer"
+        <a href="https://pandadao.org" target="_blank" rel="noopener noreferrer"
           >{$t('landingProductIcpanda')}</a
         >
         {$t('landingChainRules')}

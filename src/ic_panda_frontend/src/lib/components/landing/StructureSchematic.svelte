@@ -1,13 +1,18 @@
 <script lang="ts">
   import { t } from '$lib/i18n'
   import { LINKS } from '$lib/site'
+  import { inView } from '$lib/ui/in-view'
 </script>
 
 <!--
   The whole brand structure in one hairline schematic:
   DAO on top, product directions below, PANDA as the coordination bus underneath.
 -->
-<figure class="rule-box p-5 md:p-6" aria-label={$t('ICPanda DAO structure')}>
+<figure
+  class="draws rule-box p-5 md:p-6"
+  aria-label={$t('ICPanda DAO structure')}
+  use:inView
+>
   <figcaption class="eyebrow mb-5 flex items-center justify-between">
     <span>{$t('fig.01 — structure')}</span>
     <span class="text-panda">●</span>
@@ -19,11 +24,20 @@
     </span>
   </div>
 
-  <div class="bg-ink/30 mx-auto h-5 w-px"></div>
+  <div class="draw-y bg-ink/30 mx-auto h-5 w-px"></div>
   <div class="relative h-5">
-    <span class="bg-ink/30 absolute top-0 right-1/4 left-1/4 h-px"></span>
-    <span class="bg-ink/30 absolute top-0 left-1/4 h-5 w-px"></span>
-    <span class="bg-ink/30 absolute top-0 right-1/4 h-5 w-px"></span>
+    <span
+      class="draw-x bg-ink/30 absolute top-0 right-1/4 left-1/4 h-px"
+      style="--at: 0.3s; transform-origin: center"
+    ></span>
+    <span
+      class="draw-y bg-ink/30 absolute top-0 left-1/4 h-5 w-px"
+      style="--at: 0.7s"
+    ></span>
+    <span
+      class="draw-y bg-ink/30 absolute top-0 right-1/4 h-5 w-px"
+      style="--at: 0.7s"
+    ></span>
   </div>
 
   <div class="grid grid-cols-2 gap-3">
@@ -74,22 +88,32 @@
           {$t('Personal Control')}
         </p>
         <span class="text-ink-70 font-mono text-[0.625rem] uppercase">
-          {$t('iOS · Desktop · CLI')}
+          {$t('Mobile · Desktop · CLI')}
         </span>
       </div>
       <p class="text-ink-70 mt-2 text-sm leading-snug">
-        {$t('Post-quantum vault · Email · AI approval')}
+        {$t('Encrypted vault, files and email')}
       </p>
       <p class="mt-3 font-mono text-xs font-semibold">
-        <span class="text-ink-30">→</span> {$t('dMsg')}
+        <span class="text-ink-30">→</span>
+        {$t('dMsg')}
       </p>
     </a>
   </div>
 
   <div class="relative h-5">
-    <span class="bg-ink/30 absolute bottom-0 left-1/4 h-5 w-px"></span>
-    <span class="bg-ink/30 absolute right-1/4 bottom-0 h-5 w-px"></span>
-    <span class="bg-ink/30 absolute inset-x-4 bottom-0 h-px"></span>
+    <span
+      class="draw-y bg-ink/30 absolute bottom-0 left-1/4 h-5 w-px"
+      style="--at: 1s"
+    ></span>
+    <span
+      class="draw-y bg-ink/30 absolute right-1/4 bottom-0 h-5 w-px"
+      style="--at: 1s"
+    ></span>
+    <span
+      class="draw-x bg-ink/30 absolute inset-x-4 bottom-0 h-px"
+      style="--at: 1.2s; transform-origin: center"
+    ></span>
   </div>
 
   <div

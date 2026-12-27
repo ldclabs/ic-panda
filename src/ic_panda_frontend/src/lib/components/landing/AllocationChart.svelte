@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t, locale } from '$lib/i18n'
   import { GENESIS_ALLOCATION, TREASURY_ALLOCATION } from '$lib/site'
+  import { inView } from '$lib/ui/in-view'
 
   // Treasury sub-allocations are shares of the 80% treasury, drawn nested
   // underneath it so the parent/child relationship is visible rather than
@@ -8,10 +9,10 @@
   const TREASURY_PERCENT = 80
 </script>
 
-<div class="w-full">
+<div class="draws w-full" use:inView>
   <!-- Genesis supply bar: 4 / 4 / 12 / 80 -->
   <div
-    class="border-ink flex h-14 w-full overflow-hidden rounded-lg border"
+    class="wipe-x border-ink flex h-14 w-full overflow-hidden rounded-lg border"
     role="img"
     aria-label={$t(
       'Genesis allocation: 4% development team, 4% seed funders, 12% SNS swap, 80% DAO treasury'
@@ -34,7 +35,7 @@
   </div>
 
   <!-- Nested treasury bar, aligned to the 80% segment above -->
-  <div class="relative ms-[20%] w-[80%]">
+  <div class="wipe-x relative ms-[20%] w-[80%]" style="--at: 0.5s">
     <div class="flex h-3">
       <span class="bg-ink/30 ms-[62.5%] block h-3 w-px"></span>
     </div>

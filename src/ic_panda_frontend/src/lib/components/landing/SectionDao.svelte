@@ -3,6 +3,7 @@
   import IconArrowRightUp from '$lib/components/icons/IconArrowRightUp.svelte'
   import Reveal from '$lib/components/ui/Reveal.svelte'
   import { DAO_ENTRIES } from '$lib/site'
+  import { inView } from '$lib/ui/in-view'
   import SectionShell from './SectionShell.svelte'
 </script>
 
@@ -32,7 +33,8 @@
 
   <Reveal>
     <div
-      class="border-ink/15 bg-ink/15 mb-16 grid grid-cols-1 gap-px overflow-hidden rounded-xl border md:mb-24 md:grid-cols-2 lg:grid-cols-4"
+      use:inView
+      class="stagger border-ink/15 bg-ink/15 mb-16 grid grid-cols-1 gap-px overflow-hidden rounded-xl border md:mb-24 md:grid-cols-2 lg:grid-cols-4"
     >
       {#each DAO_ENTRIES as entry (entry.name)}
         <a
@@ -54,7 +56,8 @@
               class="group-hover:border-ink border-b border-transparent transition-colors"
               >{$t(entry.cta)}</span
             >
-            <span class="*:size-4" aria-hidden="true"><IconArrowRightUp /></span
+            <span class="nudge *:size-4" aria-hidden="true"
+              ><IconArrowRightUp /></span
             >
           </p>
         </a>

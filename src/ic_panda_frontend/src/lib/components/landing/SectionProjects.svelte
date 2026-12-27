@@ -3,6 +3,7 @@
   import IconArrowRightUp from '$lib/components/icons/IconArrowRightUp.svelte'
   import Reveal from '$lib/components/ui/Reveal.svelte'
   import { ANDA_MODULES, LINKS, TOKENLIST_STAGES } from '$lib/site'
+  import { inView } from '$lib/ui/in-view'
   import LinkOut from './LinkOut.svelte'
   import ProjectDmsg from './ProjectDmsg.svelte'
   import SectionShell from './SectionShell.svelte'
@@ -24,7 +25,7 @@
       <Reveal delay={80}>
         <p class="text-ink-70 text-lg leading-relaxed text-pretty">
           {$t(
-            'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.'
+            'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.'
           )}
         </p>
       </Reveal>
@@ -60,7 +61,10 @@
         />
       </header>
 
-      <div class="bg-ink/10 grid grid-cols-1 gap-px md:grid-cols-2">
+      <div
+        class="stagger bg-ink/10 grid grid-cols-1 gap-px md:grid-cols-2"
+        use:inView
+      >
         {#each ANDA_MODULES as mod (mod.name)}
           <a
             class="group hover:bg-paper flex flex-col bg-white p-6 transition-colors duration-200 md:p-8"
@@ -73,7 +77,7 @@
                 {$t(mod.name)}
               </h4>
               <span
-                class="text-ink-30 group-hover:text-ink shrink-0 transition-colors *:size-5"
+                class="nudge text-ink-30 group-hover:text-ink shrink-0 *:size-5"
                 aria-hidden="true"><IconArrowRightUp /></span
               >
             </div>
@@ -101,7 +105,7 @@
 
   <!-- ── TokenList ───────────────────────────────────────────────────── -->
   <Reveal>
-    <article class="bg-ink text-paper mt-6 overflow-hidden rounded-xl">
+    <article class="on-ink bg-ink text-paper mt-6 overflow-hidden rounded-xl">
       <header
         class="border-paper/15 flex flex-col gap-6 border-b p-6 md:flex-row md:items-start md:justify-between md:p-10"
       >
@@ -129,7 +133,10 @@
         </span>
       </header>
 
-      <div class="bg-paper/15 grid grid-cols-1 gap-px md:grid-cols-3">
+      <div
+        class="stagger bg-paper/15 grid grid-cols-1 gap-px md:grid-cols-3"
+        use:inView
+      >
         {#each TOKENLIST_STAGES as stage (stage.code)}
           <div class="bg-ink p-6 md:p-8">
             <p class="text-paper/40 font-mono text-xs tabular-nums">
@@ -162,13 +169,15 @@
           </p>
         </div>
         <a
-          class="border-paper bg-paper text-ink hover:text-paper inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-6 py-3 font-mono text-sm font-medium tracking-[0.08em] uppercase transition-colors duration-200 hover:bg-transparent"
+          class="border-paper bg-paper text-ink hover:text-paper press inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-6 py-3 font-mono text-sm font-medium tracking-[0.08em] uppercase hover:bg-transparent"
           href={LINKS.tokenlist}
           target="_blank"
           rel="noreferrer"
         >
           <span>{$t('Explore TokenList.ing')}</span>
-          <span class="*:size-4" aria-hidden="true"><IconArrowRightUp /></span>
+          <span class="nudge *:size-4" aria-hidden="true"
+            ><IconArrowRightUp /></span
+          >
         </a>
       </footer>
     </article>

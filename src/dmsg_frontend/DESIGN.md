@@ -426,6 +426,16 @@ and when the diagram is removed at narrow widths. Never rotate the hero away
 from the selected example. Keep sections readable when scrolling or following links.
 No motion may be required to understand the page.
 
+Landing micro-motion, all of it still under reduced motion:
+
+- A section rule draws in with scroll through a view timeline; browsers without
+  one show the whole rule. Text never waits for a scroll effect.
+- Opened disclosures, switched panels and the selected letter's note fade in
+  over 200–240ms. Their height never animates.
+- Selection marks on tabs and inbox rows grow over 200ms. An arrow leans 2–3px
+  the way it leads and mirrors in RTL.
+- A press darkens a button and never moves or scales it.
+
 Honor `prefers-reduced-motion: reduce`: remove smooth scrolling and decorative
 transitions, keep content visible, and preserve the actual current state. The
 figures then show still scenes that remain interactive. Never

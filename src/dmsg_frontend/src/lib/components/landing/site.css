@@ -186,6 +186,10 @@ html:is([lang='ar'], [lang='ur'], [lang='th'], [lang='hi'], [lang='bn'])
 .dmsg-site .button.primary:hover {
   background: #0d4433;
 }
+/* A press answers in colour only: the button stays where it was aimed at. */
+.dmsg-site .button.primary:active {
+  background: #093326;
+}
 .dmsg-site .primary .icon {
   filter: brightness(0) invert(1);
 }
@@ -195,6 +199,9 @@ html:is([lang='ar'], [lang='ur'], [lang='th'], [lang='hi'], [lang='bn'])
 }
 .dmsg-site .button.secondary:hover {
   background: var(--pale);
+}
+.dmsg-site .button.secondary:active {
+  background: #cfe3d5;
 }
 .dmsg-site .text-link {
   display: inline-flex;
@@ -427,7 +434,9 @@ html:is([lang='ar'], [lang='ur'], [lang='th'], [lang='hi'], [lang='bn'])
   html:has(.dmsg-site) {
     scroll-behavior: auto;
   }
-  .dmsg-site * {
+  .dmsg-site *,
+  .dmsg-site *::before,
+  .dmsg-site *::after {
     transition: none !important;
     animation: none !important;
   }

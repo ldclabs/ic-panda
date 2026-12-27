@@ -11,6 +11,7 @@
     PANDA_ROLES,
     TOKEN_FACTS
   } from '$lib/site'
+  import { inView } from '$lib/ui/in-view'
   import { PANDAToken } from '$lib/utils/token'
   import { onMount } from 'svelte'
   import AllocationChart from './AllocationChart.svelte'
@@ -72,14 +73,15 @@
         <p class="eyebrow">
           {$t('Current Supply')}
           <span
-            class="ml-1.5 inline-block size-1.5 rounded-full align-middle"
+            class="ms-1.5 inline-block size-1.5 rounded-full align-middle"
             class:bg-panda={currentSupply !== null}
-            class:bg-ink-30={!currentSupply}
+            class:live-dot={currentSupply !== null}
+            class:bg-ink-30={currentSupply === null}
           ></span>
         </p>
         {#if currentSupply !== null}
           <p
-            class="mt-3 font-mono text-2xl font-medium tabular-nums md:text-3xl"
+            class="arrive mt-3 font-mono text-2xl font-medium tabular-nums md:text-3xl"
           >
             {currentSupply.toLocaleString($locale)}
           </p>
@@ -138,6 +140,7 @@
         <div class="mt-3 flex items-center gap-2">
           <a
             class="link-mark !text-sm break-all sm:!text-base"
+            dir="ltr"
             href={LINKS.ledgerCanister}
             target="_blank"
             rel="noreferrer">{PANDA_LEDGER_CANISTER_ID}</a
@@ -213,7 +216,8 @@
     </Reveal>
     <Reveal>
       <div
-        class="bg-ink/15 mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-xl md:grid-cols-3"
+        use:inView
+        class="stagger bg-ink/15 mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-xl md:grid-cols-3"
       >
         {#each PANDA_ROLES as role (role.name)}
           <div class="h-full bg-white p-6 md:p-8">

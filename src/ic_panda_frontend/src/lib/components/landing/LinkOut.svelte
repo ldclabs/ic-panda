@@ -13,14 +13,14 @@
 
   const base = $derived(
     variant === 'ink'
-      ? 'btn-ink'
+      ? 'btn-ink press'
       : variant === 'outline'
-        ? 'btn-outline'
+        ? 'btn-outline press'
         : 'link-mark'
   )
 </script>
 
 <a class="{base} {klass}" {href} target="_blank" rel="noreferrer">
   <span>{label}</span>
-  <span class="*:size-4" aria-hidden="true"><IconArrowRightUp /></span>
+  <span class="nudge *:size-4" aria-hidden="true"><IconArrowRightUp /></span>
 </a>

@@ -8,7 +8,7 @@
  * Narrative belongs to ICPanda DAO. Facts belong on-chain.
  */
 
-const SNS_ROOT = 'd7wvo-iiaaa-aaaaq-aacsq-cai'
+export const SNS_ROOT = 'd7wvo-iiaaa-aaaaq-aacsq-cai'
 const SNS_DASHBOARD = `https://dashboard.internetcomputer.org/sns/${SNS_ROOT}`
 
 export const PANDA_LEDGER_CANISTER_ID = 'druyg-tyaaa-aaaaq-aactq-cai'
@@ -41,7 +41,8 @@ export const LINKS = {
   tokenlist: 'https://tokenlist.ing',
 
   dmsg: 'https://dmsg.net',
-  dmsgLegacyGithub: 'https://github.com/ldclabs/ic-panda/tree/v2.15.1/src/ic_message',
+  dmsgLegacyGithub:
+    'https://github.com/ldclabs/ic-panda/tree/v2.15.1/src/ic_message',
   dmsgOverview: 'https://dmsg.net/_/about.html',
   dmsgOverviewZh: 'https://dmsg.net/_/about.zh.html',
 
@@ -156,28 +157,48 @@ export const TOKENLIST_STAGES = [
   }
 ] as const
 
-/** Public capabilities of dMsg across mobile, desktop, and CLI. */
+/** Platform names, the same in every language. */
+export const DMSG_PLATFORMS = 'iOS · Android · macOS · Windows · CLI'
+
+/** What dMsg does for the person using it. The mechanism has its own figure. */
 export const DMSG_CAPABILITIES = [
   {
     index: '01',
-    name: 'Post-quantum encrypted vault',
-    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.'
+    name: 'Passwords in sync, files kept local',
+    body: 'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.'
   },
   {
     index: '02',
-    name: 'Post-quantum email & file sharing',
-    body: 'Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.'
+    name: 'Send and collect files by link',
+    body: 'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.'
   },
   {
     index: '03',
-    name: 'Scoped AI permissions via MCP',
-    body: 'Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.'
+    name: 'Email that shows how it is protected',
+    body: 'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.'
   },
   {
     index: '04',
-    name: 'Hybrid COSE signing & on-chain rules',
-    body: 'Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.'
+    name: 'You decide what AI can do',
+    body: 'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.'
   }
+] as const
+
+/** Sample file and its stand-in ciphertext for fig.02. */
+export const DMSG_SAMPLE = {
+  file: 'lease-agreement.pdf',
+  ciphertext: '7c1e 9af0 42d8 b36e 05c9'
+} as const
+
+/** The primitives behind fig.02, the same in every language. */
+export const DMSG_CRYPTO =
+  'X-Wing (ML-KEM-768 + X25519) · AES-256-GCM · Ed25519 + ML-DSA-65'
+
+/** Limits stated next to the claims they qualify. */
+export const DMSG_LIMITS = [
+  'File sizes, times and other metadata can still be visible.',
+  'App releases and the cloud service are outside DAO voting.',
+  'Set up recovery in advance: authorize a second device or save an offline recovery kit.'
 ] as const
 
 export const DAO_ENTRIES = [

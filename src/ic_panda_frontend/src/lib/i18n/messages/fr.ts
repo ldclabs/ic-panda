@@ -4,7 +4,6 @@ export default {
   'Processing...': 'Traitement…',
   'Update': 'Mettre à jour',
   'Explore dMsg': 'Explorer dMsg',
-  'Useful on your own.': 'Performant et autonome en solo.',
   'Principal:': 'Principal ID :',
   'Unknown': 'Inconnu',
   'Principal ID': 'Principal ID',
@@ -121,15 +120,6 @@ export default {
   'Personal Control': 'Contrôle personnel',
   'Governance · Coordination · Treasury':
     'Gouvernance · Coordination · Trésorerie',
-  'Useful before you invite anyone. Connected when you choose to share.':
-    'Précieux avant même d’inviter quiconque. Connecté dès que vous choisissez de partager.',
-  'Encrypted on your device': 'Chiffré sur votre appareil',
-  'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.':
-    'Travaillez sur vos données locales, recherchez sur l’appareil et gardez la récupération entre vos mains avec un PQ Recovery Kit hors ligne (DMSG-PQK1) ou des exports .dmsgvault portables. Récupération du compte et du contenu restent distinctes.',
-  'Connect with permission': 'Connecter avec permission',
-  'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
-    'Connecter une application ne lui donne ni votre coffre ni vos clés privées. Les permissions restent liées à l’identité, au contenu et à l’action approuvés.',
-  'Connected on your terms.': 'Connecté selon vos propres règles.',
   'Our History': 'Notre histoire',
   'Engineering that': 'Une ingénierie qui',
   'carries forward.': 'se prolonge.',
@@ -329,28 +319,56 @@ export default {
   'Music': 'Musique',
   'Play music': 'Lancer la musique',
   'Pause music': 'Mettre la musique en pause',
-  "dMsg": "dMsg",
-  "Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.": "Anda fait progresser la cognition machine persistante. TokenList construit une formation de capital vérifiable. dMsg offre un espace de travail privé chiffré post-quantique pour le coffre, les fichiers, l’e-mail et l’approbation IA locale sur mobile, ordinateur et CLI.",
-  "iOS · Desktop · CLI": "iOS · Ordinateur · CLI",
-  "Post-quantum vault · Email · AI approval": "Coffre post-quantique · E-mail · Approbation IA",
-  "dMsg · Post-Quantum Workspace · Public On-Chain Rules": "dMsg · Espace post-quantique · Règles on-chain publiques",
-  "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
-  "Encrypted on your device.": "Chiffré sur votre appareil.",
-  "Governed in public.": "Gouverné en public.",
-  "A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.": "Un espace de travail chiffré de bout en bout post-quantique pour mots de passe, clés, fichiers et e-mails. Vérifiez les clés des destinataires sur les canisters ICP, partagez ou collectez des fichiers par lien navigateur sans inscription et encadrez les actions des agents IA et signatures COSE hybrides par approbation locale.",
-  "Post-quantum encrypted vault": "Coffre chiffré post-quantique",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.": "Conservez mots de passe, codes TOTP, jetons API, clés SSH, notes et fichiers locaux chiffrés avec X-Wing + AES-256-GCM sur votre appareil. Synchronisez entre appareils autorisés et gardez un PQ Recovery Kit hors ligne ou des sauvegardes .dmsgvault.",
-  "Post-quantum email & file sharing": "E-mail post-quantique et partage de fichiers",
-  "Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.": "Échangez des e-mails natifs chiffrés post-quantiques vérifiés par les clés certifiées sur ICP, connectez @dmsg.net ou vos domaines personnalisés et partagez ou collectez des fichiers dans le navigateur sans compte.",
-  "Scoped AI permissions via MCP": "Permissions IA ciblées via MCP",
-  "Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.": "Attribuez aux clients IA compatibles des Agent ID dédiés avec des droits précis sur les étiquettes de coffre, dossiers et canaux. Les secrets masqués le restent et les actions locales de jeton prises en charge attendent votre approbation.",
-  "Hybrid COSE signing & on-chain rules": "Signature COSE hybride et règles on-chain",
-  "Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.": "Approuvez localement les signatures COSE hybrides Ed25519 + ML-DSA-65 et les requêtes connect.dmsg.net. L’autorité des comptes, les clés publiques e-mail et les mises à niveau résident dans des canisters ICP gouvernés par ICPanda SNS.",
-  "Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.": "Les clients natifs mobile, ordinateur et CLI exécutent localement le chiffrement post-quantique hybride (X-Wing + AES-256-GCM) et la signature (Ed25519 + ML-DSA-65). L’infrastructure cloud stocke les textes chiffrés et assure la livraison, tandis que les canisters ICP contrôlés par ICPanda SNS Root certifient l’autorité des comptes, les clés publiques e-mail et le règlement.",
-  "Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.": "Connectez des clients IA MCP sous des Agent ID dédiés avec secrets masqués, ou examinez les demandes de signature web via connect.dmsg.net sans extension de navigateur. Les signatures formelles et actions locales de jeton prises en charge attendent toujours votre confirmation.",
-  "Read Architecture & Overview": "Lire l’architecture et l’aperçu",
-  "Get dMsg": "Obtenir dMsg",
-  "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "Cette ingénierie cryptographique alimente aujourd’hui l’espace de travail post-quantique dMsg et son e-mail chiffré sur iOS, ordinateur, CLI et MCP. L’ancien code de messagerie on-chain reste public au titre de notre archive d’ingénierie.",
+  'dMsg': 'dMsg',
+  'Get dMsg': 'Obtenir dMsg',
+  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.':
+    'Anda développe une cognition machine persistante. TokenList rend la formation de capital vérifiable. dMsg chiffre mots de passe, fichiers et e-mails, et vous laisse approuver les demandes de l’IA.',
+  'Mobile · Desktop · CLI': 'Mobile · Bureau · CLI',
+  'Encrypted vault, files and email': 'Coffre, fichiers et e-mails chiffrés',
+  'Post-quantum private workspace': 'Espace privé post-quantique',
+  'Private content.': 'Contenu privé.',
+  'Public rules.': 'Règles publiques.',
+  'dMsg is a post-quantum encrypted workspace for passwords, files and email. Passwords and codes sync between the devices you approve. People you send a file to open it in a browser, without an account.':
+    'dMsg est un espace de travail à chiffrement post-quantique pour vos mots de passe, fichiers et e-mails. Mots de passe et codes se synchronisent entre les appareils que vous approuvez. Vos destinataires ouvrent un fichier dans leur navigateur, sans compte.',
+  'Free to start. No card or token needed.':
+    'Commencez gratuitement. Ni carte ni jeton requis.',
+  'Passwords in sync, files kept local':
+    'Mots de passe synchronisés, fichiers en local',
+  'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.':
+    'Gardez identifiants, codes à usage unique, jetons API, clés SSH et notes dans un seul coffre. Les fichiers restent sur votre appareil jusqu’à ce que vous les sauvegardiez ou en partagiez une copie.',
+  'Send and collect files by link': 'Envoyez et recevez des fichiers par lien',
+  'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.':
+    'Définissez une expiration, une limite de téléchargements et un mot de passe optionnel. Un navigateur suffit au destinataire. Avec les offres payantes, vos clients peuvent aussi vous déposer des fichiers sans compte.',
+  'Email that shows how it is protected':
+    'Des e-mails qui indiquent leur protection',
+  'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.':
+    'Les e-mails entre utilisateurs dMsg sont chiffrés de bout en bout automatiquement. Les messages externes affichent leur niveau de protection, et ceux d’inconnus attendent dans une boîte séparée.',
+  'You decide what AI can do': 'Vous décidez de ce que l’IA peut faire',
+  'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.':
+    'Connectez un client IA via MCP et choisissez les étiquettes du coffre, dossiers et canaux qu’il peut utiliser. Les mots de passe restent masqués. Signatures et usages de jetons attendent votre accord.',
+  'fig.02 — where your data lives': 'fig. 02 — où se trouvent vos données',
+  'What your device, the cloud and the blockchain each hold':
+    'Ce que conservent votre appareil, le cloud et la blockchain',
+  'Your device': 'Votre appareil',
+  'Holds your keys and readable content. Encrypts before upload.':
+    'Conserve vos clés et le contenu lisible. Chiffre avant l’envoi.',
+  'Cloud': 'Cloud',
+  'Stores ciphertext and handles delivery.':
+    'Stocke le texte chiffré et assure la livraison.',
+  'Records the devices and public keys of each account. Code upgrades need a public ICPanda DAO vote.':
+    'Enregistre les appareils et clés publiques de chaque compte. Toute mise à jour du code exige un vote public d’ICPanda DAO.',
+  'What to know before you start': 'À savoir avant de commencer',
+  'File sizes, times and other metadata can still be visible.':
+    'La taille des fichiers, les horaires et d’autres métadonnées peuvent rester visibles.',
+  'App releases and the cloud service are outside DAO voting.':
+    'Les versions des applications et le service cloud ne relèvent pas du vote de la DAO.',
+  'Set up recovery in advance: authorize a second device or save an offline recovery kit.':
+    'Préparez la récupération à l’avance : autorisez un second appareil ou gardez un kit de récupération hors ligne.',
+  'Start on your own.': 'Commencez pour vous.',
+  'Share when you are ready.': 'Partagez quand vous le voulez.',
+  'Read the overview': 'Lire la présentation',
+  'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.':
+    'Ce travail se poursuit dans le dMsg actuel, un espace chiffré pour mots de passe, fichiers et e-mails sur téléphone et ordinateur. Le code de l’ancienne messagerie on-chain reste public dans nos archives d’ingénierie.',
   'Domain migration notice': 'Avis de migration de domaine',
   'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
     'panda.fans sera retiré le 17 février 2027. ICPanda DAO a déménagé vers pandadao.org.',

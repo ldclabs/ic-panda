@@ -31,7 +31,7 @@
       class="border-ink/25 mb-16 grid grid-cols-1 rounded-xl border border-dashed md:mb-24 md:grid-cols-12"
     >
       <div
-        class="border-ink/25 flex items-center justify-between gap-4 border-b border-dashed p-6 md:col-span-4 md:flex-col md:items-start md:justify-start md:border-r md:border-b-0 md:p-8"
+        class="border-ink/25 flex flex-wrap items-center justify-between gap-4 border-b border-dashed p-6 md:col-span-4 md:flex-col md:items-start md:justify-start md:border-r md:border-b-0 md:p-8"
       >
         <div>
           <h3 class="display-sm text-3xl">{$t('Early dMsg')}</h3>
@@ -60,7 +60,7 @@
         </p>
         <p class="text-ink-70 mt-4 text-sm leading-relaxed text-pretty">
           {$t(
-            'That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.'
+            'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.'
           )}
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">

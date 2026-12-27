@@ -2,7 +2,6 @@ const en = {
   'Processing...': 'Processing...',
   'Update': 'Update',
   'Explore dMsg': 'Explore dMsg',
-  'Useful on your own.': 'Useful on your own.',
   'Principal:': 'Principal:',
   'Unknown': 'Unknown',
   'Principal ID': 'Principal ID',
@@ -118,15 +117,6 @@ const en = {
   'Personal Control': 'Personal Control',
   'Governance · Coordination · Treasury':
     'Governance · Coordination · Treasury',
-  'Useful before you invite anyone. Connected when you choose to share.':
-    'Useful before you invite anyone. Connected when you choose to share.',
-  'Encrypted on your device': 'Encrypted on your device',
-  'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.':
-    'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.',
-  'Connect with permission': 'Connect with permission',
-  'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
-    'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.',
-  'Connected on your terms.': 'Connected on your terms.',
   'Our History': 'Our History',
   'Engineering that': 'Engineering that',
   'carries forward.': 'carries forward.',
@@ -329,28 +319,55 @@ const en = {
   'Music': 'Music',
   'Play music': 'Play music',
   'Pause music': 'Pause music',
-  "dMsg": "dMsg",
-  "Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.": "Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.",
-  "iOS · Desktop · CLI": "iOS · Desktop · CLI",
-  "Post-quantum vault · Email · AI approval": "Post-quantum vault · Email · AI approval",
-  "dMsg · Post-Quantum Workspace · Public On-Chain Rules": "dMsg · Post-Quantum Workspace · Public On-Chain Rules",
-  "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
-  "Encrypted on your device.": "Encrypted on your device.",
-  "Governed in public.": "Governed in public.",
-  "A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.": "A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.",
-  "Post-quantum encrypted vault": "Post-quantum encrypted vault",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.": "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.",
-  "Post-quantum email & file sharing": "Post-quantum email & file sharing",
-  "Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.": "Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.",
-  "Scoped AI permissions via MCP": "Scoped AI permissions via MCP",
-  "Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.": "Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.",
-  "Hybrid COSE signing & on-chain rules": "Hybrid COSE signing & on-chain rules",
-  "Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.": "Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.",
-  "Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.": "Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.",
-  "Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.": "Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.",
-  "Read Architecture & Overview": "Read Architecture & Overview",
-  "Get dMsg": "Get dMsg",
-  "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.",
+  'dMsg': 'dMsg',
+  'Get dMsg': 'Get dMsg',
+  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.':
+    'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.',
+  'Mobile · Desktop · CLI': 'Mobile · Desktop · CLI',
+  'Encrypted vault, files and email': 'Encrypted vault, files and email',
+  'Post-quantum private workspace': 'Post-quantum private workspace',
+  'Private content.': 'Private content.',
+  'Public rules.': 'Public rules.',
+  'dMsg is a post-quantum encrypted workspace for passwords, files and email. Passwords and codes sync between the devices you approve. People you send a file to open it in a browser, without an account.':
+    'dMsg is a post-quantum encrypted workspace for passwords, files and email. Passwords and codes sync between the devices you approve. People you send a file to open it in a browser, without an account.',
+  'Free to start. No card or token needed.':
+    'Free to start. No card or token needed.',
+  'Passwords in sync, files kept local': 'Passwords in sync, files kept local',
+  'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.':
+    'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.',
+  'Send and collect files by link': 'Send and collect files by link',
+  'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.':
+    'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.',
+  'Email that shows how it is protected':
+    'Email that shows how it is protected',
+  'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.':
+    'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.',
+  'You decide what AI can do': 'You decide what AI can do',
+  'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.':
+    'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.',
+  'fig.02 — where your data lives': 'fig.02 — where your data lives',
+  'What your device, the cloud and the blockchain each hold':
+    'What your device, the cloud and the blockchain each hold',
+  'Your device': 'Your device',
+  'Holds your keys and readable content. Encrypts before upload.':
+    'Holds your keys and readable content. Encrypts before upload.',
+  'Cloud': 'Cloud',
+  'Stores ciphertext and handles delivery.':
+    'Stores ciphertext and handles delivery.',
+  'Records the devices and public keys of each account. Code upgrades need a public ICPanda DAO vote.':
+    'Records the devices and public keys of each account. Code upgrades need a public ICPanda DAO vote.',
+  'What to know before you start': 'What to know before you start',
+  'File sizes, times and other metadata can still be visible.':
+    'File sizes, times and other metadata can still be visible.',
+  'App releases and the cloud service are outside DAO voting.':
+    'App releases and the cloud service are outside DAO voting.',
+  'Set up recovery in advance: authorize a second device or save an offline recovery kit.':
+    'Set up recovery in advance: authorize a second device or save an offline recovery kit.',
+  'Start on your own.': 'Start on your own.',
+  'Share when you are ready.': 'Share when you are ready.',
+  'Read the overview': 'Read the overview',
+  'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.':
+    'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.',
   'Domain migration notice': 'Domain migration notice',
   'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
     'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.',

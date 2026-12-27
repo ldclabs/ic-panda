@@ -4,7 +4,6 @@ export default {
   'Processing...': 'جارٍ المعالجة…',
   'Update': 'تحديث',
   'Explore dMsg': 'استكشف dMsg',
-  'Useful on your own.': 'أداة متكاملة وفعالة بمفردك.',
   'Principal:': 'معرّف Principal:',
   'Unknown': 'غير معروف',
   'Principal ID': 'معرّف Principal',
@@ -116,15 +115,6 @@ export default {
   'Verifiable capital formation': 'تكوين رأس مال قابل للتحقّق',
   'Personal Control': 'تحكّم شخصي',
   'Governance · Coordination · Treasury': 'حوكمة · تنسيق · خزينة',
-  'Useful before you invite anyone. Connected when you choose to share.':
-    'أداة متكاملة وفعالة قبل دعوة أي شخص. وتتصل بالعالم فور اختيارك للمشاركة.',
-  'Encrypted on your device': 'مشفّر على جهازك',
-  'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.':
-    'واصل العمل ببياناتك المحلية والبحث على جهازك واحتفظ بالاسترداد بين يديك عبر حزمة PQ Recovery Kit دون اتصال (DMSG-PQK1) أو صادرات .dmsgvault المحمولة. ويبقى استرداد الحساب واسترداد المحتوى منفصلين.',
-  'Connect with permission': 'اتصال بإذن',
-  'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
-    'ربط التطبيق لا يمنحه خزنتك أو مفاتيحك الخاصة. ترتبط الصلاحيات بالهوية والمحتوى والإجراء الذي توافق عليه.',
-  'Connected on your terms.': 'تواصل يخضع لشروطك واختيارك.',
   'Our History': 'تاريخنا',
   'Engineering that': 'هندسة',
   'carries forward.': 'تواصل التقدّم.',
@@ -322,28 +312,54 @@ export default {
   'Music': 'موسيقى',
   'Play music': 'تشغيل الموسيقى',
   'Pause music': 'إيقاف الموسيقى مؤقتًا',
-  "dMsg": "dMsg",
-  "Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.": "تطوّر Anda الإدراك الآلي المستمر، وتبني TokenList تكوين رأس مال قابل للتحقق، بينما يقدّم dMsg مساحة عمل خاصة بتشفير ما بعد الكم للخزنة والملفات والبريد الإلكتروني والموافقة المحلية لوكلاء الذكاء الاصطناعي عبر الهاتف وسطح المكتب وCLI.",
-  "iOS · Desktop · CLI": "iOS · سطح المكتب · CLI",
-  "Post-quantum vault · Email · AI approval": "خزنة ما بعد الكم · بريد مشفر · موافقة الذكاء الاصطناعي",
-  "dMsg · Post-Quantum Workspace · Public On-Chain Rules": "dMsg · مساحة عمل ما بعد الكم · قواعد علنية على السلسلة",
-  "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
-  "Encrypted on your device.": "تشفير على جهازك.",
-  "Governed in public.": "وحوكمة علنية.",
-  "A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.": "مساحة عمل بتشفير ما بعد الكم من طرف إلى طرف لكلمات المرور والمفاتيح والملفات والبريد الإلكتروني. تحقّق من مفاتيح المستلمين عبر حاويات ICP، وشارك الملفات أو اجمعها بروابط متصفح دون تسجيل، واضبط إجراءات وكلاء الذكاء الاصطناعي وتوقيعات COSE الهجينة عبر الموافقة المحلية.",
-  "Post-quantum encrypted vault": "خزنة مشفرة لما بعد الكم",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.": "احفظ كلمات المرور ورموز TOTP ورموز API ومفاتيح SSH والملاحظات والملفات المحلية مشفرة بـ X-Wing + AES-256-GCM على جهازك. زامن بين الأجهزة المخوّلة واحتفظ بحزمة PQ Recovery Kit دون اتصال أو بنسخ .dmsgvault الاحتياطية.",
-  "Post-quantum email & file sharing": "بريد ما بعد الكم ومشاركة الملفات",
-  "Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.": "تبادل بريداً أصيلاً مشفراً لما بعد الكم وموثّقاً بمفاتيح المستلمين المعتمدة على ICP، واربط @dmsg.net أو نطاقاتك الخاصة، وشارك الملفات أو اجمعها في المتصفح دون تسجيل.",
-  "Scoped AI permissions via MCP": "أذونات ذكاء اصطناعي محدودة عبر MCP",
-  "Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.": "امنح عملاء الذكاء الاصطناعي المتوافقين معرّفات Agent ID مخصصة بأذونات دقيقة على وسوم الخزنة والمجلدات والقنوات. تبقى الأسرار المخفية مقنّعة وتنتظر إجراءات الرموز المحلية المدعومة موافقتك.",
-  "Hybrid COSE signing & on-chain rules": "توقيع COSE هجين وقواعد على السلسلة",
-  "Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.": "وافق محلياً على توقيعات COSE الهجينة Ed25519 + ML-DSA-65 وطلبات connect.dmsg.net. وتعمل سلطة الحساب والمفاتيح العامة للبريد والترقيات في حاويات ICP الخاضعة لحوكمة ICPanda SNS.",
-  "Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.": "تشغّل تطبيقات الهاتف وسطح المكتب وCLI الأصلية تشفير ما بعد الكم الهجين (X-Wing + AES-256-GCM) والتوقيع الهجين (Ed25519 + ML-DSA-65) محلياً. وتحتفظ البنية السحابية بالنص المشفر وتدير التسليم، بينما تعتمد حاويات ICP الخاضعة لـ ICPanda SNS Root سلطة الحساب والمفاتيح العامة للبريد والتسوية.",
-  "Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.": "اربط عملاء الذكاء الاصطناعي عبر MCP بمعرّفات Agent ID مستقلة مع إخفاء الأسرار، أو راجع طلبات التوقيع على الويب عبر connect.dmsg.net دون إضافات متصفح. وتنتظر التوقيعات الرسمية وإجراءات الرموز المحلية المدعومة تأكيدك دائماً.",
-  "Read Architecture & Overview": "اقرأ البنية والنظرة العامة",
-  "Get dMsg": "احصل على dMsg",
-  "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "تُشغّل تلك الهندسة التشفيرية اليوم مساحة عمل dMsg المقاومة للكم والبريد المشفر عبر iOS وسطح المكتب وCLI وMCP. وتبقى شيفرة المراسلة السابقة على السلسلة متاحة للعامة كجزء من أرشيفنا الهندسي.",
+  'dMsg': 'dMsg',
+  'Get dMsg': 'احصل على dMsg',
+  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.':
+    'تطوّر Anda إدراكًا آليًا مستمرًا. وتبني TokenList تكوينًا لرأس المال يمكن التحقق منه. ويحفظ dMsg كلمات المرور والملفات والبريد مشفّرة، ويترك لك الموافقة على طلبات الذكاء الاصطناعي.',
+  'Mobile · Desktop · CLI': 'الهاتف · سطح المكتب · CLI',
+  'Encrypted vault, files and email': 'خزنة وملفات وبريد مشفّرة',
+  'Post-quantum private workspace': 'مساحة عمل خاصة لما بعد الكم',
+  'Private content.': 'محتوى خاص.',
+  'Public rules.': 'قواعد علنية.',
+  'dMsg is a post-quantum encrypted workspace for passwords, files and email. Passwords and codes sync between the devices you approve. People you send a file to open it in a browser, without an account.':
+    'dMsg مساحة عمل بتشفير ما بعد الكم لكلمات المرور والملفات والبريد. تتزامن كلمات المرور والرموز بين الأجهزة التي توافق عليها. ويفتح المستلم الملف الذي ترسله في المتصفح دون حساب.',
+  'Free to start. No card or token needed.':
+    'ابدأ مجانًا. لا حاجة إلى بطاقة أو رموز.',
+  'Passwords in sync, files kept local': 'كلمات مرور متزامنة وملفات على جهازك',
+  'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.':
+    'احفظ بيانات الدخول ورموز المرة الواحدة ورموز API ومفاتيح SSH والملاحظات في خزنة واحدة. وتبقى الملفات على جهازك حتى تنسخها احتياطيًا أو تشارك نسخة منها.',
+  'Send and collect files by link': 'أرسل الملفات واجمعها برابط',
+  'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.':
+    'حدّد تاريخ انتهاء وعدد التنزيلات وكلمة مرور اختيارية. لا يحتاج المستلم إلا إلى متصفح. وفي الخطط المدفوعة يمكن للعملاء رفع ملفاتهم إليك دون حساب.',
+  'Email that shows how it is protected': 'بريد يوضح كيف تمت حمايته',
+  'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.':
+    'يُشفَّر البريد بين مستخدمي dMsg من الطرف إلى الطرف تلقائيًا. ويعرض البريد الخارجي مستوى حمايته، وتنتظر رسائل الغرباء في صندوق منفصل.',
+  'You decide what AI can do': 'أنت تقرر ما يمكن للذكاء الاصطناعي فعله',
+  'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.':
+    'اربط عميل ذكاء اصطناعي عبر MCP واختر وسوم الخزنة والمجلدات والقنوات التي يمكنه استخدامها. تبقى كلمات المرور مخفية، وتنتظر التواقيع واستخدام الرموز موافقتك.',
+  'fig.02 — where your data lives': 'الشكل 02 — أين توجد بياناتك',
+  'What your device, the cloud and the blockchain each hold':
+    'ما يحتفظ به كل من جهازك والسحابة والسلسلة',
+  'Your device': 'جهازك',
+  'Holds your keys and readable content. Encrypts before upload.':
+    'يحتفظ بمفاتيحك والمحتوى المقروء، ويشفّر قبل الرفع.',
+  'Cloud': 'السحابة',
+  'Stores ciphertext and handles delivery.':
+    'تخزّن النص المشفّر وتتولى التسليم.',
+  'Records the devices and public keys of each account. Code upgrades need a public ICPanda DAO vote.':
+    'يسجّل أجهزة كل حساب ومفاتيحه العامة. وتتطلب ترقية الشيفرة تصويتًا علنيًا في ICPanda DAO.',
+  'What to know before you start': 'ما ينبغي معرفته قبل البدء',
+  'File sizes, times and other metadata can still be visible.':
+    'قد تبقى أحجام الملفات والأوقات وبيانات وصفية أخرى مرئية.',
+  'App releases and the cloud service are outside DAO voting.':
+    'إصدارات التطبيقات والخدمة السحابية خارج نطاق تصويت DAO.',
+  'Set up recovery in advance: authorize a second device or save an offline recovery kit.':
+    'جهّز الاسترداد مسبقًا: خوّل جهازًا ثانيًا أو احفظ حزمة استرداد دون اتصال.',
+  'Start on your own.': 'ابدأ بمفردك.',
+  'Share when you are ready.': 'وشارك عندما تكون مستعدًا.',
+  'Read the overview': 'اقرأ النظرة العامة',
+  'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.':
+    'يستمر ذلك العمل في dMsg اليوم، وهو مساحة عمل مشفّرة لكلمات المرور والملفات والبريد على الهواتف والحواسيب. وتبقى شيفرة المراسلة الأولى على السلسلة علنية ضمن أرشيفنا الهندسي.',
   'Domain migration notice': 'إشعار ترحيل النطاق',
   'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
     'سيتوقف نطاق panda.fans في 17 فبراير 2027. انتقل موقع ICPanda DAO إلى pandadao.org.',

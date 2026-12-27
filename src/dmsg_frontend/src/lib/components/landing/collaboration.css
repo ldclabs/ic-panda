@@ -75,6 +75,16 @@
 .home .deep-body {
   padding: 12px 0 30px;
 }
+/* What a visitor opens or switches to arrives; its height never animates, so
+   the page below does not slide while it is being read. */
+@media (prefers-reduced-motion: no-preference) {
+  .home .deep-dive[open] > .deep-body {
+    animation: ev-fade-in 0.24s var(--ease);
+  }
+  .home .mail-compare > [role='tabpanel'] {
+    animation: fade 0.2s;
+  }
+}
 .home .demo-intro {
   max-width: 760px;
   margin-bottom: 24px;
@@ -445,8 +455,11 @@
   line-height: 1.4;
 }
 .home .dark .deep-dive {
-  margin: 30px 0;
   border-color: #426052;
+}
+/* The last disclosure already draws the rule above these notes. */
+.home .deep-dive + .boundary-grid {
+  border-top: 0;
 }
 .home .dark .deep-dive > summary {
   color: #e7f1e8;
@@ -460,6 +473,9 @@
 .home .trust-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 32px;
+}
+.home .dark .trust-grid {
+  border-color: #426052;
 }
 .home .dark .trust-grid p {
   color: #c0d2c5;
@@ -962,11 +978,16 @@ html[dir='rtl'] .home .story-progress {
   color: var(--forest);
   background: #fff;
 }
-.home .mail-tabs button[aria-selected='true']::after {
+.home .mail-tabs button::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
   border-block-end: 2.5px solid var(--forest);
+  transform: scaleX(0);
+  transition: transform 0.2s var(--ease);
+}
+.home .mail-tabs button[aria-selected='true']::after {
+  transform: none;
 }
 .home .mail-tabs button:focus-visible {
   outline-offset: -3px;

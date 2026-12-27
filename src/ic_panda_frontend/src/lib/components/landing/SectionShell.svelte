@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inView } from '$lib/ui/in-view'
   import type { Snippet } from 'svelte'
   import Registration from './Registration.svelte'
 
@@ -20,10 +21,11 @@
   <div class="sheet mx-auto w-full max-w-6xl px-5 md:px-10">
     <Registration />
     <div
-      class="sheet-bar border-ink/10 -mx-5 flex items-center gap-4 border-b px-5 py-4 md:sticky md:top-0 md:z-[1] md:-mx-10 md:px-10"
+      use:inView
+      class="draws sheet-bar border-ink/10 -mx-5 flex items-center gap-4 border-b px-5 py-4 md:sticky md:top-0 md:z-[1] md:-mx-10 md:px-10"
     >
       <span class="eyebrow text-ink tabular-nums">{index}</span>
-      <span class="bg-ink/15 h-px flex-1"></span>
+      <span class="draw-x bg-ink/15 h-px flex-1"></span>
       <span class="eyebrow">{label}</span>
     </div>
     {@render children?.()}

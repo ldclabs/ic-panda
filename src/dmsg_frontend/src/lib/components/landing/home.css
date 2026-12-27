@@ -68,6 +68,21 @@ html:has(.dmsg-site.home) {
   height: 1px;
   background: currentColor;
   opacity: 0.35;
+  transform-origin: left;
+}
+html[dir='rtl'] .home .kicker::after {
+  transform-origin: right;
+}
+/* The rule draws itself as its section scrolls in. Browsers without view
+   timelines show it whole. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home .kicker::after {
+      animation: rule-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
 }
 .home .kicker b {
   font-weight: 600;
@@ -204,14 +219,24 @@ html:has(.dmsg-site.home) {
 /* Sized so the headline and all of Fig. 1 fit a 16-inch MacBook's first
    screen (a 1728 × 960 viewport under the header). */
 
-.home .button.primary .glyph {
-  transition: transform 0.25s var(--ease);
+/* An arrow leans the way it leads. */
+.home :is(.button.primary, .text-link) .glyph {
+  transition: translate 0.2s var(--ease);
 }
-.home .button.primary:hover .glyph-arrow-right {
+.home :is(.button.primary, .text-link):hover .glyph-arrow-right {
   translate: 3px 0;
 }
-html[dir='rtl'] .home .button.primary:hover .glyph-arrow-right {
+.home .text-link:hover .glyph-arrow-up-right {
+  translate: 2px -2px;
+}
+html[dir='rtl']
+  .home
+  :is(.button.primary, .text-link):hover
+  .glyph-arrow-right {
   translate: -3px 0;
+}
+html[dir='rtl'] .home .text-link:hover .glyph-arrow-up-right {
+  translate: -2px -2px;
 }
 
 /* ——— Figures ——— */
@@ -1631,6 +1656,14 @@ html[dir='rtl'] .home .fl-bar {
   outline-color: #7fd1a7;
   outline-offset: 2px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .home .cc-copy .glyph-check {
+    animation: check-in 0.2s var(--ease);
+  }
+  .home .install-line {
+    animation: fade 0.2s;
+  }
+}
 .home :is(.agent-lab, .wallet-lab) {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr) 300px;
@@ -2458,7 +2491,8 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
 .home .trust-grid article {
   display: flex;
   flex-direction: column;
-  padding: 34px 34px 34px 0;
+  padding-block: 34px;
+  padding-inline: 0 34px;
 }
 .home .trust-grid article + article {
   padding-inline-start: 34px;
@@ -2735,6 +2769,17 @@ html[dir='rtl'] .home .switch-row input:checked + .switch::after {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes rule-in {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes line-in {

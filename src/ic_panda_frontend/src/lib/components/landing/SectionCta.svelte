@@ -34,7 +34,7 @@
 
     <Reveal>
       <h2
-        class="font-display mt-14 text-[clamp(3rem,10vw,7rem)] leading-[0.9] font-black tracking-[-0.04em]"
+        class="font-display mt-14 text-[min(11vw,3rem)] leading-[0.9] font-black tracking-[-0.04em] sm:text-[clamp(3rem,10vw,7rem)]"
       >
         {$t('Build the commons.')}
       </h2>
@@ -71,7 +71,7 @@
                   </span>
                 </span>
                 <span
-                  class="text-paper/40 group-hover:text-panda transition-transform duration-200 *:size-5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  class="nudge text-paper/40 group-hover:text-panda *:size-5"
                   aria-hidden="true"><IconArrowRightUp /></span
                 >
               </a>

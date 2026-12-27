@@ -234,3 +234,30 @@ showed public availability. No browser console errors were recorded.
 
 Not run: physical iPhone/iPad installation, Firefox, screen readers or
 native-speaker proofreading. No site was deployed.
+
+### Copy and micro-motion pass (2026-12-27)
+
+Copy changed in all 23 locales: the closing headline no longer says that only
+encrypted copies are sent, because ordinary email also exists; the four trust
+notes and the encrypted-email answer are shorter; and the payment answer now
+lists the yearly Stripe card subscription, which a read-only mainnet query of
+commerce `get_stripe_config` reported as live for Plus, Pro and Max. The German
+page addresses the reader as "Sie" throughout. Both reading guides carry the
+same answers. Footer links to ICPanda point at `https://pandadao.org`.
+
+Motion follows the micro-motion list in `DESIGN.md`. Arrows on primary buttons
+previously jumped on hover because the transition named `transform` while the
+rule moved `translate`; they now ease. Reduced motion also covers
+pseudo-elements. In the trust section, two adjacent disclosures share one rule
+instead of standing 30px apart.
+
+Validation: `svelte-check` reported zero errors and warnings, 7 Node tests and
+212 Vitest tests passed (2 live tests skipped, no environment inputs), and the
+production build passed its public-content checks. Headless Chrome opened the
+production build in all 23 locales at 320, 390, 1024 and 1440px with every
+disclosure open: no horizontal overflow and no page errors. The new motion was
+probed in English, Arabic RTL and reduced motion. Chinese, English, German and
+Arabic screenshots of the changed sections were inspected.
+
+Not run: Firefox, WebKit, physical devices, screen readers or native-speaker
+proofreading. No site was deployed.

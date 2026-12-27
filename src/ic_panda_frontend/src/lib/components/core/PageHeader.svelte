@@ -14,6 +14,7 @@
   import { authStore } from '$lib/stores/auth'
   import { LINKS, NAV } from '$lib/site'
   import { getModalStore } from '$lib/ui/stores'
+  import { tick } from 'svelte'
 
   const modalStore = getModalStore()
 
@@ -22,9 +23,35 @@
   const isApp = $derived(page.url?.pathname.startsWith('/_/') ?? false)
   const anonymous = $derived($authStore.identity.getPrincipal().isAnonymous())
 
-  function isActive(href: string): boolean {
-    return page.url?.pathname === '/' && '/' + page.url.hash === href
-  }
+  /** The section crossing the middle of the viewport, as a nav href. */
+  let current = $state('')
+
+  $effect(() => {
+    if (page.url?.pathname !== '/') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const href = `/#${entry.target.id}`
+          if (entry.isIntersecting) current = href
+          else if (current === href) current = ''
+        }
+      },
+      { rootMargin: '-45% 0px -50% 0px' }
+    )
+    // The sections mount in the same update as the header.
+    void tick().then(() => {
+      for (const { href } of NAV) {
+        const section = document.getElementById(href.slice(2))
+        if (section) observer.observe(section)
+      }
+    })
+
+    return () => {
+      observer.disconnect()
+      current = ''
+    }
+  })
 
   async function handleSignIn() {
     await signIn()
@@ -74,16 +101,11 @@
     <nav class="ms-auto hidden items-center gap-7 md:flex">
       {#each NAV as item (item.href)}
         <a
-          class="text-ink-70 hover:text-ink relative font-mono text-sm transition-colors duration-200"
-          class:!text-ink={isActive(item.href)}
+          class="nav-link text-ink-70 hover:text-ink font-mono text-sm transition-colors duration-200"
+          aria-current={current === item.href ? 'location' : undefined}
           href={item.href}
-          onclick={() => (menuOpen = false)}
+          onclick={() => (menuOpen = false)}>{$t(item.label)}</a
         >
-          {$t(item.label)}
-          {#if isActive(item.href)}
-            <span class="bg-ink absolute -bottom-1.5 left-0 h-px w-full"></span>
-          {/if}
-        </a>
       {/each}
     </nav>
 
@@ -150,7 +172,9 @@
 
   <!-- Mobile menu -->
   {#if menuOpen}
-    <nav class="border-ink/15 bg-paper border-t px-5 pt-2 pb-4 md:hidden">
+    <nav
+      class="mobile-nav border-ink/15 bg-paper border-t px-5 pt-2 pb-4 md:hidden"
+    >
       {#each NAV as item (item.href)}
         <a
           class="border-ink/10 block border-b py-3 font-mono text-sm"
@@ -176,3 +200,49 @@
     </nav>
   {/if}
 </div>
+
+<style>
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -6px;
+    height: 1px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  :global(html[dir='rtl']) .nav-link::after {
+    transform-origin: right;
+  }
+
+  .nav-link[aria-current] {
+    color: var(--ink);
+  }
+
+  .nav-link:hover::after,
+  .nav-link[aria-current]::after {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-link::after {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mobile-nav {
+      animation: menu-in 0.18s ease-out;
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+</style>

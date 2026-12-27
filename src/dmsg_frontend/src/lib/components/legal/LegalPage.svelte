@@ -383,7 +383,7 @@
     ><div class="wrap footer-row"
       ><span
         >{$t('legalBuiltBy')}
-        <a href="https://panda.fans" target="_blank" rel="noopener noreferrer"
+        <a href="https://pandadao.org" target="_blank" rel="noopener noreferrer"
           >ICPanda DAO</a
         ></span
       ><div class="footer-links"

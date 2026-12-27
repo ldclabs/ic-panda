@@ -10,11 +10,32 @@ html[lang='ar'] {
 }
 html:is([lang='zh'], [lang='ru'], [lang='ar']) body,
 html:is([lang='zh'], [lang='ru'], [lang='ar'])
-  :is(.dmsg-site, .display, .font-mono, .eyebrow, .archive-account-menu) {
+  :is(
+    .dmsg-site,
+    .display,
+    .font-mono,
+    .eyebrow,
+    .link-mark:not([dir='ltr']),
+    .btn-ink,
+    .btn-outline,
+    .archive-account-menu
+  ) {
   font-family: var(--locale-font);
 }
-html[lang='ar'] :is(h1, h2, h3, .eyebrow, .display) {
+html[lang='ar'] :is(h1, h2, h3, .eyebrow, .display, .btn-ink, .btn-outline) {
   letter-spacing: normal;
+}
+/* Headline leading is tuned for Latin capitals. Han characters fill their box
+ * and Arabic and Cyrillic marks rise above it, so stacked lines need room. */
+html[lang='zh'] :is(h1, h2, h3):is(.display, .font-display) {
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+html[lang='ar'] :is(h1, h2, h3):is(.display, .font-display) {
+  line-height: 1.3;
+}
+html[lang='ru'] :is(h1, h2, h3):is(.display, .font-display) {
+  line-height: 1.02;
 }
 html[dir='rtl'] .text-left {
   text-align: start;
@@ -49,4 +70,15 @@ html[dir='rtl']
 }
 html[dir='rtl'] .dmsg-site :is(.task-tabs button, .story, .rules) {
   text-align: start;
+}
+
+/* At the narrowest phones a long word in a headline ("Инфраструктура") is
+ * wider than the column, so it may break there. */
+@media (max-width: 359px) {
+  html:not([lang='zh'], [lang='ar'])
+    :is(h1, h2, h3):is(.display, .font-display) {
+    hyphens: auto;
+    hyphenate-limit-chars: 11;
+    overflow-wrap: break-word;
+  }
 }

@@ -3,8 +3,7 @@ import type { Messages } from './en'
 export default {
   'Processing...': '处理中…',
   'Update': '更新',
-  'Explore dMsg': "探索 dMsg 端密",
-  'Useful on your own.': '独享亦得力。',
+  'Explore dMsg': '探索 dMsg 端密',
   'Principal:': 'Principal ID：',
   'Unknown': '未知',
   'Principal ID': 'Principal ID',
@@ -89,7 +88,7 @@ export default {
   'Try another one, this name is occupied': '该名称已被占用，请换一个重试',
   'From Sovereign Minds to Sovereign Markets.': '从自主心智到主权市场。',
   'Open-source infrastructure for persistent intelligence, verifiable markets, and personal control over secrets, identity, and signing.':
-    '赋能持久智能、可验证市场，并将私密数据、数字身份与自主签名掌控权归还给用户的开源基础设施。',
+    '为持久智能、可验证市场，以及个人对私密数据、身份与签名的掌控打造的开源基础设施。',
   'Get in touch': '与我们联系',
   'alink is the preferred way to reach ICPanda DAO.':
     '推荐通过 alink 与 ICPanda DAO 取得联系。',
@@ -111,17 +110,8 @@ export default {
   'Persistent AI cognition': '持久延续的 AI 认知',
   'Markets': '市场',
   'Verifiable capital formation': '可验证的资本形成机制',
-  'Personal Control': '自主掌控',
+  'Personal Control': '个人掌控',
   'Governance · Coordination · Treasury': '治理 · 协作 · 金库',
-  'Useful before you invite anyone. Connected when you choose to share.':
-    '无需邀请他人即可自如使用；当决定分享时，随时安全互联。',
-  'Encrypted on your device': '本地设备端原生加密',
-  'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.':
-    '始终基于本地数据工作、在本机秒级检索，并通过离线后量子恢复纸卡（DMSG-PQK1）或便携 .dmsgvault 导出将恢复权牢牢握在手中。账户恢复与内容恢复清晰隔离。',
-  'Connect with permission': '按需授权连接',
-  'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
-    '连接应用绝不会暴露你的保险库或私钥。权限始终严格限定在你亲自批准的身份、内容与具体操作之内。',
-  'Connected on your terms.': '互联由你做主。',
   'Our History': '工程历程',
   'Engineering that': '历久弥坚的',
   'carries forward.': '工程沉淀。',
@@ -131,9 +121,9 @@ export default {
   'Encrypted messaging': '端到端加密通信',
   'Technical foundation': '坚实技术基石',
   'dMsg began as a decentralized end-to-end encrypted messaging application built fully on the Internet Computer.':
-    'dMsg 最初是一款完全原生构建于 Internet Computer 之上的去中心化端到端加密通信应用。',
+    'dMsg 最初是一款完全构建在 Internet Computer 上的去中心化端到端加密通信应用。',
   'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.':
-    'dMsg 深入探索了自主身份、密文通信、去中心化存储与现代密码学密钥管理，这些前沿理念奠定了随后 ICPanda DAO 基础设施的核心底座。',
+    '它探索了自主身份、加密通信、去中心化存储与密钥管理，这些想法影响了 ICPanda DAO 后来的基础设施。',
   'Explore the Earlier Source': '浏览早期源代码',
   'Build the commons.': '共建公共基础设施。',
   'Protocols become infrastructure when others can build on them.':
@@ -193,7 +183,7 @@ export default {
   'Open by default.': '默认全面开源。',
   'Open infrastructure for': '构建开放基础设施，赋能',
   'intelligence, markets,': '心智智能、去中心化市场，',
-  'and personal control.': '以及个人的绝对掌控。',
+  'and personal control.': '以及个人掌控。',
   'Sovereign AI · Open Protocols': '主权 AI · 开放协议',
   'Give intelligence a past.': '赋予智能以过往记忆。',
   'AI agents should not start from zero every time. Anda develops open protocols, infrastructure, and benchmarks for agents that preserve cognitive state, learn from experience, and let the past meaningfully change future decisions.':
@@ -297,7 +287,7 @@ export default {
   '{amount} tokens refunded. Check your Wallet Balance.':
     '已成功退还 {amount} 枚代币，请查收你的钱包余额。',
   'ICPanda DAO is an on-chain builder collective creating open infrastructure for persistent AI cognition, verifiable crypto capital formation, and personal control over secrets, identity, and signing.':
-    'ICPanda DAO 是一个扎根于链上的建设者共同体，专注于打造开放基础设施，赋能持久演进的 AI 认知、可验证的加密资本形成，以及对私密数据、主权身份与自主签名的绝对掌控。',
+    'ICPanda DAO 是一个链上建设者共同体，为持久的 AI 认知、可验证的加密资本形成，以及个人对私密数据、身份与签名的掌控，打造开放基础设施。',
   'ICP Address:': 'ICP 账户地址：',
   'Copy to clipboard': '复制到剪贴板',
   'Not available': '暂不可用',
@@ -319,28 +309,52 @@ export default {
   'Music': '音乐',
   'Play music': '播放音乐',
   'Pause music': '暂停音乐',
-  "dMsg": "dMsg 端密",
-  "Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers a post-quantum encrypted private workspace for vault, files, email, and local AI approval across mobile, desktop, and CLI.": "Anda 推进持久化机器认知，TokenList 构建可验证的链上资本形成，dMsg 端密则在手机、桌面端与命令行中提供后量子端到端加密的保险库、文件收发、加密邮件与本机 AI 审批。",
-  "iOS · Desktop · CLI": "iOS · 桌面端 · CLI",
-  "Post-quantum vault · Email · AI approval": "后量子保险库 · 加密邮件 · AI 审批",
-  "dMsg · Post-Quantum Workspace · Public On-Chain Rules": "dMsg 端密 · 后量子私密工作台 · 链上规则公开可查",
-  "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
-  "Encrypted on your device.": "内容后量子加密，",
-  "Governed in public.": "规则链上公开可查。",
-  "A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.": "后量子端到端加密私密工作台，统一管理密码、密钥、文件与加密邮件：收件人公钥经 ICP 容器公开认证，文件通过免注册浏览器链接收发，AI 代理操作与混合后量子 COSE 签名均须本机审批。",
-  "Post-quantum encrypted vault": "后量子加密保险库",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.": "以 X-Wing + AES-256-GCM 在本机加密保管密码、动态验证码、API 令牌、SSH 密钥、笔记与本地文件，仅在已授权设备间同步，并支持离线后量子恢复纸卡与便携 .dmsgvault 备份。",
-  "Post-quantum email & file sharing": "后量子邮件与免注册文件收发",
-  "Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.": "收发由 ICP 认证公钥护航的站内后量子端到端加密邮件，接入 @dmsg.net 或自有域名，并通过浏览器免注册链接限时分享或单向收集加密文件。",
-  "Scoped AI permissions via MCP": "MCP 细粒度 AI 权限",
-  "Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.": "为兼容的 AI 客户端签发独立 Agent ID 并按保险库标签、文件夹与频道授予最小权限；密码与 OTP 始终遮蔽，受支持的本机凭据代用须经你逐次批准。",
-  "Hybrid COSE signing & on-chain rules": "混合后量子签名与链上规则",
-  "Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.": "在已授权设备上本机审阅并批准 Ed25519 + ML-DSA-65 混合 COSE 签名与 connect.dmsg.net 请求；账户权限、邮件公钥与容器升级运行在由 ICPanda SNS 公开治理的 ICP 容器上。",
-  "Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.": "原生移动端、桌面端与 CLI 在本机执行混合后量子加密（X-Wing + AES-256-GCM）与混合双签（Ed25519 + ML-DSA-65）；云端基础设施仅存储并投递密文；由 ICPanda SNS Root 控制的 ICP 主网容器公开认证账户权限、邮件公钥与结算规则。",
-  "Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.": "通过 MCP 为 AI 客户端分配独立 Agent ID 并遮蔽密码明文，或经 connect.dmsg.net 免扩展审阅网页签名请求。正式签名与受支持的本机令牌代用始终须经你本人确认。",
-  "Read Architecture & Overview": "阅读端密架构概览",
-  "Get dMsg": "前往 dMsg 端密",
-  "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "这些密码学与去中心化存储沉淀如今驱动着跨 iOS、桌面端、CLI 与 MCP 的新一代后量子 dMsg 端密工作台与加密邮件；早期全链通信源码仍完整公开，作为工程演进归档保留。",
+  'dMsg': 'dMsg 端密',
+  'Get dMsg': '前往 dMsg 端密',
+  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg keeps passwords, files and email encrypted, and leaves AI requests for you to approve.':
+    'Anda 推进持久化机器认知，TokenList 构建可验证的链上资本形成。dMsg 端密加密保管密码、文件和邮件，AI 发起的请求由你批准。',
+  'Mobile · Desktop · CLI': '手机 · 桌面端 · CLI',
+  'Encrypted vault, files and email': '加密的保险库、文件与邮件',
+  'Post-quantum private workspace': '后量子加密工作台',
+  'Private content.': '内容保持私密，',
+  'Public rules.': '规则公开可查。',
+  'dMsg is a post-quantum encrypted workspace for passwords, files and email. Passwords and codes sync between the devices you approve. People you send a file to open it in a browser, without an account.':
+    'dMsg 端密是一个后量子加密工作台，用来保管密码、文件和邮件。密码与验证码在你批准的设备间同步。你分享的文件，对方用浏览器就能打开，无需注册。',
+  'Free to start. No card or token needed.': '免费开始，无需绑卡或代币。',
+  'Passwords in sync, files kept local': '密码同步，文件留在本机',
+  'Keep logins, one-time codes, API tokens, SSH keys and notes in one vault. Files stay on your device until you back them up or share a copy.':
+    '登录信息、验证码、API 令牌、SSH 密钥和笔记集中存放在保险库。文件默认留在本机，只在你备份或分享时上传加密副本。',
+  'Send and collect files by link': '用链接收发文件',
+  'Set an expiry, a download limit and an optional password. Recipients only need a browser. On paid plans, clients can also upload files to you without an account.':
+    '可设有效期、领取次数和口令，对方只需要浏览器。付费套餐还能创建上传链接，客户不用注册就能交文件。',
+  'Email that shows how it is protected': '每封邮件都标明保护方式',
+  'Email between dMsg users is end-to-end encrypted automatically. External mail shows its protection level, and messages from strangers wait in a separate inbox.':
+    '端密用户之间的邮件自动端到端加密。外部邮件会标明保护方式，陌生来信先进入单独的筛查箱。',
+  'You decide what AI can do': 'AI 能做什么，由你决定',
+  'Connect an AI client through MCP and choose the vault tags, folders and channels it can use. Passwords stay masked. Signatures and token use wait for your approval.':
+    '通过 MCP 接入 AI 客户端，指定它能使用的保险库标签、文件夹和频道。密码始终遮蔽，签名和使用令牌前都要你批准。',
+  'fig.02 — where your data lives': '图 02 — 数据存放在哪里',
+  'What your device, the cloud and the blockchain each hold':
+    '设备、云端和链上各自保存的内容',
+  'Your device': '你的设备',
+  'Holds your keys and readable content. Encrypts before upload.':
+    '保存密钥和可读内容，上传前先加密。',
+  'Cloud': '云端',
+  'Stores ciphertext and handles delivery.': '存储密文，并负责投递。',
+  'Records the devices and public keys of each account. Code upgrades need a public ICPanda DAO vote.':
+    '记录每个账户的设备和公钥。升级链上程序，需要 ICPanda DAO 公开投票。',
+  'What to know before you start': '开始前需要知道',
+  'File sizes, times and other metadata can still be visible.':
+    '文件大小、时间等元数据仍可能可见。',
+  'App releases and the cloud service are outside DAO voting.':
+    '客户端发布和云服务不在 DAO 投票范围内。',
+  'Set up recovery in advance: authorize a second device or save an offline recovery kit.':
+    '恢复方式要提前准备：授权第二台设备，或离线保存恢复纸卡。',
+  'Start on your own.': '先给自己用，',
+  'Share when you are ready.': '需要时再分享。',
+  'Read the overview': '阅读产品概览',
+  'That work carries into today’s dMsg, an encrypted workspace for passwords, files and email on phones and computers. The earlier on-chain messaging code stays public as part of our engineering archive.':
+    '这些积累延续到今天的 dMsg 端密：一个在手机和电脑上保管密码、文件和邮件的加密工作台。早期的链上通信源码仍然公开，作为工程档案保留。',
   'Domain migration notice': '域名迁移公告',
   'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
     'panda.fans 将于 2027 年 2 月 17 日停用，ICPanda DAO 官网已迁至 pandadao.org。',
