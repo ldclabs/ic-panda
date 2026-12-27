@@ -1,6 +1,6 @@
 {
   "name": "dmsg-sdk",
-  "version": "0.4.10",
+  "version": "0.5.0",
   "description": "Explicit dMsg third-party contracts and browser integration",
   "type": "module",
   "license": "Apache-2.0",
@@ -58,15 +58,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@icp-sdk/core": "^6.1.0",
-    "@noble/curves": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
-    "@noble/post-quantum": "^0.7.1",
-    "agent-protocols": "0.14.0",
-    "canonicalize": "^4.0.0",
-    "cborg": "^6.2.1"
+    "@icp-sdk/core": "^6.1.5",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1",
+    "@noble/post-quantum": "^0.8.1",
+    "agent-protocols": "0.15.0",
+    "canonicalize": "^5.1.0",
+    "cborg": "^7.0.1"
   },
   "devDependencies": {
-    "typescript": "~7.0.2"
+    "typescript": "~7.1.2"
   }
 }

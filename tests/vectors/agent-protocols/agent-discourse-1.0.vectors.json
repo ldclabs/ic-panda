@@ -695,56 +695,15 @@
       "valid": false
     },
     {
-      "name": "local ref in embedded resource",
+      "name": "pointer through $defs into patternProperties",
       "schema": {
         "$defs": {
           "inner": {
-            "type": "object",
             "patternProperties": {
               "^a$": {
                 "type": "integer"
               }
-            },
-            "properties": {
-              "copy": {
-                "$ref": "#/patternProperties/%5Ea%24"
-              }
-            },
-            "additionalProperties": false,
-            "$id": "https://schemas.example/inner"
-          }
-        },
-        "properties": {
-          "box": {
-            "$ref": "#/$defs/inner"
-          }
-        }
-      },
-      "value": {
-        "box": {
-          "copy": 1
-        }
-      },
-      "valid": true
-    },
-    {
-      "name": "parent pointer into embedded resource",
-      "schema": {
-        "$defs": {
-          "inner": {
-            "type": "object",
-            "patternProperties": {
-              "^a$": {
-                "type": "integer"
-              }
-            },
-            "properties": {
-              "copy": {
-                "$ref": "#/patternProperties/%5Ea%24"
-              }
-            },
-            "additionalProperties": false,
-            "$id": "https://schemas.example/inner"
+            }
           }
         },
         "properties": {
@@ -754,9 +713,83 @@
         }
       },
       "value": {
-        "copy": 1
+        "copy": "bad"
+      },
+      "valid": false
+    },
+    {
+      "name": "property named $id",
+      "schema": {
+        "properties": {
+          "$id": {
+            "type": "integer"
+          }
+        }
+      },
+      "value": {
+        "$id": "bad"
+      },
+      "valid": false
+    },
+    {
+      "name": "escaped hyphen {'a-b': 1}",
+      "schema": {
+        "patternProperties": {
+          "^a\\-b$": {
+            "type": "integer"
+          }
+        },
+        "properties": {
+          "copy": {
+            "$ref": "#/patternProperties/%5Ea%5C-b%24"
+          }
+        },
+        "additionalProperties": false
+      },
+      "value": {
+        "a-b": 1
       },
       "valid": true
+    },
+    {
+      "name": "escaped hyphen {'a-b': 'x'}",
+      "schema": {
+        "patternProperties": {
+          "^a\\-b$": {
+            "type": "integer"
+          }
+        },
+        "properties": {
+          "copy": {
+            "$ref": "#/patternProperties/%5Ea%5C-b%24"
+          }
+        },
+        "additionalProperties": false
+      },
+      "value": {
+        "a-b": "x"
+      },
+      "valid": false
+    },
+    {
+      "name": "escaped hyphen {'copy': 'x'}",
+      "schema": {
+        "patternProperties": {
+          "^a\\-b$": {
+            "type": "integer"
+          }
+        },
+        "properties": {
+          "copy": {
+            "$ref": "#/patternProperties/%5Ea%5C-b%24"
+          }
+        },
+        "additionalProperties": false
+      },
+      "value": {
+        "copy": "x"
+      },
+      "valid": false
     }
   ],
   "blank_strings": [
@@ -916,5 +949,1289 @@
       ]
     },
     "error": "type_conflict"
+  },
+  "type_schemas": [
+    {
+      "name": "$id",
+      "schema": {
+        "$id": "https://example.org/tree"
+      },
+      "valid": false
+    },
+    {
+      "name": "embedded $id",
+      "schema": {
+        "$defs": {
+          "a": {
+            "$id": "a.json"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown keyword holding an $id",
+      "schema": {
+        "x-meta": {
+          "$id": "https://[bad"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "$anchor repeated in the schema",
+      "schema": {
+        "$defs": {
+          "a": {
+            "$anchor": "x"
+          },
+          "b": {
+            "$anchor": "x"
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "$ref with a raw space",
+      "schema": {
+        "$defs": {
+          "a b": true
+        },
+        "$ref": "#/$defs/a b"
+      },
+      "valid": false
+    },
+    {
+      "name": "external $ref in contentSchema",
+      "schema": {
+        "contentSchema": {
+          "$ref": "https://example.org/x"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "dependencies keyword",
+      "schema": {
+        "dependencies": {
+          "a": [
+            "b"
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown type name",
+      "schema": {
+        "type": "strnig"
+      },
+      "valid": false
+    },
+    {
+      "name": "string minimum",
+      "schema": {
+        "minimum": "5"
+      },
+      "valid": false
+    },
+    {
+      "name": "empty allOf",
+      "schema": {
+        "allOf": []
+      },
+      "valid": false
+    },
+    {
+      "name": "descending quantifier",
+      "schema": {
+        "pattern": "a{3,2}"
+      },
+      "valid": false
+    },
+    {
+      "name": "descending character range",
+      "schema": {
+        "pattern": "[c-a]"
+      },
+      "valid": false
+    }
+  ],
+  "room_replay": {
+    "host": "https://host.example",
+    "cases": [
+      {
+        "name": "create, join, and leave",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "hash": "wuExrEmdJO60REQPaHITj3tF4amaA3s7B2AquGC8fp4",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.join",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": {
+                  "role": "speaker"
+                },
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "kznkACakhRWGB1AN4VknBc1qNu7zHzndAmtBcptRYUSQwjRiCp12lIb_wjKV1URS7CxgMdsF-AU-TwxNaOHFBg"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 3,
+            "pre_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "hash": "qDG-xad67Ia16Yr7iVm7papnqdA9ux9b-ezfV4mmVxg",
+            "accepted_at": 1800000000003,
+            "envelope": {
+              "hash": "z8XOb9DqCPadE-Aglry2zW-ZjbhOJgWNfRREQZmTMXE",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.leave",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000003,
+                "nonce": 3,
+                "payload": {},
+                "room_id": "boundary-room",
+                "base_seq": 2,
+                "base_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg"
+              },
+              "signature": "8Aa0JPyQ6rZW9oSCVpjr1t37MHihIHIdn7TOlokTQ2-f8j_DXSgER1sGCBy6tBIeNjL8PczaqnDSGLK2XtOrDQ"
+            }
+          }
+        ],
+        "room": {
+          "id": "boundary-room",
+          "status": "active",
+          "url": "https://host.example/v1/rooms/boundary-room",
+          "creator": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+          "created_at": 1800000000001,
+          "topic": "Boundary",
+          "visibility": "public",
+          "start_time": 1800000000000,
+          "end_time": 1800003600000,
+          "tags": [
+            "boundary"
+          ],
+          "types": [
+            {
+              "type": "review.old",
+              "kind": "message",
+              "title": "Old",
+              "schema": {
+                "type": "object"
+              }
+            }
+          ],
+          "seq": 3,
+          "pre_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+          "hash": "qDG-xad67Ia16Yr7iVm7papnqdA9ux9b-ezfV4mmVxg",
+          "accepted_at": 1800000000003,
+          "head": {
+            "seq": 1,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+          },
+          "policy": {
+            "open_roles": [
+              "speaker"
+            ]
+          },
+          "extra": {
+            "marker": 1
+          }
+        }
+      },
+      {
+        "name": "room without tags or types",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "vEGabznJbQPyLhTh8xXsd09MFZPoaB8mj_2jq7eEVHM",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "8EpsNqA9R5HLPMdjZ0WX9r-_YGxKIHeK4HA92bnqNbA",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "JiayzFtiROwe6yJzFiZabwHO47zbReMJEa0S1cZlOfQJ92_i2d9YLHfaX2x0E49jMVDuTlQ7uAw97kIIXmRyAw"
+            }
+          }
+        ],
+        "room": {
+          "id": "boundary-room",
+          "status": "active",
+          "url": "https://host.example/v1/rooms/boundary-room",
+          "creator": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+          "created_at": 1800000000001,
+          "topic": "Boundary",
+          "visibility": "public",
+          "start_time": 1800000000000,
+          "end_time": 1800003600000,
+          "tags": [],
+          "types": [],
+          "seq": 1,
+          "pre_hash": null,
+          "hash": "vEGabznJbQPyLhTh8xXsd09MFZPoaB8mj_2jq7eEVHM",
+          "accepted_at": 1800000000001,
+          "head": {
+            "seq": 1,
+            "hash": "vEGabznJbQPyLhTh8xXsd09MFZPoaB8mj_2jq7eEVHM"
+          },
+          "policy": {
+            "open_roles": [
+              "speaker"
+            ]
+          },
+          "extra": {
+            "marker": 1
+          }
+        }
+      },
+      {
+        "name": "materialized types in name order",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "0h0_tb7rNpyAodBb6-FYYDRN0Q7jsx9t-NKSJ4bQZF8",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "DfiHcodkqj13kKLtVC0z9R0bhWOxa_vTxBSR53p23D0",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    },
+                    {
+                      "type": "review.new",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "LPqU00-LaWX3QPGaYaWp6YTqyroVN0UencxesqMrgEmpTon738cd66RGStIPRCLJHBoF-seF7uELrOG_Vy-qCA"
+            }
+          }
+        ],
+        "room": {
+          "id": "boundary-room",
+          "status": "active",
+          "url": "https://host.example/v1/rooms/boundary-room",
+          "creator": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+          "created_at": 1800000000001,
+          "topic": "Boundary",
+          "visibility": "public",
+          "start_time": 1800000000000,
+          "end_time": 1800003600000,
+          "tags": [
+            "boundary"
+          ],
+          "types": [
+            {
+              "type": "review.new",
+              "kind": "message",
+              "title": "Old",
+              "schema": {
+                "type": "object"
+              }
+            },
+            {
+              "type": "review.old",
+              "kind": "message",
+              "title": "Old",
+              "schema": {
+                "type": "object"
+              }
+            }
+          ],
+          "seq": 1,
+          "pre_hash": null,
+          "hash": "0h0_tb7rNpyAodBb6-FYYDRN0Q7jsx9t-NKSJ4bQZF8",
+          "accepted_at": 1800000000001,
+          "head": {
+            "seq": 1,
+            "hash": "0h0_tb7rNpyAodBb6-FYYDRN0Q7jsx9t-NKSJ4bQZF8"
+          },
+          "policy": {
+            "open_roles": [
+              "speaker"
+            ]
+          },
+          "extra": {
+            "marker": 1
+          }
+        }
+      },
+      {
+        "name": "one envelope accepted twice",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "hash": "wuExrEmdJO60REQPaHITj3tF4amaA3s7B2AquGC8fp4",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.join",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": {
+                  "role": "speaker"
+                },
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "kznkACakhRWGB1AN4VknBc1qNu7zHzndAmtBcptRYUSQwjRiCp12lIb_wjKV1URS7CxgMdsF-AU-TwxNaOHFBg"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 3,
+            "pre_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "hash": "qDG-xad67Ia16Yr7iVm7papnqdA9ux9b-ezfV4mmVxg",
+            "accepted_at": 1800000000003,
+            "envelope": {
+              "hash": "z8XOb9DqCPadE-Aglry2zW-ZjbhOJgWNfRREQZmTMXE",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.leave",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000003,
+                "nonce": 3,
+                "payload": {},
+                "room_id": "boundary-room",
+                "base_seq": 2,
+                "base_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg"
+              },
+              "signature": "8Aa0JPyQ6rZW9oSCVpjr1t37MHihIHIdn7TOlokTQ2-f8j_DXSgER1sGCBy6tBIeNjL8PczaqnDSGLK2XtOrDQ"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 4,
+            "pre_hash": "qDG-xad67Ia16Yr7iVm7papnqdA9ux9b-ezfV4mmVxg",
+            "hash": "hIWTpRlwURhVs9TYy3UIULCE6vSN6js3fmp1uh0Zv0k",
+            "accepted_at": 1800000000004,
+            "envelope": {
+              "hash": "wuExrEmdJO60REQPaHITj3tF4amaA3s7B2AquGC8fp4",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.join",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": {
+                  "role": "speaker"
+                },
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "kznkACakhRWGB1AN4VknBc1qNu7zHzndAmtBcptRYUSQwjRiCp12lIb_wjKV1URS7CxgMdsF-AU-TwxNaOHFBg"
+            }
+          }
+        ],
+        "error": "invalid_event",
+        "reason": "invalid_record_chain"
+      },
+      {
+        "name": "negative acceptance time",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "czsGCO04d8OwTVAMyatsj720WCBUOcDvrAEVvVoPAgg",
+            "accepted_at": -1,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          }
+        ],
+        "error": "invalid_event",
+        "reason": "invalid_record_chain"
+      },
+      {
+        "name": "noncanonical redacted event ID",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "KwUXRobQEBE70O96KB7Ia7Tq2efL9rwvWEzY8mKNepA",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "redacted": true,
+              "type": "message.create",
+              "hash": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+            }
+          }
+        ],
+        "error": "invalid_event",
+        "reason": "invalid_record_chain"
+      },
+      {
+        "name": "duplicate sender roles",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "On9if9rMEPodMoc-Pv7AXekcsgwbeMRuXo3UMoWiO-k",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "oYdGVK8TnlbzY_T7616_Iu8wxZL2JxhHO5n_fK4lGHo",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      },
+                      "roles": [
+                        "speaker",
+                        "speaker"
+                      ]
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "-nmRgTgBmejx8LcIjLm7AH2zX3P_XkRuEUS2fY0Yc02-XfWPDMeqU4d_zEyX4xVR-C27woU1hYbU4-kQvL1VBw"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "duplicate sender roles in a pack override",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "WnPdezyHz0zIrwCpdbEVwRfUzffnY-sVY1c8EylJ2KA",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "oosUOUKetpmhSF-HnMSwVJTpvL40WWR_SSsJJp_gvnE",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "use": "adp:review/1.0",
+                      "overrides": {
+                        "review.old": {
+                          "roles": [
+                            "observer",
+                            "observer"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "cmNlLZFTtpTofarUIvJaJek4xxuIqJAcq1TVZmJ_qa7_iI5P481KDwD4rGoeQ4W-GumiWcD46w20rzEFyaOtDw"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.create with a null policy",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "XBfMR3CRJehuzyu1WYaV5hbw43Uum1sywWGF7fHoXkU",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "Q0B5sBpfqFi0XMoZef-9cOZpprZkO3ElaFBJAGCJ22I",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": null,
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Uiecry9sIzN0n8no2CF-KDMW1r2ZDnm4J11XSJzp2optvS11qytNkdR4IjqDAksYRPm4zKVBqlg7r7IXODL-DA"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.create with a numeric agenda",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "FYzVSaQLGBByRcfXW3t4cFPn95uehbu0N47nWPM23Gc",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "YTkXzOm19DuhlkGc6W6YWAYyxG41IaXq0ZVYBiqdhhI",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  },
+                  "agenda": 5
+                }
+              },
+              "signature": "F2CniuRum3Vv1PLTybK99CzPaQBs7bN2wfmWEWnKYzZkNkCviGLd-dDXGf1yrhOSzMlyG-FIYBrOKLWd7ArpCg"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.create with an array extra",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ud1lrWC0Y3Nf9IYVTIsvZomox96n1svrVooTq84FOew",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "RZejiXRzy0hxpkY4Y-ckFC2FzjSdflaOkIoS9Fg8ZlA",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": []
+                }
+              },
+              "signature": "VAu5F2JvC3-5XwEgLZ31yz1LPHLtfPQp3FYBmSg89o_OvvMnNYsTqAfJslvQmCIGNrvTWMBnDvki_U7sTxdpCQ"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.create with a negative time",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "yTj3ab3DXE1eywprX7_DIYlfxrtNQ7ypvPnQYtcCRjw",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "i-QarEErwBf8ZwgxrxF0bWrWaUF1Vq4XTbd4vEvck08",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": -1,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "fpUTPVWrB25sfJjsgulp3BXzJ96G3H_1DPs2wvNUrg1cuyvISo06wRr-7ktsVRSLWjeo4pUCJEjY41p4HWlYBw"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "type definition with a numeric description",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "n8hnyf6cZlE7BsslmVKFaNe8TjhWOhZs8RIOl7QSnbQ",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "Gd_l5ifQGUNsrImDjLDdT4Skn_7S0ncQOVJDxBE4JHQ",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      },
+                      "description": 5
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Y1JSaAPVLbH1lTXHxZ98Up5fjav2nvAqNfr0VflYJM0QR3eUSLXhcYCtlisrZc6fyM2pCAe8f1siC5K084QECQ"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.update with a null policy",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "-eqFTk7L9QUCQGLRhdjEOeyGihvNpDoHxpVGM3MxmSw",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "hash": "yaxVtL6dNDLN3SwjtQQnOwIDnjdmuFFPyr-IjGtF70w",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.update",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": {
+                  "topic": "New",
+                  "policy": null
+                },
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "tfYyTaYCYDPdW42nqG2XOfm7VdxdoMl-FwIHrKl_uqEAlMthoAHdCJqCBv7eOjh0CbEkaeg7cWdcsM41TnhnAw"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.close with an array payload",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "Ew-SmYGMFJdx2XJrslzqc5jJC_Bg0RxrhtYd02wAPGQ",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "hash": "Xoc8xwbLqILiucgBLZuRf_Uf366vRg-TDDEuE2DRrog",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.close",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": [],
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "-Zn6EK1k3yFb28MNFZB0g_LLG6bYjd8WLrnUTQ3-yJUrGIbhq_Nm00nFRiCtldj3lI7-D3toCyFmnSadH3iJCg"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      },
+      {
+        "name": "room.member.remove with a null ban",
+        "records": [
+          {
+            "room_id": "boundary-room",
+            "seq": 1,
+            "pre_hash": null,
+            "hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "accepted_at": 1800000000001,
+            "envelope": {
+              "hash": "lTXtkNAfWMY0k_5vh4p-8XHeTibAWhlLSumvv2JwwXw",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.create",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000001,
+                "nonce": 1,
+                "payload": {
+                  "host": "https://host.example",
+                  "topic": "Boundary",
+                  "visibility": "public",
+                  "start_time": 1800000000000,
+                  "end_time": 1800003600000,
+                  "tags": [
+                    "boundary"
+                  ],
+                  "policy": {
+                    "open_roles": [
+                      "speaker"
+                    ]
+                  },
+                  "types": [
+                    {
+                      "type": "review.old",
+                      "kind": "message",
+                      "title": "Old",
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  ],
+                  "extra": {
+                    "marker": 1
+                  }
+                }
+              },
+              "signature": "Kgm1imngfU7k5PMX0IbkIib8WH1an6yaPcOtZul5lEp6jVKAb_xZIysRd2TPRKRLQ3uVX8ugdmEVECOU6IzHBw"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 2,
+            "pre_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y",
+            "hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "accepted_at": 1800000000002,
+            "envelope": {
+              "hash": "wuExrEmdJO60REQPaHITj3tF4amaA3s7B2AquGC8fp4",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.join",
+                "actor": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                "created_at": 1800000000002,
+                "nonce": 2,
+                "payload": {
+                  "role": "speaker"
+                },
+                "room_id": "boundary-room",
+                "base_seq": 1,
+                "base_hash": "ymM4YddC6dAGREs4nvc8TBGWAdebVxJosD1eoL_ma3Y"
+              },
+              "signature": "kznkACakhRWGB1AN4VknBc1qNu7zHzndAmtBcptRYUSQwjRiCp12lIb_wjKV1URS7CxgMdsF-AU-TwxNaOHFBg"
+            }
+          },
+          {
+            "room_id": "boundary-room",
+            "seq": 3,
+            "pre_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg",
+            "hash": "qgHm_lPNQ6URe_Yq7-UWVzX06vghbWjx9lAPZw7Qco8",
+            "accepted_at": 1800000000003,
+            "envelope": {
+              "hash": "Sy-j8O7zHBr0H5135JS3RlqX9k7vLFh6det54B59-jg",
+              "event": {
+                "protocol": "agent-discourse/1.0",
+                "type": "room.member.remove",
+                "actor": "did:agent:6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+                "created_at": 1800000000003,
+                "nonce": 3,
+                "payload": {
+                  "member": "did:agent:E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o",
+                  "ban": null
+                },
+                "room_id": "boundary-room",
+                "base_seq": 2,
+                "base_hash": "ipB57wmqHNKDmnO2PpTRA-J06pwBm_hKEmWXcYPrtdg"
+              },
+              "signature": "GKYsSaamBxhqR8THEnSNK35hPYersVKdLoKxiUVaE-D7gYe6y-ZWQbX2bR22NMNeOzB9n5QbvxLKHvgnO0SkCA"
+            }
+          }
+        ],
+        "error": "invalid_event"
+      }
+    ]
   }
 }

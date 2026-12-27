@@ -6,23 +6,34 @@
   "$defs": {
     "agentId": {
       "type": "string",
-      "pattern": "^did:agent:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$(?![\\s\\S])"
+      "minLength": 53,
+      "maxLength": 53,
+      "pattern": "^did:agent:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
     },
     "hash32": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$(?![\\s\\S])"
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
     },
     "id16": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$(?![\\s\\S])"
+      "minLength": 22,
+      "maxLength": 22,
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
     },
     "signature": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$(?![\\s\\S])"
+      "minLength": 86,
+      "maxLength": 86,
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$"
     },
     "base64url": {
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])?$(?![\\s\\S])"
+      "pattern": "^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])?$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
     },
     "timestampMs": {
       "type": "integer",
@@ -36,11 +47,19 @@
     },
     "httpsOrigin": {
       "type": "string",
-      "pattern": "^https://[^/?#@\\s]+$(?![\\s\\S])",
+      "minLength": 9,
+      "description": "Serialized HTTPS origin (Agent Identity Section 4.4). Full WHATWG URL parsing and origin serialization remain required.",
+      "pattern": "^https://[^/?#@ \\t\\r\\n]+$",
       "not": {
-        "pattern": ":443$(?![\\s\\S])"
-      },
-      "description": "Approximate syntax only. Identity canonical HTTPS origin parsing and serialization are a semantic requirement."
+        "anyOf": [
+          {
+            "pattern": ":443$"
+          },
+          {
+            "pattern": "[\\r\\n]"
+          }
+        ]
+      }
     },
     "mailboxCardPayload": {
       "type": "object",
@@ -91,8 +110,12 @@
       "properties": {
         "media_type": {
           "type": "string",
+          "minLength": 3,
           "maxLength": 127,
-          "pattern": "^[a-z0-9][a-z0-9!#$&^_.+\\-]*/[a-z0-9][a-z0-9!#$&^_.+\\-]*$(?![\\s\\S])"
+          "pattern": "^[a-z0-9][a-z0-9!#$&^_.+\\-]*/[a-z0-9][a-z0-9!#$&^_.+\\-]*$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
         },
         "data": {
           "$ref": "#/$defs/base64url"

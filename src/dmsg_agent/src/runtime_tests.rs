@@ -155,6 +155,7 @@ fn room_with_records(creator: &AgentSigner) -> (RoomResponse, Vec<ServerRecord>)
         language: None,
         policy: None,
         types: Vec::new(),
+        extra: None,
         seq: 1,
         pre_hash: None,
         hash: HEAD.into(),

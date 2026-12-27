@@ -1,0 +1,3 @@
+- Streamline device authorization with single-approval invitations, 8-hex comparison codes, encrypted device names and quota-full replacement.
+- Separate mail lanes, durable outbox sends, Sent bounce indicators, To do view, cancellable snoozes and Passkey v3 login binding.
+- Fix portrait high-megapixel CameraX QR scanning with a viewfinder and flashlight toggle; harden screen-off lock, keystore serialization, lazy attachment reads and performance.

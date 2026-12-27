@@ -5,8 +5,28 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
-## Unreleased
+## 2.3.0
 
+### Build 60 — 2026-12-27
+
+- Streamline device authorization and replacement: upgrade `PairView` to
+  `activeJoinRequest` and `pollJoinProgress` with single-mailbox
+  `dmsg-device-invite/4:` invitations, unified `dmsg-device-enroll/1` request
+  packets, 8-hex comparison codes, `@handle`/AccountId active join resolution,
+  plan quota preflight, quota-full atomic device replacement, encrypted device
+  name/platform sync (`device_meta`), single-approval `EnrollDevice` on
+  upgraded user homes (with automatic fallback for older homes), automatic
+  expiry refresh, deferred presence unlock and auto-trimmed self-replacement
+  handovers.
+- Make email sending and receiving durable and resilient: seal outgoing mail in
+  the outbox before submission so lost replies stay pending with the same
+  request, display SES bounces beside recipients on Sent copies, distinguish
+  permanent refusals (`EMAIL_OUTBOUND_REFUSED`, `EMAIL_TOO_LARGE`) from storage
+  limits, keep all text parts and inline images, honor `Reply-To` and aligned
+  DKIM/SPF when no DMARC policy is published, skip unreadable records without
+  stalling sync, retry Screener decisions idempotently, and advance email key
+  generations and PQMail/1 directory bundle versions above abandoned history
+  after an account history reset.
 - Mail marks, queued messages and Sent copies no longer wait for each other or
   for incoming mail. Each waiting item goes out when it is due, and one that
   fails no longer holds back the rest.
@@ -29,7 +49,9 @@ tracked separately. Build and device-test evidence is recorded in
 - The mail list loads in steps, and a mark updates one message instead of
   rebuilding the list.
 - The first message after creating an account no longer fails with
-  `POLICY_STALE` while the device is still adding its encryption keys.
+  `POLICY_STALE` while the device is still adding its encryption keys; only
+  signing operations wait for key enrollment, eliminating client-lock deadlocks
+  and upload/cursor stalls.
 - A mail draft is saved at least every 2 seconds while you type.
 - With automatic sync off, only what you mark or send goes out.
 - A device whose clock is a few minutes off now says so and asks for automatic
@@ -38,16 +60,33 @@ tracked separately. Build and device-test evidence is recorded in
   characters. Backups made with a shorter password still open.
 - Recovery continues with a new request when a key derivation failed or its
   result expired; it no longer stays on the failed one.
-- Signing in with a Passkey is bound to this device's key, and a sign-in that the
-  network has not caught up with yet is retried instead of failing.
+- Signing in with a Passkey is bound to this device's key (`issue_challenge_v3`),
+  and a sign-in that the network has not caught up with yet is retried instead
+  of failing.
 - A device that already opened an earlier content root downloads only the newer
   ones, so old bundles no longer slow down or block opening the workspace.
 - An interrupted import whose file has changed since starts over with the new
-  content; imports nobody resumes are removed after a month.
+  content; imports nobody resumes are removed after a month, and active import
+  chunks are protected from premature collection.
 - "Upgrade hardware protection" never replaces a key with an equal or weaker one,
   and a temporary Secure Enclave failure no longer marks this device's own
   workspace as moved from another one.
 - Resetting the workspace also removes the hardware keys it used.
+- Harden iOS security, privacy and UI polish: complete `PrivacyInfo.xcprivacy`
+  with `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`), clear unsubmitted
+  PQ recovery kits on exit and stop retaining last QR images in memory, close
+  decrypted previews on backgrounding while keeping recovery cards and share
+  sheets open across Face ID and Control Center, anchor every confirmation
+  dialog beside its triggering control for iOS 26/27 popovers, synchronize
+  background task expiry under one main-actor owner, recheck notification
+  settings before delivery and bound attachment availability checks.
+- Optimize client core and iOS performance: adopt `cbor2` 1.3.2, `cose2` 1.1
+  and `agent-protocols` 0.15.0, offload file-import chunk sealing from the
+  client lock, inline fresh uploads up to 64 KiB, push independent item chains
+  with 8-way concurrency, store cached email attachments as compact binary AEAD
+  chunks, load mail attachments lazily, narrow draft observation, cache
+  calendar-day conversation timelines, harden QR screen/dark-mode decoding and
+  unify file workspace dispatch (removing `LetterWorkspace`).
 
 ## 2.2.8
 

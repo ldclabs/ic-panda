@@ -6,8 +6,25 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
-## [Unreleased]
+## [2.3.0-beta.1] - 2026-12-27
 
+- Streamline device authorization and replacement: introduce single-mailbox
+  `dmsg-device-invite/4:` invitations, unified `dmsg-device-enroll/1` request
+  packets, 8-hex comparison codes, `@handle`/AccountId active join resolution,
+  plan quota preflight, quota-full atomic device replacement, encrypted device
+  name/platform sync (`device_meta`), single-approval `EnrollDevice` on
+  upgraded user homes (with automatic fallback for older homes), and
+  auto-trimmed self-replacement handovers—removing manual Principal and
+  device-ID retyping.
+- Make email sending and receiving durable and resilient: seal outgoing mail in
+  the outbox before submission so lost replies stay pending with the same
+  request, display SES bounces beside recipients on Sent copies, distinguish
+  permanent refusals (`EMAIL_OUTBOUND_REFUSED`, `EMAIL_TOO_LARGE`) from storage
+  limits, keep all text parts and inline images, honor `Reply-To` and aligned
+  DKIM/SPF when no DMARC policy is published, skip unreadable records without
+  stalling sync, retry Screener decisions idempotently, and advance email key
+  generations and PQMail/1 directory bundle versions above abandoned history
+  after an account history reset.
 - Mail marks, queued messages and Sent copies no longer wait for each other or
   for incoming mail. Each waiting item goes out when it is due, and one that
   fails no longer holds back the rest.
@@ -32,7 +49,9 @@ where the client depends on them.
 - The mail list loads in steps, and a mark updates one message instead of
   rebuilding the list.
 - The first message after creating an account no longer fails with
-  `POLICY_STALE` while the device is still adding its encryption keys.
+  `POLICY_STALE` while the device is still adding its encryption keys; only
+  signing operations wait for key enrollment, eliminating client-lock deadlocks
+  and upload/cursor stalls.
 - Saved copies of account pages stay visible after a login expires.
 - `email/outbox` is replaced by `pending/list`, and draft saves answer `saved`,
   `stale` or `consumed`.
@@ -42,16 +61,36 @@ where the client depends on them.
   characters. Backups made with a shorter password still open.
 - Recovery continues with a new request when a key derivation failed or its
   result expired; it no longer stays on the failed one.
-- Signing in with a Passkey is bound to this device's key, and a sign-in that the
-  network has not caught up with yet is retried instead of failing.
+- Signing in with a Passkey is bound to this device's key (`issue_challenge_v3`),
+  and a sign-in that the network has not caught up with yet is retried instead
+  of failing.
 - A device that already opened an earlier content root downloads only the newer
   ones, so old bundles no longer slow down or block opening the workspace.
 - An interrupted import whose file has changed since starts over with the new
-  content; imports nobody resumes are removed after a month.
+  content; imports nobody resumes are removed after a month, and active import
+  chunks are protected from premature collection.
 - "Upgrade hardware protection" never replaces a key with an equal or weaker one,
   and a temporary Secure Enclave failure no longer marks this device's own
   workspace as moved from another one.
 - Resetting the workspace also removes the hardware keys it used.
+- Harden desktop security and reliability: seal Electron fuses (`runAsNode`
+  disabled, cookie encryption, `NODE_OPTIONS`/CLI inspect disabled, embedded
+  ASAR integrity validation and ASAR-only loading), reject userinfo-credentialed
+  external URLs, use fd-based bounded local file reads and session-fenced temp
+  cleanup (removing async drag-start plaintext temp copies), exclude
+  secret-revealing reads from background replay, prune 26 unused window RPCs,
+  avoid cold-start daemon disconnect races and add WebSocket daemon heartbeats.
+- Optimize client core and desktop performance: adopt `cbor2` 1.3.2 and `cose2`
+  1.1, offload file-import chunk sealing from the client lock, inline fresh
+  uploads up to 64 KiB, push independent item chains with 8-way concurrency,
+  store cached email attachments as compact binary AEAD chunks, stream device
+  transfers chunk-by-chunk, harden QR screen/dark-mode decoding, add incremental
+  channel tail fetches (`channel/messages_after`), paginated lightweight
+  `vault/browse` reads, `O(N)` diff/link algorithms, batched email contact
+  lookups, demand-driven countdown clocks and lazy compact JSON locale catalogs.
+- Align `agent-protocols` to `0.15.0` (with synchronized normative fixtures) and
+  update Rust (`dmsg_types`/`dmsg_protocol` `0.5.0`, `serde_jcs` 1, `rpassword`
+  8) and desktop dependencies (Electron `45.8.2`, Svelte `5.63`, Vite `8.4.6`).
 
 ## [2.2.8] - 2026-12-21
 
@@ -1551,6 +1590,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.3.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0-beta.1
 [2.2.8]: https://github.com/ldclabs/ic-panda/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/ldclabs/ic-panda/compare/2.2.6...2.2.7
 [2.2.6]: https://github.com/ldclabs/ic-panda/compare/2.2.5...2.2.6

@@ -116,7 +116,7 @@ codegen-units = 16
 
 [workspace.package]
 edition = "2024"
-version = "3.4.1"
+version = "3.5.0"
 repository = "https://github.com/ldclabs/ic-panda"
 keywords = ["canister", "icp", "panda"]
 categories = ["web-programming"]
@@ -124,7 +124,7 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 # Local dependencies with version requirements for publication.
-dmsg_types = { path = "src/dmsg_types", version = "0.4" }
+dmsg_types = { path = "src/dmsg_types", version = "0.5" }
 ic_message_types = { path = "src/ic_message_types", version = "3" }
 lib_panda = { path = "src/lib_panda", version = "0.2" }
 
@@ -133,7 +133,7 @@ alloy-consensus = "2"
 alloy-eips = "2"
 alloy-primitives = "1"
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
-agent-protocols = { version = "0.14.0", default-features = false }
+agent-protocols = { version = "0.15.0", default-features = false }
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false }
 bytes = "1"
@@ -158,7 +158,7 @@ semver = "1"
 serde = "1"
 serde_bytes = "0.11"
 serde_json = { version = "1", features = ["preserve_order"] }
-serde_jcs = "0.4"
+serde_jcs = "1"
 structured-logger = "1"
 tokio = { version = "1", features = ["full"] }
 tokio-tungstenite = { version = "0.30", default-features = false }
@@ -236,7 +236,7 @@ getrandom = "0.4"
 # patch releases, so upgrades are validated explicitly.
 keyring = "=4.2.0"
 qrcode = { version = "0.15", default-features = false }
-rpassword = "7"
+rpassword = "8"
 rqrr = { version = "0.11", default-features = false }
 # The native clients use libsqlite3-sys. Keep statement caching without the browser Wasm VFS.
 rusqlite = { version = "0.44", default-features = false, features = ["cache"] }

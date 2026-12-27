@@ -3570,10 +3570,10 @@
       ]
     },
     {
-      "name": "base64 trailing bits are semantic",
+      "name": "noncanonical evidence digest trailing bits",
       "layer": "schema",
       "definition": "signedEnvelope",
-      "valid": true,
+      "valid": false,
       "fixture": "noncanonical_digest",
       "changes": []
     },
@@ -3998,7 +3998,7 @@
       "name": "research_noncanonical_profile shape",
       "layer": "schema",
       "definition": "signedEnvelope",
-      "valid": true,
+      "valid": false,
       "fixture": "research_noncanonical_profile",
       "changes": []
     },
@@ -4317,10 +4317,10 @@
       "changes": []
     },
     {
-      "name": "profile digest trailing bits are semantic",
+      "name": "noncanonical profile digest trailing bits",
       "layer": "schema",
       "definition": "signedEnvelope",
-      "valid": true,
+      "valid": false,
       "fixture": "research_noncanonical_profile",
       "changes": []
     },

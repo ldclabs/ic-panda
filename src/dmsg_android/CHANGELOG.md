@@ -2,8 +2,33 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
-## Unreleased
+## 2.3.0
 
+### Build 32 — 2026-12-27
+
+- Streamline device authorization and replacement: introduce single-mailbox
+  `dmsg-device-invite/4:` invitations, unified `dmsg-device-enroll/1` request
+  packets, 8-hex comparison codes, `@handle`/AccountId active join resolution,
+  plan quota preflight, quota-full atomic device replacement, encrypted device
+  name/platform sync (`device_meta`), single-approval `EnrollDevice` on
+  upgraded user homes (with automatic fallback for older homes), and
+  auto-trimmed self-replacement handovers—removing manual Principal and
+  device-ID retyping.
+- Fix CameraX QR scanning on portrait high-megapixel devices by replacing
+  deprecated `imageAnalysisTargetSize` with a sensor-oriented
+  `ResolutionSelector` and stride-downsampling fallback, adding a viewfinder
+  overlay, flashlight toggle and target-specific guidance across all 23 locales,
+  plus downsampled, center-cropped and inverted QR decoding passes in
+  `dmsg_client`.
+- Make email sending and receiving durable and resilient: seal outgoing mail in
+  the outbox before submission so lost replies stay pending with the same
+  request, display SES bounces beside recipients on Sent copies, distinguish
+  permanent refusals (`EMAIL_OUTBOUND_REFUSED`, `EMAIL_TOO_LARGE`) from storage
+  limits, keep all text parts and inline images, honor `Reply-To` and aligned
+  DKIM/SPF when no DMARC policy is published, skip unreadable records without
+  stalling sync, retry Screener decisions idempotently, and advance email key
+  generations and PQMail/1 directory bundle versions above abandoned history
+  after an account history reset.
 - Mail marks, queued messages and Sent copies no longer wait for each other or
   for incoming mail. Each waiting item goes out when it is due, and one that
   fails no longer holds back the rest.
@@ -27,7 +52,9 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 - The mail list loads in steps, and a mark updates one message instead of
   rebuilding the list.
 - The first message after creating an account no longer fails with
-  `POLICY_STALE` while the device is still adding its encryption keys.
+  `POLICY_STALE` while the device is still adding its encryption keys; only
+  signing operations wait for key enrollment, eliminating client-lock deadlocks
+  and upload/cursor stalls.
 - A mail draft is saved at least every 2 seconds while you type.
 - With automatic sync off, only what you mark or send goes out.
 - A device whose clock is a few minutes off now says so and asks for automatic
@@ -36,14 +63,32 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
   characters. Backups made with a shorter password still open.
 - Recovery continues with a new request when a key derivation failed or its
   result expired; it no longer stays on the failed one.
-- Signing in with a Passkey is bound to this device's key, and a sign-in that the
-  network has not caught up with yet is retried instead of failing.
+- Signing in with a Passkey is bound to this device's key (`issue_challenge_v3`),
+  and a sign-in that the network has not caught up with yet is retried instead
+  of failing.
 - A device that already opened an earlier content root downloads only the newer
   ones, so old bundles no longer slow down or block opening the workspace.
 - An interrupted import whose file has changed since starts over with the new
-  content; imports nobody resumes are removed after a month.
+  content; imports nobody resumes are removed after a month, and active import
+  chunks are protected from premature collection.
 - "Upgrade hardware protection" never replaces a key with an equal or weaker one.
 - Resetting the workspace also removes the hardware keys it used.
+- Harden Android security, lifecycle and reliability: lock on
+  `ACTION_SCREEN_OFF` even while backgrounded, gate all external activity,
+  picker, permission and Play billing lock exemptions post-launch, unconceal
+  failed or cancelled transitions cleanly, serialize `AndroidKeyStore` access
+  and trust-anchor verification, fix persisted background `JobInfo` crashes
+  while keeping transfer jobs persisted across restarts, receive legacy letters
+  on newly paired devices, preserve foldable posture state and keep screen bar
+  actions current when page data arrives early.
+- Optimize client core and Android performance: adopt `cbor2` 1.3.2, `cose2` 1.1
+  and `agent-protocols` 0.15.0, offload file-import chunk sealing from the
+  client lock, inline fresh uploads up to 64 KiB, push independent item chains
+  with 8-way concurrency, store cached email attachments as compact binary AEAD
+  chunks, add single-pass lazy email attachment decryption
+  (`email_reader_view`) and binary thumbnails (`file_thumbnail`), prune Compose
+  recompositions and idle polling, and consolidate confirmation dialogs, library
+  file pickers and sidecar crypto helpers.
 
 ## 2.2.8
 

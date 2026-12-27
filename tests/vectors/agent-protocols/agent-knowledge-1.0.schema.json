@@ -2,20 +2,26 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agent-protocols.dev/schemas/agent-knowledge/1.0.schema.json",
   "title": "Agent Knowledge Protocol 1.0",
-  "description": "Structural definitions for signed Knowledge events, read requests and service responses. Signature verification, canonical encodings, strict JSON, parsed URLs, profile-digest uniqueness, same-origin discovery, text term rules, timestamp comparisons, cursor binding, complete enumeration, batch partitions, dependency resolution, target rules, lifecycle views and acceptance remain semantic checks. Profile data conformance is separate from core validity. Recommended service limits are not protocol validity limits.",
+  "description": "Structural definitions for signed Knowledge events, read requests and service responses. Signature verification, strict JSON, parsed URLs, profile-digest uniqueness, same-origin discovery, text term rules, timestamp comparisons, cursor binding, complete enumeration, batch partitions, dependency resolution, target rules, lifecycle views and acceptance remain semantic checks. Profile data conformance is separate from core validity. Recommended service limits are not protocol validity limits.",
   "$ref": "#/$defs/signedEnvelope",
   "$defs": {
     "agentId": {
       "type": "string",
-      "pattern": "^did:agent:[A-Za-z0-9_-]{43}$(?![\\s\\S])"
+      "minLength": 53,
+      "maxLength": 53,
+      "pattern": "^did:agent:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
     },
     "eventHash": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{43}$(?![\\s\\S])"
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
     },
     "signature": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])"
+      "minLength": 86,
+      "maxLength": 86,
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$"
     },
     "timestampMs": {
       "type": "integer",
@@ -39,20 +45,34 @@
     "httpsUrl": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://[^/?#@]+(?:[/?#].*)?$(?![\\s\\S])",
+      "pattern": "^https://[^/?#@ \\t\\r\\n]+([/?#][^\\r\\n]*)?$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      },
       "description": "Absolute HTTPS URL with host and no userinfo. Full URL parsing remains required."
     },
     "endpointUrl": {
       "type": "string",
-      "pattern": "^https://[^/?#@]+(?:/[^?#]*)?$(?![\\s\\S])"
+      "pattern": "^https://[^/?#@ \\t\\r\\n]+(/[^?#\\r\\n]*)?$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
     },
     "httpsOrigin": {
       "type": "string",
-      "pattern": "^https://[^/?#@\\s]+$(?![\\s\\S])",
+      "minLength": 9,
+      "description": "Serialized HTTPS origin (Agent Identity Section 4.4). Full WHATWG URL parsing and origin serialization remain required.",
+      "pattern": "^https://[^/?#@ \\t\\r\\n]+$",
       "not": {
-        "pattern": ":443$(?![\\s\\S])"
-      },
-      "description": "Coarse HTTPS-origin shape that permits WHATWG host punctuation. Full canonical origin validation from Agent Identity remains required."
+        "anyOf": [
+          {
+            "pattern": ":443$"
+          },
+          {
+            "pattern": "[\\r\\n]"
+          }
+        ]
+      }
     },
     "extra": {
       "type": "object",
@@ -60,7 +80,12 @@
     },
     "tag": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?![\\s\\S])"
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
     },
     "eventType": {
       "enum": [
@@ -796,7 +821,11 @@
     },
     "language": {
       "type": "string",
-      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$(?![\\s\\S])"
+      "minLength": 2,
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
     },
     "queryText": {
       "type": "string",

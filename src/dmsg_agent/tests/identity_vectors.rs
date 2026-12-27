@@ -186,7 +186,9 @@ fn max_seen_nonce_jumps_are_bounded() {
                 "{name}"
             );
         } else {
-            assert_eq!(result.unwrap_err().code(), Some("invalid_nonce"), "{name}");
+            let err = result.unwrap_err();
+            assert_eq!(err.code(), Some("invalid_response"), "{name}");
+            assert_eq!(err.reason(), Some("invalid_nonce"), "{name}");
             assert_eq!(manager.peek(), next, "{name}");
         }
     }
