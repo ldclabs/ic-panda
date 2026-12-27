@@ -553,14 +553,13 @@ brew install xcodegen
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 ```
 
-脚本取 `project.yml` 中主 App 和所有扩展的最大 `CURRENT_PROJECT_VERSION`
-加一，统一写回所有目标，保留其余配置和已有改动；`MARKETING_VERSION` 不变。
-例如主 App 为 `4`、扩展为 `3` 时，下次会统一生成 `0.1.0 (5)`。
-需要更改产品版本号时，先把所有目标的 `MARKETING_VERSION` 改为同一版本。
-构建号依据本地文件递增，不查询 App Store Connect；在其他机器上传过构建时，
-先同步已提交的构建号，或把本地最大构建号更新到已使用的编号。
+脚本直接使用 `project.yml` 中已配置的 `MARKETING_VERSION` 和
+`CURRENT_PROJECT_VERSION`，不自动递增构建号，也不修改 `project.yml`。
+主 App 和所有扩展的 `MARKETING_VERSION` 与整数 `CURRENT_PROJECT_VERSION`
+必须保持一致。需要发布新版本或新构建时，请先手动更新 `project.yml` 中所有目标的
+版本号或构建号。
 
-可以先预览，不修改文件或执行构建：
+可以先预览，不执行构建或导出：
 
 ```sh
 python3 scripts/ios/testflight.py --dry-run
@@ -578,11 +577,11 @@ python3 scripts/ios/testflight.py \
 三个参数必须一起提供，并会同时传给归档和导出阶段的 `xcodebuild`。
 密钥需要本团队的开发者资源及分发签名权限；APNs 或 Sign in with Apple 的 `.p8`
 不能替代 App Store Connect API Key。私钥放在仓库之外，脚本只传入文件路径，
-不会复制私钥到产物目录。参数不完整或私钥文件不可读时，在递增构建号前报错。
+不会复制私钥到产物目录。参数不完整或私钥文件不可读时，在归档和导出前报错。
 
 使用 Xcode 账号时，脚本先检查已保存的账号登记。如果 Xcode 的已知账号列表明确为空，
-且本地没有本团队带私钥的 Apple Distribution / iPhone Distribution 身份，脚本在递增
-构建号、编译和创建导出目录之前停止。已打开的 Xcode 仍可能显示内存中的登录状态，
+且本地没有本团队带私钥的 Apple Distribution / iPhone Distribution 身份，脚本在编译
+和创建导出目录之前停止。已打开的 Xcode 仍可能显示内存中的登录状态，
 而新的 `xcodebuild` 进程读不到它。检查只读取账号登记和签名身份元数据，不读取密钥、
 修改 Xcode 偏好或注销账号。API Key 跳过该检查；已有本地分发身份、未知账号存储格式或
 无法读取诊断信息时，仍交给 Xcode 实际校验。此检查不能保证账号未过期、团队权限或描述文件有效。
@@ -605,8 +604,8 @@ src/dmsg_ios/.build/TestFlight-0.1.0-5/
     └── dMsg.ipa.sha256
 ```
 
-输出目录被 Git 忽略且不会覆盖已有同名目录。开始构建后即保留递增后的编号；
-如果归档失败，查看 `archive.log`，修复后重新执行会使用下一个编号。
+输出目录被 Git 忽略且不会覆盖已有同名目录。如果归档失败，查看 `archive.log`，
+修复后清理或删除该失败输出目录（或手动更新构建号）再重新执行。
 如果归档成功但导出失败，修复签名配置后可直接重试已有归档：
 
 ```sh
@@ -615,20 +614,19 @@ python3 scripts/ios/testflight.py \
 ```
 
 使用 API Key 时，在此命令后追加相同的三个认证参数。
-`--export-archive` 从归档读取团队、版本和主 App/扩展信息，不读取或修改
-`project.yml`，不递增构建号，不重新编译，也不要求安装 Rust 或 XcodeGen。
+`--export-archive` 从归档读取团队、版本和主 App/扩展信息，不读取
+`project.yml`，不重新编译，也不要求安装 Rust 或 XcodeGen。
 每次重试在归档旁创建独立的 `Export-*/` 目录，包含本次 `ExportOptions.plist`、
 `export.log` 和 `Distribution/`；原来的归档、日志和 IPA 保留。
 可以追加 `--dry-run` 只检查归档，不导出或创建目录。
 
-将 `project.yml` 的构建号变更随代码提交，便于下次更新和其他机器接续。
 脚本打包当前工作区，未提交改动也会包含在内；打包期间不要同时修改源码或运行另一套
 原生构建。脚本不自动执行完整单元/UI 测试，发布前仍按上面的 `verify.sh` 验证。
 
 生成后，在 Apple **Transporter** 中添加 `Distribution/dMsg.ipa` 并点击“交付”。
 也可以用以下入口打开归档，再在新打开的 Xcode Organizer 窗口选择
 **Distribute App → App Store Connect → Upload**；取消勾选
-**Manage version and build numbers** 可保留脚本分配的构建号。
+**Manage version and build numbers** 可保留 `project.yml` 指定的构建号。
 
 ```sh
 bash scripts/ios/open-organizer.sh src/dmsg_ios/.build/TestFlight-0.1.0-5/dMsg.xcarchive

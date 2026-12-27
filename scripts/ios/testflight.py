@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Increment the iOS build number, archive Release, and export a TestFlight IPA."""
+"""Archive Release and export a TestFlight IPA using project.yml's version and build number."""
 import argparse
 from collections import Counter
 import fcntl
@@ -17,14 +17,10 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD_SETTING = re.compile(
-    r"^([ \t]*CURRENT_PROJECT_VERSION:[ \t]*)([\"']?)([0-9]+)\2([ \t]*(?:#[^\n]*)?)$",
-    re.MULTILINE,
-)
 
 
-def next_build(source, spec):
-    """Use XcodeGen's parsed settings; edit only the existing build-number scalars."""
+def project_metadata(spec):
+    """Read and validate the configured version, build number, team and bundles from XcodeGen."""
     targets = {
         name: target["settings"]["base"]
         for name, target in spec["targets"].items()
@@ -32,12 +28,11 @@ def next_build(source, spec):
     }
     if "dMsg" not in targets:
         raise ValueError("project.yml must contain the dMsg application")
-    builds = [str(settings.get("CURRENT_PROJECT_VERSION", "")) for settings in targets.values()]
-    if any(not re.fullmatch(r"[0-9]+", build) for build in builds):
-        raise ValueError("Each app/extension needs an integer CURRENT_PROJECT_VERSION in settings.base")
-    matches = list(BUILD_SETTING.finditer(source))
-    if Counter(match[3] for match in matches) != Counter(builds):
-        raise ValueError("Unexpected build-number layout/overrides in project.yml; no files changed")
+    builds = {str(settings.get("CURRENT_PROJECT_VERSION", "")) for settings in targets.values()}
+    if len(builds) != 1 or not re.fullmatch(r"[0-9]+", next(iter(builds))):
+        raise ValueError(
+            "The app and all extensions must have the same integer CURRENT_PROJECT_VERSION in settings.base"
+        )
     versions = {str(settings.get("MARKETING_VERSION", "")) for settings in targets.values()}
     if len(versions) != 1 or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,2}", next(iter(versions))):
         raise ValueError("The app and all extensions must have the same numeric MARKETING_VERSION")
@@ -47,9 +42,7 @@ def next_build(source, spec):
     bundle_ids = {settings["PRODUCT_BUNDLE_IDENTIFIER"] for settings in targets.values()}
     if len(bundle_ids) != len(targets):
         raise ValueError("App/extension bundle identifiers must be unique")
-    build = str(max(map(int, builds)) + 1)
-    updated = BUILD_SETTING.sub(lambda m: f"{m[1]}{m[2]}{build}{m[2]}{m[4]}", source)
-    return updated, versions.pop(), build, team, bundle_ids
+    return versions.pop(), builds.pop(), team, bundle_ids
 
 
 def run_logged(command, log_path, *, env=None):
@@ -103,7 +96,7 @@ def authentication_args(key_path, key_id, issuer_id):
         raise ValueError("Pass --authentication-key-path, --authentication-key-id and "
                          "--authentication-key-issuer-id together (App Store Connect team API key)")
     key_path = Path(key_path).expanduser().resolve()
-    # Check readability before reserving a build number; never copy or print the key.
+    # Check readability before starting an archive or export; never copy or print the key.
     with key_path.open("rb"):
         pass
     return ["-authenticationKeyPath", str(key_path), "-authenticationKeyID", key_id,
@@ -111,7 +104,7 @@ def authentication_args(key_path, key_id, issuer_id):
 
 
 def check_signing_account(team, auth_args=()):
-    """Catch an empty saved account list before spending a build number on cloud signing."""
+    """Catch an empty saved account list before starting cloud signing."""
     if auth_args:
         return
     # A running Xcode can retain an account after its persisted list has become empty.
@@ -146,7 +139,7 @@ def check_signing_account(team, auth_args=()):
         "process cannot use that in-memory login. In Xcode Settings > Apple Accounts, "
         "use Sign In to authenticate the same account again, then retry. Alternatively, "
         "pass the three --authentication-key-* options for an App Store Connect team API key.\n"
-        "No build number was changed and no archive or export was started."
+        "No archive or export was started."
     )
 
 
@@ -213,8 +206,8 @@ def export_archive(archive, output, version, build, team, bundle_ids, auth_args=
                   "Local signing requires an Apple Distribution certificate WITH its private key; "
                   "Apple Development and Developer ID Application cannot replace it.", file=sys.stderr)
         retry = ["python3", str(ROOT / "scripts/ios/testflight.py"), "--export-archive", str(archive)]
-        raise RuntimeError(f"{error}\nArchive retained. Retry without rebuilding or incrementing "
-                           f"the build number:\n{shlex.join(retry)}\n"
+        raise RuntimeError(f"{error}\nArchive retained. Retry export without rebuilding:\n"
+                           f"{shlex.join(retry)}\n"
                            "Add the same --authentication-key-* options if using an API key.") from error
     ipas = list((output / "Distribution").glob("*.ipa"))
     if len(ipas) != 1:
@@ -235,25 +228,19 @@ def export_archive(archive, output, version, build, team, bundle_ids, auth_args=
 
 def package(dry_run, auth_args=()):
     project = ROOT / "src/dmsg_ios/project.yml"
-    source = project.read_text()
     spec = json.loads(subprocess.check_output(
         ["xcodegen", "dump", "--spec", str(project), "--type", "json"], cwd=ROOT, text=True
     ))
-    updated, version, build, team, bundle_ids = next_build(source, spec)
+    version, build, team, bundle_ids = project_metadata(spec)
     output = ROOT / f"src/dmsg_ios/.build/TestFlight-{version}-{build}"
-    print(f"Next build: {version} ({build}); {len(bundle_ids)} bundles; team {team}", flush=True)
+    print(f"Build: {version} ({build}); {len(bundle_ids)} bundles; team {team}", flush=True)
     print(f"Output: {output}", flush=True)
     if dry_run:
-        print("Dry run: no files changed; no archive, export or upload performed.")
+        print("Dry run: no archive, export or upload performed.")
         return
     check_signing_account(team, auth_args)
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "dMsg.xcarchive"
-    # Keep existing edits and formatting, and never reset the number after a failure.
-    if project.read_text() != source:
-        raise RuntimeError("project.yml changed during preflight; rerun with the current settings")
-    project.write_text(updated)
-    print(f"Updated project.yml to build {build}. This number is retained if packaging fails.", flush=True)
     run_logged(["bash", "scripts/ios/archive.sh", "--archive-path", str(archive),
                 "-allowProvisioningUpdates", *auth_args], output / "archive.log")
     export_archive(archive, output, version, build, team, bundle_ids, auth_args)
@@ -265,7 +252,7 @@ def retry_export(archive, dry_run, auth_args=()):
     print(f"Existing archive: {version} ({build}); {len(bundle_ids)} bundles; team {team}\n"
           f"Archive: {archive}", flush=True)
     if dry_run:
-        print("Dry run: no files changed; no archive, export or upload performed.")
+        print("Dry run: no archive, export or upload performed.")
         return
     check_signing_account(team, auth_args)
     # Keep every earlier attempt's logs and IPA, including a partially failed export.
@@ -277,9 +264,9 @@ def retry_export(archive, dry_run, auth_args=()):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
-                        help="preview the next build or inspect an existing archive without changing files")
+                        help="preview the configured build or inspect an existing archive without building or exporting")
     parser.add_argument("--export-archive", type=Path, metavar="XCARCHIVE",
-                        help="export an existing archive without rebuilding or changing project.yml")
+                        help="export an existing archive without rebuilding")
     parser.add_argument("--authentication-key-path", metavar="P8",
                         help="App Store Connect team API private key file (kept outside the repository)")
     parser.add_argument("--authentication-key-id", metavar="KEY_ID")
@@ -322,5 +309,5 @@ if __name__ == "__main__":
         print(f"TestFlight packaging failed: {error}", file=sys.stderr)
         sys.exit(1)
     except KeyboardInterrupt:
-        print("\nPackaging interrupted. The reserved build number and logs are retained.", file=sys.stderr)
+        print("\nPackaging interrupted. Logs are retained.", file=sys.stderr)
         sys.exit(130)
