@@ -1,6 +1,6 @@
 # Dapatkan bantuan untuk dMsg
 
-Kemas kini terakhir: 2026-12-03.
+Kemas kini terakhir: 2026-12-27.
 
 dMsg dibangunkan secara terbuka oleh ICPanda DAO. Bagi masalah yang boleh diulang, buka GitHub issue; untuk pertanyaan, tanya dalam komuniti.
 
@@ -10,7 +10,7 @@ dMsg dibangunkan secara terbuka oleh ICPanda DAO. Bagi masalah yang boleh diulan
 - **Laporan pepijat:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) untuk masalah laman web, aplikasi lama, aplikasi desktop, mudah alih atau CLI, atau canister.
 - **Soalan dan komuniti:** [komuniti ICPanda di OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Berita dan pengumuman:** [@ICPandaDAO di X](https://x.com/ICPandaDAO).
-- **Menghubungi DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Menghubungi DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Aplikasi lama
 
@@ -33,7 +33,7 @@ Jangan sekali-kali menghantar bahan pemulihan, PQ Recovery Kit luar talian, sand
 
 ## Laporan keselamatan
 
-Jangan siarkan butiran kerentanan dalam issue awam. Hubungi kami secara tertutup melalui [al.ink/ICPanda](https://al.ink/ICPanda) dengan ringkasan ringkas dan kami akan mengatur cara selamat untuk berkongsi butiran.
+Jangan siarkan butiran kerentanan dalam issue awam. Hubungi kami secara tertutup melalui [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) dengan ringkasan ringkas dan kami akan mengatur cara selamat untuk berkongsi butiran.
 
 ## Dasar
 

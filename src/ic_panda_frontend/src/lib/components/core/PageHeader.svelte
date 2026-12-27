@@ -27,8 +27,14 @@
   let current = $state('')
 
   $effect(() => {
-    if (page.url?.pathname !== '/') return
+    if (
+      page.url?.pathname !== '/' ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return
+    }
 
+    let active = true
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -41,6 +47,7 @@
     )
     // The sections mount in the same update as the header.
     void tick().then(() => {
+      if (!active) return
       for (const { href } of NAV) {
         const section = document.getElementById(href.slice(2))
         if (section) observer.observe(section)
@@ -48,6 +55,7 @@
     })
 
     return () => {
+      active = false
       observer.disconnect()
       current = ''
     }

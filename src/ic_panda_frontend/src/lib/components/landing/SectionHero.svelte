@@ -47,7 +47,9 @@
       <a class="btn-ink press" href="#panda">{$t('Explore PANDA')}</a>
       <a class="btn-outline press" href="#projects">
         {$t('What We Build')}
-        <span class="nudge-down *:size-4"><IconArrowDownLine /></span>
+        <span class="nudge-down *:size-4" aria-hidden="true"
+          ><IconArrowDownLine /></span
+        >
       </a>
     </div>
 

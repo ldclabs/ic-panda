@@ -1,6 +1,6 @@
 # dMsg のヘルプ
 
-最終更新日：2026-12-03。
+最終更新日：2026-12-27。
 
 dMsg は ICPanda DAO により公開開発されています。再現できる不具合は GitHub issue を作成し、一般的なご質問はコミュニティでお尋ねください。
 
@@ -10,7 +10,7 @@ dMsg は ICPanda DAO により公開開発されています。再現できる�
 - **不具合報告**：ウェブサイト、旧版アプリ、デスクトップ・モバイル・CLI アプリ、またはキャニスターに関する問題は [GitHub issues](https://github.com/ldclabs/ic-panda/issues) へご報告ください。
 - **質問とコミュニティ**：[OpenChat の ICPanda コミュニティ](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai)。
 - **ニュースとお知らせ**：[X の @ICPandaDAO](https://x.com/ICPandaDAO)。
-- **DAO への連絡**：[al.ink/ICPanda](https://al.ink/ICPanda)。
+- **DAO への連絡**：[dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO)。
 
 ## 旧版アプリ
 
@@ -33,7 +33,7 @@ dMsg は ICPanda DAO により公開開発されています。再現できる�
 
 ## セキュリティ報告
 
-脆弱性の詳細をパブリック issue に投稿しないでください。短い概要を添えて [al.ink/ICPanda](https://al.ink/ICPanda) から非公開でご連絡いただければ、安全に詳細を共有する方法をご案内します。
+脆弱性の詳細をパブリック issue に投稿しないでください。短い概要を添えて [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) から非公開でご連絡いただければ、安全に詳細を共有する方法をご案内します。
 
 ## ポリシー
 

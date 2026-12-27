@@ -1,6 +1,6 @@
 # dMsg کے ساتھ مدد حاصل کریں
 
-آخری تازہ کاری: 2026-12-03۔
+آخری تازہ کاری: 2026-12-27۔
 
 dMsg کو ICPanda DAO کی جانب سے عوامی طور پر تیار کیا جاتا ہے۔ کسی قابلِ تکرار مسئلے کے لیے GitHub issue کھولیں اور سوالات کے لیے کمیونٹی سے رجوع کریں۔
 
@@ -10,7 +10,7 @@ dMsg کو ICPanda DAO کی جانب سے عوامی طور پر تیار کیا 
 - **بگ رپورٹس:** ویب سائٹ، پرانی ایپ، ڈیسک ٹاپ، موبائل یا CLI ایپس یا کینسٹرز کے مسائل کے لیے [GitHub issues](https://github.com/ldclabs/ic-panda/issues)۔
 - **سوالات اور کمیونٹی:** [OpenChat پر ICPanda کمیونٹی](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai)۔
 - **خبریں اور اعلانات:** [X پر @ICPandaDAO](https://x.com/ICPandaDAO)۔
-- **DAO سے رابطہ:** [al.ink/ICPanda](https://al.ink/ICPanda)۔
+- **DAO سے رابطہ:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO)۔
 
 ## پرانی ایپ
 
@@ -33,7 +33,7 @@ dMsg کو ICPanda DAO کی جانب سے عوامی طور پر تیار کیا 
 
 ## سکیورٹی رپورٹس
 
-کمزوریوں کی تفصیلات عوامی issue میں شائع نہ کریں۔ مختصر خلاصے کے ساتھ [al.ink/ICPanda](https://al.ink/ICPanda) پر نجی طور پر رابطہ کریں، ہم تفصیلات شیئر کرنے کا محفوظ طریقہ ترتیب دیں گے۔
+کمزوریوں کی تفصیلات عوامی issue میں شائع نہ کریں۔ مختصر خلاصے کے ساتھ [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) پر نجی طور پر رابطہ کریں، ہم تفصیلات شیئر کرنے کا محفوظ طریقہ ترتیب دیں گے۔
 
 ## پالیسیاں
 

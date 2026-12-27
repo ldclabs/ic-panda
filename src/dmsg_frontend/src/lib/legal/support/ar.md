@@ -1,6 +1,6 @@
 # الحصول على المساعدة في dMsg
 
-آخر تحديث: 2026-12-03.
+آخر تحديث: 2026-12-27.
 
 يُطوّر dMsg علناً بواسطة ICPanda DAO. للمشكلات القابلة لإعادة الإنتاج افتح بلاغاً على GitHub، وللاستفسارات اسأل المجتمع.
 
@@ -10,7 +10,7 @@
 - **الإبلاغ عن الأخطاء:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) لمشكلات الموقع أو التطبيق القديم أو تطبيقات سطح المكتب والهاتف وCLI أو الحاويات.
 - **الأسئلة والمجتمع:** [مجتمع ICPanda على OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **الأخبار والإعلانات:** [@ICPandaDAO على X](https://x.com/ICPandaDAO).
-- **التواصل مع DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **التواصل مع DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## التطبيق القديم
 
@@ -33,7 +33,7 @@
 
 ## تقارير الأمان
 
-لا تنشر تفاصيل الثغرات الأمنية في بلاغ عام. تواصل معنا سراً عبر [al.ink/ICPanda](https://al.ink/ICPanda) مع ملخص قصير وسنرتّب وسيلة آمنة لمشاركة التفاصيل.
+لا تنشر تفاصيل الثغرات الأمنية في بلاغ عام. تواصل معنا سراً عبر [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) مع ملخص قصير وسنرتّب وسيلة آمنة لمشاركة التفاصيل.
 
 ## السياسات
 

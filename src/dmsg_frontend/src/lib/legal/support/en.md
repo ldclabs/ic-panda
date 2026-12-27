@@ -1,6 +1,6 @@
 # Get help with dMsg
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-27.
 
 dMsg is built in public by ICPanda DAO. For a problem you can reproduce, open a GitHub issue. For questions, ask the community.
 
@@ -10,7 +10,7 @@ dMsg is built in public by ICPanda DAO. For a problem you can reproduce, open a 
 - **Bug reports:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) for problems with the website, the legacy app, the desktop, mobile or CLI apps, or the canisters.
 - **Questions and community:** the [ICPanda community on OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **News and announcements:** [@ICPandaDAO on X](https://x.com/ICPandaDAO).
-- **Reaching the DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Reaching the DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Legacy app
 
@@ -33,7 +33,7 @@ Never send anyone your recovery materials, offline PQ Recovery Kit, backups, see
 
 ## Security reports
 
-Do not post vulnerability details in a public issue. Contact us privately through [al.ink/ICPanda](https://al.ink/ICPanda) with a short summary, and we will arrange a secure way to share the details.
+Do not post vulnerability details in a public issue. Contact us privately through [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) with a short summary, and we will arrange a secure way to share the details.
 
 ## Policies
 

@@ -1,6 +1,6 @@
 # dMsg ile yardım alın
 
-Son güncelleme: 2026-12-03.
+Son güncelleme: 2026-12-27.
 
 dMsg, ICPanda DAO tarafından açık olarak geliştirilmektedir. Yeniden üretebildiğiniz sorunlar için GitHub issue açın; sorularınız için topluluğa danışın.
 
@@ -10,7 +10,7 @@ dMsg, ICPanda DAO tarafından açık olarak geliştirilmektedir. Yeniden üreteb
 - **Hata bildirimleri:** Web sitesi, eski uygulama, masaüstü, mobil veya CLI uygulamaları ya da canister’larla ilgili sorunlar için [GitHub issues](https://github.com/ldclabs/ic-panda/issues).
 - **Sorular ve topluluk:** [OpenChat üzerindeki ICPanda topluluğu](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Haberler ve duyurular:** [X üzerinde @ICPandaDAO](https://x.com/ICPandaDAO).
-- **DAO ile iletişim:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **DAO ile iletişim:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Eski uygulama
 
@@ -33,7 +33,7 @@ Kurtarma materyallerinizi, çevrimdışı PQ Recovery Kit’inizi, yedeklerinizi
 
 ## Güvenlik bildirimleri
 
-Güvenlik açığı ayrıntılarını herkese açık bir issue’da paylaşmayın. Kısa bir özetle [al.ink/ICPanda](https://al.ink/ICPanda) üzerinden bizimle gizlice iletişime geçin; ayrıntıları güvenli biçimde paylaşma yolunu belirleyelim.
+Güvenlik açığı ayrıntılarını herkese açık bir issue’da paylaşmayın. Kısa bir özetle [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) üzerinden bizimle gizlice iletişime geçin; ayrıntıları güvenli biçimde paylaşma yolunu belirleyelim.
 
 ## Politikalar
 

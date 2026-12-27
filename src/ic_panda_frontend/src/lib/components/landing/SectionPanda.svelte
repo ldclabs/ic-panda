@@ -214,24 +214,22 @@
     <Reveal>
       <p class="eyebrow">{$t('What PANDA Does')}</p>
     </Reveal>
-    <Reveal>
-      <div
-        use:inView
-        class="stagger bg-ink/15 mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-xl md:grid-cols-3"
-      >
-        {#each PANDA_ROLES as role (role.name)}
-          <div class="h-full bg-white p-6 md:p-8">
-            <p class="text-ink-30 font-mono text-xs tabular-nums">
-              {role.index}
-            </p>
-            <h4 class="display-sm mt-6 text-3xl">{$t(role.name)}</h4>
-            <p class="text-ink-70 mt-4 leading-relaxed text-pretty">
-              {$t(role.body)}
-            </p>
-          </div>
-        {/each}
-      </div>
-    </Reveal>
+    <div
+      use:inView
+      class="stagger bg-ink/15 mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-xl md:grid-cols-3"
+    >
+      {#each PANDA_ROLES as role (role.name)}
+        <div class="h-full bg-white p-6 md:p-8">
+          <p class="text-ink-30 font-mono text-xs tabular-nums">
+            {role.index}
+          </p>
+          <h4 class="display-sm mt-6 text-3xl">{$t(role.name)}</h4>
+          <p class="text-ink-70 mt-4 leading-relaxed text-pretty">
+            {$t(role.body)}
+          </p>
+        </div>
+      {/each}
+    </div>
   </div>
 
   <!-- Trade (deliberately the smallest thing in this section) -->

@@ -93,8 +93,8 @@ export default {
   'Open-source infrastructure for persistent intelligence, verifiable markets, and personal control over secrets, identity, and signing.':
     'بنية مفتوحة المصدر لذكاء مستمر وأسواق قابلة للتحقّق وتحكّم شخصي بالأسرار والهوية والتوقيع.',
   'Get in touch': 'تواصل معنا',
-  'alink is the preferred way to reach ICPanda DAO.':
-    'alink هو الوسيلة المفضّلة للتواصل مع ICPanda DAO.',
+  'dMsg is the preferred way to reach ICPanda DAO.':
+    'dMsg هو الوسيلة المفضّلة للتواصل مع ICPanda DAO.',
   'Built on the Internet Computer.': 'مبني على Internet Computer.',
   'Explore': 'استكشف',
   'Governance': 'الحوكمة',

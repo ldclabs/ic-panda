@@ -603,6 +603,11 @@ body {
   #page {
     scroll-behavior: auto;
   }
+
+  .link-mark::after,
+  .press {
+    transition: none;
+  }
 }
 
 @supports not (text-wrap: balance) {

@@ -1,6 +1,6 @@
 # Uzyskaj pomoc z dMsg
 
-Ostatnia aktualizacja: 2026-12-03.
+Ostatnia aktualizacja: 2026-12-27.
 
 dMsg powstaje jawnie w ramach ICPanda DAO. Jeśli problem da się odtworzyć, otwórz zgłoszenie na GitHubie; pytania kieruj do społeczności.
 
@@ -10,7 +10,7 @@ dMsg powstaje jawnie w ramach ICPanda DAO. Jeśli problem da się odtworzyć, ot
 - **Zgłaszanie błędów:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) dla problemów ze stroną, starszą aplikacją, aplikacjami desktopowymi, mobilnymi lub CLI albo kanistrami.
 - **Pytania i społeczność:** [społeczność ICPanda na OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Aktualności i ogłoszenia:** [@ICPandaDAO na X](https://x.com/ICPandaDAO).
-- **Kontakt z DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Kontakt z DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Starsza aplikacja
 
@@ -33,7 +33,7 @@ Nigdy nie wysyłaj nikomu materiałów odzyskiwania, zestawu offline PQ Recovery
 
 ## Zgłoszenia bezpieczeństwa
 
-Nie publikuj szczegółów podatności w publicznym zgłoszeniu. Skontaktuj się z nami prywatnie przez [al.ink/ICPanda](https://al.ink/ICPanda) z krótkim opisem, a ustalimy bezpieczny sposób przekazania szczegółów.
+Nie publikuj szczegółów podatności w publicznym zgłoszeniu. Skontaktuj się z nami prywatnie przez [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) z krótkim opisem, a ustalimy bezpieczny sposób przekazania szczegółów.
 
 ## Zasady
 

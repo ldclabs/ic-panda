@@ -509,9 +509,9 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
   const description = plainText(guides[0].text.split('\n\n')[1])
   const publisher = {
     '@type': 'Organization',
-    '@id': 'https://panda.fans/#organization',
+    '@id': 'https://pandadao.org/#organization',
     name: 'ICPanda DAO',
-    url: 'https://panda.fans',
+    url: 'https://pandadao.org',
     sameAs: ['https://github.com/ldclabs', 'https://x.com/ICPandaDAO']
   }
   const structuredData = [

@@ -34,7 +34,7 @@
 
     <Reveal>
       <h2
-        class="font-display mt-14 text-[min(11vw,3rem)] leading-[0.9] font-black tracking-[-0.04em] sm:text-[clamp(3rem,10vw,7rem)]"
+        class="font-display mt-14 text-[clamp(2.125rem,10vw,7rem)] leading-[0.9] font-black tracking-[-0.04em]"
       >
         {$t('Build the commons.')}
       </h2>

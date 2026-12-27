@@ -95,8 +95,8 @@ export default {
   'Open-source infrastructure for persistent intelligence, verifiable markets, and personal control over secrets, identity, and signing.':
     'Открытая инфраструктура для долговременного интеллекта, проверяемых рынков и личного контроля над секретами, идентичностью и подписями.',
   'Get in touch': 'Связаться с нами',
-  'alink is the preferred way to reach ICPanda DAO.':
-    'alink — предпочтительный способ связи с ICPanda DAO.',
+  'dMsg is the preferred way to reach ICPanda DAO.':
+    'dMsg — предпочтительный способ связи с ICPanda DAO.',
   'Built on the Internet Computer.': 'Создано на Internet Computer.',
   'Explore': 'Изучить',
   'Governance': 'Управление',

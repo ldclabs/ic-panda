@@ -1,6 +1,6 @@
 # Humingi ng tulong sa dMsg
 
-Huling na-update: 2026-12-03.
+Huling na-update: 2026-12-27.
 
 Binuo nang hayagan ang dMsg ng ICPanda DAO. Para sa problemang maaaring ulitin, magbukas ng GitHub issue; para sa mga tanong, magtanong sa komunidad.
 
@@ -10,7 +10,7 @@ Binuo nang hayagan ang dMsg ng ICPanda DAO. Para sa problemang maaaring ulitin, 
 - **Mga ulat ng bug:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) para sa mga problema sa website, lumang app, mga desktop, mobile o CLI app, o mga canister.
 - **Mga tanong at komunidad:** ang [komunidad ng ICPanda sa OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Balita at anunsyo:** [@ICPandaDAO sa X](https://x.com/ICPandaDAO).
-- **Pakikipag-ugnayan sa DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Pakikipag-ugnayan sa DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Lumang app
 
@@ -33,7 +33,7 @@ Huwag kailanman ipadala kaninuman ang iyong mga recovery material, offline PQ Re
 
 ## Mga ulat sa seguridad
 
-Huwag mag-post ng detalye ng kahinaan sa pampublikong issue. Makipag-ugnayan sa amin nang pribado sa [al.ink/ICPanda](https://al.ink/ICPanda) na may maikling buod at mag-aayos kami ng ligtas na paraan upang ibahagi ang detalye.
+Huwag mag-post ng detalye ng kahinaan sa pampublikong issue. Makipag-ugnayan sa amin nang pribado sa [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) na may maikling buod at mag-aayos kami ng ligtas na paraan upang ibahagi ang detalye.
 
 ## Mga patakaran
 

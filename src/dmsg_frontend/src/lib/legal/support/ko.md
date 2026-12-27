@@ -1,6 +1,6 @@
 # dMsg 도움말
 
-최종 업데이트: 2026-12-03.
+최종 업데이트: 2026-12-27.
 
 dMsg는 ICPanda DAO가 공개적으로 개발합니다. 재현 가능한 문제는 GitHub issue를 열어 주시고, 일반 문의는 커뮤니티에 질문해 주세요.
 
@@ -10,7 +10,7 @@ dMsg는 ICPanda DAO가 공개적으로 개발합니다. 재현 가능한 문제�
 - **버그 신고:** 웹사이트, 구버전 앱, 데스크톱·모바일·CLI 앱 또는 캐니스터 문제는 [GitHub issues](https://github.com/ldclabs/ic-panda/issues)에 제보해 주세요.
 - **질문 및 커뮤니티:** [OpenChat의 ICPanda 커뮤니티](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **소식 및 공지:** [X의 @ICPandaDAO](https://x.com/ICPandaDAO).
-- **DAO 연락처:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **DAO 연락처:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## 구버전 앱
 
@@ -33,7 +33,7 @@ dMsg는 ICPanda DAO가 공개적으로 개발합니다. 재현 가능한 문제�
 
 ## 보안 제보
 
-취약점 세부 정보를 공개 issue에 게시하지 마세요. 간단한 요약과 함께 [al.ink/ICPanda](https://al.ink/ICPanda)로 비공개 연락을 주시면 안전하게 세부 내용을 공유할 방법을 안내해 드립니다.
+취약점 세부 정보를 공개 issue에 게시하지 마세요. 간단한 요약과 함께 [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO)로 비공개 연락을 주시면 안전하게 세부 내용을 공유할 방법을 안내해 드립니다.
 
 ## 정책
 

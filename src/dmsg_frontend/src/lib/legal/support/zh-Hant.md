@@ -1,6 +1,6 @@
 # 取得 dMsg 協助
 
-最後更新：2026-12-03。
+最後更新：2026-12-27。
 
 dMsg 由 ICPanda DAO 公開開發。可以重現的問題，請提交 GitHub issue；使用上的疑問，請到社群提問。
 
@@ -10,7 +10,7 @@ dMsg 由 ICPanda DAO 公開開發。可以重現的問題，請提交 GitHub iss
 - **問題回報**：網站、舊版應用、桌面端、行動端、CLI 或 canister 的問題，請提交 [GitHub issue](https://github.com/ldclabs/ic-panda/issues)。
 - **疑問與社群**：[OpenChat 上的 ICPanda 社群](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai)。
 - **新聞與公告**：[X 上的 @ICPandaDAO](https://x.com/ICPandaDAO)。
-- **聯絡 DAO**：[al.ink/ICPanda](https://al.ink/ICPanda)。
+- **聯絡 DAO**：[dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO)。
 
 ## 舊版應用
 
@@ -33,7 +33,7 @@ dMsg 由 ICPanda DAO 公開開發。可以重現的問題，請提交 GitHub iss
 
 ## 安全報告
 
-不要在公開 issue 中發布漏洞細節。請透過 [al.ink/ICPanda](https://al.ink/ICPanda) 私下聯絡我們並附上簡短摘要，我們會安排安全的方式交換細節。
+不要在公開 issue 中發布漏洞細節。請透過 [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) 私下聯絡我們並附上簡短摘要，我們會安排安全的方式交換細節。
 
 ## 政策
 

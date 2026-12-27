@@ -15,8 +15,15 @@
 
   /** Nothing in the cloud until the packet arrives; then it settles digit by digit. */
   function seal() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const arrival = performance.now() + TRIP
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const hasRail = window.matchMedia('(min-width: 768px)').matches
+    const arrival = performance.now() + (hasRail ? TRIP : 0)
     const step = (now: number) => {
       const done = (now - arrival) / SETTLE
       const settled = done * DMSG_SAMPLE.ciphertext.length

@@ -1,6 +1,6 @@
 # Obtenir de l’aide avec dMsg
 
-Dernière mise à jour : 2026-12-03.
+Dernière mise à jour : 2026-12-27.
 
 dMsg est développé en public par ICPanda DAO. Pour un problème reproductible, ouvrez un ticket GitHub ; pour toute question, adressez-vous à la communauté.
 
@@ -10,7 +10,7 @@ dMsg est développé en public par ICPanda DAO. Pour un problème reproductible,
 - **Signalement de bugs :** [tickets GitHub](https://github.com/ldclabs/ic-panda/issues) pour tout problème lié au site web, à l’ancienne application, aux applications de bureau, mobiles ou CLI, ou aux canisters.
 - **Questions et communauté :** la [communauté ICPanda sur OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Actualités et annonces :** [@ICPandaDAO sur X](https://x.com/ICPandaDAO).
-- **Contacter la DAO :** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Contacter la DAO :** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Ancienne application
 
@@ -33,7 +33,7 @@ N’envoyez jamais à quiconque vos éléments de récupération, votre kit de r
 
 ## Signalements de sécurité
 
-Ne publiez pas les détails d’une vulnérabilité dans un ticket public. Contactez-nous en privé via [al.ink/ICPanda](https://al.ink/ICPanda) avec un bref résumé afin que nous organisions un échange sécurisé.
+Ne publiez pas les détails d’une vulnérabilité dans un ticket public. Contactez-nous en privé via [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) avec un bref résumé afin que nous organisions un échange sécurisé.
 
 ## Politiques
 

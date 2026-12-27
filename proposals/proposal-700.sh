@@ -42,6 +42,7 @@ Changes:
 - Keep https://panda.fans and https://dmsg.net in /.well-known/ii-alternative-origins (and add https://pandadao.org) so legacy panda.fans Internet Identity sessions, dMsg login/legacy-handle claims, and /_/airdrop account sweeps remain uninterrupted until cutoff.
 - Update canonical, Open Graph metadata, CSP connect-src, and /token.json (website, logo URL, and hi@pandadao.org contact) to pandadao.org.
 - Display a 6-language migration notice banner exclusively when accessed via panda.fans, notifying visitors of the February 17, 2027 domain retirement and listing required migration steps to complete by February 10, 2027.
+- Refine the dMsg product narrative, data-location figure, section entrances, scroll-aware navigation, focus rings, reduced-motion handling, and narrow-viewport typography across all 6 locales, and switch the footer DAO contact link from al.ink/ICPanda to dmsg.net/ICPandaDAO.
 
 Batch evidence (SHA-256): ${EVIDENCE_LOWER}.\";
         action = opt variant {

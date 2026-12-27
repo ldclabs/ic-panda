@@ -1,6 +1,6 @@
 # Hulp krijgen bij dMsg
 
-Laatst bijgewerkt: 2026-12-03.
+Laatst bijgewerkt: 2026-12-27.
 
 dMsg wordt in het openbaar ontwikkeld door ICPanda DAO. Open een GitHub-issue voor reproduceerbare problemen en stel algemene vragen in de community.
 
@@ -10,7 +10,7 @@ dMsg wordt in het openbaar ontwikkeld door ICPanda DAO. Open een GitHub-issue vo
 - **Foutmeldingen:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) voor problemen met de website, de oudere app, de desktop-, mobiele of CLI-apps, of de canisters.
 - **Vragen en community:** de [ICPanda-community op OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Nieuws en aankondigingen:** [@ICPandaDAO op X](https://x.com/ICPandaDAO).
-- **Contact met de DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Contact met de DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Oudere app
 
@@ -33,7 +33,7 @@ Stuur nooit herstelmaterialen, uw offline PQ Recovery Kit, back-ups, seed-zinnen
 
 ## Beveiligingsmeldingen
 
-Plaats geen details van kwetsbaarheden in een openbaar issue. Neem privé contact op via [al.ink/ICPanda](https://al.ink/ICPanda) met een korte samenvatting, dan regelen we een veilige manier om de details te delen.
+Plaats geen details van kwetsbaarheden in een openbaar issue. Neem privé contact op via [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) met een korte samenvatting, dan regelen we een veilige manier om de details te delen.
 
 ## Beleid
 

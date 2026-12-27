@@ -62,15 +62,16 @@
           <p class="eyebrow">{$t('Get in touch')}</p>
           <a
             class="link-mark mt-3 !text-base"
-            href={LINKS.alink}
+            dir="ltr"
+            href={LINKS.dmsgContact}
             target="_blank"
             rel="noreferrer"
           >
-            <span>al.ink/ICPanda</span>
-            <span class="text-ink-30">↗</span>
+            <span>dmsg.net/ICPandaDAO</span>
+            <span class="nudge text-ink-30" aria-hidden="true">↗</span>
           </a>
           <p class="text-ink-70 mt-3 text-sm leading-relaxed">
-            {$t('alink is the preferred way to reach ICPanda DAO.')}
+            {$t('dMsg is the preferred way to reach ICPanda DAO.')}
           </p>
         </div>
       </div>

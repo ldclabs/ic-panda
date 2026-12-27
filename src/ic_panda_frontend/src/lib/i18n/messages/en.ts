@@ -94,8 +94,8 @@ const en = {
   'Open-source infrastructure for persistent intelligence, verifiable markets, and personal control over secrets, identity, and signing.':
     'Open-source infrastructure for persistent intelligence, verifiable markets, and personal control over secrets, identity, and signing.',
   'Get in touch': 'Get in touch',
-  'alink is the preferred way to reach ICPanda DAO.':
-    'alink is the preferred way to reach ICPanda DAO.',
+  'dMsg is the preferred way to reach ICPanda DAO.':
+    'dMsg is the preferred way to reach ICPanda DAO.',
   'Built on the Internet Computer.': 'Built on the Internet Computer.',
   'Explore': 'Explore',
   'Governance': 'Governance',

@@ -1,6 +1,6 @@
 # Hilfe zu dMsg
 
-Zuletzt aktualisiert: 2026-12-03.
+Zuletzt aktualisiert: 2026-12-27.
 
 dMsg wird öffentlich von ICPanda DAO entwickelt. Für reproduzierbare Fehler erstellen Sie bitte ein GitHub-Issue; für Fragen wenden Sie sich an die Community.
 
@@ -10,7 +10,7 @@ dMsg wird öffentlich von ICPanda DAO entwickelt. Für reproduzierbare Fehler er
 - **Fehlerberichte:** [GitHub-Issues](https://github.com/ldclabs/ic-panda/issues) für Probleme mit der Website, der älteren Web-App, den Desktop-, Mobil- oder CLI-Apps sowie den Canistern.
 - **Fragen und Community:** die [ICPanda-Community auf OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Neuigkeiten und Ankündigungen:** [@ICPandaDAO auf X](https://x.com/ICPandaDAO).
-- **Kontakt zur DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Kontakt zur DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Ältere Web-App
 
@@ -33,7 +33,7 @@ Senden Sie niemals Wiederherstellungsmaterial, Ihr Offline-PQ-Recovery-Kit, Back
 
 ## Sicherheitsmeldungen
 
-Veröffentlichen Sie keine Details zu Schwachstellen in einem öffentlichen Issue. Kontaktieren Sie uns privat über [al.ink/ICPanda](https://al.ink/ICPanda) mit einer kurzen Zusammenfassung, damit wir einen sicheren Übermittlungsweg vereinbaren können.
+Veröffentlichen Sie keine Details zu Schwachstellen in einem öffentlichen Issue. Kontaktieren Sie uns privat über [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) mit einer kurzen Zusammenfassung, damit wir einen sicheren Übermittlungsweg vereinbaren können.
 
 ## Richtlinien
 

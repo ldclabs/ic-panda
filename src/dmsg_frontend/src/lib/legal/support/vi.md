@@ -1,6 +1,6 @@
 # Nhận trợ giúp với dMsg
 
-Cập nhật lần cuối: 2026-12-03.
+Cập nhật lần cuối: 2026-12-27.
 
 dMsg được xây dựng công khai bởi ICPanda DAO. Với sự cố có thể tái hiện, hãy mở một GitHub issue; với câu hỏi chung, hãy trao đổi trong cộng đồng.
 
@@ -10,7 +10,7 @@ dMsg được xây dựng công khai bởi ICPanda DAO. Với sự cố có th�
 - **Báo lỗi:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) cho các vấn đề về trang web, ứng dụng cũ, ứng dụng máy tính, di động hoặc CLI, hay các canister.
 - **Câu hỏi và cộng đồng:** [cộng đồng ICPanda trên OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Tin tức và thông báo:** [@ICPandaDAO trên X](https://x.com/ICPandaDAO).
-- **Liên hệ DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Liên hệ DAO:** [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO).
 
 ## Ứng dụng cũ
 
@@ -33,7 +33,7 @@ Không bao giờ gửi cho bất kỳ ai tài liệu khôi phục, Bộ khôi ph
 
 ## Báo cáo bảo mật
 
-Không đăng chi tiết lỗ hổng trong issue công khai. Hãy liên hệ riêng qua [al.ink/ICPanda](https://al.ink/ICPanda) kèm tóm tắt ngắn gọn để chúng tôi sắp xếp kênh trao đổi an toàn.
+Không đăng chi tiết lỗ hổng trong issue công khai. Hãy liên hệ riêng qua [dmsg.net/ICPandaDAO](https://dmsg.net/ICPandaDAO) kèm tóm tắt ngắn gọn để chúng tôi sắp xếp kênh trao đổi an toàn.
 
 ## Chính sách
 

@@ -22,7 +22,7 @@ export const LINKS = {
   x: 'https://x.com/ICPandaDAO',
   openchat: 'https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai',
   // Preferred route for reaching the DAO.
-  alink: 'https://al.ink/ICPanda',
+  dmsgContact: 'https://dmsg.net/ICPandaDAO',
 
   // on-chain facts
   snsDashboard: SNS_DASHBOARD,

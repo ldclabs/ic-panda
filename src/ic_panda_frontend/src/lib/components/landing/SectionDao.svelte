@@ -31,37 +31,35 @@
     </div>
   </div>
 
-  <Reveal>
-    <div
-      use:inView
-      class="stagger border-ink/15 bg-ink/15 mb-16 grid grid-cols-1 gap-px overflow-hidden rounded-xl border md:mb-24 md:grid-cols-2 lg:grid-cols-4"
-    >
-      {#each DAO_ENTRIES as entry (entry.name)}
-        <a
-          class="group hover:bg-paper flex h-full flex-col justify-between bg-white p-6 transition-colors duration-200 md:p-8"
-          href={entry.href}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <div>
-            <h3 class="display-sm text-2xl">{$t(entry.name)}</h3>
-            <p class="text-ink-70 mt-3 text-sm leading-relaxed"
-              >{$t(entry.body)}</p
-            >
-          </div>
-          <p
-            class="mt-10 flex items-center gap-1.5 font-mono text-xs font-medium"
+  <div
+    use:inView
+    class="stagger border-ink/15 bg-ink/15 mb-16 grid grid-cols-1 gap-px overflow-hidden rounded-xl border md:mb-24 md:grid-cols-2 lg:grid-cols-4"
+  >
+    {#each DAO_ENTRIES as entry (entry.name)}
+      <a
+        class="group hover:bg-paper flex h-full flex-col justify-between bg-white p-6 transition-colors duration-200 md:p-8"
+        href={entry.href}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <div>
+          <h3 class="display-sm text-2xl">{$t(entry.name)}</h3>
+          <p class="text-ink-70 mt-3 text-sm leading-relaxed"
+            >{$t(entry.body)}</p
           >
-            <span
-              class="group-hover:border-ink border-b border-transparent transition-colors"
-              >{$t(entry.cta)}</span
-            >
-            <span class="nudge *:size-4" aria-hidden="true"
-              ><IconArrowRightUp /></span
-            >
-          </p>
-        </a>
-      {/each}
-    </div>
-  </Reveal>
+        </div>
+        <p
+          class="mt-10 flex items-center gap-1.5 font-mono text-xs font-medium"
+        >
+          <span
+            class="group-hover:border-ink border-b border-transparent transition-colors"
+            >{$t(entry.cta)}</span
+          >
+          <span class="nudge *:size-4" aria-hidden="true"
+            ><IconArrowRightUp /></span
+          >
+        </p>
+      </a>
+    {/each}
+  </div>
 </SectionShell>

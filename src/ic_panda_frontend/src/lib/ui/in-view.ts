@@ -25,7 +25,7 @@ export const inView: Action<HTMLElement, (() => void) | undefined> = (
       observer.disconnect()
       enter()
     },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }
+    { rootMargin: '0px 0px -6% 0px', threshold: 0 }
   )
   observer.observe(node)
 
