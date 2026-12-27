@@ -7,7 +7,7 @@ tracked separately. Build and device-test evidence is recorded in
 
 ## 2.3.0
 
-### Build 60 — 2026-12-27
+### Build 61 — 2026-12-27
 
 - Streamline device authorization and replacement: upgrade `PairView` to
   `activeJoinRequest` and `pollJoinProgress` with single-mailbox

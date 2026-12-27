@@ -6,7 +6,7 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
-## [2.3.0-beta.1] - 2026-12-27
+## [2.3.0] - 2026-12-27
 
 - Streamline device authorization and replacement: introduce single-mailbox
   `dmsg-device-invite/4:` invitations, unified `dmsg-device-enroll/1` request
@@ -1590,6 +1590,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.3.0]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0
 [2.3.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0-beta.1
 [2.2.8]: https://github.com/ldclabs/ic-panda/compare/2.2.7...2.2.8
 [2.2.7]: https://github.com/ldclabs/ic-panda/compare/2.2.6...2.2.7
