@@ -216,7 +216,7 @@ SNS 释放曲线在初始利率与最终利率之间采用二次曲线平滑衰�
 
 ## 权威信息来源
 
-- [ICPanda DAO 官方网站](https://panda.fans/) —— 组织概况与生态项目全览。
+- [ICPanda DAO 官方网站](https://pandadao.org/) —— 组织概况与生态项目全览。
 - [ICPanda SNS 治理仪表板](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) —— 链上原生治理与实时状态。
 - [Anda 官方平台](https://anda.ai/) —— 持久机器认知基础设施；核心组件代码仓库见第 2 节。
 - [TokenList 官方平台](https://tokenlist.ing/) —— 资本募集基础设施。

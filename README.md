@@ -6,7 +6,7 @@
 
 **An on-chain Builder DAO creating open infrastructure for digital sovereignty.**
 
-[Website](https://panda.fans/) · [Whitepaper](./whitepaper/en.md) · [Governance](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) · [dMsg](https://dmsg.net/ICPandaDAO) · [X](https://x.com/ICPandaDAO)
+[Website](https://pandadao.org/) · [Whitepaper](./whitepaper/en.md) · [Governance](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) · [dMsg](https://dmsg.net/ICPandaDAO) · [X](https://x.com/ICPandaDAO)
 
 </div>
 
@@ -237,7 +237,7 @@ Progress should be judged by useful infrastructure, evidence that it works, and 
 
 ICPanda DAO builds in public.
 
-* 🌐 **[Website](https://panda.fans/)**
+* 🌐 **[Website](https://pandadao.org/)**
 * 🧠 **[Anda](https://anda.ai/)**
 * 📈 **[TokenList](https://tokenlist.ing/)**
 * 🔐 **[dMsg](https://dmsg.net/)**

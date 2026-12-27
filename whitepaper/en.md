@@ -216,7 +216,7 @@ The [2024 Genesis Whitepaper](2024/en.md) remains a historical record of the DAO
 
 ## Sources
 
-- [ICPanda DAO](https://panda.fans/) — organization and project overview.
+- [ICPanda DAO](https://pandadao.org/) — organization and project overview.
 - [ICPanda SNS](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) — governance and on-chain state.
 - [Anda](https://anda.ai/) — persistent-cognition infrastructure; component repositories are linked in Section 2.
 - [TokenList](https://tokenlist.ing/) — capital-formation infrastructure.
