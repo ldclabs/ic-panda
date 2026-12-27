@@ -2,7 +2,7 @@
 
 [English](agent.md) | 简体中文
 
-本文只描述公开 canister 接口与字节规则。协议规范来源提交为 `965d3a1`，Rust 和 TypeScript SDK 与规范统一采用 [agent-protocols v0.13.0](https://github.com/ldclabs/agent-protocols/tree/v0.13.0)。
+本文描述 dMsg 中 Agent Delegation 的公开 canister 接口与字节规则。所采用的协议规范（提交 `c1928b4`）及 Rust / TypeScript SDK 统一为 [agent-protocols v0.15.0](https://github.com/ldclabs/agent-protocols/tree/v0.15.0)。
 
 ## 角色
 
@@ -11,7 +11,7 @@
 | Principal host | `dmsg_directory` | 在 `principal_origin/<account_id>` 以 ICP 认证 HTTP 返回 principal 文档 |
 | 权威状态 | `dmsg_user`（账户所在 home） | 公开资料更新，以及 controller 登记、退役、泄露标记与改名 |
 | controller key | 客户端 vault 中的普通 Ed25519 密钥条目 | 持根设备都能读取；注册时向 home 证明持有，事件在本机签名 |
-| Delegation 服务 | 文档 `delegation_service` 指向的源，即 dmsg-cloud 中继的 API origin（`https://api.dmsg.net`） | 按 Agent Delegation 1.0 接收事件、保存 accepted record、提供凭证与查询；查询与读取端点由该源的发现文档给出 |
+| Delegation 服务 | 文档 `delegation_service` 指向的源，即 dMsg 云端中继 API origin（`https://api.dmsg.net`） | 按 Agent Delegation 1.0 接收事件、保存 accepted record、提供凭证与查询；查询与读取端点由该源的发现文档给出 |
 
 user home 是 controller 变更的线性化点：退役一旦提交，该 key 不能再签出被接受的新事件，与目录何时发布无关。directory 只发布 home 推送的状态，不参与授权。
 
@@ -52,7 +52,7 @@ user home 是 controller 变更的线性化点：退役一旦提交，该 key �
 - HTTP：`GET /<account_id>` 返回 200 文档（`content-type: application/json`，`access-control-allow-origin: *`，`cache-control: public, max-age=30`）；`/.well-known/ic-domains` 返回自定义域列表；`/favicon.ico` 返回黑白 dMsg 图标（`image/x-icon`，缓存 24 小时）；其余路径返回认证 404 JSON。所有响应按 response-only 方式认证全部响应头，HTTP 网关可验证。不做重定向，因为最终 URL 必须等于文档 `id`。
 - HTTP 路由与认证树采用相同路径规则：百分号解码、忽略连续斜线产生的空段，保留尾斜线区别；等价路径返回相同认证响应。
 - 只接受两类 ingress：已登记 home 的 `publish`，以及 controller 或 governance 的调用；其余 ingress 在执行前被拒绝，查询请走 query。`directory_stats` 返回已发布账户数、stable 页数与 cycles 余额。
-- directory 稳定布局 schema 7 保存确切正文及其 SHA-256 摘要；认证树在 stable memory 中，升级只重新认证 404、域名列表与 favicon，不访问文档。home 迁移（`handoff`）尚未实现。
+- `dmsg_directory` 在稳定内存中保存确切文档正文（按需 raw deflate 压缩与分块存储）及 SHA-256 摘要，并维护紧凑认证树；常规升级只重新认证 404、域名列表与 favicon，不改写已有文档。home 迁移（`handoff`）尚未实现。
 
 ## 安全快照
 
@@ -72,7 +72,7 @@ user home 是 controller 变更的线性化点：退役一旦提交，该 key �
 - 客户端 `dmsg_client` 单测：本机签名的 grant 与 revoke 通过 SDK 的 `validate_delegation_acceptance`（按 directory 渲染的文档），超出上限被拒，nonce 为 `max(last + 1, created_at)`，不早于 `valid_from`，有效期超过 366 天被拒；controller key 为固定 ID 的 vault 条目。
 - 桌面端到端 `tests/dmsg_integration/tests/desktop.rs` 的 `desktop_agents`：启用、登记、经真实 `dmsg_directory` 发布，授权提交回复丢失后原样重提被接收，依赖方核验 `usable`，撤销后不可用。
 
-以上列出仓库中的测试入口，本次文档审查未重跑这些测试；它们也不替代生产验收或安全审计。
+以上入口用于本地协议、canister 与客户端回归测试；部署配置与独立安全审计另行核验。
 
 ## 统一公开身份文档
 
@@ -82,9 +82,9 @@ user home 是 controller 变更的线性化点：退役一旦提交，该 key �
 
 资料发布现在是一次账户变更加一次 directory 推送；普通消息、内容授权和文件读写仍不因此写链。`updated_at` 与内部版本单调递增，不推进设备 `security_epoch`。失败或回复未知时保留已提交版本，使用 `publish_principal` 重试；客户端不能把提交成功等同目录已发布。
 
-`principal_document(account_id)` 返回 `CertifiedBatch`，值是与 HTTP 完全相同的 JSON bytes，认证路径为 `[b"documents", account_id[12]]`。认证根为 `fork(labeled("documents", documents_root), labeled("http_expr", http_root))`；两个读取面分别保留另一个分支的 pruned hash。SDK 与原生客户端独立核对 ICP 根、canister、60 秒证书时效、账户路径及规范文档 ID。HTTP 响应头与认证表达式不变。user 当前稳定布局为 schema 18，directory 为 schema 7；两者与认证叶的 schema 编号不同。
+`principal_document(account_id)` 返回 `CertifiedBatch`，值为与 HTTP 完全相同的 JSON bytes，认证路径为 `[b"documents", account_id[12]]`；`principal_documents(account_ids)` 支持 1–64 个账户的单批认证查询（最多 256 KiB）。认证根为 `fork(labeled("documents", documents_root), labeled("http_expr", http_root))`；两个读取面分别保留另一个分支的 pruned hash。SDK 与原生客户端独立核对 ICP 根、canister、60 秒证书时效、账户路径及规范文档 ID。HTTP 响应头与认证表达式不变。当前稳定存储 schema 版本与升级规则见 [dMsg Canisters](../dmsg_canisters_zh.md#持久化与升级)。
 
-升级支持 user 14–17 → 18、directory 6 → 7。旧 principal 缺少的展示元数据默认 `{}`，已有文档正文不因升级而改写；目录发布输入的 `metadata` 为 optional bytes，以兼容旧 home。同版本重试必须与原状态一致，后续新版本发布才使用当前渲染规则。先升级 directory，再升级 home，保留原稳定状态。
+升级原地保留已有文档正文（缺失展示元数据默认 `{}`）。请先升级 `dmsg_directory`，再升级 user home 并保留原有稳定状态。
 
 历史 principal 迁移回归见 `scripts/test-dmsg-principal-upgrade.sh`；当前账户布局与根恢复规则见[账户合同](account_root_zh.md)。
 

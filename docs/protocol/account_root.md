@@ -2,7 +2,7 @@
 
 English | [简体中文](account_root_zh.md)
 
-This document describes authentication bindings, service-account workspaces and on-chain recovery in the shared client core. See the [documentation index](../README.md) for the source baseline and the [Apple](mobile_zh.md) and [Android](android_zh.md) contracts for platform entry points.
+This document describes authentication bindings, service-account workspaces, post-quantum root bundles (`RootBundle v4`), and on-chain/offline recovery in the shared client core. See the [Apple](mobile_zh.md) and [Android](android_zh.md) contracts for platform entry points.
 
 ## Account control
 
@@ -29,7 +29,7 @@ With `pq_lock`, offline PQ recovery, or takeover without vetKD content recovery 
 
 An account at its device limit replaces a device without first giving up a slot: the device being replaced approves `AddSuccessor { device, proof }` for its successor. The successor signs `successor_device_message = digest("dmsg/add-successor/v1", (home, account_id, device, expected_version, request_id, predecessor))`, where `predecessor` is the approving device, so no other device can approve it. The approver needs what `AddDevice` needs (an administrator with `RootManage`, and its approval key when the hardware policy is on), and the successor holds no capability the approver lacks. The plan's device limit does not apply, but an account has one succession at a time; the 16-record table and its eviction are unchanged, so an account above its limit after a downgrade still replaces devices one by one. Like `AddDevice`, it increments `security_epoch` and needs a new root when the successor holds `VaultUnlock`.
 
-Until the succession ends, the approving device approves only the handover: `SetApprovalKey` for the successor, `ReserveRoot` and `CommitRoot` (it rotates the root after approving, as for a pairing), `DisputeRecovery`, and `RevokeDevice` of itself (completing the succession) or of the successor (cancelling it). Every other account command, application approval, authentication and attestation it approves returns `Forbidden`. Seven days after the successor joined, `unlock_secret` refuses the approving device with `DeviceNotApproved`. Revoking either device ends the succession, and a completed login recovery clears it. The user home keeps the succession in its account state only: it is not in `Device`, `devices_root`, the security leaf or `AccountInfo`.
+Until the succession ends, the approving device approves only the handover: `SetApprovalKey` for the successor, `ReserveRoot` and `CommitRoot` (it rotates the root after approving, as for a pairing), `DisputeRecovery`, and `RevokeDevice` of itself (completing the succession) or of the successor (cancelling it). Every other account command, application approval, authentication and attestation it approves returns `Forbidden`. Seven days after the successor joined, `unlock_secret` refuses the approving device with `DeviceNotApproved`. Revoking either device ends the succession, and a completed login recovery clears it. The append-only succession record is exposed in `AccountInfo.successions` for client/audit display while remaining absent from `Device`, `devices_root`, and the certified security leaf.
 
 ### Approval keys
 
@@ -74,7 +74,7 @@ fastWrapped = E(K_fast, LDK, ["dmsg/local-key/2", "fast:" + name])   // optional
 - Before account binding, a new workspace wraps LDK under a temporary random key stored in plaintext. It contains only newly generated device keys, no content, and refuses content writes. After account creation or pairing approval, the client obtains `unlock_secret`, rewraps LDK under LUK and deletes the temporary key.
 - Ordinary unlock: II or Passkey login ([II](login-v1.md) delegation lasts at most 30 days; [Passkey](passkey-v1_zh.md) delegations last 12 hours by default and up to 30 days, with the session private key held by the client core) → `unlock_secret` → LUK → LDK → Bundle, all in memory. `login_unlocked_at` records the latest login unlock.
 - Fast unlock defaults on after login unlock and stays off if the person disables it; `secure_storage = "file"` has no fast unlock. `K_fast` wraps only a second LDK copy. On macOS, Secure Enclave key agreement recovers it, requiring Touch ID or the Mac login password each time and restoring the LDK-sealed 30-day login. Platforms without hardware-presence support store a random 32-byte key in the credential store without user-presence verification or saved login. Hardware-presence fast unlock (including macOS, iOS and Android) is independent of the II login lifetime; only plain credential-store keys are refused at 30 days after login unlock. An expired II delegation is deleted rather than restored, without blocking local unlock or reads. Once online after fast unlock, the certified device table is checked; a revoked device's local data, including the sealed login, is cleared. When the Secure Enclave reports it cannot ask now (no Touch ID keyboard, locked out), fast unlock stays; only a key that certainly cannot be rebuilt turns it off.
-- Device binding (default with a credential store and supported hardware) keeps the same LDK and changes only its wrapping. A separate credential-store slot `<name>:device-bound` holds the platform key handle and wrapping context. Apple recovers secret `S` through Secure Enclave key agreement; Android unwraps it through hardware Keystore RSA-OAEP. Each unlock requires user presence:
+- Device binding (default with a credential store and supported hardware) keeps the same LDK and changes only its wrapping. A separate credential-store slot `<name>:device-bound` holds the platform key handle and wrapping context. Apple (macOS / iOS / iPadOS 26+) derives secret `S` via Secure Enclave hybrid `se-hybrid-v1` (`ML-KEM-768 + P-256`, falling back to `se-p256-v1` on earlier OS versions); Android unwraps `S` through hardware-backed Android Keystore `aes-gcm-256-v1` (reading and upgrading legacy `rsa-oaep-v1` slots in place); Windows derives `S` from Windows Hello backed by a TPM 2.0 anchor. Each unlock requires user presence:
 
   ```text
   slot      = digest("dmsg/device-bound-key/v1", peer)
@@ -92,7 +92,27 @@ Migration uses approval by the old device and `dmsg-device-transfer/1` for local
 
 Hardware fast unlock allows continued offline reads of already cached content; clearing a remotely revoked copy requires the client to learn the certified revocation. First binding, disabled fast unlock, lost hardware keys and default-binding migration of old workspaces keep their existing paths, without weakening protection when II expires.
 
-## Immutable RootBundle v3
+## Immutable RootBundle v4 and v3
+
+Current accounts with post-quantum device keys use **`RootBundle v4` (`dmsg-root-v4`)**, while legacy/mixed accounts retain compatibility with `RootBundle v3` (and historical v2) until `pq_lock` is enabled.
+
+### Post-quantum key commitments (`PqSnapshot`) and `RootBundle v4`
+
+Each account's post-quantum state is certified on `dmsg_user` under an independent tree leaf at `b"pq/" || AccountId[12]` (`PqSnapshot`, `schema = 1`), leaving legacy `SecuritySnapshot` (schema 4/5) and `devices_root` unchanged for pre-PQ consumers. `PqSnapshot` commits:
+
+- `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)` over each active device's X-Wing KEM digest (`digest("dmsg/pq-kem-key/1", (suite, pq_pub))`) and optional ML-DSA-65 signing digest (`digest("dmsg/pq-sig-key/1", (suite, sig_pub))`);
+- `pq_lock`: one-way post-quantum anti-downgrade lock (once enabled, rejects classical root commits, `VetKdClassic`, and `VaultUnlock` grants without a certified X-Wing key);
+- `pq_root_strict` and `pq_since_generation`: whether the current root and its contiguous chain since `pq_since_generation` are strictly X-Wing with zero classical device or vetKD envelopes;
+- `offline_recovery_digest`: commitment `digest("dmsg/pq-recovery-kit-pub/1", (kit_id, suite, rk_pub))` when `OfflinePqKit` recovery is active;
+- `content_root_reset_generation`: monotonic counter incremented by explicit `ResetContentRoot`.
+
+In `RootBundle v4` (`suite: "dmsg-root-v4"`):
+
+- Each `VaultUnlock` device envelope wraps `VRK_g` using hybrid X-Wing (`xwing-hkdf-sha256-aes256gcm`, 1,120-byte `enc`) with context `["dmsg/device-root/2", suite, environment, AccountId, g, device_id]` (retaining classical X25519 only for unmigrated devices before `pq_lock`).
+- When `OfflinePqKit` recovery is enabled, an `offline_recovery` X-Wing envelope wraps `VRK_g` to the offline recovery kit's public key (`DMSG-PQK1-...` Crockford Base32 card, seed never written to disk) with context `["dmsg/offline-recovery/1", "xwing-hkdf-sha256-aes256gcm", environment, AccountId, g, kit_id]`. `OfflinePqKit` and `VetKdClassic` are mutually exclusive.
+- `recipients_digest = digest("dmsg/root-recipients/3", (sorted (device_id, suite, pub_digest), g, has_vetkd_recovery, offline_recovery_digest))` and `signature` signs `digest("dmsg/root-bundle/4", body)`.
+
+### Classical RootBundle v3 (legacy compatibility)
 
 Bytes use deterministic CBOR:
 
@@ -139,17 +159,25 @@ This process makes no on-chain key call. Only changes to root recipients (adding
 
 ## Recovery after losing every device
 
-New accounts start with on-chain recovery off. An administrator device approves `SetRecoveryPolicy { enabled, delay_ms }` under the existing `AccountControl` hardware policy. The security settings submit one approval; the client rotates the root automatically. Enabling requires an authorized device that can still unlock.
+**Delayed login takeover** (`recovery_enabled`, configurable waiting period via `SetRecoveryDelay`) is decoupled from **content recovery policy** (`SetPqRecoveryPolicy`: `None`, `OfflinePqKit`, or legacy `VetKdClassic`):
 
-A mode change cancels pending recovery, clears derivation eligibility and marks an existing root `RekeyRequired`. Already authorized, nonterminal derivations must settle first (`Pending`). While disabled, request, takeover and derivation all fail. Enabling only permits recovery requests after a root with a recovery envelope commits. Daily `unlock_secret` stays a query. Previously delivered keys and copied content cannot be recalled.
+- **New accounts** start with delayed login takeover and content recovery off (`None`). Enabling or changing policy requires an administrator device approval under `AccountControl`, after which the client automatically rotates the root.
+- **`OfflinePqKit` (recommended post-quantum recovery)**: After delayed login takeover completes (`complete_recovery`), the replacement device prompts for the user's offline `DMSG-PQK1-...` recovery card, decapsulates `offline_recovery` locally via X-Wing without invoking `dmsg_cose` vetKD, follows `previous` for historical roots, and rotates to a fresh generation.
+- **`ResetContentRoot` (fresh content epoch when keys are unrecoverable)**: If all devices are lost while content recovery is `None` (or the offline recovery card was also lost), a device that completed delayed login takeover can explicitly invoke `ResetContentRoot` to start a new encrypted content root while retaining `AccountId` and identity control. Earlier encrypted history remains permanently unreadable.
+- **`VetKdClassic` (legacy compatibility before `pq_lock`)**: Retained for legacy accounts that explicitly enabled vetKD IBE recovery before migrating to `OfflinePqKit` / `pq_lock`.
 
-The optional stored `recovery_enabled` is absent for legacy accounts: they retain enabled recovery and schema-4 certification without a bulk rewrite. New accounts and explicit policy choices emit schema 5 with a required Boolean; `get_account` must match the certified leaf. The steps below apply only when recovery was enabled beforehand. Otherwise losing all authorized devices makes content unrecoverable even with the login.
+A mode change cancels pending recovery, clears derivation eligibility and marks an existing root `RekeyRequired`. Already authorized, nonterminal derivations must settle first (`Pending`). While disabled, request, takeover and derivation all fail. Daily `unlock_secret` stays a query. Previously delivered keys and copied content cannot be recalled.
 
-Client implementation is in `dmsg_client::recovery`. The request is sealed in the new device's workspace and resent unchanged after lost replies, without restarting the wait. Derivation approval and transport-key seed are sealed as `recover-root:<digest>` under the committed root digest. Results are queried by execution ID first; reapproval happens only when the original approval expired and certified time/device sequence prove it can no longer execute. `max_cycles` is fixed at 70 billion. The client opens the recovery envelope, follows `previous` for historical roots, then rotates.
+The optional stored `recovery_enabled` is absent for legacy accounts: they retain enabled recovery and schema-4 certification without a bulk rewrite. New accounts and explicit policy choices emit schema 5 with a required Boolean; `get_account` must match the certified leaf.
+
+Client implementation is in `dmsg_client::recovery`. The request is sealed in the new device's workspace and resent unchanged after lost replies, without restarting the wait. For `VetKdClassic`, derivation approval and transport-key seed are sealed as `recover-root:<digest>` under the committed root digest, and `max_cycles` is fixed at 70 billion.
 
 1. Log in on the new device using a bound login identity and submit `request_recovery(account_id, RecoveryRequest { op_id, new_auth = caller, device, expires_at }, device_proof)` with PoP `dmsg/recovery-device/v1`. This path is unavailable if all bound logins are lost.
-2. Wait `recovery_delay_ms`, default 3 days and configurable to 1–7 days with `SetRecoveryDelay`. Existing devices see `pending_recovery_digest` in the certified leaf. Any valid device can cancel with `DisputeRecovery { op_id }`; removing the requesting login with `RemoveAuth` also invalidates it. No additional confirmation follows.
+2. Wait `recovery_delay_ms`, default 3 days and configurable with `SetRecoveryDelay`. Existing devices see `pending_recovery_digest` in the certified leaf. Any valid device can cancel with `DisputeRecovery { op_id }`; removing the requesting login with `RemoveAuth` also invalidates it. No additional confirmation follows.
 3. After the delay, `complete_recovery(account_id, op_id)` replaces all devices and login bindings, retires every approval key and turns the hardware policy off, increments `security_epoch`, marks the existing root `RekeyRequired` and records `recovered_device = (device_id, generation)`.
-4. The recovering device obtains `unlock_secret` to bind locally, then calls `derive_root(DeriveRootRequest { generation, transport_public_key, max_cycles, approval })`. Only `recovered_device` may derive for the current generation; the same `request_id` returns the original result, and a new approval may derive again before rotation. COSE derives the identity's vetKey and encrypts it for the transport public key. The client decrypts and verifies the vetKey, opens the root bundle's IBE envelope, then rotates to the next generation wrapped only for itself. Rotation removes derivation authority.
+4. The recovering device obtains `unlock_secret` to bind locally, then recovers content according to the account's policy:
+   - Under `OfflinePqKit`: decapsulates `offline_recovery` locally using the `DMSG-PQK1-...` card and rotates to a new `dmsg-root-v4` generation.
+   - Under legacy `VetKdClassic`: calls `derive_root(DeriveRootRequest { generation, transport_public_key, max_cycles, approval })` (`dmsg/derive-root/v1`), decrypts the vetKey from `dmsg_cose`, opens the IBE envelope, and rotates (removing derivation authority).
+   - Under `None` (or lost kit): explicitly calls `ResetContentRoot` to begin a fresh content epoch.
 
-Recovery approval uses `dmsg/derive-root/v1` with command `[generation, transport_public_key, max_cycles]`; the client commits to the cycles ceiling in its approval. Derivation and formal attestation share the account policy's daily execution limit (20 by default, at most 64 through `SetPolicy`) and 64-result retention window. With on-chain recovery enabled, a stolen bound login without a timely device dispute can still expose content. Disabling recovery rejects that path.
+For legacy `VetKdClassic`, derivation and formal attestation share the account policy's daily execution limit (20 by default, at most 64 through `SetPolicy`) and 64-result retention window. With delayed login takeover enabled, a stolen bound login without a timely device dispute can still take over account control (and content if an accessible recovery envelope exists). Disabling takeover rejects that path.

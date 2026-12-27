@@ -112,7 +112,7 @@ flowchart TB
 | `external_tls` | 外部 SMTP 收发（标准 TLS 传输 + 入站 X-Wing 静态加密） | 若群发同时包含端到端加密与普通明文 SMTP 收件人，客户端自动分组并要求发件人显式确认明文组（`pq_effective = false`） |
 | `external_plain` | 外部 SMTP 明文入站（未启用 TLS + 入站 X-Wing 静态加密） | 明确提示明文传输风险 |
 | `legacy_letter` | 历史私信投影 | 兼容旧版私信迁移展示，不冒充新版后量子邮件 |
-| `pgp_e2ee` | 外部 OpenPGP 端到端加密（按需保留的 M2 兼容层） | 与 `PQMail/1` 并存，为后续按需启用 OpenPGP RFC 9580/9980/9788 互通保留安全等级枚举 |
+| `pgp_e2ee` | 外部 OpenPGP 端到端加密（预留兼容层） | 与 `PQMail/1` 并存，为后续按需启用 OpenPGP RFC 9580/9980/9788 互通保留安全等级枚举 |
 
 ## 3. 后量子密码学协议（`dmsg-email/1` 与 `PQMail/1`）
 
@@ -212,7 +212,7 @@ flowchart TD
 为实现跨不同邮局的后量子端到端加密通信（包括面向普通公网邮局与企业 SMTP 域名的零基础设施冷启动），dMsg 在保留存量/站内 `dmsg-email/1`（负责 dMsg 账户间实时 ICP 认证通信）的同时，接入了厂商中立的开放标准 [`PQMail/1` 草案 v0.5](protocol/pqmail-v1_zh.md)（含可选扩展 [`PQMail-AI/1`](protocol/pqmail-ai-v1_zh.md)、[Profile B](protocol/pqmail-profile-b-v1_zh.md) 与 [Profile C](protocol/pqmail-profile-c-v1_zh.md)）：
 
 - **厂商中立核心库（`src/pqmail_core`）**：实现严格 RFC 8949 核心确定性 CBOR、严格 RFC 3986 `mailto:` 归一化（`+` → `%2B`）、封闭 `AKP` 公钥（`{1: 7, 3: alg, -1: pub}`，`kid = SHA-256(CanonicalCBOR(key))`）、Tag 18 `COSE_Sign1` 复合签名 `MLDSA65-Ed25519-SHA512`（`-65550`）与纯 `ML-DSA-65`/`ML-DSA-87`（`-49`/`-50`）、X-Wing（`-65551`）与 `ML-KEM-1024`（`-65552`）HPKE 直封 32 B `MEK` + `MEK` 承诺、ISO 7816-4 桶填充、单模式隔离 Bcc（独立 `msg_id`、独立 `MEK`、签名绑定 `Manifest.bcc`）、分块 AEAD 附件与 RFC 9162 二叉树密文 Merkle 根、RFC 1847/2387 MIME 封包、DNS `_pqmail.<domain>` 策略判定、`rollover_chain`（`unprotected[-65541]`）多跳无死锁轮换、RFC 9921 LTV 历史归档复验（`300s` 时钟偏差容忍）以及 Profile B/C 验证器，并 100% 通过 [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) 全部 52 组可复算向量。
-- **账户级多设备同步签名钥与轮换**：`EmailKeyRecord` 每一代都由本代 X-Wing 种子派生 `PQMail/1` 复合签名钥（`ML-DSA-65 + Ed25519`），因此签名钥经 `VRK_g` 同步至账户内全部 `VaultUnlock` 设备并随密钥环轮换，无需新增记录字段；已发布公钥束状态（`pqmail_bundle`）同样同步。这样不对外暴露设备清单，也避免多设备版本号冲突。内容根重置后，目录仍保留旧束并拒绝版本回退，所以新束的版本与密钥代次用同一起点，直接接替旧束；旧钥已不可用，新束不带换钥证明，固定过旧束的联系人会看到公钥冲突，需核实后再接受。触发 `EMAIL-D04` 轮换时由旧钥签署指向新钥的 `RolloverLink`；束内最多保留两把此前束中列出过的旧钥并标 `revoked_at`，供历史归档验签。外发头的未折叠值上限为 48 KiB。如需裁剪，保留最近的连续换钥证明；目录提供完整束。未来外部生态启用目录证明时可直接接入中立开放的 Profile B/C（认证 `H(bundle_payload)`，边界验一次并持久化 pin）。
+- **账户级多设备同步签名钥与轮换**：`EmailKeyRecord` 每一代都由本代 X-Wing 种子派生 `PQMail/1` 复合签名钥（`ML-DSA-65 + Ed25519`），因此签名钥经 `VRK_g` 同步至账户内全部 `VaultUnlock` 设备并随密钥环轮换，无需新增记录字段；已发布公钥束状态（`pqmail_bundle`）同样同步。这样不对外暴露设备清单，也避免多设备版本号冲突。内容根重置后，目录仍保留旧束并拒绝版本回退，所以新束的版本与密钥代次用同一起点，直接接替旧束；旧钥已不可用，新束不带换钥证明，固定过旧束的联系人会看到公钥冲突，需核实后再接受。触发密钥环轮换时由旧钥签署指向新钥的 `RolloverLink`；束内最多保留两把此前束中列出过的旧钥并标 `revoked_at`，供历史归档验签。外发头的未折叠值上限为 48 KiB。如需裁剪，保留最近的连续换钥证明；目录提供完整束。未来外部生态启用目录证明时可直接接入中立开放的 Profile B/C（认证 `H(bundle_payload)`，边界验一次并持久化 pin）。
 - **Profile 0 `PQMail-Key` 外发默认策略与中继代理发现**：普通地址（`@dmsg.net` 句柄与已验证 BYOD 域名）外发默认附带折叠 Base64 的 `PQMail-Key` 头；隐私别名默认关闭 `PQMail-Key` 头，仅在显式开启时附带。发布 `_pqmail.<domain>`（`v=pqmail1; policy=optional` 或 `policy=directory`）的目录域优先通过 `GET https://pqmail.<domain>/.well-known/pqmail/keys/<local_hash>` 提供 Profile A 公钥束（仅在 `pqmail.<domain>` 不可达时回退至根域 `https://<domain>/.well-known/pqmail/keys/<local_hash>`）；`dmsg.net` 通过 `https://pqmail.dmsg.net/.well-known/pqmail/keys/<local_hash>` 发布句柄目录并采用 `policy=optional`（允许显式开启 `PQMail/1` 的隐私别名在目录返回 `404` 时走 Profile 0），而声明 `policy=directory` 的域名严禁回退降级至 Profile 0。
 
 当前跨域投递走 Profile 0/A 并以 TOFU 固定公钥。账户间原生邮件继续通过 `dmsg-email/1` 验证 ICP 证据。核心库提供 Profile B/C 证明验证器。
@@ -248,7 +248,7 @@ flowchart TD
    - 单个附件大小在 **25–100 MiB** 区间；
    - 多个常规附件叠加后，编码体积（按 Base64url 膨胀系数并预留 16 KiB 载荷余量）超出 **25 MiB** 原生邮件预算；
    - 选用的是仅保留云端备份的文件库版本（本机已释放分块）；
-   - M1 外部 SMTP 的整封编码 MIME 上限为 128 KiB。撰写器计入邮件头、正文及传输编码后，为超出预算的附件生成加密云链接。
+   - 外部 SMTP 的整封编码 MIME 上限为 128 KiB。撰写器计入邮件头、正文及传输编码后，为超出预算的附件生成加密云链接。
 3. **独立密钥重加密与生命周期**：
    - 客户端为每个云附件生成全新随机密钥与独立分享 ID，分块重加密后发布为加密分享版（`dmsg-share-file/1`，与原文件库副本不共享密钥或密文字节）。
    - 默认有效期 **7 天**（`LINK_DEFAULT_MS`），撰写时可在 **1–30 天**（`LINK_MAX_MS`）内自定义。
@@ -308,7 +308,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
   - 原生支持 **vCard 4.0（RFC 6350）导出与 vCard 3.0/4.0 导入**（单文件上限 `MAX_VCARD_IMPORT_BYTES = 8 MiB`），导入时优先按 `X-DMSG-ACCOUNT`、其次按规范化外部邮箱去重合并，保留既有信任与拉黑状态。
 - **第 2 层：最小服务端执行投影（`dmsg/inbox/projection/v1`）**：
   - 仅将路由与防骚扰所必需的最小规则集投影至邮箱服务：`allow_accounts`、`blocked_accounts`（上限 `MAX_UNIFIED_BLOCKS = 2,000`）、`blocked_external`（上限 `MAX_EXTERNAL_RULES = 1,000`）与 `allowed_external`（上限 1,000）。
-  - 未配置白名单/黑名单规则的普通联系人、备注名、分组和笔记**绝不投影上云**。每次变更写入本机 LDK 加密重试任务（`contact-projection-job:<op_id>`）并携带单调 `updated_at` 实现跨设备幂等收敛。
+  - 未配置白名单/黑名单规则的普通联系人、备注名、分组和笔记**绝不投影上云**。每次变更写入本机 LDK 加密重试任务并携带单调 `updated_at` 实现跨设备幂等收敛。
 
 ### 6.2 来源标记统一黑名单与链上防冒充强阻断
 
@@ -325,14 +325,14 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 - **有界隔离缓冲池**：未经放行的陌生站内与外部来信进入独立的 **筛查箱**，默认保存 **14 天**（`SCREENER_TTL_MS`）到期自动清理，**在用户点击放行前不计入主邮箱存储配额**；用户可执行 `allow`（转入主收件箱并可选将发件人加入白名单）、`block`（拉黑并删除）或 `delete`。同一发件人在过去 24 小时最多保留一封新的未放行来信。拉黑优先采用已认证的可见发件人，其余采用信封发件人。回应丢失时客户端会再问一次中继来确认结果；要删除的邮件若已不在中继上，视为删除成功。
 - **发件人必须经过认证**：入站边缘忽略上游自带的不可信 `Authentication-Results` 头，仅以自身现场验证的 `SPF / DKIM / DMARC` 结果为准。即便某外部邮箱已在 `allowed_external` 中，也**必须先认证可见发件人**才可跳过筛查箱直达主收件箱：DMARC 通过，或发件域没有发布 DMARC 记录，而通过验证的 DKIM 签名或 SPF 结果属于该域或其上级域（`author_pass`）。已发布的 DMARC 策略校验失败时，不适用后一种情况。其余邮件落入筛查箱并触发 `DmarcFailed` 告警。域名未发布 DMARC 时，各端单独说明。`PQMail/1` 不适用这个例外，固定公钥仍要求 `dmarc_pass`。
-- **远程图片按联系人放行门禁（`email_contact_allows_images`）**：即使为某外部联系人开启了 `auto_load_images`，客户端也仅在邮件位于 `inbox`/`archive`、可见发件人已认证、无任何伪造告警且发件地址/域名未被拉黑时才自动加载远程图片；筛查箱邮件始终拦截远程图片。
+- **远程图片按联系人放行门禁**：即使为某外部联系人开启了 `auto_load_images`，客户端也仅在邮件位于 `inbox`/`archive`、可见发件人已认证、无任何伪造告警且发件地址/域名未被拉黑时才自动加载远程图片；筛查箱邮件始终拦截远程图片。
 
 ## 7. 多设备同步、客户端搜索与安全渲染
 
 ### 7.1 两级密文同步、可恢复已发送与旧私信兼容
 
 1. **首台设备写回对称头索引（`EmailHeaderIndex`）**：首台解锁并解密来信的设备将主题、摘要、收发件人与安全等级封装为 `EmailHeaderIndex`，用当前内容根 `VRK_g` 加密（域 `"dmsg/email-header-index/1"`）写回云端索引流。其余设备按游标增量拉取对称解密即可快速渲染完整列表，无需重复执行 X-Wing 解封；同步时可直接解密内联正文，也可预取不超过 256 KiB 的上传正文。更大的上传正文在打开时下载解密。
-2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、不超过 16 KiB 的 `inline_ciphertext` 或 `upload_id` 及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务（`email-sent-job:<id>`），保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
+2. **多设备与离线恢复可读的已发送（`SentMeta`）**：发件完成后，客户端将包含自用 `MEK`、完整 `bcc[]`、安全等级、`pq_effective`、不超过 16 KiB 的 `inline_ciphertext` 或 `upload_id` 及外部 `Message-ID` 的 `SentMeta` 用 `VRK_g` 加密（域 `"dmsg/email-sent-meta/1"`）上传，并配 LDK 加密重试任务，保证多设备与 `PQ Recovery Kit` 全量恢复后仍能打开全部已发正文、附件与私有 Bcc。
    - **持久发送**：每次发送都是一个发件箱任务。首个请求离开设备前，任务先加密保存已封好的信封和每个外部批次的请求 ID，重试时重复同一请求，不会投递两次。结果已知时 `email/send` 直接返回。请求可能已经发出却没有应答时返回 `pending: true`，任务留在发件箱，之后核对回执，或在 72 小时去重窗口内重复同一请求。明确拒绝时返回错误，草稿交还用户。期间收件人发布了新的邮件密钥，客户端就用新密钥重新封装 `MEK`。
    - **退信**：上传 `SentMeta` 时一并带上该副本的外部请求 ID。收件方邮件服务永久退回时，已发送流给出 `undelivered: [{request_id, recipient, at}]`，其中 `recipient` 为 `SHA-256("dmsg/outbound-recipient/1:" || request_id || ":" || 小写地址)`。客户端用自己的收件人列表匹配，结果写入 `summary.bounced`。服务端不为此保存明文地址。
 3. **给自己发信的隔离存储**：发往本账户的邮件在本地缓存中自动分离为 `<email_id>`（收件副本）与 `sent:<email_id>`（已发送副本），防止标记已读或移入文件夹时相互冲突。
@@ -362,7 +362,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 ### 7.4 跨平台单一 Rust 核心复用
 
-桌面端、CLI 与 MCP 共用本地 Rust daemon（由 `pqmail_core` + `dmsg_client` 驱动），所有邮件与联系人网络操作严格遵循 `Hold` 无锁模型（绝不在持有客户端状态锁期间跨越 `.await` 等待网络）；iOS 与 Android 通过 `dmsg_mobile`（UniFFI）直接调用同一份 `dmsg_client` 核心，保证四端的密码学验证、附件分流、`PQMail/1` Pin 与分组校验、HTML 净化及安全降级行为完全一致。
+桌面端、CLI 与 MCP 共用本地 Rust daemon（由 `pqmail_core` + `dmsg_client` 驱动），所有邮件与联系人网络 I/O 均不阻塞本地工作区状态读写；iOS 与 Android 通过 `dmsg_mobile`（UniFFI）直接调用同一份 `dmsg_client` 核心，保证四端的密码学验证、附件分流、`PQMail/1` Pin 与分组校验、HTML 净化及安全降级行为完全一致。
 
 ## 8. 当前实现范围与后续外部互通演进
 

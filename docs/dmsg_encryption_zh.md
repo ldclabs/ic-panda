@@ -2,7 +2,7 @@
 
 [English](dmsg_encryption.md) | 简体中文
 
-本文依据公开客户端与 canister 源码解释密钥、存储和恢复边界。审查基线见[文档索引](README_zh.md)；精确账户合同见[账户与根](protocol/account_root_zh.md)。
+本文说明 dMsg 的密钥体系、本地硬件保护、密文存储与恢复边界。精确的账户与根包格式见[账户与根](protocol/account_root_zh.md)。
 
 ## 1. 适用范围
 
@@ -123,7 +123,7 @@ name        = "dmsg:" + environment + ":" + account + ":" + deviceId   // 绑定
 
 其他封存记录（根与历史根、文件导入计划、换根任务、账户与审批日志、MCP 事件等）同样以 `["dmsg/local-private/1", hex(deviceId), 记录名]` 封存在 LDK 下。绑定前写入被拒绝，因此临时键只保护尚未被任何账户承认的设备密钥。服务账户先经 II（[dmsg-login/1](protocol/login-v1_zh.md)）或 [Passkey](protocol/passkey-v1_zh.md) 登录：新账户在注册 home 创建（初始设备随之登记），已有账户则由管理员设备在审批中心批准配对请求（高风险；有在场硬件时须在场确认，批准即登记设备并换根）。之后客户端查询 `unlock_secret(account, device)`，用 `LUK` 以 `["dmsg/local-key/2", name]` 重封同一把 LDK 并删除临时键。
 
-本地密钥清理：账户绑定、设备绑定以及 LDK 封装的替换或删除，提交后必须成功执行 `wal_checkpoint(TRUNCATE)` 才返回成功。`secure_delete` 只清除当前数据库页中的旧记录，不能单独清除 WAL 的历史页。打开已有可写工作区及释放其解锁密钥前也会执行清理，覆盖旧版本和提交后中断的情况；清理被其他数据库读取者阻挡时返回失败，已提交的硬件绑定保留其凭据槽位，稍后解锁重试。迁入副本作为只读导入源时保持原样。此过程不保证擦除此前复制的工作区、文件系统快照或已经取得的密钥。
+本地密钥清理：在账户绑定、设备绑定以及替换或删除 LDK 封装提交后，客户端会清理旧数据库页并截断事务日志后再报告成功，并在打开或锁定可写工作区时重复该清理。只读导入源副本保持原样；本地清理无法擦除此前的磁盘副本、文件系统快照或已被提取的密钥。
 
 ### 5.2 日常解锁
 
@@ -196,7 +196,7 @@ chunkDigest_i = SHA256(解码后的 COSE_Encrypt0 字节)
 
 文件库默认只保存在本机，备份与删除云端副本均需显式操作。下载先通过认证 API 领取短期 S3 GET URL，再校验密文与解密结果；根/vault/epoch 信封保持认证读取。分享会话的期限、撤销和密码封装见[云端合同](protocol/cloud_zh.md)。已经接收的明文或密钥不能靠撤销链接收回。
 
-收取文件（[合同](protocol/cloud_zh.md)）让没有账号的人只能上传：文件清单用 HPKE 封给链接自己的公钥，私钥种子由账户根封装，链接泄露和中继都打不开已收到的文件。保存时才下载、核对并用文件库密钥重新加密。持有链接的人能上传，也能看到标题和说明；账户在保存前看到的文件名、备注等都是发送方自述，未经验证。
+文件征集（[合同](protocol/cloud_zh.md)）让没有 dMsg 账号的人只能加密上传而无法解密任何已收内容：新版 `dmsg-request/2` 链接在页密钥封装的描述符中携带 1,216 字节 X-Wing 公钥（`pq_pub`），浏览器上传的每份文件清单按 `0x02 || enc(1120) || ciphertext` 封装到 `("dmsg/request-file/2", XWING_SUITE, account, request_id, upload_id, object_id, version_id)`（旧版 `dmsg-request/1` 经典 X25519 链接在过期前继续可读）。私钥种子由账户内容根封装，链接泄露与中继都无法打开已收到的文件。仅在保存入库时才下载、校验并用文件库密钥重加密；保存前展示的发送方姓名与备注均为对方自述，未经验证。
 
 ## 8. 内容根、换根与恢复
 
@@ -225,7 +225,7 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 
 已打开过较早一代根的设备只下载其后的根包，并核对链条封装的上一代根与本机持有的完全一致；新加入或恢复的设备读取完整链条。
 
-账户所在 home 支持 PQ 后，升级后的设备会自动登记其 X-Wing KEM 与 ML-DSA-65 签名公钥；待所有持有 `VaultUnlock` 的活跃设备都具备经认证的 X-Wing 公钥后，管理员设备会在同步时自动静默把内容根升级到 `dmsg-root-v4`（也可通过 `upgrade-pq-root` 手动触发）。公钥登记和自动换根都会占用本机的批准序号。本机审批最多等待 15 秒，超时返回 `PolicyStale`，不签名。解锁、读写本地内容等不占用批准序号的操作不等待。设备先记录每次回执确认的账户版本，再读取下一批准序号。如果后台登记或换根等待审批结束超过 5 秒，设备会在下次同步时重试。
+账户所在 home 支持后量子密钥后，升级后的设备会自动登记其 X-Wing KEM 与 ML-DSA-65 签名公钥；待所有持有 `VaultUnlock` 的活跃设备都具备经认证的 X-Wing 公钥后，管理员设备会在同步时自动将内容根升级至 `dmsg-root-v4`（也可通过 `upgrade-pq-root` 手动触发）。公钥登记与自动换根共用设备链上批准序号，并发的用户审批会短暂等待或返回 `PolicyStale` 以避免对过期状态签名，而本地解锁与本地内容读写不受影响。
 
 ### 8.2 后量子恢复策略、`pq_lock` 与内容根重置
 
@@ -270,7 +270,7 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 
 账户安全证据以认证值为准：`SecuritySnapshot` schema 5 含显式 `recovery_enabled`；旧账户缺少该字段时保持开启并继续 schema 4。认证叶路径为单段原始 AccountId；`devices_root` 是完整设备 map 的 `digest("dmsg/devices/v1", devices)`；另含 `recovery_delay_ms`、`pending_recovery_digest`、根代次与摘要、`vault_write_state`、`principal_updated_at`。使用设备公钥前须把设备记录与该承诺匹配。证书时间最多领先本机时钟 10 秒，且当前时刻小于证书时间 +60 秒。证书本身有效、只是与本机时钟不符时，客户端报告 `CLOCK_SKEW` 并提示校准时间，不使用这份数据，也不把它当作篡改。
 
-后量子账户状态与各设备 PQ 公钥保存在独立的稳定内存表（`memory(11)` 与 `memory(12)`），并按独立树路径 `b"pq/" || AccountId[12]` 认证（`PqSnapshot`，`PQ_SNAPSHOT_SCHEMA = 1`），从而保持旧版 `SecuritySnapshot`（schema 4/5）、`Device` 与 `devices_root` 对升级前读取方字节兼容。客户端在本机记住某个账户的 home 是否认证过 PQ 状态；此后缺少该证据的应答一律按 `PolicyStale` 重新读取，单个副本不能靠省略它让客户端退回经典封装。`PqSnapshot` 承诺 `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`、`pq_lock`、`pq_root_strict`、`pq_since_generation`、`offline_recovery_digest` 与 `content_root_reset_generation`。`SetDevicePqKey` 在 canister wasm 内直接校验 1,216 字节 X-Wing 公钥（检查 FIPS 203 §7.2 12-bit 多项式系数 `< 3329` 与非零 X25519 尾部）；`SetDevicePqSigningKey` 验签对 `digest("dmsg/pq-sig-key-pop/1", (home, account_id, device_id, suite, public_key))` 的 ML-DSA-65 持有证明。
+后量子账户状态与各设备 PQ 公钥保存在独立的稳定存储中——热认证叶 `b"pq/" || AccountId[12]`（`PqSnapshot`，`PQ_SNAPSHOT_SCHEMA = 1`）仅保存紧凑的公钥摘要与策略状态，而体积较大的原始 X-Wing / ML-DSA-65 公钥分离存放于独立的冷存储表中——从而保持旧版 `SecuritySnapshot`（schema 4/5）、`Device` 与 `devices_root` 对升级前读取方字节兼容。客户端在本机记住某个账户的 home 是否认证过 PQ 状态；此后缺少该证据的应答一律按 `PolicyStale` 重新读取，单个副本不能靠省略它让客户端退回经典封装。`PqSnapshot` 承诺 `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`、`pq_lock`、`pq_root_strict`、`pq_since_generation`、`offline_recovery_digest` 与 `content_root_reset_generation`。`SetDevicePqKey` 在 canister wasm 内直接校验 1,216 字节 X-Wing 公钥（检查 FIPS 203 §7.2 12-bit 多项式系数 `< 3329` 与非零 X25519 尾部）；`SetDevicePqSigningKey` 验签对 `digest("dmsg/pq-sig-key-pop/1", (home, account_id, device_id, suite, public_key))` 的 ML-DSA-65 持有证明。
 
 硬件批准只在 user home 的设备批准检查中核验，精确编码见[账户合同](protocol/account_root_zh.md#批准钥匙)：
 
@@ -283,7 +283,7 @@ Approval.hardware = { key_id, signature = P256(approval_key, H) }
 - 账户政策要求的用途必须带当前登记钥匙的有效证明；未要求时附带的证明同样核验。是否要求只看账户状态，开启后旧客户端（Candid 没有 `hardware` 字段）被拒绝。
 - 用途：`AccountControl`（批准钥匙、两种政策、恢复延迟、登录绑定）、`DeviceControl`（添加、撤销设备与修改能力）、`PrincipalControl`（启用 Agent 主体、登记与退役 controller）开启即必含；`Payment`（现金结账与 PANDA 订阅的应用批准、`AuthorizeHandle`）与 `Attestation`（`attest`、`attest_app_action`、第三方认证）可选。换根、争议恢复、principal 展示文档、controller 改名与标记失陷、多签钱包批准和恢复派生不受保护。
 - 登记时新钥匙要对 `digest("dmsg/approval-key/v1", (home, account, device_id, public_key))` 签持有证明，同一钥匙不能登记给两台设备。任何有效设备可管理自己的钥匙，为其他设备登记或退役需要管理员；撤销设备时其钥匙一并退役。开启政策需要批准设备自己的有效证明。
-- 批准钥匙与政策保存在账户状态，经 `AccountInfo` 返回，不进入 `Device`、`devices_root` 或安全叶，云端与 `dmsg_directory` 的安全证据不变。user home 稳定布局为 schema 20，支持从 14–19 原地升级；稳定布局版本与安全叶版本不同。
+- 批准钥匙与政策保存在账户状态，经 `AccountInfo` 返回，不进入 `Device`、`devices_root` 或安全叶，云端与 `dmsg_directory` 的安全证据不变。当前稳定存储 schema 版本见[canister 文档](dmsg_canisters_zh.md#持久化与升级)。
 
 ## 10. 设备签名、正式认证与外部请求
 
@@ -295,30 +295,36 @@ Approval.hardware = { key_id, signature = P256(approval_key, H) }
 - **来信（`dmsg/inbox-envelope/2`）**：接收方具备认证 PQ 公钥时使用单层二进制 CBOR X-Wing 封装，上下文绑定 `("dmsg/inbox-envelope/2", suite, sender, recipient, order, version)`。
 - **MCP Events（`dmsg/mcp-event/2`）**：已登记 PQ 公钥的设备由中继以 X-Wing 密封（`("dmsg/mcp-event/2", suite, account, device, id, seq)`，否则回退经典 HPKE），设备验签后在 LDK 下封存。
 - **近场分享（`dmsg-nearby-share/2`）**：4 帧临时 X-Wing 握手并兼容 v1 发现回退，见 [nearby_share_zh.md](protocol/nearby_share_zh.md)。
-- **网页请求（[dmsg-connect/1](protocol/connect-v1_zh.md) §6.2、§6.4）**：桥接页把 `COSE_Sign1(ConnectRequest)` 用随机 cek 加密，对账户中每台持有 `FormalApprove` 的未撤销设备封装 cek（具备认证 PQ 公钥时走 v2 X-Wing，否则回退经典 HPKE Base 模式）：
+- **网页请求（[dmsg-connect/1](protocol/connect-v1_zh.md) §6.2–§6.5）**：桥接页把 `COSE_Sign1(ConnectRequest)` 用随机 `cek` 加密，对账户中每台持有 `FormalApprove` 的未撤销设备封装 `cek`（具备认证 PQ 公钥时走 v2 X-Wing，否则回退经典 v1 HPKE Base 模式）。对于携带 `result_secret` 的 v2 请求，应答设备通过 HKDF 从 `result_secret` 派生 AES-256-GCM 密钥封装回复并用设备密钥签名（`application/vnd.dmsg.connect-response+cose;v=2`），实现请求与回复双端后量子保密；v1 回复继续使用 HPKE-Auth 密封给桥接页的临时结果公钥：
 
 ```text
-aad        = ["dmsg/connect-request/v1", account_id, pairing_id, request_id]
+// 请求封装（v1 经典 / v2 混合后量子）
+aad_v1     = ["dmsg/connect-request/v1", account_id, pairing_id, request_id]
+aad_v2     = ["dmsg/connect-request/v2", account_id, pairing_id, request_id]
 ciphertext = AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
 wrapped_v1 = HPKE.Seal(device.hpke_pub, cek, info = aad = ["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
 wrapped_v2 = XWing/HPKE.Seal(recipient_pub, cek, info = aad = ["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])
-sealed     = HPKE-Auth.Seal(skS = 应答设备的 HPKE 私钥, pkR = result_key, ConnectResponse,
+
+// 回复封装（v1 经典 HPKE-Auth / v2 后量子派生 AES-256-GCM + 签名 COSE_Sign1）
+sealed_v1  = HPKE-Auth.Seal(skS = 应答设备的 HPKE 私钥, pkR = result_key, ConnectResponse,
                             info = aad = ["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])
+resp_key   = HKDF(result_secret, ["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])
+sealed_v2  = AES-256-GCM(resp_key, nonce, COSE_Sign1(ConnectResponse, typ = "application/vnd.dmsg.connect-response+cose;v=2",
+                         external_aad = ["dmsg/connect-response-sig/v2", ...]),
+                         aad = ["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])
 ```
 
-锁定的设备只取回并原样保存信封，解锁后才解封、核对配对 grant 与页面签名，再进入审批中心。回复以 Auth 模式密封给桥接页为每个操作生成的不可导出结果密钥：中继读不到，不持有应答设备 HPKE 私钥的一方也伪造不了。页面 origin 是桥接页用配对密钥签名的陈述，设备核对应用登记后显示，不是密码学证明。II 登录申请 30 天 delegation，并限制目标 canisters（含 ledger）；Passkey 采用独立的父 delegation（默认 12 小时，最长 30 天）和本机限定会话，详见各自登录合同。签名只能证明某设备批准了确定数据，不能密码学证明真人阅读了内容。
+锁定的设备只取回并原样保存信封，解锁后才解封、核对配对 grant 与页面签名，再进入审批中心。中继无法解密回复，不持有应答设备私钥的一方也无法伪造。页面 origin 是桥接页用配对密钥签名的陈述，设备核对应用登记后显示，不是密码学证明。II 登录申请 30 天 delegation，并限制目标 canisters（含 ledger）；Passkey 采用独立的父 delegation（默认 12 小时，最长 30 天）和本机限定会话，详见各自登录合同。签名只能证明某设备批准了确定数据，不能密码学证明真人阅读了内容。
 
-账户要求批准钥匙时（第 9 节），人只回答一次：daemon 在不持客户端锁时经批准钥匙取得在场授权（Secure Enclave 已评估的 `LAContext`），随后组装批准、签 Ed25519，并用同一授权签 `H`，等待人时不占设备序号，也不弹第二次确认；账户要求时，正式认证同样先询问再签名。本机没有登记钥匙时，受保护操作在提交前即被本机拒绝（`APPROVAL_KEY_REQUIRED`）。启用政策后没有可用钥匙的设备，可在本机生成钥匙并以持有证明签出 `dmsg-approval-key/1` 令牌，由一台有钥匙的管理员设备核对设备 ID 后批准登记。硬件批准使设备软件钥匙与登录同时失窃时不能立即执行受保护操作，但已开启的链上恢复仍可在等待期后接管，期间任一旧设备可争议；它证明登记的钥匙参与了批准，不证明钥匙所在硬件的型号或人的意图。
+账户要求批准钥匙时（第 9 节），用户只需通过硬件（例如单次 Secure Enclave 在场确认）确认一次，设备随即组装并同时签署 Ed25519 批准与硬件承诺 `H`；受保护的正式认证同样先询问在场再签名。本机没有登记批准钥匙时，受保护操作在提交前即被本地拒绝（`APPROVAL_KEY_REQUIRED`）。启用政策后缺少可用钥匙的设备，可在本机生成新钥匙并以持有证明签出 `dmsg-approval-key/1` 令牌，由有钥匙的管理员设备核对设备 ID 后批准登记。硬件批准使设备软件钥匙与登录同时失窃时无法立即执行受保护操作，但事先开启的延迟登录接管仍可在等待期后生效（期间任一旧设备可争议）；它证明登记的钥匙参与了批准，不证明硬件物理型号或人的主观意图。
 
 ## 11. 验证边界
 
 原语与编码由固定向量、独立 JS 验证和 Rust 测试覆盖；账户授权与升级有 PocketIC 回归。平台硬件、签名分发、真实服务与灾难恢复仍须按各平台验证记录检查。软件替身不证明硬件不可导出，协议验签也不证明用户阅读过批准内容。
 
-本次文档审查未重跑密码学、PocketIC 或平台套件，不把已有测试定义作为本次通过记录。
-
 ## 12. 源码与验证入口
 
-完整测试命令及平台限制见[集成测试指南](../tests/dmsg_integration/README.md)、[客户端 README](../src/dmsg_client/README.md) 和[凭据使用合同](protocol/secrets_zh.md)。历史测试数量不作为当前验收标准。
+完整测试命令及平台限制见[集成测试指南](../tests/dmsg_integration/README.md)、[客户端 README](../src/dmsg_client/README.md) 和[凭据使用合同](protocol/secrets_zh.md)。
 
 | 主题                     | 主要证据                                                                                                                                                                                                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

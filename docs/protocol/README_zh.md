@@ -16,7 +16,7 @@
 | 加密内容与文件 | [云端](cloud_zh.md) · [频道](channel_migration_zh.md) · [保险库备份格式](vault_backup.md) |
 | 后量子加密邮件（开放标准） | [PQMail/1](pqmail-v1_zh.md)（[CDDL](pqmail-v1.cddl)） · [PQMail-AI/1](pqmail-ai-v1_zh.md) · [Profile B](pqmail-profile-b-v1_zh.md) · [Profile C](pqmail-profile-c-v1_zh.md) |
 | Agent 身份与事件 | [Agent Delegation](agent_zh.md) · [Mail 事件](mail_events_zh.md) |
-| 无内容系统通知 | [dmsg-notifications/1](notifications_zh.md) |
+| 无内容系统通知 | [dmsg-notifications/2](notifications_zh.md) |
 | 凭据受控使用 | [Secrets](secrets_zh.md) |
 | 多签钱包 | [dmsg-wallet/1](wallet_zh.md) |
 | 旧版数据 | [只读档案](legacy_archive_zh.md) · [冻结证据](legacy_freeze_zh.md) |
@@ -25,7 +25,12 @@
 
 ## 交换对象
 
-交换对象是 RFC 9052 tagged COSE_Sign1：`18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`。Rust `Statement { issuer, subject, issued_at, content }` 是准备/解析视图，**不是额外的 wire payload 包装**。`SignedArtifact { cose_sign1, cose_key }` 是可选传输 DTO。
+dMsg 在同一套声明载荷之上支持两代认证封装格式：
+
+- **经典模式（`dmsg-attestation/1`）**：RFC 9052 tagged `COSE_Sign1`（`18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`），使用 Ed25519（`-19`）签名，封装为 `SignedArtifact { cose_sign1, cose_key }`，对应 **schema 2** `ExecutionReceipt`。字节规范见 [statements.cddl](statements.cddl)。
+- **混合后量子模式（`dmsg-attestation/2`）**：RFC 9052 tagged `COSE_Sign`（`98([protected_bstr, unprotected_map, payload_bstr, [ed25519_sig, mldsa65_sig]])`），同时携带 Ed25519（`-19`）与 FIPS 204 / RFC 9964 `ML-DSA-65`（`-49`）双签名，封装为 `SignedArtifact { cose_sign1, cose_key, pq_cose_key }`（其中 `cose_sign1` 承载 Tag 98 `COSE_Sign` 字节，`pq_cose_key` 为仅含公钥的 ML-DSA-65 AKP `COSE_Key`），对应 **schema 3** `ExecutionReceipt`。
+
+Rust `Statement { issuer, subject, issued_at, content }` 是准备/解析视图，**不是额外的 wire payload 包装**。
 
 | 内容 | 保护头 typ（16） | payload | 其他保护头 |
 | --- | --- | --- | --- |
@@ -62,17 +67,18 @@ ICP 业务时间、批准期限为 u64 Unix **毫秒**，使用 `now < expires_a
 
 ## 签名与密钥
 
-待签字节严格为 `CBOR(["Signature1", protected_bstr, h'', payload_bstr])`，external_aad 为空。
+经典 `COSE_Sign1`（`dmsg-attestation/1`）的待签字节严格为 `CBOR(["Signature1", protected_bstr, h'', payload_bstr])`（`external_aad` 为空）。混合 `COSE_Sign`（`dmsg-attestation/2`）遵循 RFC 9052 标准 `COSE_Sign` `Signature` 结构（`CBOR(["Signature", body_protected, sign_protected, h'', payload_bstr])`），分别由 Ed25519 与 ML-DSA-65 签署。
 
 | 算法 | COSE alg | 签名 | 公钥 |
 | --- | --- | --- | --- |
-| Ed25519 | -19 | 直接签 Sig_structure | OKP，crv=6，x=32 字节 |
+| Ed25519 | -19 | 64 字节，直接签 `Sig_structure` | OKP（`kty=1`），`crv=6`，`x=32` 字节 |
+| ML-DSA-65 | -49 | 3,309 字节 FIPS 204 签名（空上下文），在 `dmsg-attestation/2` 中与 Ed25519 双签 | AKP（`kty=7`），`alg=-49`，`pub=1,952` 字节 |
 
-本页的文档签名只支持 Ed25519，不提供 ES256K、BIP340 或私有算法标签；钱包和硬件批准使用各自的协议。失败不会自动切换算法。public-only COSE_Key 禁止私钥 d（-4）；alg 必须匹配，key_ops 存在时须允许 verify，kid 存在时须与保护头匹配。
+正式文档签名仅支持 Ed25519（经典 v1）与 Ed25519 + ML-DSA-65（混合 v2），不提供 ES256K、BIP340 或私有算法标签；钱包和硬件批准使用各自协议。失败不会自动降级算法：设备一旦在 `dmsg_user` 登记 ML-DSA-65 签名公钥，单签 Ed25519 提交将被拒绝。public-only `COSE_Key` 禁止携带私钥参数；`alg` 必须匹配，`key_ops` 存在时须允许 `verify`，`kid` 存在时须与保护头匹配。
 
-公钥指纹采用 RFC 9679 SHA-256：只编码所需公开参数 `{1: 1, -1: 6, -2: x}`，排除 kid、alg、key_ops。dMsg 的正式文档由账户的设备 Ed25519 密钥签名，kid 就是该设备公钥的指纹；设备是否属于账户、签名是否经账户服务授权，由认证执行回执证明，不由公钥本身证明。
+公钥指纹采用 RFC 9679 / RFC 9964 SHA-256（Ed25519 OKP 编码 `{1: 1, -1: 6, -2: x}`；ML-DSA-65 AKP 编码 `{1: 7, 3: -49, -1: pub}`），排除 `kid` 与 `key_ops`。各签名的 `kid` 即对应设备公钥指纹；设备是否属于账户、签名是否经账户服务授权，由认证执行回执证明，不由公钥本身证明。
 
-vetKD 只用于内容根的恢复信封：context 为 `["dmsg/content-root/v2", environment, 2]`，所有账户共享同一派生公钥；每一代根的 IBE 身份为 `[account_id, generation]`。它不是文档签名算法。
+vetKD 仅用于开启 `pq_lock` 前的旧版 `VetKdClassic` 内容根恢复信封：context 为 `["dmsg/content-root/v2", environment, 2]`，所有账户共享同一派生公钥；每一代根的 IBE 身份为 `[account_id, generation]`。后量子账户改用离线 `OfflinePqKit`（`DMSG-PQK1`，X-Wing）。vetKD 不是文档签名算法。
 
 ## ICP 执行批准与回执
 
@@ -97,7 +103,7 @@ digest("dmsg/device-approval/v2", [
 
 幂等作用域为 account_id/request_id；同 ID 不同参数拒绝。丢失回复用 `get_attestation(account_id, request_id)` 取回同一产物。严格设备序号和执行水位在结果清理后继续阻止重放，原样重放已清理的请求返回 `ResultExpired`。
 
-`get_execution_receipt(account_id, request_id)` 返回 ICP 认证叶，查询要求账户认证。路径为 `b"execution/" || account_id[12] || request_id[32]`。`ExecutionReceipt`（schema 2）保存 issuer、设备/epoch、批准时间/期限、origin、待签字节 SHA-256、设备公钥指纹和签名原始字节 SHA-256。它不改变可移植签名产物。认证树保存在稳定内存中，升级只重新发布根；清理结果时删除叶，之后查询返回认证的不存在证明。
+`get_execution_receipt(account_id, request_id)` 返回 ICP 认证叶，查询要求账户认证。路径为 `b"execution/" || account_id[12] || request_id[32]`。`ExecutionReceipt` 保存 issuer、设备/epoch、批准时间/期限、origin、经典待签字节 SHA-256、经典设备公钥指纹和 Ed25519 签名原始字节 SHA-256（经典 `COSE_Sign1` 为 **schema 2**），并在混合 `COSE_Sign`（**schema 3**）中额外绑定 ML-DSA-65 的 `pq_to_be_signed_digest`、`pq_public_key_fingerprint` 与 `pq_signature_digest`。它不改变可移植签名产物。认证树保存在稳定内存中，升级只重新发布根；清理结果时删除叶，之后查询返回认证的不存在证明。
 
 验证回执必须先验证指定 user canister 的 IC certificate、witness、路径和值，再匹配 issuer、待签摘要、公钥指纹和签名摘要。SDK `verifyExecutionReceipt` 完成这两步；Rust `match_execution_receipt` 仅做绑定检查，调用者负责认证 certificate。没有回执的 COSE_Sign1 只证明某把设备密钥签过这些字节，不证明 dMsg 授权。回执证明本服务记录的执行授权，不自动证明外部项目权限或当前设备状态。
 

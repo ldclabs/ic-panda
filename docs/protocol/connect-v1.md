@@ -12,8 +12,8 @@ Unchanged: three document profiles and action signing bytes, device execution ap
 | --- | --- | --- |
 | Application page | Registered dmsg_commerce application at origin O | Non-exportable P-256 page-session key, stored by the application |
 | Bridge | `https://connect.dmsg.net/v1/`, independent ICP asset canister containing bridge code only, no login/II | Non-exportable P-256 pairing key and non-exportable X25519 result-unsealing key per operation |
-| Relay | dmsg-cloud API, called API_ORIGIN | Pairings, request mailbox, sealed replies; sees metadata/ciphertext only |
-| Device | Account desktop/mobile device with FormalApprove | Device Ed25519 and X25519 HPKE keys; sole party able to approve/sign |
+| Relay | dMsg cloud relay API, called API_ORIGIN | Pairings, request mailbox, sealed replies; sees metadata/ciphertext only |
+| Device | Account desktop/mobile device with FormalApprove | Device Ed25519 / ML-DSA-65 signing keys and X-Wing / X25519 keys; sole party able to approve/sign |
 
 ```mermaid
 sequenceDiagram
@@ -321,22 +321,22 @@ Create expires_at uses payload expiry (authentication/action expires_at_ms, sign
 
 ### 6.2 Sealing
 
-Only account devices can read requests. Bridge reads certified devices from the home as in [account evidence](cloud.md), selecting every unrevoked FormalApprove device:
+Only account devices can read requests. Bridge reads certified devices (and certified `pq/<account>` X-Wing keys when available) from the home as in [account evidence](cloud.md), selecting every unrevoked `FormalApprove` device:
+
+- **Post-quantum v2 (`v: 2`)**: When recipient devices carry certified X-Wing keys, the bridge seals `COSE_Sign1(ConnectRequest)` with AES-256-GCM under AAD `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])` and wraps `cek` per device using X-Wing HPKE Base mode (`info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`, falling back per device to classical X25519 for unmigrated devices in mixed sets).
+- **Classical v1 (`v: 1`)**: Uses AAD `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])` and classical X25519 HPKE Base wrapping (`info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`):
 
 ```text
 cek      = 32 random bytes
 envelope = {
-  v: 1,
-  recipients: [{ device_id: bstr .size 32, enc: bstr .size 32, wrapped: bstr }],
+  v: 1 | 2,
+  recipients: [{ device_id: bstr .size 32, enc: bstr, wrapped: bstr, ... }],
   nonce: bstr .size 12,
   ciphertext: bstr        ; AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
 }
-aad      = CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])
-wrapped  = HPKE Base (X25519 / HKDF-SHA256 / AES-256-GCM) sealing cek,
-           info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
 ```
 
-recipients[].device_id is relay-visible for unknown-completion checks in 7.4; at most 16 recipient devices per request.
+`recipients[].device_id` is relay-visible for unknown-completion checks in 7.4; at most 16 recipient devices per request.
 
 ### 6.3 Device processing
 
@@ -372,13 +372,12 @@ ConnectResponse = {
   operation_digest: bstr .size 32,
   value: bstr                     ; UTF-8 JSON value from 4.6
 }
-sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }
-         HPKE Auth (X25519 / HKDF-SHA256 / AES-256-GCM) seals CBOR(ConnectResponse):
-         skS = responding device X25519 private key (certified hpke_pub), pkR = result_key,
-         info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])
 ```
 
-Bridge reads device_id/sealed/sealed_version, finds the unrevoked device's hpke_pub in fresh certified state, opens with Auth at sealed_version, then matches request_id, version equal to sealed_version and greater than previously seen, and operation_digest. Only then deliver value; any failure discards with INTEGRITY_FAILED. After a create reply reaches authorized or later, pin that device_id and accept only its replies. Auth authenticity does not depend solely on result-key secrecy: relay/others lacking the device HPKE key cannot forge replies.
+- **Post-quantum v2 replies**: When the request carries a `result_secret` (protected inside the X-Wing-wrapped v2 request), the responding device signs `ConnectResponse` as a `COSE_Sign1` (`typ = "application/vnd.dmsg.connect-response+cose;v=2"`, external AAD `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`), derives a 32-byte AES-256-GCM key via HKDF from `result_secret` (`info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`), and seals the signed reply with AAD `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])`. Approved `signDocument` and `signAction` results from PQ-signing devices carry hybrid `COSE_Sign` (Tag 98), `pq_cose_key`, and schema 3 execution receipts.
+- **Classical v1 replies**: `sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }` using HPKE Auth (X25519 / HKDF-SHA256 / AES-256-GCM) with `skS` = responding device's X25519 private key (`hpke_pub`), `pkR = result_key`, and `info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])`.
+
+Bridge reads `device_id`/`sealed`/`sealed_version`, finds the unrevoked device in fresh certified state, opens and authenticates the reply at `sealed_version`, then matches `request_id`, `version` equal to `sealed_version` and greater than previously seen, and `operation_digest`. Only then deliver `value`; any failure discards with `INTEGRITY_FAILED`. After a create reply reaches `authorized` or later, pin that `device_id` and accept only its replies. Because replies are device-authenticated, neither the relay nor any party lacking the responding device key can forge them.
 
 Read replies are one-time current snapshots. Open redisplays and returns current state.
 
@@ -455,8 +454,8 @@ Respond requires version=current+1, otherwise 409 VERSION_CONFLICT and reread/re
 A locked device without a retained signing key cannot open PoP connections. Hints still tell it that work is waiting:
 
 - While holding a signing key (unlocked or background-online), generate a random 32-byte token and register SHA-256 using `dmsg/hint/token/create/v1 {token_hash, expires_at}` at POST /v1/accounts/:account/hint-tokens, valid ≤30 days. Store token in OS credentials, or plaintext workspace metadata if unavailable because hints carry no content. Rotate with less than 7 days left; ≤2 active tokens/device permit overlap. `dmsg/hint/token/revoke/v1 {token_hash}` at POST /v1/accounts/:account/hint-tokens/revoke revokes it; device revocation invalidates all tokens.
-- Upgrade GET /v1/hints/ws?account=<xid> with `Authorization: Bearer <base64url token>`. Server sends `{type: "hint", account, kind}`; channel hints add resource=channel ID and event=message/control, content hints add cursor=the position the account's content moved to, and read hints add resource=channel ID. Devices ping at least every 30 seconds; relay pong does not wake sleeping connections; reconnect after 60 seconds without messages. Kinds: connect, mcp-event for [MCP Events delivery](cloud.md), channel for messages (≤1 per 5 seconds/channel) or every control/member/epoch/rotation change, inbox when a letter is admitted and visible, content when the account's vault has a new version (≤1 per 5 seconds/account, never a mobile push), and read when another device of this account read further in a channel (sent only to this account, never a mobile push). Devices ignore unknown kinds. No request ID, sender, origin or content; channel IDs name existing memberships. Connect hints target FormalApprove-device tokens only. Unlocked devices fetch named channels, rereading shortly after coalesced message hints. Locked devices notify only message hints, never control hints. An unlocked device behind a content hint's cursor reads the account's changes at once and again a few seconds later; a device already at the cursor, usually the one that made the version, does only the later read. An unlocked device fetches the named channel's head on a read hint to take the account's read position. While the channel is connected, periodic reads are only a backstop for a lost hint. iOS connects only in the foreground and unlocked, reads no content in the background and catches up on returning. No per-channel WebSocket exists.
-- Hints only wake checks; reading still requires PoP. Mobile APNs/FCM carrying the same data is deferred to the mobile phase.
+- Upgrade `GET /v1/hints/ws?account=<xid>` with `Authorization: Bearer <base64url token>`. Server sends `{type: "hint", account, kind}`; `channel` hints add `resource` (channel ID) and `event` (`message`/`control`), `email` hints add `event` (`control` for silent sync wakeups), `content` hints add `cursor` (the position the account's content moved to), and `read` hints add `resource` (channel ID). Devices ping at least every 30 seconds; relay pong does not wake sleeping connections; reconnect after 60 seconds without messages. Kinds: `connect`, `mcp-event` for [MCP Events delivery](cloud.md), `channel` for messages (≤1 per 5 seconds/channel) or every control/member/epoch/rotation change, `email` for encrypted email arrivals or silent control updates, `file-request` for file request uploads, `inbox` for legacy letters, `notification`, `content` when the account's vault has a new version (≤1 per 5 seconds/account, never a mobile push), and `read` when another device of this account read further in a channel (sent only to this account, never a mobile push). Devices ignore unknown kinds. No request ID, sender, origin or content; channel IDs name existing memberships. Connect hints target FormalApprove-device tokens only. Unlocked devices fetch named channels, rereading shortly after coalesced message hints. Locked devices notify only user-visible arrivals, never `control` hints. An unlocked device behind a content hint's cursor reads the account's changes at once and again a few seconds later; a device already at the cursor, usually the one that made the version, does only the later read. An unlocked device fetches the named channel's head on a read hint to take the account's read position. While the channel is connected, periodic reads are only a backstop for a lost hint. iOS connects only in the foreground and unlocked, reads no content in the background and catches up on returning. No per-channel WebSocket exists.
+- Hints only wake checks; reading still requires PoP. Mobile APNs/FCM notifications follow the separate [notification contract](notifications_zh.md) and never use WebSocket hints directly as push payloads.
 
 ### 7.6 Limits and retention
 
@@ -484,7 +483,7 @@ Desktop registers the dmsg: scheme:
 | dmsg://connect/pair?account=<xid> | Open Connect browser; omit account when unknown, as for authenticate |
 | dmsg://connect/request?account=<xid>&request=<hex> | Open approval center at the request |
 
-Any site can trigger these links, so they only navigate. Devices execute nothing from the link and still read/verify via PoP. After submission, the bridge offers Confirm in dMsg using the second link and notes that users can also use the approval center or dmsg approvals. Platforms without the scheme, such as CLI-only Linux, cannot use the button. Mobile universal/app links under https://connect.dmsg.net/app/… are deferred.
+Any site can trigger these links, so they only navigate. Devices execute nothing from the link and still read/verify via PoP. After submission, the bridge offers Confirm in dMsg using the second link and notes that users can also use the approval center or `dmsg approvals` (platforms without the scheme, such as CLI-only Linux, can copy or open the app manually). On iOS and Android, universal/app links use `https://connect.dmsg.net/app/pair` and `https://connect.dmsg.net/app/request` with the same query parameters (keeping any sensitive invitation payload strictly in the URL fragment `#`); when the app is not installed or stays in Safari, the landing page offers an explicit `dmsg:` button without redirecting to arbitrary callbacks. Returning to the bridge refreshes the operation, and neither pairing nor request navigation auto-approves anything. This app-switching navigation does not replace the reserved registered redirect-URI mode in section 11.
 
 ## 9. Compatibility
 

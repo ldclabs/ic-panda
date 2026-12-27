@@ -2,7 +2,7 @@
 
 English | [简体中文](dMsg_wallet_zh.md)
 
-This guide covers implemented workflows, authority and recovery boundaries. See the [documentation index](README.md) for the source baseline and the [wallet contract](protocol/wallet.md) for exact fields and bytes. Deployment acceptance is separate.
+This guide covers the implemented workflows, authority rules, and recovery boundaries for dMsg multisig wallets. See the [wallet contract](protocol/wallet.md) for exact wire fields and digests.
 
 **Desktop wallet creation is currently paused, and multisig wallets have been removed from membership benefits and default navigation (planned to return as an optional user-installed plugin independent of membership).** Accounts with existing wallets or historical activation deposits automatically receive a desktop sidebar entry once unlocked, and remain accessible via `dmsg://wallet/...`, command-palette search and the CLI. The hub has a separate governance pause.
 
@@ -97,7 +97,7 @@ All devices must cosign the same plan. Import collects signatures without execut
 
 ### 6.1 Creation and activation payments
 
-**Desktop creation is currently paused.** The [shared switch](../src/dmsg_desktop/src/shared/wallet-availability.ts) guards both controls and main-process RPC, blocking creation, quotes and quote previews. Existing wallets, joins, activation resumption/abort and refunds remain available. CLI/daemon/hub creation still exists, with a separate governance pause on the hub.
+**Desktop creation is currently paused.** Both desktop UI controls and the main-process RPC boundary block new wallet creation, quotes, and quote previews. Existing wallets, joins, activation resumption/abort and refunds remain available. CLI/daemon/hub creation still exists, with a separate governance pause on the hub.
 
 Available creation routes check device approval eligibility and payer balance, obtain a 15-minute quote, present name/members/policy/activation fee, verify user-home approval before payment, pay the quoted subaccount, then let the hub check the balance and create/install the wallet. The hub pays creation and initial cycles from its own pool, later replenished from activation revenue.
 
@@ -162,14 +162,13 @@ If all members are unavailable, a preconfigured Recovery member may change membe
 
 ## 10. Verification and platform boundaries
 
-See the [integration guide](../tests/dmsg_integration/README.md), [wallet vectors](../tests/vectors/wallet/README.md) and [desktop README](../src/dmsg_desktop/README.md). This documentation review did not rerun wallet Rust, PocketIC, Electron or live-chain tests; historical test counts do not establish acceptance of the current version.
+See the [integration guide](../tests/dmsg_integration/README.md), [wallet vectors](../tests/vectors/wallet/README.md) and [desktop README](../src/dmsg_desktop/README.md) for local tests and test vectors.
 
 Bitcoin regtest, real cosigner hardware, CMC/SNS governance and production upgrades need separate acceptance. TPM, CTAP2, bridge WebAuthn, chain hardware wallets, EVM Safe, Solana Squads, public transparency pages and canister `attest_*` are not implemented capabilities.
 
-## 11. Documentation responsibilities
+## 11. Related documentation
 
 - [Public contract](protocol/wallet.md): identities, digests, execution and financial recovery rules.
 - [Wallet README](../src/dmsg_wallet/README.md) and [factory README](../src/dmsg_wallet_hub/README.md): public interfaces and service behavior.
 - [Desktop README](../src/dmsg_desktop/README.md): client flows, implementation entry points and platform boundaries.
 - [Canister implementation](dmsg_canisters.md) and [architecture](dmsg_architecture.md): component relationships and deployment structure.
-- Private product design remains located and reviewed through [AGENTS.md](../AGENTS.md). This document neither replaces private-design version management nor presents future commercial plans as implemented interfaces.

@@ -1,6 +1,6 @@
 # dmsg-google-play/1
 
-Google Play 独立购买合同，配合 [Android 安装证明](android_zh.md)。本文描述公开实现；合同、类型与本地测试不表示商品已配置、服务已部署或真实购买已经验收。Apple 路径保持独立，不能把 Google 结果包装成 Apple 交易。
+Google Play 独立购买合同，配合 [Android 安装证明](android_zh.md)，运行时可用性与商品映射由服务配置声明。Apple 路径保持独立，不能把 Google 结果包装成 Apple 交易。
 
 ## 渠道和信任
 
@@ -45,7 +45,7 @@ DEFERRED 变更立即换发 token，并把本期旧套餐的剩余权益转到�
 
 准备阶段先检查认证权益、治理映射、云端验证者与 commerce home，再完成 purchase-prepare 安装证明。配置或证明失败时尚未打开 Google 付款界面；状态未知的购买保留原回执继续对账。暂停的基础订阅先通过 Google 管理入口处理，不借新购买掩盖原支付问题。
 
-服务用持久队列恢复已验证事实的提交；外部 I/O 不置于本地事务中，返回后重读任务修订。Google 状态查询、canister 提交或回复丢失时保留原 token/order 和观察，不猜测为失败后重新购买。只有权威交付成功后，服务才 acknowledge 订阅或 consume 存储消耗品。确认响应丢失先回读状态；不把消费标记当作新的交付依据。
+服务通过持久队列保证已验证事实的幂等提交，并在每次重试前重新核对任务状态。Google 状态查询、canister 提交或回复丢失时保留原 token/order 和观察，不猜测为失败后重新购买。只有权威交付成功后，服务才 acknowledge 订阅或 consume 存储消耗品。确认响应丢失先回读状态；不把消费标记当作新的交付依据。
 
 RTDN 公网入口验证 Google 签名的 OIDC、固定 audience、已验证的指定服务账户邮箱、期限与订阅来源；持久接收后才确认。重复、乱序通知均重新核对 Google 当前状态。重装通过 SDK queryPurchases 与服务端记录恢复；管理、下期变更和取消在 Google Play 界面处理，不通过删除 dMsg 账号代替取消订阅。
 
@@ -53,6 +53,6 @@ RTDN 公网入口验证 Google 签名的 OIDC、固定 audience、已验证的�
 
 展示与提醒使用 `get_membership_terms_v3` 的开放来源标识 `google_play` 和显式沙盒字段。冻结的 `get_membership_terms_v2` 可返回 Google Play 来源，遇到其无法表达的营销赠予会返回 `UnsupportedProtocol`。原 `get_membership_terms` 冻结升级前的 Candid 来源 variant，原有现金、PANDA、Apple 合同及退款窗口保持不变；账户含有 Google Play 合同时返回已有的 `UnsupportedProtocol` 错误，不省略合同或冒充其他支付来源。旧客户端需更新后才能显示 Google Play 合同。认证 `EntitlementView` 与月执行额度格式不变。
 
-部署使用 v3 的客户端和提醒服务前，先升级它们访问的 commerce 实例。旧状态可原地升级。写入 `GooglePlay` 合同后，回滚也必须使用支持该稳定记录 variant 的 Wasm。可运行 `bash scripts/test-dmsg-android-upgrade.sh`，同时检查旧 Candid 的兼容性和真实旧 Wasm 的状态升级。
+commerce 旧状态支持原地升级，升级与兼容性回归脚本见 `bash scripts/test-dmsg-android-upgrade.sh`。
 
-实现依据：[Billing 接入](https://developer.android.com/google/play/billing/integrate)、[订阅资源](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2)、[一次性商品资源](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2)、[订单资源](https://developers.google.com/android-publisher/api-ref/rest/v3/orders)、[Pub/Sub 认证](https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions)。实际 Google 购买、RTDN、配置身份和发布门禁需另行验收。
+实现依据：[Billing 接入](https://developer.android.com/google/play/billing/integrate)、[订阅资源](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2)、[一次性商品资源](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2)、[订单资源](https://developers.google.com/android-publisher/api-ref/rest/v3/orders)、[Pub/Sub 认证](https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions)。

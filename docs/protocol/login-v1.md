@@ -99,6 +99,8 @@ The Android core uses the same fixed callback for sign-in, identity binding and 
 
 The II popup can still be in front when it sends a delegation or an error. The Android login page holds that result in memory until the user taps **Return to the dMsg app** in the original tab. The tap navigates to the verified HTTPS callback. Leaving the login page discards the result. iOS and loopback clients receive their callbacks automatically.
 
+Mobile sign-in and identity binding always use `https://dmsg.net` as the derivation origin and do not offer `panda.fans`. Legacy `panda.fans` authentication and data migration continue through the desktop workflow; this mobile UI restriction does not alter desktop migration support or automatically merge accounts across derivation origins.
+
 iOS uses `ASWebAuthenticationSession.Callback.https(host:path:)`. The app's Associated Domains include `webcredentials:dmsg.net`. During the team transfer, the AASA for dmsg.net associates the login callback and web credentials with both signed versions of `net.dmsg.ios` (LDC `S9Z2WAMAV8` and Yiwen `63G8VNQPXB`). Generate `src/dmsg_frontend/static/.well-known/apple-app-site-association` with `node scripts/ios/aasa.mjs S9Z2WAMAV8 net.dmsg.ios` and deploy it with the callback page as a direct 200 JSON response. The connect.dmsg.net build uses the same app IDs for its pairing and request links. Outside the initiating system session the fallback page clears the fragment and asks the user to restart in the app, without forwarding or third-party scripts. A callback is consumed once. Process termination invalidates pending requests.
 
 ## 6. Page requirements

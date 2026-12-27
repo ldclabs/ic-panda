@@ -41,7 +41,7 @@ dmsg-connect/1 与设备提示通道新增七个 action（路由与规则见 [co
 
 `dmsg_client::cloud::sign_command` 构造设备命令信封，`sign_http` 构造 HTTP PoP。用户公开资料不使用此命令通道；action 的载荷、权限和状态转换由对应资源合同限定，通用编码器不授予额外能力。
 
-Rust `Cloud` 提供证据提交、签名请求与密文块传输，限制响应大小，禁止重定向与 cookies。安全读取使用有界重试；非 GET 请求不由通用 transport 自动重发。上传和内容同步只在核对原操作后按各自幂等合同恢复。网络在 `Hold` 的同步 Client 步骤之外等待；具体预算见[客户端传输说明](../../src/dmsg_client/README.md#sync)。支付与订阅由对应客户端模块实现。
+Rust `Cloud` 提供证据提交、签名请求与密文块传输，限制响应大小，禁止重定向与 cookies。安全读取使用有界重试；非 GET 请求不由通用 transport 自动重发。上传和内容同步只在核对原操作后按各自幂等合同恢复，网络 I/O 不阻塞本地工作区状态读写；具体预算见[客户端传输说明](../../src/dmsg_client/README.md#sync)。支付与订阅由对应客户端模块实现。
 
 ## 注册准入票据
 
@@ -73,6 +73,8 @@ body: { home: bstr(user home Principal), principal: bstr(创建账户的登录 P
 value/witness/certificate 使用原始认证字节，devices 是完整设备 map 的规范 CBOR。缓存截止是 certificate 时间加 60 秒；不能以读取或提交时间续命。调用者只可从验证后的设备记录选择未撤销且具有所需能力的设备，不能将返回的所有记录均当作有效授权。
 
 用户公开资料改为由 `dmsg_user` 管理、`dmsg_directory` 发布的官方 `PrincipalDocument`，读取和认证见 [agent_zh.md](agent_zh.md#统一公开身份文档)。云端不再保存另一份用户 Profile，也不接受 `dmsg/profile/v1` 命令。头像上传仍经设备 PoP 与对象提交验证。
+
+**后量子公钥发布**：设备可通过 `POST /v1/accounts/:account/pq-keys` 将原始 X-Wing 与 ML-DSA-65 公钥上传到内容寻址公开存储；读取方在使用前始终对照链上认证叶 `pq/<account>` 中的摘要进行核验。
 
 ## 本地内容与云端映射
 
@@ -133,6 +135,8 @@ vault revision 成功响应增加 `cursor`，表示该 revision 的提交位置�
 
 账户小对象内联上传：`POST /v1/accounts/:account/uploads/inline` 允许将预留、上传块/manifest 与提交合并为一次请求，请求 body 为确定性 CBOR `{cose_sign1, chunks: [bstr], manifest: bstr, evidence?: Evidence}`。内层 `cose_sign1` 仍是标准 `dmsg/upload/reserve/v1` 上传计划（保留与 `content/changes`、`exports` 及旧读端的字节兼容）；上传计划最多支持 128 个块。所有块与 manifest 字节总长不超过 64 KiB，且长度与 SHA-256 须与计划逐项一致；拒绝 `avatar`、`backup` 与 `request_file`。可选 `evidence` 仅允许携带匹配路径 `:account` 的单条认证安全证据，在校验 HTTP PoP 之前先入库核验。同一 `request_id` 或同计划 `upload_id` 重试幂等（并可补全此前停在 staging 状态的同计划上传）。若旧中继返回 `404` / `UNSUPPORTED_PROTOCOL`，客户端自动回退到 `/v1/security/evidence` 与三步上传流程。
 
+预签名分片直传：对于多分片或大对象上传，客户端可通过 `GET /v1/{accounts|channels}/:resource/uploads/:upload/upload-urls`（以及公开文件征集的对应端点）获取短期预签名存储 `PUT` URL，在不携带设备凭据的情况下将不可变密文分片与 manifest 直传至对象存储，随后调用 `uploads/finalize` 提交。未配置或暂不可用（`404`/`503`）时自动回退到经中继上传分片。
+
 公开头像（`kind=avatar`）也是例外，内容不加密：唯一的块是 PNG、JPEG 或 WebP 原图（12 字节至 512 KiB，中继按文件头核对），`root_generation` 为 0，`epoch` 为 0，`control_head` 为 null，`object_id`、`version_id` 是随机 ID；manifest 是明文规范 CBOR `{format:"dmsg-cloud-avatar/1", account_id, upload_id, mime}`，中继只保存不读取。
 
 上传提交后发布公开对象；finalize 成功响应和上传状态中的 `public_url` 是最终地址（production 为 `https://assets.dmsg.net/avatars/:account/:upload`），由 PrincipalDocument 的 `avatar_url` 原样引用。客户端不能从 API origin 拼接图片 URL。上传 `status=committed` 只表示上传已提交；缺少 `public_url` 表示公开发布尚未完成，应使用同一 upload ID 重试 finalize，不能重新预留或上传。
@@ -157,7 +161,7 @@ writer/reader、任务恢复与加密容器往返已在公开客户端实现；�
 - 单元测试：`cargo test -p dmsg_client`（含上述向量）。
 - 端到端测试：桌面客户端在 PocketIC 与本地 workerd 中继上运行（[`tests/dmsg_integration`](../../tests/dmsg_integration/README.md) 的 `desktop.rs`）。测试创建全新账户，使用局部测试根，不联系生产 canister。
 - 错误 canister/账户、过期证据、错误设备 map、伪证书、篡改签名/HTTP body、错误资源和旧协议版本均有负例。
-- 设备、签名、资源与运行状态的拒绝必须显式处理，readiness 不能替代业务权限检查。客户端 UI 已接入；生产配置、部署版本、真实账户与端到端验收仍需独立证据，本次文档更新未重跑这些测试。
+- 设备、签名、资源与运行状态的拒绝必须显式处理，readiness 不能替代业务权限检查。生产配置、真实账户与端到端验收独立于本地单元测试进行。
 
 ## 后台密文与认证新鲜度
 
@@ -165,7 +169,9 @@ writer/reader、任务恢复与加密容器往返已在公开客户端实现；�
 
 公开 `Certification::batch` 读取一次 IC 时间，使认证查询依赖当前 batch time；仅加 transport nonce 无法绕过 replica 按 caller/method/args 建立的缓存。该行为与 [IC query cache 实现](https://github.com/dfinity/ic/blob/master/rs/execution_environment/src/query_handler/query_cache.rs) 一致，并有不写账户状态时证书更新的 PocketIC 回归。客户端和 Worker 的 60 秒新鲜度及防回退规则保持不变。
 
-## 收件终态管理
+## 旧版收件终态管理
+
+新版个人加密邮件使用 `dmsg-email/1` 与 `PQMail/1`（见[后量子加密邮件](../dmsg_email_zh.md)）。`/v1/inbox/...` 接口保留用于历史私信的只读与归档兼容。
 
 收件分页的 `entries[].value` 按 `state` 区分。`visible` 保留原签名、证据和密文；历史 `aborted` 条目仅返回 `order_id/sender/recipient/state/created_at/read/archived/resolved/abort_reason` 管理字段，不含密文、签名包或证据。两类条目共用原 `next_cursor`，客户端按 order_id 投影最新值。未受理/在途条目仍不作为收件内容返回。
 
@@ -179,7 +185,7 @@ writer/reader、任务恢复与加密容器往返已在公开客户端实现；�
 
 | action | 路由 | payload |
 | --- | --- | --- |
-| `dmsg/mcp-events/endpoint/create/v1` | `POST /v1/accounts/:account/mcp-events/endpoints` | `{callback_id: bstr(16), secret}` |
+| `dmsg/mcp-events/endpoint/create/v1` | `POST /v1/accounts/:account/mcp-events/endpoints` | `{callback_id: bstr(16), secret, pq_pub?}` |
 | `dmsg/mcp-events/endpoint/rotate/v1` | `POST /v1/accounts/:account/mcp-events/endpoints/:callback/rotate` | `{callback_id, secret}` |
 | `dmsg/mcp-events/endpoint/delete/v1` | `POST /v1/accounts/:account/mcp-events/endpoints/:callback/delete` | `{callback_id}` |
 | `dmsg/mcp-events/ack/v1` | `POST /v1/accounts/:account/mcp-events/ack` | `{callback_id, through_seq}` |
@@ -189,7 +195,11 @@ writer/reader、任务恢复与加密容器往返已在公开客户端实现；�
 - `GET /v1/accounts/:account/mcp-events/endpoints` 列出账户的端点（不含密钥）：`state`（`active`、`suspended`、`deleted`）、`subscription_id`（验证信封的 `X-MCP-Subscription-Id`）、`seq`、待取数量等。
 - `GET /v1/accounts/:account/mcp-events?endpoint=&after=&limit=` 返回 `seq > after` 的记录 `{seq, kind, webhook_id, received_at, sealed?, dropped?}` 与 `cursor`，单页至多 100 条、约 1 MiB。`kind` 为 `event`、`verification`、`gap`、`terminated` 或 `relay_gap`；`relay_gap` 没有 `sealed`，`dropped` 是未被取回、保留期（7 天）满而丢弃的记录数。确认后记录删除，序号不重用。
 
-封装：`sealed` 为 base64url 的 `CBOR({enc, ciphertext})`，HPKE base 模式（X25519、HKDF-SHA256、AES-256-GCM），`info = aad = CBOR(["dmsg/mcp-event/1", account, device_id_hex, callback_id, seq])`，明文为 `CBOR({headers, body, received_at})`：`headers` 是小写的 `webhook-id`、`webhook-timestamp`、`webhook-signature` 与可选的 `x-mcp-subscription-id`，`body` 是原始正文字节，`received_at` 是中继收到的 Unix 毫秒。中继在入口可见明文（验签、识别类型、回显挑战），存储只有密文。
+封装：`sealed` 支持两代格式：
+- **后量子 v2（`dmsg/mcp-event/2`）**：端点登记了认证 X-Wing `pq_pub` 时，为 base64url 的 `CBOR({v: 2, enc, ciphertext})`，X-Wing HPKE Base 模式（`1,120` 字节 `enc`），`info = aad = CBOR(["dmsg/mcp-event/2", suite, account, device_id_hex, callback_id, seq])`。
+- **经典 v1（`dmsg/mcp-event/1`）**回退：base64url 的 `CBOR({enc, ciphertext})`，X25519 / HKDF-SHA256 / AES-256-GCM HPKE Base 模式，`info = aad = CBOR(["dmsg/mcp-event/1", account, device_id_hex, callback_id, seq])`。
+
+明文为 `CBOR({headers, body, received_at})`：`headers` 是小写的 `webhook-id`、`webhook-timestamp`、`webhook-signature` 与可选的 `x-mcp-subscription-id`，`body` 是原始正文字节，`received_at` 是中继收到的 Unix 毫秒。中继在入口可见明文（验签、识别类型、回显挑战），存储只有密文。
 
 webhook 入口只有 `POST /mcp-events/<callback_id>`（`application/json`，正文不超过 262,144 字节）与 `GET /.well-known/mcp-webhook-receiver.json`，不经设备 API 的 PoP 与 Origin 校验。时间戳超出 ±300 秒或 `v1` 签名不符返回 401，正文过大 413，非 JSON 415，未知、已删除或挂起的端点 410，单端点每分钟超过 120 次、或未确认记录超过 1,000 条或 16 MiB 返回 429；同一 `webhook-id` 的重复投递返回首次结果。`verification` 信封验签后回显 `{"challenge": …}`。每次新记录经提示通道发出 `mcp-event` 提示（connect-v1 §7.5）。
 
@@ -222,7 +232,7 @@ UploadPlan 可带 `management:{generation,ciphertext}`（密文字节最多 16 K
 
 删除命令成功仅表示已受理，物理 deleted 与额度 released 分别确认。只有 deleted 且 charged_bytes/reserved_bytes 均为 0 才显示空间已释放；未知余额或失败继续显示待处理。恢复沿用原 upload/share/message ID；客户端可以跨设备解密已上传管理记录并恢复未发布的链接或消息，已完成 publication 不重复发送。未确认预留的本地任务也保留；未过期时远端一次查无记录不能证明取消。
 
-桌面「云端空间」界面已于 2026-10-28 移除；通用 daemon API `files/storage`、`files/storage_refresh`、`files/storage_action` 标记为 **deprecated**，暂保留调用能力。会员页面通过 `files/cloud_usage` 展示用量；文件中的「链接」「云端备份」继续使用各自的内容管理 API。上表底层 HTTP 合同继续供加密来源、恢复与删除同步使用。文件仅在本机删除不影响云端副本；删除云端副本也不能收回他人已下载的文件。明细扫描不是跨资源原子快照，差额须刷新核对，不能直接改配额。Rust 互操作向量由 `print_storage_management_vector` 测试输出。
+通用 daemon API `files/storage`、`files/storage_refresh`、`files/storage_action` 已标记为 **deprecated**，暂保留调用能力。会员页面通过 `files/cloud_usage` 展示用量；文件中的「链接」「云端备份」继续使用各自的内容管理 API。上表底层 HTTP 合同继续供加密来源、恢复与删除同步使用。文件仅在本机删除不影响云端副本；删除云端副本也不能收回他人已下载的文件。明细扫描不是跨资源原子快照，差额须刷新核对，不能直接改配额。Rust 互操作向量由 `print_storage_management_vector` 测试输出。
 
 ## 私有文件直读
 
@@ -249,8 +259,8 @@ UploadPlan 可带 `management:{generation,ciphertext}`（密文字节最多 16 K
 Plus 及以上账户可以生成只能上传的链接 `<site>/r/<account>/<request_id>#<page_key>`。发送方不需要账号；`request_id` 是 32 字节十六进制，`page_key` 是 fragment 中的 32 字节 base64url，不发给任何服务器。格式和跨语言样本见 `tests/vectors/client/request-v1.json`：
 
 - `upload_token = HKDF(page_key, ["dmsg/request-upload-token/1", account, request_id])`，以 `X-Dmsg-Request-Token` 发送；中继只保存 SHA-256。`receipt_key` 以 `dmsg/request-receipt/1` 同样派生。
-- descriptor（标题、说明、HPKE 公钥，至多 8 KiB）用 `page_key` 封装。文件清单用 HPKE（X25519-HKDF-SHA256、HKDF-SHA256、AES-256-GCM）封给链接的公钥，线上为 `enc(32) || ciphertext`。块格式与普通文件相同，不接受零字节文件。
-- HPKE 种子和 `page_key` 由账户根封装保存在 management 中，账户的其他设备因此能读到链接和文件；中继和持有链接的人都打不开已收到的文件。
+- descriptor（标题、说明、公钥，至多 8 KiB）用 `page_key` 封装（`("dmsg/request-descriptor/1", account, request_id)`）。新版 **`dmsg-request/2`** 链接在 descriptor 中携带 1,216 字节 X-Wing 公钥（`pq_pub`），上传的文件清单以 X-Wing HPKE 封装为 `0x02 || enc(1120) || ciphertext`，info/AAD 为 `("dmsg/request-file/2", XWING_SUITE, account, request_id, upload_id, object_id, version_id)`；旧版 `dmsg-request/1` 链接使用经典 X25519 HPKE（`enc(32) || ciphertext`，`"dmsg/request-file/1"`），在过期前继续可读。块格式与普通文件相同（支持预签名分片直传），不接受零字节文件。
+- 解密种子与 `page_key` 由账户根封装保存在 management 中，账户的其他设备因此能读到链接和文件；中继和持有链接的人都打不开已收到的文件。
 
 公共路由前缀 `/public/requests/:account/:request`，写操作只接受 `SITE_ORIGIN`，任何路由都不返回字节或签名 URL：
 

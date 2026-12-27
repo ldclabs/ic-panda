@@ -2,7 +2,7 @@
 
 English | [简体中文](secrets_zh.md)
 
-This describes the public client implementation, not deployment or real-GitHub acceptance.
+This specification defines the public client interfaces and security boundaries for controlled credential use on this device.
 
 ## Scope and permissions
 
@@ -87,7 +87,7 @@ Locked devices cannot read sealed ownership, so Agent status returns `LOCKED` wi
 
 Use and policy changes require high-risk approval. Waiting expires after 5 minutes; approval immediately schedules execution, with no transferable token or lease returned to the Agent. Pending limits are 20 globally and 5 per Agent origin; external execution allows 1 per Agent and 4 per device, explicitly rejecting excess.
 
-At synchronous commit, recheck account/session, credential, pause, grant, policy and revision, persist original approval with started=true, then acquire the credential. Network runs outside `Hold::with`. Lock/disable/revoke attempt to interrupt in-flight requests but cannot recall a sent POST. Lock retains no root for settlement; outstanding requests finish when the original account unlocks, never writing into another account.
+At synchronous commit, recheck account/session, credential, pause, grant, policy and revision, persist original approval with `started=true`, then acquire the credential and execute the external HTTP request without blocking local workspace state. Lock/disable/revoke attempt to interrupt in-flight requests but cannot recall a sent POST. Lock retains no root for settlement; outstanding requests finish when the original account unlocks, never writing into another account.
 
 | State | Meaning |
 | --- | --- |
@@ -207,4 +207,4 @@ CLI: `dmsg secrets shares channel-prepare <channel_id> <selection.json>` and `dm
 | Desktop approval/UI | [Secrets smoke](../../src/dmsg_desktop/scripts/secrets-smoke.mjs) |
 | macOS FSKit | [Native module](../../src/dmsg_desktop/native/fskit/README.md): build, signing, enablement, kernel behavior and distribution are separate checks; the enabled, development-signed production module is exercised by `real_fskit_window_reads_expire_revoke_and_stop` (ignored; needs a test binary signed by the same team) |
 
-This documentation review did not run those tests. Synthetic fixtures/build success do not replace real GitHub/presence/production relay, cross-UID/open-descriptor behavior or distribution notarization; development-signed production macOS mounting/revocation has the test above, while Developer ID distribution, sleep, upgrade and uninstall still need their own checks. Missing/unavailable native modules return unavailable, never plaintext backing-file fallback. Historical verification is not proof that a current release passed.
+Synthetic fixtures and local builds complement—rather than replace—live GitHub, OS presence, cross-UID/open-descriptor, and notarized distribution checks. Missing or unavailable native modules return unavailable and never fall back to plaintext backing files.

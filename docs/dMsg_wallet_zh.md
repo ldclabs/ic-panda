@@ -2,7 +2,7 @@
 
 [English](dMsg_wallet.md) | 简体中文
 
-本文介绍已实现的使用流程、权限和恢复边界，源码基线见[文档索引](README_zh.md)。精确字段与字节规则见[钱包合同](protocol/wallet_zh.md)，部署状态须另行核对。
+本文介绍 dMsg 多签钱包已实现的使用流程、权限与恢复边界。精确字段与摘要规则见[钱包合同](protocol/wallet_zh.md)。
 
 **桌面新建入口当前暂停，且多签钱包已从会员权益与默认导航栏中移除（未来将作为独立插件由用户主动安装）。**已有钱包或历史激活任务的账号在桌面端解锁后会自动显示侧边栏访问入口，并可通过 `dmsg://wallet/...`、命令面板搜索与 CLI 继续管理；hub 另有治理暂停开关。
 
@@ -97,7 +97,7 @@ NC 的 BIP-340 密钥由设备软钥匙派生，以硬件或明确选择的软�
 
 ### 6.1 创建与激活款
 
-**当前桌面暂停新建。**[统一开关](../src/dmsg_desktop/src/shared/wallet-availability.ts) 同时控制按钮与主进程 RPC 边界，阻止创建、报价及报价预览。已有钱包、加入、历史激活继续处理、终止及退款可用；CLI、daemon 与 hub 的创建能力仍在，hub 另有治理暂停开关。
+**当前桌面暂停新建。**桌面端界面与主进程 RPC 边界同时阻止发起创建、报价及报价预览。已有钱包、加入、历史激活继续处理、终止及退款可用；CLI、daemon 与 hub 的创建能力仍在，hub 另有治理暂停开关。
 
 可用创建通道的流程为：检查设备批准资格和付款余额 → 获取 15 分钟报价 → 人工核对名称、成员、策略和激活费 → 先完成 user home 批准核验 → 向报价子账户付款 → hub 读余额并创建、安装钱包。hub 用自己的 cycles 池支付创建与初始余额，再从激活收入中回填该池。
 
@@ -162,14 +162,13 @@ hub 只检查创建资格，套餐过期不会自动剥夺已有成员权限或�
 
 ## 10. 验证与平台边界
 
-验证入口见[集成测试指南](../tests/dmsg_integration/README.md)、[钱包向量](../tests/vectors/wallet/README.md)和[桌面 README](../src/dmsg_desktop/README.md)。本次文档审查未重跑钱包 Rust、PocketIC、Electron 或真实外链测试，旧版测试数量不代表当前版本已通过。
+本地测试与测试向量见[集成测试指南](../tests/dmsg_integration/README.md)、[钱包向量](../tests/vectors/wallet/README.md)和[桌面 README](../src/dmsg_desktop/README.md)。
 
 Bitcoin regtest、真实协签硬件、CMC/SNS 治理与生产升级需要分别验收。TPM、CTAP2、桥接页 WebAuthn、链硬件钱包、EVM Safe、Solana Squads、公开透明页和 canister `attest_*` 不属于当前已完成能力。
 
-## 11. 文档职责
+## 11. 相关文档
 
 - [公开合同](protocol/wallet_zh.md)：身份、摘要、执行与资金恢复规则。
 - [钱包 README](../src/dmsg_wallet/README.md)、[工厂 README](../src/dmsg_wallet_hub/README.md)：公开接口与服务行为。
 - [桌面 README](../src/dmsg_desktop/README.md)：客户端流程、实现入口与平台边界。
 - [canister 实现说明](dmsg_canisters_zh.md)、[整体架构](dmsg_architecture_zh.md)：组件关系与部署结构。
-- 私有产品设计继续按 [AGENTS.md](../AGENTS.md) 定位和核对；本文不替代私有设计的版本管理，也不将未来商业规划写成已实现接口。

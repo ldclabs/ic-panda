@@ -1,10 +1,12 @@
 # Passkey 验证指南
 
-Passkey 的会话、硬件与认证规则见[协议合同](protocol/passkey-v1_zh.md)。本文列出当前仓库的验证入口，历史测试结果保存在[2026 年 11 月记录](../archived/docs/passkey-validation_2026-11_zh.md)。
+> 本文面向开发者、源码自编译者与安全审计人员，提供 Passkey 协议与多端硬件认证的本地验证入口；终端用户请参考 [Passkey 协议合同](protocol/passkey-v1_zh.md)。
+
+Passkey 的会话、硬件与认证规则见[协议合同](protocol/passkey-v1_zh.md)，历史基准测量保存在[2026 年 11 月记录](../archived/docs/passkey-validation_2026-11_zh.md)。
 
 ## 源码检查
 
-从仓库根目录运行；大型构建前按 [AGENTS.md](../AGENTS.md) 核对磁盘空间和 Cargo 缓存位置。
+从仓库根目录运行（建议先确认本地磁盘空间充足）：
 
 ```sh
 cargo test --locked -p dmsg_auth --lib
@@ -32,4 +34,4 @@ UI、硬件、真实浏览器和部署检查各自留证，不能由 Rust 单测
 
 历史记录包含 Wasm 哈希、指令数、cycles 与 stable 页数。它们只用于同环境回归对照：MemoryManager 的初始分配不能当作每用户成本，单次续期不能推出生产吞吐或年成本。
 
-复测时记录提交、Wasm 哈希、工具链、fixture、实际结果与未运行项。本次文档审查未重跑上述构建、PocketIC、真机或生产验收。
+复测或接入新认证器时，建议记录对应的提交哈希、Wasm 哈希、工具链版本、浏览器/OS 型号与实测结果，便于跨版本回归对照。

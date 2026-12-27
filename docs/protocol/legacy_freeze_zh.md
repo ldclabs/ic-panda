@@ -34,7 +34,7 @@ COSE namespace 与 OSS folder 的冻结能力由各自仓库和部署版本维�
 
 `legacy-freeze-inputs.mjs` 从 `legacy-inventory.mjs` 的盘点和 canisters release 产物生成上述两个输入的草稿：目标绑定 release 模块的 SHA-256（核对 release 列出的 `.txt`），基线核对的 `unresolved` 列出每个来源待确认的升级与在途核对，清空并填写 `evidence_ref` 前计划工具拒绝生成计划。COSE 与 OSS 目标不在草稿中。`legacy-name-proofs.mjs` 用一次性 Ed25519 身份采集 `Names`、`Authorities` 快照并逐页验证，输出名称导入计划的输入；它只调用 `legacy_snapshot`。
 
-测试入口为 [legacy_fixture](../../tests/dmsg_integration/tests/legacy_fixture.rs)、[依赖回归](../../tests/dmsg_integration/tests/legacy_dependencies.rs)和[快照网关测试](../../src/dmsg_legacy/tests/snapshot-gateway.test.ts)。它们覆盖旧状态保留、跨 canister 在途调用、快照分页与篡改拒绝；本次文档审查未重跑这些集成测试。
+测试入口为 [legacy_fixture](../../tests/dmsg_integration/tests/legacy_fixture.rs)、[依赖回归](../../tests/dmsg_integration/tests/legacy_dependencies.rs)和[快照网关测试](../../src/dmsg_legacy/tests/snapshot-gateway.test.ts)，覆盖旧状态保留、跨 canister 在途调用、快照分页与篡改拒绝。
 
 真实用户三模式恢复、生产 controller/在途请求盘点、独立发布与退出验收仍不能由这些合成测试替代。旧 minter 未整体停用；来源业务冻结阻止新 PoL 事件，历史权益、结算和是否停发仍按独立治理决定处理。
 

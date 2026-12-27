@@ -2,7 +2,7 @@
 
 [English](commerce.md) | 简体中文
 
-状态：开发合同已实现。生产配置与真实资金验收须单独留证，本地 fixture 不证明这些事实。各自的认证边界见[集成](integration_zh.md)、[应用动作](app-action_zh.md)和 [dmsg-connect/1](connect-v1_zh.md)。
+本文规定 `dmsg-commerce/2` 与 `membership/2` 的公开 canister 合同。各自的认证边界见[集成](integration_zh.md)、[应用动作](app-action_zh.md)和 [dmsg-connect/1](connect-v1_zh.md)。
 
 ## 权威与身份
 
@@ -38,7 +38,7 @@ Local 之外只支持 ckUSDT `cngnf-vqaaa-aaaar-qag4q-cai` 与 ckUSDC `xevnm-gaa
 
 `amount_atomic = ceil(amount_usd_micros * 10^decimals / price_usd_micros)`，中间任意精度，最后只取整一次。`CheckoutQuote` 冻结商户/产品登记、付款人、账本、价格、入金子账户、最高手续费、费用准备、入金及激活期限。入金手续费另计；客户端付款前展示精确价格、准备金和费用。后续发布价格不使已接受报价失效：原观察仍有效、当前观察可用、全部非价格条款（账本、种类、精度、费用、启用状态）未变时，`open_checkout` 保留原观察。报价 `(ledger, policy_version)` 必须与稳定内存中的权威发布快照完全一致，客户端价格/时间/版本不是证据。每账本最多保留 256 个未过期快照；发布时先移除过期项，未过期历史已满则拒绝，不能驱逐仍有效报价。
 
-1. `quote_checkout` 核验权威报价及所选资产。
+1. `quote_checkout`（及只读预览入口 `prepare_account_subscription_query` / `quote_checkout_query`）核验权威报价及所选资产。
 2. 设备签用途隔离的 `ApplicationApproval`；产品授权同一受益主体、报价与操作者。
 3. `open_checkout` 先保存 `Reserving`，请产品预留区间，再进入 `AwaitingFunding`；开单不移动资金。
 4. 钱包在唯一一次转账前持久化原账本、账户、memo、金额、纳秒时间与费用；结果未知不创建另一笔付款。

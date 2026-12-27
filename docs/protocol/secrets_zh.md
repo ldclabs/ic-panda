@@ -2,7 +2,7 @@
 
 [English](secrets.md) | 简体中文
 
-本文描述公开客户端实现；不是部署或真实 GitHub 验收声明。
+本文定义本设备凭据受控使用的公开客户端接口与安全边界。
 
 ## 范围与权限
 
@@ -87,7 +87,7 @@ dmsg secrets uses reviewed <request-id>
 
 使用和策略变更都是高风险批准。等待期限 5 分钟，批准后立即调度；不向 Agent 返回租约或可转交执行 token。全局待审批 20、每 Agent 来源 5；外部执行每 Agent 最多 1、本设备最多 4，超额明确失败。
 
-同步提交点复核当前账户/会话、凭证、pause、grant、策略及 revision；保存原审批 `started=true` 后取得执行凭据。网络在 `Hold::with` 外执行；锁定/禁用/撤销等尽力中断在途请求，不能收回已经发送的 POST。锁定不保留根用于结算；原账户再次解锁时将遗留请求终结，不写入新账户。
+同步提交点复核当前账户/会话、凭证、pause、grant、策略及 revision；保存原审批 `started=true` 后取得执行凭据，在不阻塞本地工作区状态的前提下执行外部 HTTP 请求；锁定/禁用/撤销等尽力中断在途请求，不能收回已经发送的 POST。锁定不保留根用于结算；原账户再次解锁时将遗留请求终结，不写入新账户。
 
 | 状态 | 含义 |
 | --- | --- |
@@ -211,4 +211,4 @@ CLI：`dmsg secrets shares channel-prepare <channel_id> <selection.json>`；`dms
 | 桌面审批与界面 | [Secrets smoke](../../src/dmsg_desktop/scripts/secrets-smoke.mjs) |
 | macOS FSKit | [原生模块说明](../../src/dmsg_desktop/native/fskit/README.md)：构建、签名、启用、内核行为与分发是独立验证步骤；已启用的开发签名正式模块由 `real_fskit_window_reads_expire_revoke_and_stop` 实测（ignored，需同团队签名的测试二进制） |
 
-本次文档核对未执行上述测试。真实 GitHub、真实在场确认、生产中继、跨 UID/已打开文件句柄和分发公证不能由合成 fixture 或编译成功替代；正式 macOS 模块的开发签名挂载/撤销已有上述实测，Developer ID 分发、休眠、升级与卸载仍需单独验证。原生模块未打包或不可用时，挂载明确返回不可用；不能回退为明文 backing file。历史验证记录不能作为当前发布通过的证明。
+合成 fixture 与本地编译不能替代真实 GitHub、系统在场确认、跨 UID/已打开文件句柄与分发公证验收。原生模块未打包或不可用时，挂载明确返回不可用，绝不回退为明文 backing file。

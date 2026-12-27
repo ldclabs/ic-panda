@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | 应用页面 | 已在 `dmsg_commerce` 登记的应用网页，origin 记为 O | 页面会话密钥（不可导出的 P-256），由应用自己保存 |
 | 桥接页 | `https://connect.dmsg.net/v1/`，由独立的 ICP 资产 canister 提供，只承载桥接代码；没有登录态，不接触 Internet Identity | 浏览器配对密钥（不可导出的 P-256）、每个操作的结果解封密钥（不可导出的 X25519） |
-| 中继 | dmsg-cloud API，下称 `API_ORIGIN` | 配对记录、请求邮箱、密封回复；只能看到元数据和密文 |
-| 设备 | 用户账户中持有 `FormalApprove` 的 dMsg 桌面端或移动端 | 设备 Ed25519 签名钥与 X25519 HPKE 钥；唯一能批准和签名的一方 |
+| 中继 | dMsg 云端中继 API，下称 `API_ORIGIN` | 配对记录、请求邮箱、密封回复；只能看到元数据和密文 |
+| 设备 | 用户账户中持有 `FormalApprove` 的 dMsg 桌面端或移动端 | 设备 Ed25519 / ML-DSA-65 签名钥与 X-Wing / X25519 密钥；唯一能批准和签名的一方 |
 
 ```mermaid
 sequenceDiagram
@@ -321,19 +321,19 @@ ConnectRequest = {
 
 ### 6.2 密封
 
-请求只有该账户的设备能读。桥接页从 user home 读取经过认证的设备集合（同 [cloud_zh](cloud_zh.md)"账户证据"），把所有未撤销且具备 `FormalApprove` 的设备作为接收者：
+请求只有该账户的设备能读。桥接页从 user home 读取经过认证的设备集合（以及可用的 `pq/<account>` 认证 X-Wing 公钥，同 [cloud_zh](cloud_zh.md)"账户证据"），把所有未撤销且具备 `FormalApprove` 的设备作为接收者：
+
+- **后量子 v2（`v: 2`）**：接收设备具备经认证 X-Wing 公钥时，桥接页以 AAD `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])` 用 AES-256-GCM 加密 `COSE_Sign1(ConnectRequest)`，并对各设备用 X-Wing HPKE Base 模式封装 `cek`（`info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`；混合设备集合中尚未迁移的旧设备单台回退经典 X25519）。
+- **经典 v1（`v: 1`）**：使用 AAD `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])` 与经典 X25519 HPKE Base 封装（`info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`）：
 
 ```text
 cek      = 32 字节随机数
 envelope = {
-  v: 1,
-  recipients: [{ device_id: bstr .size 32, enc: bstr .size 32, wrapped: bstr }],
+  v: 1 | 2,
+  recipients: [{ device_id: bstr .size 32, enc: bstr, wrapped: bstr, ... }],
   nonce: bstr .size 12,
   ciphertext: bstr        ; AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
 }
-aad      = CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])
-wrapped  = HPKE Base 模式（X25519 / HKDF-SHA256 / AES-256-GCM）对 cek 的密封，
-           info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
 ```
 
 `recipients[].device_id` 对中继可见，中继用它判断 7.4 中 `unknown` 的完成条件；每个请求最多 16 个接收设备。
@@ -372,13 +372,12 @@ ConnectResponse = {
   operation_digest: bstr .size 32,
   value: bstr                     ; 4.6 的 value，UTF-8 JSON
 }
-sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }
-         HPKE Auth 模式（X25519 / HKDF-SHA256 / AES-256-GCM）对 CBOR(ConnectResponse) 的密封：
-         skS = 应答设备的 X25519 私钥（公钥即认证设备集合中的 hpke_pub），pkR = result_key，
-         info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])
 ```
 
-桥接页从中继取得 `device_id`、`sealed` 与它的 `sealed_version`，在新鲜的认证设备集合中找到该设备的 `hpke_pub`（设备必须存在且未撤销），以 Auth 模式在 `sealed_version` 下解封，再核对 `request_id`、`version`（等于 `sealed_version` 且大于已见版本）与 `operation_digest`，然后把 `value` 交给页面；任一步失败按 `INTEGRITY_FAILED` 丢弃该回复。`create` 请求收到带 `authorized` 或更后状态的回复后，桥接页记下该 `device_id`，此后只接受同一设备的回复。Auth 模式让回复的真实性不再只依赖 `result_key` 的保密：中继或任何不持有该设备 HPKE 私钥的一方都不能伪造回复。
+- **后量子 v2 回复**：当请求携带受 X-Wing v2 信封保护的 `result_secret` 时，应答设备先以设备密钥将 `ConnectResponse` 签署为 `COSE_Sign1`（`typ = "application/vnd.dmsg.connect-response+cose;v=2"`，external AAD `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`），再用 HKDF 从 `result_secret` 派生 32 字节 AES-256-GCM 密钥（`info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`）并以 AAD `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])` 密封回复。已登记 ML-DSA-65 签名钥的设备批准 `signDocument` 与 `signAction` 时，结果内承载混合 `COSE_Sign`（Tag 98）、`pq_cose_key` 与 schema 3 执行回执。
+- **经典 v1 回复**：`sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }`，以 HPKE Auth 模式（X25519 / HKDF-SHA256 / AES-256-GCM）密封 `CBOR(ConnectResponse)`，`skS` 为应答设备 X25519 私钥（`hpke_pub`），`pkR = result_key`，`info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])`。
+
+桥接页从中继取得 `device_id`、`sealed` 与 `sealed_version`，在新鲜的认证设备集合中找到该设备（必须存在且未撤销），按 `sealed_version` 解封并验证设备认证，再核对 `request_id`、`version`（等于 `sealed_version` 且大于已见版本）与 `operation_digest`，然后把 `value` 交给页面；任一步失败按 `INTEGRITY_FAILED` 丢弃该回复。`create` 请求收到带 `authorized` 或更后状态的回复后，桥接页记下该 `device_id`，此后只接受同一设备的回复。由于回复经设备认证，中继或任何不持有应答设备私钥的一方都无法伪造。
 
 `read` 请求的回复是该操作当前状态的一次性快照。`open` 请求让设备重新展示该操作，并回复当前状态。
 
@@ -455,7 +454,7 @@ sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }
 设备锁定时不持有签名私钥，无法建立需要 PoP 的连接。提示通道让锁定的设备也能知道"有事待处理"：
 
 - 设备在持有签名钥时（解锁，或开启“后台在线”）生成 32 字节随机 token，以设备命令 `dmsg/hint/token/create/v1 {token_hash, expires_at}` 登记它的 SHA-256（`POST /v1/accounts/:account/hint-tokens`，有效期不超过 30 天），token 本身存入 OS 凭据库（没有凭据库时存在工作区的明文元数据中：它只能收无内容的提示）。剩余期限不足 7 天时轮换。每台设备同时最多 2 个有效 token（轮换重叠期）。`dmsg/hint/token/revoke/v1 {token_hash}`（`POST /v1/accounts/:account/hint-tokens/revoke`）撤销 token；设备被撤销时，它的 token 全部失效。
-- 设备以 `GET /v1/hints/ws?account=<xid>` 加 `Authorization: Bearer <base64url token>` 升级为 WebSocket。服务器只发送 `{type: "hint", account, kind}`，`channel` 提示另带 `resource`（频道 ID）与 `event`（`message` 或 `control`），`content` 提示另带 `cursor`（账户内容移到的位置），`read` 提示另带 `resource`（频道 ID）；心跳由设备发起：设备至少每 30 秒发送 `ping`，中继回 `pong`（不唤醒休眠的连接），60 秒收不到任何消息即重连。`kind` 为 `connect`、`mcp-event`（中继收到了 MCP Events 投递，见 [cloud 合同](cloud_zh.md) “MCP Events 中继端点”）、`channel`（账户所在的频道有新消息，同一频道至多每 5 秒提示一次；或控制状态变了：成员变化、纪元激活、中继要求换代，每次都提示）、`inbox`（有一封来信受理并对收件人可见）、`content`（账户的保险库有新版本，每账户至多每 5 秒提示一次，不触发移动端推送）与 `read`（本账户的其他设备把某频道读得更远，只发给本账户，不触发移动端推送）。设备应忽略未知的 `kind`。提示不含请求 ID、发信人、origin 或任何内容；`channel` 提示只多出它所在频道的 ID，账户本是该频道成员。`connect` 提示只发给持有 `FormalApprove` 的设备的 token。已解锁的设备收到 `channel` 提示即读取它点名的频道（消息提示受 5 秒合并，设备在几秒后再读一次），锁定的设备只对 `message` 告诉用户“有新内容”，从不为 `control` 通知。已解锁且尚未读到 `cursor` 的设备收到 `content` 提示即读取账户增量，并在几秒后再读一次；已到达 `cursor` 的设备（通常是产生这个版本的设备）只做后一次读取。已解锁的设备收到 `read` 提示即读取该频道的 head，取得本账户的已读位置。提示通道在线时，定时读取只作为提示丢失时的兜底。iOS 只在前台解锁时连接提示通道，后台不读取内容，回到前台时补读。没有频道各自的 WebSocket。
+- 设备以 `GET /v1/hints/ws?account=<xid>` 加 `Authorization: Bearer <base64url token>` 升级为 WebSocket。服务器只发送 `{type: "hint", account, kind}`，`channel` 提示另带 `resource`（频道 ID）与 `event`（`message` 或 `control`），`email` 提示可带 `event: "control"`（用于静默同步唤醒），`content` 提示另带 `cursor`（账户内容移到的位置），`read` 提示另带 `resource`（频道 ID）；心跳由设备发起：设备至少每 30 秒发送 `ping`，中继回 `pong`（不唤醒休眠的连接），60 秒收不到任何消息即重连。`kind` 为 `connect`、`mcp-event`（中继收到了 MCP Events 投递，见 [cloud 合同](cloud_zh.md) “MCP Events 中继端点”）、`channel`（账户所在的频道有新消息，同一频道至多每 5 秒提示一次；或控制状态变了：成员变化、纪元激活、中继要求换代，每次都提示）、`email`（加密邮件到达或静默状态变更）、`file-request`（文件征集上传）、`inbox`（旧版私信）、`notification`、`content`（账户的保险库有新版本，每账户至多每 5 秒提示一次，不触发移动端推送）与 `read`（本账户的其他设备把某频道读得更远，只发给本账户，不触发移动端推送）。设备应忽略未知的 `kind`。提示不含请求 ID、发信人、origin 或任何内容；`channel` 提示只多出它所在频道的 ID，账户本是该频道成员。`connect` 提示只发给持有 `FormalApprove` 的设备的 token。已解锁的设备收到 `channel` 提示即读取它点名的频道（消息提示受 5 秒合并，设备在几秒后再读一次），锁定的设备只对用户可见到达通知用户，从不为 `control` 提示发通知。已解锁且尚未读到 `cursor` 的设备收到 `content` 提示即读取账户增量，并在几秒后再读一次；已到达 `cursor` 的设备（通常是产生这个版本的设备）只做后一次读取。已解锁的设备收到 `read` 提示即读取该频道的 head，取得本账户的已读位置。提示通道在线时，定时读取只作为提示丢失时的兜底。iOS 只在前台解锁时连接提示通道，后台不读取内容，回到前台时补读。没有频道各自的 WebSocket。
 - 提示只是唤醒信号，设备收到后仍须用 PoP 读取。移动端 APNs/FCM 使用独立的[通知合同](notifications_zh.md)，不能直接把 WebSocket 提示当作推送正文。
 
 ### 7.6 限额与保留

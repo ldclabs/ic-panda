@@ -2,10 +2,7 @@
 
 English | [简体中文](commerce_zh.md)
 
-Status: implemented development contracts. Production configuration and real-fund
-acceptance must be recorded separately; local fixtures do not establish either.
-See [integration](integration.md), [app actions](app-action.md) and
-[dmsg-connect/1](connect-v1.md) for their independent authentication boundaries.
+This document specifies the `dmsg-commerce/2` and `membership/2` public canister contracts. See [integration](integration.md), [app actions](app-action.md), and [dmsg-connect/1](connect-v1.md) for their independent authentication boundaries.
 
 ## Authorities and identities
 
@@ -87,7 +84,7 @@ client-supplied price/time/version fields are never treated as evidence. Each
 ledger retains at most 256 live snapshots; publication removes expired snapshots
 and rejects a full live history instead of evicting still-valid quotes.
 
-1. `quote_checkout` verifies the authoritative offer and selected asset.
+1. `quote_checkout` (and read-only previews `prepare_account_subscription_query` / `quote_checkout_query`) verifies the authoritative offer and selected asset.
 2. The user's device signs a purpose-separated `ApplicationApproval`; the product
    authorizes the same beneficiary/offer/operator.
 3. `open_checkout` persists `Reserving`, asks the product to reserve the interval,
@@ -393,7 +390,7 @@ The independent [account product](../../examples/dmsg-account-product/README.md)
 exercises a second subject type without core changes. External products own
 their callback, authority and release acceptance. The [integration guide](../../tests/dmsg_integration/README.md)
 describes local checks; real browser probes use disposable profiles;
-production wallet origins, neuron control, approved R policiess and bounded real
+production wallet origins, neuron control, approved R policies and bounded real
 fund transfers require their own deployment evidence.
 
 The separate message-delivery service retains delivery profile 2 and its

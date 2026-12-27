@@ -2,6 +2,8 @@
 
 English | [简体中文](legacy_inventory_zh.md)
 
+> This reference is intended for maintainers and independent auditors inspecting legacy ICPanda / dMsg v1 canisters. End users migrating old personal data should see [Personal archives](protocol/legacy_archive.md).
+
 `src/dmsg_legacy/scripts/legacy-inventory.mjs` reads the configured canister IDs and discovers deployed instances through public message, channel, profile and OSS cluster references. It always uses an anonymous identity, the mainnet certificate root and query-signature verification. It sends only `read_state` and allowlisted queries, reads no local identity keys and sends no updates.
 
 Run from the public repository root, using the workspace's installed Node modules:

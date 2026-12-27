@@ -1,10 +1,10 @@
 # dMsg 原生 Apple 客户端接口
 
-接口版本：1。描述公开客户端实际使用的接口与边界，不表示服务已部署或 Apple 验收通过。账号、设备和内容权限继续遵守现有[云端合同](cloud_zh.md)、[账号合同](account_root_zh.md)及[钱包合同](wallet_zh.md)。
+接口版本：1。本文描述公开移动端客户端使用的原生服务接口与安全边界；运行时能力由服务配置声明。账号、设备和内容权限继续遵守现有[云端合同](cloud_zh.md)、[账号合同](account_root_zh.md)及[钱包合同](wallet_zh.md)。
 
 ## 1. 基础授权
 
-原生客户端统一调用账户所在的 Core API，不持有 Apple 服务端凭据，也不直接访问 Apple 验证服务。普通移动端请求仍使用设备 HTTP PoP。修改操作还需对应用途的签名命令，绑定当前账号、设备、安全版本、请求编号及短期期限。App Attest 证明应用安装，不替代用户批准，不授予解密或付费权益。iOS 不提供任意 JSON RPC、任意路径读文件或通用签名入口。
+原生客户端统一调用账户所在的 Core API，不持有 Apple 服务端凭据，也不直接访问 Apple 验证服务。本地工作区密钥在 iOS / iPadOS 26+ 默认使用 Secure Enclave 混合封装 `se-hybrid-v1`（`ML-KEM-768 + P-256`，旧系统回退 `se-p256-v1`）。普通移动端请求仍使用设备 HTTP PoP。修改操作还需对应用途的签名命令，绑定当前账号、设备、安全版本、请求编号及短期期限。App Attest 证明应用安装，不替代用户批准，不授予解密或付费权益。iOS 不提供任意 JSON RPC、任意路径读文件或通用签名入口。
 
 原生界面持有按会话代次固定的句柄。锁定、暂停或切换账号使旧句柄失效；网络等待释放共享客户端。未决消息、提案、导入与备份沿用原编号恢复，不把超时当作未发生。
 
@@ -23,7 +23,7 @@
 
 命令域为 dmsg/mobile/<action>/v1。断言证明带 challenge_id、key_id 和 object，服务核对挑战的账号、设备、用途、安装、期限及摘要，并推进单调计数器。`challenge`、`attest`、`push-register`、`purchase` 丢失响应时，客户端只以原请求编号、原载荷及原证明重投一次；不将权限或验证拒绝作为自动重试条件。登记响应仍不明确时查询 `attestation/:key`，不重新向 Apple 申请同一密钥的 attestation。
 
-2026-11-14 客户端恢复修订：调用 Apple 前持久保存 key ID、原 challenge 及其期限；Apple 暂时不可用时复用同一 key 和 nonce，不能每次换 challenge。已经取得的 attestation 对象保留至服务确认登记；原 challenge 过期前先查询登记结果，只有明确未登记才替换密钥。此修订不改变接口、签名字节或验证要求。
+调用 Apple App Attest 前，客户端持久保存 key ID、原 challenge 及其期限；Apple 暂时不可用时复用同一 key 和 nonce，不重复更换 challenge。已经取得的 attestation 对象保留至服务确认登记；原 challenge 过期前先查询登记结果，只有明确未登记才替换密钥。
 
 通知只有通用本地化提醒 DMSG_NOTIFICATION_GENERIC 和不透明路由／事件标识，不携带消息、密码或文件名。订阅最长七天，需续期；撤销、关闭或 token 失效后停止后续投递，已送达通知无法保证撤回。没有推送权限仍可前台使用。
 
@@ -31,16 +31,9 @@ APNs、App Attest、StoreKit 的环境分别配置。TestFlight 可使用 produc
 
 ## 3. StoreKit 权益
 
-2026-11-07：业务环境与 Apple 交易环境分开。TestFlight 与 App Store 均可连接生产业务服务；
-production commerce 的主环境仍为 Production，治理字段 `accept_sandbox: opt bool` 显式为 true 时，
-允许新的 Sandbox 年度订阅（缺失/false 默认关闭）。关闭只阻止新原始订阅；已登记原始订阅的恢复、
-状态更新、续订及退款仍处理。无测试账号白名单、邀请或额外会员类型。
+业务环境与 Apple 交易环境相互独立：TestFlight 与 App Store 均可连接生产业务服务；production commerce 的主环境为 Production，当治理字段 `accept_sandbox: opt bool` 显式开启时允许新的 Sandbox 年度订阅（缺省关闭；关闭仅阻止新原始订阅，不影响已登记 Sandbox 订阅的恢复、状态更新、续订与退款）。无测试账号白名单、邀请或额外会员类型。
 
-会员合同的 `AppStore.environment` 是可选字段；旧记录从已持久化的原交易补全。正式合同优先于
-Sandbox，只有无正式合同生效时采用 Sandbox；两者不累加。升级只替换同环境合同，交易与原订阅
-身份均包含环境。期限采用 Apple 实际 expiresDate，月账沿用同一 UTC 自然月计量，不因测试续订清零。
-客户端 `current.store_environment` 用于标明测试订阅，Sandbox 合同不产生会员到期提醒；价格继续来自 StoreKit，账号 token 的算法不变。
-配置与本地测试通过不代表已经部署或完成 Apple 真机验收。
+会员合同的 `AppStore.environment` 为可选字段（历史记录从已持久化交易补全）。正式合同优先于 Sandbox，两者不累加；升级只替换同环境合同，交易与原订阅身份均包含环境。期限采用 Apple 实际 `expiresDate`，月账沿用同一 UTC 自然月计量，不因测试续订清零。客户端通过 `current.store_environment` 标明测试订阅，Sandbox 合同不产生会员到期提醒；价格来自 StoreKit。
 
 应用 SKU dmsg-ios、Apple ID 6827050680、bundle net.dmsg.ios 与商品 ID 是不同标识。实际年度套餐及存储包 ID 必须由 App Store Connect 创建，并与商业配置对应。
 
@@ -77,8 +70,7 @@ App Store Server Notifications V2 的接收入口是 Core 的 `POST /storekit/no
 传入自报的购买 JSON 不构成授权。只有通知已经被验证并可靠接收，才能返回 `200 {"accepted":true}`；
 服务或验证不可用时返回 503，不能提前确认成功。重复通知沿用原交易身份，不重复授予权益。
 
-两种通知使用同一生产入口，由验签后的 Apple 环境分流。URL 不表示已经完成后台配置或真实回调验收。
-网关与 commerce 必须分别显式开启 Sandbox 新购买；客户端发行开关仍独立控制是否显示购买入口。
+两种通知使用同一生产入口，由验签后的 Apple 环境分流。网关与 commerce 分别按治理配置决定是否接受 Sandbox 新购买，客户端发行开关独立控制是否显示购买入口。
 
 ## 4. 举报、屏蔽与账号删除
 
@@ -94,7 +86,7 @@ POST block 更新目标账号的屏蔽状态；本机立即隐藏，网络失败
 
 前台已解锁设备通过 /v1/accounts/:account/mobile/transfers，使用 dmsg/mobile/transfer/grant/v1 签署 id、upload_id、method。它只能引用已存在的不可变 backup 计划：PUT 用于原上传者的暂存备份，GET 用于已提交备份。根、保险库对象和任意业务提交不在授权范围。
 
-返回结果绑定账号、设备、安全版本、方法、上传编号、完整不可变计划、传输块及到期时间；每块有 slot、size、digest、url。URL 只授权该备份既定密文，不持有签名或内容密钥。期限最多 24 小时，上传还受原计划和配额租约截止限制。每次传输检查设备、撤销状态和对象条件。dmsg/mobile/transfer/revoke/v1 可撤销后续传输授权；已经交付的字节不能收回。
+返回结果绑定账号、设备、安全版本、方法、上传编号、完整不可变计划、可选范围受限的 `token`（用于 `Authorization: Bearer <token>` 请求）、传输块及到期时间；每块有 `slot`、`size`、`digest`、`url`。URL 与受限令牌只授权该备份既定密文，不持有签名或内容密钥。期限最多 24 小时，上传还受原计划和配额租约截止限制。每次传输检查设备、撤销状态和对象条件。`dmsg/mobile/transfer/revoke/v1` 可撤销后续传输授权；已经交付的字节不能收回。
 
 iOS 一次处理一个选定文件，最多三个系统任务。操作及完成块保存在独立目录，系统任务描述保留操作／尝试／块的映射；只允许该目录的密文与窄权限在首次设备解锁后继续使用。普通工作区仍使用 Complete 保护。
 
@@ -116,13 +108,11 @@ Widget 和 App Intents 仅提供通用导航及显式暂存，不返回秘密、
 
 Android 的 gms 与 none 渠道能力、独立安装证明和 Google Play 权威链路分别见 [Android 合同](android_zh.md) 与 [Play 合同](google_play_zh.md)。Google 测试交易由 Developer API 判定，不能从构建环境推导；Android 不提交 Apple 证明或伪造 StoreKit 交易。
 
-## 7. 本地信件与会话入口
+## 7. 加密邮件、旧版私信与会话入口
 
-iOS 的信件目录包含收件、已发送、待发送、草稿和归档。未发送草稿与发信原文、编号、时间、结果保存在当前账户的加密工作区；不加入账户内容的自动复制，也不由当前记录传输导入器搬走，与已有发送意图一样计入留在源设备的记录。清除可重新下载的展示缓存不删除这些记录。旧发信日志没有正文或时间时不得补造。
+iOS 与 Android 均内置原生后量子端到端加密邮件（`dmsg-email/1` 与 `PQMail/1`）及加密联系人，完整协议、筛查箱、大附件自动转云与安全渲染规则见[后量子加密邮件架构](../dmsg_email_zh.md)。
 
-免费来信在排队前统一校验账户、64 位十六进制联系邀请及最多 6000 UTF-8 字节的正文。排队与移除对应草稿在同一本地事务完成。发送重试复用原编号与原内容；已准备联系请求或结果未知时不能通过修改原单重新发送。尚未准备联系请求的本机意图可以显式恢复为草稿。查询发送结果不产生新投递，服务接受不表示对方已读。
-
-iOS 整理信件调用既有 `dmsg/inbox/mark/v1` 时显式设置 `reopen_contact=false`；“允许再次来信”经单独确认后才设置为 true。它不添加联系人或频道成员，既有收信／屏蔽规则仍生效。桌面与 CLI 的原标记调用保持兼容。
+旧版私信保留只读与归档兼容（标记已读/未读及移入归档调用 `dmsg/inbox/mark/v1` 并显式设置 `reopen_contact=false`；历史草稿与本地发信日志留在当前账户加密工作区，清除展示缓存不会删除这些记录）。
 
 `dmsg://channel/join#<base64url-json>` 仅携带现有频道邀请。iOS 解析后展示目标账号、名称与到期时间；未登录时保留原导航请求，登录后仍须用户明确选择加入，并由共享核心校验邀请与权限。不同账号不能静默切换或自动加入。创建邀请后修改接收账号会使旧分享结果失效。
 

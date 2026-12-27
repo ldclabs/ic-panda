@@ -1,6 +1,6 @@
 # PQMail/1：后量子端到端加密邮件开放标准（草案 v0.5）
 
-> **状态**：工作草案，厂商中立的核心规范。**Schema**：[pqmail-v1.cddl](pqmail-v1.cddl) · **测试向量**：[pqmail-v1.vectors.json](../../tests/vectors/pqmail-v1/pqmail-v1.vectors.json) · **可选扩展**：[PQMail-AI/1](pqmail-ai-v1_zh.md)。
+> **状态**：工作草案，厂商中立的核心规范。**Schema**：[pqmail-v1.cddl](pqmail-v1.cddl) · **测试向量**：[pqmail-v1.vectors.json](../../tests/vectors/pqmail-v1/pqmail-v1.vectors.json) · **可选扩展**：[PQMail-AI/1](pqmail-ai-v1_zh.md) · **目录证明 Profile**：[Profile B（透明日志）](pqmail-profile-b-v1_zh.md) · [Profile C（状态认证）](pqmail-profile-c-v1_zh.md)。
 > **约定**：**MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT**、**MAY** 按 RFC 2119 / RFC 8174 解释。协议标识 `PQMail/1`、`application/pqmail*` 媒体类型、COSE 私用头 `-65540..-65541` 与私用算法值 `-65550..-65552` 在完成 IANA 注册前均为实验值。
 
 ---

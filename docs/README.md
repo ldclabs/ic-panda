@@ -1,57 +1,55 @@
-# dMsg documentation
+# dMsg Documentation
 
 English | [简体中文](README_zh.md)
 
-dMsg is an ICPanda DAO product for private collaboration between people and agents. Start with the [product overview and downloads](../README.md#-dmsg--private-collaboration), then choose the implementation or protocol guide below.
+dMsg is an ICPanda DAO product for post-quantum, end-to-end encrypted personal storage and private collaboration between people and AI agents. Across macOS, Windows, Linux, iOS, iPadOS, and Android, dMsg brings together an encrypted vault, encrypted files and versioned snapshots, post-quantum encrypted email and contacts, file sharing and file requests, Nearby Share, encrypted team channels, governed local MCP access for AI tools, and ICP-certified document and action signatures.
 
-Reviewed on 2026-11-26 against public source `2899c99e`. These documents describe that source baseline; historical measurements retain their dates and scope. Live deployments were not checked in this review. Private designs are located through [AGENTS.md](../AGENTS.md) to check design/implementation differences; their contents are not published here.
+Start with the [product overview and downloads](../README.md#-dmsg--private-collaboration), then choose a guide or specification below.
 
-## Use and build
+## Guides for Users & Developers
 
 | Topic | Guide |
 | --- | --- |
-| Install and update | [Downloads](https://github.com/ldclabs/ic-panda/releases/latest) · [Release scripts](../scripts/dmsg/README.md) |
-| Desktop workspace | [Desktop app](../src/dmsg_desktop/README.md) · [Current design system](../src/dmsg_desktop/DESIGN.md) |
-| Credentials and file references | [Desktop IDs, references, developer workflows and verification (简体中文)](dmsg_secrets_tutorial_zh.md) |
-| Command line and MCP | [CLI and daemon](../src/dmsg_cli/README.md) · [Agent connector](../src/dmsg_agent/README.md) |
-| Mobile apps | [iOS](../src/dmsg_ios/README.md) · [Android](../src/dmsg_android/README.md) · [Mobile contract (中文)](protocol/mobile_zh.md) · [Android services (中文)](protocol/android_zh.md) |
+| Install & releases | [Latest releases](https://github.com/ldclabs/ic-panda/releases/latest) · [Release scripts](../scripts/dmsg/README.md) |
+| Architecture & capacity | [English](dmsg_architecture.md) · [简体中文](dmsg_architecture_zh.md) |
+| Encryption & recovery model | [English](dmsg_encryption.md) · [简体中文](dmsg_encryption_zh.md) |
+| Post-quantum encrypted email | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) |
+| Credentials, file references & developer workflows | [Tutorial (简体中文)](dmsg_secrets_tutorial_zh.md) · [Secrets contract](protocol/secrets.md) |
+| Desktop & mobile clients | [Desktop](../src/dmsg_desktop/README.md) · [iOS](../src/dmsg_ios/README.md) · [Android](../src/dmsg_android/README.md) |
+| CLI, daemon & MCP | [CLI & daemon](../src/dmsg_cli/README.md) · [Agent connector](../src/dmsg_agent/README.md) |
 | Reusable Rust core | [dmsg_client](../src/dmsg_client/README.md) · [dmsg_mobile](../src/dmsg_mobile/README.md) |
-| Web and application integration | [SDK](../packages/dmsg-sdk/README.md) · [Account adapter example](../examples/dmsg-account-product/README.md) · [Bridge page](../src/dmsg_connect/README.md) |
-| Local verification | [Integration tests](../tests/dmsg_integration/README.md) · [Client vectors](../tests/vectors/client/README.md) · [Agent vectors](../tests/vectors/agent-protocols/README.md) · [PQMail/1 vectors](../tests/vectors/pqmail-v1/) |
+| Web & app integration | [dmsg-sdk](../packages/dmsg-sdk/README.md) · [Account adapter example](../examples/dmsg-account-product/README.md) · [Connect bridge](../src/dmsg_connect/README.md) |
+| Multisig wallets (existing holders) | [Product scope](dMsg_wallet.md) · [Public contract](protocol/wallet.md) |
 
-## Architecture and contracts
+## On-Chain Canisters & Open Protocol Specifications
 
-| Topic | Maintained documentation |
+| Topic | Documentation |
 | --- | --- |
-| Architecture, capacity and multiple instances | [English](dmsg_architecture.md) · [简体中文](dmsg_architecture_zh.md) |
-| Canister roles, upgrades and validation | [English](dmsg_canisters.md) · [简体中文](dmsg_canisters_zh.md) |
-| Protocol index, signatures and receipts | [English](protocol/README.md) · [简体中文](protocol/README_zh.md) |
-| Encryption and recovery boundaries | [Encryption](dmsg_encryption.md) · [Accounts and roots](protocol/account_root.md) |
-| Post-quantum encrypted email | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) · [PQMail/1 open standard](protocol/pqmail-v1.md) |
-| Approved credential use and secret sharing | [Secrets contract and verification](protocol/secrets.md) |
-| Multisig wallets | [Product scope](dMsg_wallet.md) · [Public contract](protocol/wallet.md) · [Desktop implementation](../src/dmsg_desktop/README.md) |
+| Canister roles, upgrades & verification | [English](dmsg_canisters.md) · [简体中文](dmsg_canisters_zh.md) |
+| Protocol index, signatures & receipts | [English](protocol/README.md) · [简体中文](protocol/README_zh.md) |
+| Accounts, devices & post-quantum roots | [English](protocol/account_root.md) · [简体中文](protocol/account_root_zh.md) |
+| PQMail/1 open email standard | [Core](protocol/pqmail-v1.md) · [Profile B](protocol/pqmail-profile-b-v1.md) · [Profile C](protocol/pqmail-profile-c-v1.md) · [AI Profile](protocol/pqmail-ai-v1.md) |
 | Offline vault backup | [`.dmsgvault` format and import boundaries](protocol/vault_backup.md) |
-| Login and validation | [Passkey contract (中文)](protocol/passkey-v1_zh.md) · [Validation guide (中文)](passkey-validation_zh.md) |
-| Legacy data and migration | [Read-only inventory](legacy_inventory.md) · [Personal archives](protocol/legacy_archive.md) · [Freeze evidence](protocol/legacy_freeze.md) |
+| Mobile & Android platform contracts | [Mobile (中文)](protocol/mobile_zh.md) · [Android services (中文)](protocol/android_zh.md) · [Google Play (中文)](protocol/google_play_zh.md) · [Notifications (中文)](protocol/notifications_zh.md) |
+| Passkeys & login | [Browser login](protocol/login-v1.md) · [Passkey contract (中文)](protocol/passkey-v1_zh.md) |
 
-The [protocol index](protocol/README.md#protocol-map) also covers cloud delivery, channels, browser login, dmsg-connect, commerce 2, Agent Delegation and Mail events. Each canister README owns its detailed limits, measurements and operations; Candid and shared vectors define the executable interface.
+The [protocol index](protocol/README.md#protocol-map) also covers cloud sync and presigned transfers, shared channels, device pairing and transfer, Nearby Share, `dmsg-connect/1`, third-party app integration, commerce and subscriptions, Agent Protocols (`v0.15.0`), and Mail events. Each canister's `README.md` documents its detailed limits and cycle benchmarks, while Candid definitions and shared test vectors specify the executable wire contract.
 
-## Current boundaries
+## Current Platform & Capability Summary
 
-- Desktop, CLI and MCP share a Rust daemon. iOS and Android reuse the Rust core directly through UniFFI. Web applications use dmsg-connect/1; the former browser extension is retired. Platform READMEs and validation records describe releases and device testing.
-- `dmsg_user` and `dmsg_directory` already contain production user data. Stable-layout changes require data-preserving upgrades and old-Wasm verification, never reinstallation.
-- Multisig wallet creation is paused in the desktop app. Existing wallets remain accessible; this does not change the CLI, daemon or hub's creation interfaces. Native secret-file mounts have separate OS, packaging and validation requirements.
-- Legacy personal archives remain readable and importable. The old shared-channel inheritance workflow was removed from the public clients; the current channel protocol and legacy evidence formats still serve different purposes.
-- The [security audit report](../DMSG_SECURITY_AUDIT_REPORT.md) records the reviewed source, findings, fixes and verification results. Recorded local tests and capacity samples have explicit scopes and are not blanket production acceptance.
+- **Clients & runtime**: Desktop, CLI, and MCP share a local Rust daemon. iOS, iPadOS, and Android reuse the Rust core directly via UniFFI. Android is distributed via Google Play (`gms` flavor) and as a Google-free direct APK / F-Droid build (`none` flavor). Web applications integrate through `dmsg-connect/1` without a browser extension.
+- **Post-quantum cryptography**: Accounts, devices, files, channels, email, file requests, MCP events, and web-bridge traffic use hybrid post-quantum cryptography (`X-Wing` = `ML-KEM-768 + X25519` for encryption and `Ed25519 + ML-DSA-65` for hybrid attestations), backed by on-chain certified key commitments (`pq/<account>`) and optional offline `DMSG-PQK1` recovery kits.
+- **Encrypted email & contacts**: Native end-to-end encrypted email (`dmsg-email/1`), cross-domain open `PQMail/1`, external SMTP interop (inbound messages sealed to the recipient's certified X-Wing key at the edge), privacy aliases, BYOD custom domains, Screener isolation, and encrypted contacts.
+- **Subscriptions & billing**: Membership plans (`Free`, `Plus`, `Pro`, `Max`) and storage add-ons are settled via Apple App Store, Google Play, Stripe, `ckUSDC`, `ckUSDT`, `PANDA`, and promotional redemption codes.
+- **Multisig wallets**: Removed from membership benefits and default navigation (planned to return as an optional user-installed plugin). Existing wallet holders retain full access across the desktop sidebar, `dmsg://wallet/...`, CLI, and on-chain canisters.
+- **Security audit & test vectors**: See the [security audit report](../DMSG_SECURITY_AUDIT_REPORT.md), [integration tests](../tests/dmsg_integration/README.md), [client vectors](../tests/vectors/client/README.md), [Agent vectors](../tests/vectors/agent-protocols/README.md), and [PQMail/1 vectors](../tests/vectors/pqmail-v1/).
 
-## Historical records
+## Migration, Verification & Historical Records
 
-Completed design iterations and one-time investigations live in `archived/docs/`:
+| Topic | Documentation |
+| --- | --- |
+| Legacy data & migration | [Personal archives](protocol/legacy_archive.md) · [Freeze evidence](protocol/legacy_freeze.md) · [Read-only inventory](legacy_inventory.md) |
+| Passkey verification guide | [Validation guide (中文)](passkey-validation_zh.md) |
+| Archived design & investigation records | [Statement v3 rationale](../archived/docs/statement-v3-design.md) · [Desktop design record (中文)](../archived/docs/dmsg_desktop_design_zh.md) · [2026-10-22 unlock/performance investigation (中文)](../archived/docs/dmsg_desktop_performance_zh.md) |
 
-- Statement v3 rationale: [English](../archived/docs/statement-v3-design.md) · [简体中文](../archived/docs/statement-v3-design_zh.md). Use the current protocol and CDDL for implementation.
-- [Desktop design and implementation record](../archived/docs/dmsg_desktop_design_zh.md). Current component rules live beside the desktop source.
-- [2026-10-22 unlock/performance investigation](../archived/docs/dmsg_desktop_performance_zh.md). Its samples and unrun checks retain their original scope.
-
-Superseded daily canister increments are retained in Git history. New behavior belongs in its current topic section, with versioned evidence where needed; do not append a second, conflicting contract. Keep English/Chinese architecture section numbers aligned, update incoming links when moving a document, and regenerate `protocol/integration.cddl` from its script rather than editing it manually.
-
-Most topics have English `name.md` and Simplified Chinese `name_zh.md` counterparts with a language switch. Tutorials, some mobile contracts and validation records currently have one language only. Both languages share the same machine-readable CDDL.
+Most topics have English (`name.md`) and Simplified Chinese (`name_zh.md`) counterparts with a language switch at the top. Tutorials, some mobile platform contracts, and maintainer verification guides are currently published in one language, and both languages share the same machine-readable CDDL schemas.

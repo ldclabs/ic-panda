@@ -16,7 +16,7 @@ The current contract has three document profiles v1, 12-byte Xid accounts and de
 | Encrypted content and files | [Cloud](cloud.md) · [Channels](channel_migration.md) · [Portable vault backups](vault_backup.md) |
 | Post-quantum encrypted email (open standard) | [PQMail/1](pqmail-v1.md) ([CDDL](pqmail-v1.cddl)) · [PQMail-AI/1](pqmail-ai-v1.md) · [Profile B](pqmail-profile-b-v1.md) · [Profile C](pqmail-profile-c-v1.md) |
 | Agent identity and events | [Agent Delegation](agent.md) · [Mail events](mail_events.md) |
-| Content-free system notifications | [dmsg-notifications/1 (中文)](notifications_zh.md) |
+| Content-free system notifications | [dmsg-notifications/2 (中文)](notifications_zh.md) |
 | Approved credential use | [Secrets](secrets.md) |
 | Multisig wallets | [dmsg-wallet/1](wallet.md) |
 | Legacy data | [Read-only archive](legacy_archive.md) · [Freeze evidence](legacy_freeze.md) |
@@ -25,7 +25,12 @@ The current contract has three document profiles v1, 12-byte Xid accounts and de
 
 ## Exchange Objects
 
-The exchange object is an RFC 9052 tagged COSE_Sign1 structure: `18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`. The Rust `Statement { issuer, subject, issued_at, content }` represents a preparation and parsing view, **not an extra wire payload wrapper**. `SignedArtifact { cose_sign1, cose_key }` is an optional packaging DTO.
+dMsg supports two attestation wire generations over the exact same statement payloads:
+
+- **Classical (`dmsg-attestation/1`)**: RFC 9052 tagged `COSE_Sign1` (`18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`) signed with Ed25519 (`-19`), packaged as `SignedArtifact { cose_sign1, cose_key }` and matched against `ExecutionReceipt` **schema 2**. See [statements.cddl](statements.cddl).
+- **Hybrid post-quantum (`dmsg-attestation/2`)**: RFC 9052 tagged `COSE_Sign` (`98([protected_bstr, unprotected_map, payload_bstr, [ed25519_sig, mldsa65_sig]])`) carrying both Ed25519 (`-19`) and FIPS 204 / RFC 9964 `ML-DSA-65` (`-49`) signatures, packaged as `SignedArtifact { cose_sign1, cose_key, pq_cose_key }` (where `cose_sign1` holds the Tag 98 `COSE_Sign` bytes and `pq_cose_key` holds the public-only ML-DSA-65 AKP `COSE_Key`) and matched against `ExecutionReceipt` **schema 3**.
+
+The Rust `Statement { issuer, subject, issued_at, content }` represents a preparation and parsing view, **not an extra wire payload wrapper**.
 
 | Content | Protected header `typ` (16) | payload | Other protected headers |
 | --- | --- | --- | --- |
@@ -62,17 +67,18 @@ Web applications reach dMsg through [dmsg-connect/1](connect-v1.md): its page fr
 
 ## Signatures and Keys
 
-To-be-signed bytes are strictly `CBOR(["Signature1", protected_bstr, h'', payload_bstr])`, with empty `external_aad`.
+Classical `COSE_Sign1` (`dmsg-attestation/1`) signs `CBOR(["Signature1", protected_bstr, h'', payload_bstr])` with empty `external_aad`. Hybrid `COSE_Sign` (`dmsg-attestation/2`) uses standard RFC 9052 `COSE_Sign` `Signature` structures (`CBOR(["Signature", body_protected, sign_protected, h'', payload_bstr])`) for both the Ed25519 and ML-DSA-65 signers.
 
 | Algorithm | COSE alg | Signature | Public Key |
 | --- | --- | --- | --- |
-| Ed25519 | -19 | Direct signature over Sig_structure | OKP, crv=6, x=32 bytes |
+| Ed25519 | -19 | 64-byte signature over `Sig_structure` | OKP (`kty=1`), `crv=6`, `x=32` bytes |
+| ML-DSA-65 | -49 | 3,309-byte FIPS 204 signature (empty context) paired with Ed25519 in `dmsg-attestation/2` | AKP (`kty=7`), `alg=-49`, `pub=1,952` bytes |
 
-The document signatures on this page use Ed25519 only, with no ES256K, BIP340 or private algorithm tags. Wallets and hardware approvals follow their own protocols. Failures do not trigger automatic algorithm switching. Public-only COSE_Key forbids private key `d` (-4); `alg` must match, `key_ops` if present must permit `verify`, and `kid` if present must match the protected header.
+Document attestations use Ed25519 (classical v1) or Ed25519 + ML-DSA-65 (hybrid v2), with no ES256K, BIP340, or private algorithm tags. Wallets and hardware approvals follow their own protocols. Failures never trigger automatic algorithm downgrade: once a device registers a certified ML-DSA-65 signing key on `dmsg_user`, single-signature Ed25519 attestations from that device are rejected. Public-only `COSE_Key` forbids private key parameters (`-4` / `-2` private seed); `alg` must match, `key_ops` if present must permit `verify`, and `kid` if present must match the protected header.
 
-Public key thumbprints follow RFC 9679 SHA-256 over the required public parameters `{1: 1, -1: 6, -2: x}`, excluding `kid`, `alg` and `key_ops`. dMsg formal documents are signed by the account's device Ed25519 keys, and the `kid` is that device key's thumbprint; whether the device belongs to the account and whether the account service authorized the signature is proven by the certified execution receipt, never by the key itself.
+Public key thumbprints follow RFC 9679 / RFC 9964 SHA-256 over the required public parameters (`{1: 1, -1: 6, -2: x}` for Ed25519 OKP; `{1: 7, 3: -49, -1: pub}` for ML-DSA-65 AKP), excluding `kid` and `key_ops`. Each signature's `kid` is its key's thumbprint; whether the device belongs to the account and whether the account service authorized the signature is proven by the certified execution receipt, never by the key itself.
 
-vetKD is used only for content-root recovery envelopes: the context is `["dmsg/content-root/v2", environment, 2]` and every account shares the derived public key; the IBE identity of a root generation is `[account_id, generation]`. It is not a document-signature algorithm.
+vetKD is used only for legacy `VetKdClassic` content-root recovery envelopes (when explicitly enabled before `pq_lock`): the context is `["dmsg/content-root/v2", environment, 2]` and every account shares the derived public key; the IBE identity of a root generation is `[account_id, generation]`. Post-quantum accounts use offline `OfflinePqKit` (`DMSG-PQK1`, X-Wing) instead. vetKD is never a document-signature algorithm.
 
 ## ICP Execution Approvals and Receipts
 
@@ -97,7 +103,7 @@ Protected headers, payload and approval context are frozen prior to signing. The
 
 Idempotency is scoped to `account_id/request_id`; requests with the same ID but differing parameters are rejected. A lost reply is replayed with `get_attestation(account_id, request_id)`, which returns the same artifact. Strict device sequence numbers and execution watermarks continue to prevent replay attacks after results are cleaned up; an exact replay of a cleaned request returns `ResultExpired`.
 
-`get_execution_receipt(account_id, request_id)` returns a certified ICP leaf; querying requires account authentication. The path is `b"execution/" || account_id[12] || request_id[32]`. `ExecutionReceipt` (schema 2) stores issuer, device/epoch, approval time/deadline, origin, SHA-256 of to-be-signed bytes, the device key thumbprint, and SHA-256 of raw signature bytes. It does not modify portable signature artifacts. The certification tree persists in stable memory; upgrades republish its root, and pruning results deletes their leaves; the query then returns a certified absence proof.
+`get_execution_receipt(account_id, request_id)` returns a certified ICP leaf; querying requires account authentication. The path is `b"execution/" || account_id[12] || request_id[32]`. `ExecutionReceipt` stores issuer, device/epoch, approval time/deadline, origin, SHA-256 of classical to-be-signed bytes, classical device key thumbprint, and SHA-256 of raw Ed25519 signature bytes (**schema 2** for classical `COSE_Sign1`), plus for hybrid `COSE_Sign` (**schema 3**) the corresponding ML-DSA-65 fields (`pq_to_be_signed_digest`, `pq_public_key_fingerprint`, and `pq_signature_digest`). It does not modify portable signature artifacts. The certification tree persists in stable memory; upgrades republish its root, and pruning results deletes their leaves; the query then returns a certified absence proof.
 
 Receipt verification requires first validating the specified user canister's IC certificate, witness, path, and leaf value, followed by matching the issuer, to-be-signed digest, public key thumbprint, and signature digest. The SDK `verifyExecutionReceipt` performs both steps; Rust `match_execution_receipt` performs only binding checks, leaving certificate validation to the caller. A COSE_Sign1 without a receipt only proves that some device key signed those bytes, not dMsg authorization. A receipt proves execution authorization recorded by this service; it does not automatically prove external project permissions or current device state.
 

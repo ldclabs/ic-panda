@@ -1,49 +1,56 @@
-# dMsg canisters：实现与验证
+# dMsg Canisters：实现与验证
 
 [English](dmsg_canisters.md) | 简体中文
 
-本文导航公开 canister 的职责、接口与升级要求。源码审查基线见[文档索引](README_zh.md)，架构与容量见[架构说明](dmsg_architecture_zh.md)。部署状态须独立核验。
+本文说明 dMsg 链上 ICP canister 的职责、公开接口、升级边界与本地验证入口。系统拓扑与容量边界见[技术架构](dmsg_architecture_zh.md)。
 
 ## 组件
 
-下表区分共享库、控制服务与钱包服务；客户端和私有云端不属于 canister 控制面。
+下表区分共享库、核心控制面服务与钱包服务；客户端与云端中继位于 canister 控制面之外。
 
 | 包 | 职责 | 文档 |
 | --- | --- | --- |
-| dmsg_types | 公开数据合同，包含基础签名、ICP 接口和可选应用协议 | [README](../src/dmsg_types/README_zh.md) |
-| dmsg_protocol | 确定性编码、批准构造、标准 COSE 验签、CTT 摘要 | [README](../src/dmsg_protocol/README_zh.md) |
-| dmsg_runtime | 参考实现共用的稳定记录、认证树、账本和调用工具 | [README](../src/dmsg_runtime/README.md) |
-| dmsg_auth | Passkey 身份、硬件登录续期、退出本机与全部登录 | [README](../src/dmsg_auth/README.md) / [Candid](../src/dmsg_auth/dmsg_auth.did) |
-| dmsg_user | 主体、认证、设备、登录恢复、本机解锁秘密、根承诺与设备签名认证 | [README](../src/dmsg_user/README.md) / [Candid](../src/dmsg_user/dmsg_user.did) |
-| dmsg_cose | 内容根 vetKD 公钥与恢复派生 | [README](../src/dmsg_cose/README.md) / [Candid](../src/dmsg_cose/dmsg_cose.did) |
-| dmsg_handle | 名称权属、导入、收费和转移 | [README](../src/dmsg_handle/README.md) / [Candid](../src/dmsg_handle/dmsg_handle.did) |
-| membership | PANDA SNS 资格、跨产品占用与授益决定 | [README](../src/membership/README.md) / [Candid](../src/membership/membership.did) |
-| dmsg_commerce | 套餐、现金订单、退款、固定时长赠予与认证资源权益 | [README](../src/dmsg_commerce/README.md) / [Candid](../src/dmsg_commerce/dmsg_commerce.did) |
-| dmsg_directory | Agent Delegation principal 文档的认证 HTTP 发布 | [README](../src/dmsg_directory/README.md) / [Candid](../src/dmsg_directory/dmsg_directory.did) |
-| dmsg_wallet_hub | 多签钱包的激活、创建、版本登记、升级与锁定、成员索引 | [README](../src/dmsg_wallet_hub/README.md) / [Candid](../src/dmsg_wallet_hub/dmsg_wallet_hub.did) |
-| dmsg_wallet | 多签钱包实例：成员、策略、提案、ICP/ICRC 转账、链密钥签名、审计 | [README](../src/dmsg_wallet/README.md) / [Candid](../src/dmsg_wallet/dmsg_wallet.did) |
+| `dmsg_types` | 公开数据合同，包含基础签名、后量子结构、ICP 接口和应用协议 | [README](../src/dmsg_types/README_zh.md) |
+| `dmsg_protocol` | 确定性 CBOR 编码、批准构造、经典与混合 COSE 验签、X-Wing / ML-DSA 辅助及 CTT 摘要 | [README](../src/dmsg_protocol/README_zh.md) |
+| `dmsg_runtime` | 共享稳定记录、认证树、账本与跨 canister 调用工具 | [README](../src/dmsg_runtime/README.md) |
+| `dmsg_auth` | Passkey 身份、无状态 `issue_challenge_v3`、Apple App Attest 与 Android 硬件签名者验证、硬件登录续期与会话退出 | [README](../src/dmsg_auth/README.md) / [Candid](../src/dmsg_auth/dmsg_auth.did) |
+| `dmsg_user` | 账户、登录绑定、设备、硬件批准钥匙、认证后量子承诺（`pq/<account>`）、根承诺、延迟登录接管、混合认证回执与执行月账 | [README](../src/dmsg_user/README.md) / [Candid](../src/dmsg_user/dmsg_user.did) |
+| `dmsg_cose` | 内容根 vetKD 公钥与旧版 `VetKdClassic` 恢复派生 | [README](../src/dmsg_cose/README.md) / [Candid](../src/dmsg_cose/dmsg_cose.did) |
+| `dmsg_handle` | 规范名称、系统/品牌保留名、旧名认领、收费、转移与 home 发现 | [README](../src/dmsg_handle/README.md) / [Candid](../src/dmsg_handle/dmsg_handle.did) |
+| `membership` | PANDA SNS 资格、跨产品神经元占用与持久授益决定 | [README](../src/membership/README.md) / [Candid](../src/membership/membership.did) |
+| `dmsg_commerce` | 套餐、结账、Apple / Google Play / Stripe 订阅、ICRC-1 / PANDA / 营销赠予与认证资源权益 | [README](../src/dmsg_commerce/README.md) / [Candid](../src/dmsg_commerce/dmsg_commerce.did) |
+| `dmsg_directory` | Agent Delegation `PrincipalDocument` 的认证 HTTP 发布及批量查询（`principal_documents`，1–64 账户） | [README](../src/dmsg_directory/README.md) / [Candid](../src/dmsg_directory/dmsg_directory.did) |
+| `dmsg_wallet_hub` | 多签钱包激活、创建、版本登记、升级与锁定、成员索引 | [README](../src/dmsg_wallet_hub/README.md) / [Candid](../src/dmsg_wallet_hub/dmsg_wallet_hub.did) |
+| `dmsg_wallet` | 独立多签钱包实例：成员、策略、提案、ICP/ICRC 转账、链密钥签名与审计 | [README](../src/dmsg_wallet/README.md) / [Candid](../src/dmsg_wallet/dmsg_wallet.did) |
 
 ## 当前合同
 
-- **账户与设备**：`dmsg_user` 发放 12 字节 Xid 账户，管理登录绑定、设备能力、内容根承诺与延迟恢复，并支持单次审批复合授权命令 `EnrollDevice`（可同时登记待接受登录绑定、设备密钥、PQ 公钥、硬件批准钥匙及满额原子替换）。账户可登记每台设备的硬件批准钥匙（P-256），并按用途要求设备批准附带其签名；核验集中在 user home 的设备批准检查，消费方 canister 不变，登录恢复会退役全部钥匙并关闭要求。涉及协签钥匙或多签钱包绑定交接的完整换机仍可走 `AddSuccessor` 七步继任（客户端自动隐藏无关步骤），见[账户合同](protocol/account_root_zh.md)。客户端通过 `dmsg_handle` 发现 user homes，并行查询账户。按既定设计，不强制跨 home 的登录 Principal 唯一性。
-- **内容与恢复**：设备生成内容根并为授权设备封装。`create_account` 可通过 `root_op_id` 一并预留第 1 代槽位，15 分钟内可直接 `CommitRoot`，省去一次链上更新。未预留或槽位已过期时使用 `ReserveRoot`。链上恢复默认关闭，主动开启后才添加恢复封装。`dmsg_cose` 只在全设备丢失恢复时执行 vetKD，不签署普通文档或 Agent Delegation 事件。
-- **签名**：设备在本机签署 COSE 声明和应用动作；`attest` / `attest_app_action` 核验签名与设备批准、扣减执行额度、发布认证回执。公钥本身不证明账户授权，见[声明与回执](protocol/README_zh.md)。
-- **公开身份**：user home 保存官方 PrincipalDocument 展示字段及 controller 记录，`dmsg_directory` 发布认证 JSON。展示资料更新写链，公开头像二进制留在云端。Agent controller 是客户端 vault 中自持的 Ed25519 key，见 [Agent Delegation](protocol/agent_zh.md)。
-- **名称**：注册表保存规范名称及可选展示大小写，处理注册、旧名称认领和账户批准的转移；注册费直接进入配置的收入账户。
-- **商业与订阅**：`dmsg_commerce` 实现 commerce 2 现金结账、资源权益与自动归集，并接收登记验证方的 Apple / [Google Play](protocol/google_play_zh.md) / [Stripe](../src/dmsg_commerce/README.md#stripe-订阅) 交易事实，也支持授权发放者的固定时长赠予。共享 `membership` 实现 membership 2 的 PANDA 资格与跨产品占用。见[商业合同](protocol/commerce_zh.md)。这些职责独立于日常加密投递。
-- **多签钱包**：hub 激活实例并管理已登记的代码版本；各钱包管理自己的提案、批准、资金、链上密钥签名与审计；成员按设备绑定调用身份，可接管或解绑其他设备的绑定，协签钥匙可由旧钥匙原地轮换，或经 Admin 提案替换。升级先由钱包接受。桌面端当前暂停新建，已有钱包操作继续提供，见[钱包合同](protocol/wallet_zh.md)与[桌面范围](dMsg_wallet_zh.md)。
+- **账户、设备与硬件批准**：`dmsg_user` 发放 12 字节 Xid 账户，管理登录绑定、设备能力、内容根承诺与延迟登录接管，并支持单次审批复合授权命令 `EnrollDevice`（一次完成设备密钥、可选待接受登录绑定、P-256 硬件批准钥匙、X-Wing KEM / ML-DSA-65 签名公钥及满额原子替换）。账户可登记每台设备的 P-256 硬件批准钥匙，由 `dmsg_user` 集中校验，下游 canister 无需改动；延迟登录接管会退役全部硬件钥匙并关闭强制要求。涉及协签钥匙或多签钱包绑定交接的完整换机走 `AddSuccessor`，只追加的继任记录通过 `AccountInfo.successions` 查询。客户端通过 `dmsg_handle` 发现 user homes 并行查询；按设计不强制跨 home 的登录 Principal 唯一性。
+- **后量子承诺、内容根与恢复**：`dmsg_user` 在 `pq/<account>` 认证叶（`PqSnapshot`）中提交各设备的 X-Wing KEM 与 ML-DSA-65 签名公钥摘要、恢复策略（`None`、`OfflinePqKit` 或旧版 `VetKdClassic`）、可选 `OfflinePqKit` 承诺以及单向 `pq_lock`。原始 PQ 公钥分离存放在冷稳定存储表，热认证树仅保存紧凑摘要（仅存承诺的校验路径可由调用方提供原始 PQ 公钥并与认证摘要核对）。`create_account` 可通过 `root_op_id` 预留第 1 代槽位 15 分钟以便直接 `CommitRoot`；未预留或过期时使用 `ReserveRoot`。全部设备与离线恢复包均丢失时，可在登录接管后显式调用 `ResetContentRoot` 开启新内容纪元。`dmsg_cose` 仅在 `pq_lock` 前为保留 `VetKdClassic` 的账户提供 vetKD 派生，不签署普通文档或 Agent Delegation 事件。见[账户与根](protocol/account_root_zh.md)。
+- **签名与混合回执**：设备在本地签署 COSE 声明和应用动作；`attest` / `attest_app_action` 核验设备批准、经典 Ed25519 签名（`dmsg-attestation/1`，Tag 18 `COSE_Sign1`，`ExecutionReceipt` schema 2）或混合 `Ed25519 + ML-DSA-65` 双签名（`dmsg-attestation/2`，Tag 98 `COSE_Sign`，`ExecutionReceipt` schema 3），扣减执行额度并发布认证回执。设备登记 ML-DSA-65 签名公钥后，单签 Ed25519 提交将被拒绝。见[声明与回执](protocol/README_zh.md)。
+- **公开身份与目录**：user home 保存 `PrincipalDocument` 展示字段与 controller 记录，`dmsg_directory` 发布认证 JSON 并提供 `principal_documents` 批量查询（1–64 账户）与紧凑认证树。展示资料更新写链，公开头像留在云端。Agent controller 是客户端保险库中自持的 Ed25519 密钥。见 [Agent Delegation](protocol/agent_zh.md)。
+- **名称**：`dmsg_handle` 维护规范名称、保护系统保留名与 `dmsg` 品牌前缀、保留可选展示大小写，并处理注册、旧名认领和账户批准的转移。外部邮件路由核验 `HandleRecord.version == 1`，防止名称易主后劫持原收件人的外部邮件。注册费直接进入配置的收入账户。
+- **商业与订阅**：`dmsg_commerce` 实现现金结账（`prepare_account_subscription_query`、`quote_checkout_query`）、认证资源权益、自动归集，接收已授权验证方的 Apple / [Google Play](protocol/google_play_zh.md) / [Stripe](../src/dmsg_commerce/README.md#stripe-订阅) 交易事实，并支持授权发放方的固定时长赠予；共享 `membership` 处理 PANDA SNS 资格与跨产品神经元占用。见[商业合同](protocol/commerce_zh.md)。
+- **Passkey 与平台认证**：`dmsg_auth` 支持 Passkey 身份、无状态 `issue_challenge_v3` 挑战签发、Apple App Attest 与 Android 硬件签名者验证，与 Internet Identity 并行可用。
+- **多签钱包**：`dmsg_wallet_hub` 激活实例并管理已登记代码版本；各 `dmsg_wallet` 管理自身提案、批准、资金、链密钥签名与审计。成员按设备绑定调用身份，可接管或解绑丢失设备；协签钥匙可用旧钥匙原地轮换或经 Admin 提案替换。桌面端当前暂停新建，已有钱包继续完整可用。见[钱包合同](protocol/wallet_zh.md)与[桌面范围](dMsg_wallet_zh.md)。
 
-普通消息、文件、保险库编辑和频道控制不增加逐条 ICP update。桌面应用、CLI 和 MCP 共用 Rust daemon；[iOS](../src/dmsg_ios/README.md) 和 [Android](../src/dmsg_android/README.md) 通过 UniFFI 直接复用客户端核心，平台接口见 [mobile](protocol/mobile_zh.md) 和 [Android](protocol/android_zh.md) 合同；网页应用经 [dmsg-connect/1](protocol/connect-v1_zh.md) 接入。云端互操作见 [cloud_zh.md](protocol/cloud_zh.md)，不在此复制私有实现。
+普通保险库编辑、文件、加密邮件、近场传输与频道控制均不增加逐条 ICP update。桌面应用、CLI 和 MCP 共用本地 Rust daemon；[iOS](../src/dmsg_ios/README.md) 和 [Android](../src/dmsg_android/README.md) 通过 UniFFI 直接复用客户端核心（见 [mobile](protocol/mobile_zh.md) 与 [Android](protocol/android_zh.md) 合同）；网页应用经 [dmsg-connect/1](protocol/connect-v1_zh.md) 接入。云端互操作合同见 [cloud_zh.md](protocol/cloud_zh.md)。
 
 ## 持久化与升级
 
-公开 Candid/CBOR 与私有稳定编码分开。`dmsg_runtime::stable_types` 和各 canister 的 `stable_codec.rs` 使用整数键紧凑表示，不改变签名字节或认证值。当前 schema 常量与可接受的旧布局以存储及升级代码为准；版本号相同或递增本身不能证明兼容。
+公开 Candid/CBOR wire 类型与内部紧凑稳定内存编码分离，不改变签名字节或认证值。所有有状态 canister 均将数据持久化于 `ic-stable-structures` 虚拟内存，并在升级时拒绝加载未知布局。
 
-**已有线上状态必须保留。** 当前 user schema 18 支持从 14–17 原地升级；缺少恢复开关的旧账户保留开启状态及 schema 4 安全叶，新账户或显式策略使用 schema 5 安全叶。directory 6 → 7 首次转换建立文档认证树；handle 10 → 11 首次转换建立 owner 索引；wallet 1 → 2 保留旧成员绑定。未知布局拒绝加载，不能重装代替迁移。
+**已有线上状态必须原地保留升级。** 当前稳定 schema 基线为：
 
-回归入口：[Principal](../scripts/test-dmsg-principal-upgrade.sh)、[硬件批准](../scripts/test-dmsg-hardware-upgrade.sh)、[设备继任](../scripts/test-dmsg-succession-upgrade.sh)、[钱包](../scripts/test-dmsg-wallet-upgrade.sh)。脚本中的旧模块基线与当前稳定版本分别核对；一次通过不证明所有历史版本都能直接升级。
+- `dmsg_user`：schema **23**（支持从 schema 14–22 保留数据原地升级，兼容旧恢复叶并将原始 PQ 公钥分离至冷存储表）
+- `dmsg_cose`：schema **11**（支持从 schema 10 原地升级）
+- `dmsg_directory`：schema **8**（支持从 schema 6–7 增量迁移至紧凑认证树与分块压缩文档）
+- `dmsg_handle`：schema **12**（支持从 schema 10–11 增量迁移至定长名称/owner 表与过期索引）
+- `dmsg_commerce`：schema **9**（支持从 schema 8 原地升级）
+- `membership`：schema **5**（支持从 schema 4 原地升级）
+- `dmsg_wallet`：schema **2**（支持从 schema 1 原地升级） · `dmsg_wallet_hub`：schema **1**
 
-其他 canister 遵循各自支持的布局与恢复流程。含账户、托管资金、账务或不可重建记录的实例，不得通过重装修复。跨 canister 结果未知时保留原请求与账本参数对账。目标部署的配置、模块哈希、controllers 和运行就绪状态须另外核验。
+升级回归脚本位于 `scripts/`（包括 [Principal](../scripts/test-dmsg-principal-upgrade.sh)、[硬件批准](../scripts/test-dmsg-hardware-upgrade.sh)、[设备继任](../scripts/test-dmsg-succession-upgrade.sh)与[钱包](../scripts/test-dmsg-wallet-upgrade.sh)）。含账户、托管资金、账务或不可重建记录的实例绝不可用重装代替迁移；跨 canister 结果未知时须保留原请求与账本参数对账。
 
 ## 构建与验证
 
@@ -56,6 +63,4 @@ POCKET_IC_BIN=/path/to/pocket-ic make test-dmsg
 python3 scripts/generate-integration-sdk.py --check
 ```
 
-测试目标包含 Rust 测试、Clippy、Wasm 构建、Candid 一致性、独立协议向量与 PocketIC 调用。客户端、桌面、平台凭据库、原生挂载与真实应用接入各有独立测试路径。本次文档更新未重跑这些完整套件。
-
-各组件 README 保存具体测量与测试边界。历史测试数量和 Wasm 大小不是当前验收标准；容量上限属于防护值，只有注明的实测负载支持容量结论。模拟账本、CMC 替身、本地中继和浏览器 fixture 不代表真实资金、主网、签名分发或独立审计验收。
+上述套件涵盖 Rust 单元与集成测试、Clippy、Wasm 构建、Candid 一致性、独立协议向量及 PocketIC canister 测试。各组件的详细 cycles 测量、稳定内存布局与平台验证边界保存在对应目录下的 `README.md` 中。

@@ -31,9 +31,11 @@ application can use it.
 `alg` (1), `crit` (2) = `[15,16]`, content type (3) = `application/cbor`, `kid` (4),
 CWT claims (15) = `{1: issuer}`, and `typ` (16). There is no separate `sub` or
 claimed `iat` that could contradict the typed action. External AAD is empty.
-The signature is Ed25519 (-19) by the approving device key, exactly as for the
-three document profiles; `AppAction` is a separate policy purpose in the account's
-`SensitivePolicy`.
+Classical devices sign with Ed25519 (-19) as Tag 18 `COSE_Sign1`; devices with a
+registered ML-DSA-65 signing key dual-sign with Ed25519 (-19) and ML-DSA-65 (-49)
+as Tag 98 hybrid `COSE_Sign` (`dmsg-attestation/2`, carrying `pq_cose_key`),
+matching the three document profiles. `AppAction` is a separate policy purpose in
+the account's `SensitivePolicy`.
 
 The payload is deterministic CBOR of `AppAction` from
 [integration.cddl](integration.cddl). Unlike the existing document profiles,
@@ -131,11 +133,12 @@ no longer matches.
 
 The document-only `dmsg_user.attest` rejects `AppAction` content with
 `UnsupportedProtocol`. `attest_app_action` takes `AppActionAttestRequest { account_id,
-issuer, action, signature, approval }`, admits the action against the registration,
-calls the fixed product authority's `verify_dmsg_action` for the exact action and
-account, and rechecks account/device/configuration after the await. It uses the
-same monthly quota, original request replay (`get_attestation`) and certified
-receipt (schema 2) machinery as document attestation.
+issuer, action, signature, approval, pq_signature?, pq_signing_pub? }`, admits the
+action against the registration, calls the fixed product authority's
+`verify_dmsg_action` for the exact action and account, and rechecks account, device,
+and configuration before committing. It uses the same monthly quota, original request
+replay (`get_attestation`), and certified receipt machinery (schema 2 for classical
+Ed25519, schema 3 for hybrid Ed25519 + ML-DSA-65) as document attestation.
 
 ## Integrating an application
 

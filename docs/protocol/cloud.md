@@ -39,7 +39,7 @@ dmsg-connect/1 and hints add seven actions, with routes/rules in [connect-v1](co
 
 `dmsg_client::cloud::sign_command` builds command envelopes and `sign_http` HTTP PoP. User profiles do not use this command channel. Each resource contract defines action payloads, authority and transitions; generic encoding grants no additional capability.
 
-Rust `Cloud` submits evidence, signed requests and ciphertext chunks with bounded response sizes, no redirects and no cookies. Safe reads retry within a budget; generic transport never automatically resends non-GET requests. Upload/sync recovery follows its own idempotency contract after reconciling the original operation. Network waits occur outside `Hold`'s synchronous Client steps; budgets are in the [client transport guide](../../src/dmsg_client/README.md#sync). Dedicated modules implement payments/subscriptions.
+Rust `Cloud` submits evidence, signed requests and ciphertext chunks with bounded response sizes, no redirects and no cookies. Safe reads retry within a budget; generic transport never automatically resends non-GET requests. Upload/sync recovery follows its own idempotency contract after reconciling the original operation, with network I/O kept non-blocking relative to local workspace state; budgets are in the [client transport guide](../../src/dmsg_client/README.md#sync). Dedicated modules implement payments/subscriptions.
 
 ## Registration admission tickets
 
@@ -71,6 +71,8 @@ Evidence bridge shape:
 value/witness/certificate contain raw certified bytes; devices is canonical CBOR of the entire device map. Cache expiry is certificate time +60 seconds, never refreshed by reads/submissions. Choose only nonrevoked, suitably capable devices from verified records; returned records are not all active authorizations.
 
 User profiles are official `PrincipalDocument` values managed by `dmsg_user` and published by `dmsg_directory`; reads/certification are in [the principal contract](agent.md#unified-public-identity-document). Cloud user Profile storage and `dmsg/profile/v1` are removed; avatar uploads retain device PoP and object-commit verification.
+
+**Post-quantum public key publication**: Devices can publish raw X-Wing and ML-DSA-65 public keys to the content-addressed public store via `POST /v1/accounts/:account/pq-keys`. Consumers always verify fetched raw keys against the on-chain certified digests in `pq/<account>` before use.
 
 ## Local content and cloud mapping
 
@@ -117,6 +119,8 @@ Roots (`kind=root`) are an exception: manifest is raw RootBundle bytes ([account
 
 Small account inline uploads: `POST /v1/accounts/:account/uploads/inline` combines reserve, chunk/manifest upload and finalize in one canonical CBOR body `{cose_sign1, chunks: [bstr], manifest: bstr, evidence?: Evidence}`. The inner `cose_sign1` remains a standard `dmsg/upload/reserve/v1` upload plan so stored descriptors stay byte-compatible with `content/changes`, `exports` and older readers. The plan supports up to 128 chunks. Combined chunk and manifest bytes must not exceed 64 KiB and must match plan lengths and SHA-256 digests; `avatar`, `backup` and `request_file` are rejected. Optional `evidence` must contain exactly one certified security entry matching `:account` and is verified and ingested before HTTP PoP authentication. Retries with the same `request_id` or same-plan `upload_id` (including finishing an earlier staging upload) are idempotent. If an unupgraded relay returns `404` / `UNSUPPORTED_PROTOCOL`, the client falls back to `/v1/security/evidence` and the three-step upload flow.
 
+Direct presigned chunk uploads: For multi-chunk or larger staged uploads, clients may call `GET /v1/{accounts|channels}/:resource/uploads/:upload/upload-urls` (and the public file-request equivalent) to obtain short-lived presigned storage `PUT` URLs for the remaining chunks and manifest, uploading immutable ciphertext directly to object storage without device credentials before calling `uploads/finalize`. When presigned URLs are unavailable (`404`/`503`), clients fall back to uploading chunks through the relay.
+
 Public avatars (`kind=avatar`) are also unencrypted: a single PNG/JPEG/WebP original of 12 bytes to 512 KiB, checked by file header, with root_generation/epoch 0, control_head null and random object/version IDs. Manifest is plaintext canonical CBOR `{format:"dmsg-cloud-avatar/1", account_id, upload_id, mime}`, stored but not read by the relay. Commit publishes the object; finalize/upload status returns final `public_url`, in production `https://assets.dmsg.net/avatars/:account/:upload`, referenced verbatim by PrincipalDocument avatar_url. Never construct image URLs from API origin. `status=committed` alone is upload commit; absent public_url means publication is unfinished and the same ID must retry finalize, not reserve/upload anew. Publication failure may return retryable 503 and also recover in background; repeated finalize/operation reads return the same URL. Only committed avatars are public. Removing document references does not delete/disable URLs; ordinary collection refuses avatars. Immutable one-year caching requires a new URL for a new avatar; public reads have credential-free CORS. The old `/public/accounts/:account/avatar/:upload` route is removed. Local development reads `/avatars/:account/:upload` from its public bucket, checking the directory's HTTPS delegation_service alias before mapping to loopback API; production uses returned URLs directly. The client saves its latest upload plan, reusing the ID for the same image and reserving anew only after a definite uncommitted terminal plan.
 
 Empty manifests retain size=0, the empty-file digest and no file chunks. Upload uses canonical CBOR `{format:"dmsg-cloud-empty-file/1"}` as the required nonempty placeholder, not a plaintext chunk. Recovery checks the marker, zero length and digest and never returns placeholder bytes as content.
@@ -131,7 +135,7 @@ Public clients implement writers/readers, recovery jobs and encrypted-container 
 - Unit tests: `cargo test -p dmsg_client`, including those vectors.
 - E2E: desktop clients on PocketIC/local workerd relay, in [`tests/dmsg_integration`](../../tests/dmsg_integration/README.md)'s desktop.rs. Fresh accounts and local roots are used without production canisters.
 - Negative cases include wrong canister/account, expired evidence, wrong device maps, forged certificates, changed signatures/HTTP bodies, wrong resources and old protocol versions.
-- Handle device/signature/resource/runtime refusals explicitly; readiness is not business authorization. UI is wired, but production configuration/versions, real accounts and E2E acceptance require separate evidence. This documentation update did not rerun these tests.
+- Handle device/signature/resource/runtime refusals explicitly; readiness is not business authorization. Production configuration, real accounts, and live E2E acceptance are verified separately from local unit tests.
 
 ## Background ciphertext and certificate freshness
 
@@ -139,7 +143,9 @@ Locked daemons complete only already-signed submissions: fixed vault revisions a
 
 Public `Certification::batch` reads IC time once so queries depend on current batch time; a transport nonce alone cannot bypass replica caching by caller/method/arguments. This matches the [IC query cache](https://github.com/dfinity/ic/blob/master/rs/execution_environment/src/query_handler/query_cache.rs) and has PocketIC coverage for certificate refresh without account writes. Client/Worker 60-second freshness and rollback protection remain.
 
-## Inbox terminal-state management
+## Legacy inbox terminal-state management
+
+Modern personal encrypted email uses `dmsg-email/1` and `PQMail/1` (see [Post-quantum encrypted email](../dmsg_email.md)). The `/v1/inbox/...` surface remains for read/archive compatibility with historical private letters.
 
 Inbox `entries[].value` varies by state. `visible` retains signature/evidence/ciphertext; historical `aborted` items return only `order_id/sender/recipient/state/created_at/read/archived/resolved/abort_reason`, without ciphertext, signed envelope or evidence. Both share next_cursor and project latest values by order_id. Unaccepted/in-flight items are not inbox content.
 
@@ -153,7 +159,7 @@ Commands/routes for `content_sign` devices:
 
 | Action | Route | Payload |
 | --- | --- | --- |
-| `dmsg/mcp-events/endpoint/create/v1` | `POST /v1/accounts/:account/mcp-events/endpoints` | `{callback_id: bstr(16), secret}` |
+| `dmsg/mcp-events/endpoint/create/v1` | `POST /v1/accounts/:account/mcp-events/endpoints` | `{callback_id: bstr(16), secret, pq_pub?}` |
 | `dmsg/mcp-events/endpoint/rotate/v1` | `POST /v1/accounts/:account/mcp-events/endpoints/:callback/rotate` | `{callback_id, secret}` |
 | `dmsg/mcp-events/endpoint/delete/v1` | `POST /v1/accounts/:account/mcp-events/endpoints/:callback/delete` | `{callback_id}` |
 | `dmsg/mcp-events/ack/v1` | `POST /v1/accounts/:account/mcp-events/ack` | `{callback_id, through_seq}` |
@@ -163,7 +169,11 @@ Commands/routes for `content_sign` devices:
 - `GET /v1/accounts/:account/mcp-events/endpoints` lists endpoints without keys, including state (active/suspended/deleted), subscription_id for X-MCP-Subscription-Id verification, seq and pending count.
 - `GET /v1/accounts/:account/mcp-events?endpoint=&after=&limit=` returns records `{seq, kind, webhook_id, received_at, sealed?, dropped?}` with seq > after and cursor, at most 100/about 1 MiB per page. Kinds are event/verification/gap/terminated/relay_gap. relay_gap has no sealed value; dropped counts unfetched records expired after 7 days. Acknowledgement deletes records; sequences are never reused.
 
-`sealed` is base64url `CBOR({enc, ciphertext})`, HPKE Base X25519/HKDF-SHA256/AES-256-GCM with `info = aad = CBOR(["dmsg/mcp-event/1", account, device_id_hex, callback_id, seq])`. Plaintext is `CBOR({headers, body, received_at})`: lowercase webhook-id/webhook-timestamp/webhook-signature and optional x-mcp-subscription-id headers, original body bytes and relay receipt Unix milliseconds. The relay sees ingress plaintext for verification/type/challenge handling but stores ciphertext only.
+`sealed` uses either:
+- **Post-quantum v2 (`dmsg/mcp-event/2`)** when the endpoint registered a certified X-Wing `pq_pub`: base64url `CBOR({v: 2, enc, ciphertext})`, HPKE Base over X-Wing (`1,120`-byte `enc`) with `info = aad = CBOR(["dmsg/mcp-event/2", suite, account, device_id_hex, callback_id, seq])`.
+- **Classical v1 (`dmsg/mcp-event/1`)** fallback: base64url `CBOR({enc, ciphertext})`, HPKE Base X25519/HKDF-SHA256/AES-256-GCM with `info = aad = CBOR(["dmsg/mcp-event/1", account, device_id_hex, callback_id, seq])`.
+
+Plaintext is `CBOR({headers, body, received_at})`: lowercase webhook-id/webhook-timestamp/webhook-signature and optional x-mcp-subscription-id headers, original body bytes and relay receipt Unix milliseconds. The relay sees ingress plaintext for verification/type/challenge handling but stores ciphertext only.
 
 Webhook ingress is only `POST /mcp-events/<callback_id>` with application/json and at most 262,144 bytes, plus `GET /.well-known/mcp-webhook-receiver.json`, outside device PoP/Origin checks. Timestamp outside ±300 seconds or invalid v1 returns 401; oversize 413, non-JSON 415, unknown/deleted/suspended endpoint 410; over 120/minute, 1,000 unacknowledged records or 16 MiB returns 429. Duplicate webhook-id returns the first result. Verified verification envelopes echo `{"challenge": …}`. Each new record emits an mcp-event hint (connect-v1 7.5).
 
@@ -196,7 +206,7 @@ UploadPlan optionally carries `management:{generation,ciphertext}`, at most 16 K
 
 Accepted deletion is separate from physical deleted and quota released. Show freed space only when deleted and both charged_bytes/reserved_bytes are 0; unknown balances/failures stay pending. Recovery uses original upload/share/message IDs. Other devices may decrypt uploaded management records to resume unpublished links/messages; completed publication never resends. Keep locally unconfirmed reservations too: one remote NotFound before expiry cannot prove cancellation.
 
-The desktop Cloud storage interface was removed on 2026-10-28. The generic daemon APIs `files/storage`, `files/storage_refresh` and `files/storage_action` are **deprecated** and remain callable for explicit clients. Membership shows usage through `files/cloud_usage`; Files keeps dedicated Links and Cloud backups views, using their content-specific APIs. The underlying HTTP contracts above remain supported for encrypted provenance, recovery and deletion synchronization. Local deletion does not affect cloud copies; cloud deletion cannot recall downloads. Inventory scans are not atomic across resources; discrepancies require refreshing, never editing quotas. `print_storage_management_vector` emits Rust interoperability vectors.
+The legacy generic daemon APIs `files/storage`, `files/storage_refresh` and `files/storage_action` are **deprecated** and remain callable for explicit clients. Membership shows usage through `files/cloud_usage`; Files keeps dedicated Links and Cloud backups views using their content-specific APIs. The underlying HTTP contracts above remain supported for encrypted provenance, recovery and deletion synchronization. Local deletion does not affect cloud copies; cloud deletion cannot recall downloads. Inventory scans are not atomic across resources; discrepancies require refreshing, never editing quotas. `print_storage_management_vector` emits Rust interoperability vectors.
 
 ## Direct private-file reads
 
@@ -208,7 +218,7 @@ Share descriptors remain `GET /public/shares/:share`; public /manifest and /chun
 
 Count limits count new download sessions; started sessions can finish after the quota is exhausted. Revocation/deletion stops issuance, but old URLs may repeatedly read ciphertext until expiry/physical deletion. URLs contain no decryption key; in-progress transfers/saved copies cannot be recalled. Client completion follows whole-file verification. `downloads::tests::print_download_vector` emits cross-language fixtures whose fixed keys prove no real deployment.
 
-Since 2026-11-13, `GET /public/shares/:share/metadata` returns `{upload_id,expires_at,manifest:{url,size,digest}}` without starting a session or consuming a download. It authorizes only the encrypted manifest, never content chunks; the current owner and share state gate issuance, rejecting revoked, expired or exhausted links. URLs retain the same 60-second/share-expiry bound, CORS and no-store policy. The browser verifies and decrypts this metadata to display the full filename and type, after password unlock when required. Neither becomes plaintext server metadata. Existing encrypted shares use the same format.
+`GET /public/shares/:share/metadata` returns `{upload_id,expires_at,manifest:{url,size,digest}}` without starting a session or consuming a download. It authorizes only the encrypted manifest, never content chunks; the current owner and share state gate issuance, rejecting revoked, expired or exhausted links. URLs retain the same 60-second/share-expiry bound, CORS and no-store policy. The browser verifies and decrypts this metadata to display the full filename and type, after password unlock when required. Neither becomes plaintext server metadata. Existing encrypted shares use the same format.
 
 Online reading and image preview start the existing counted content session on explicit action. Only fully verified content is displayed; saving it afterward reuses the same page-local Blob, without another transfer or session. The public metadata endpoint must be deployed before the updated website; metadata failures never fall back to a counted download.
 
@@ -221,8 +231,8 @@ The page links to `/<sharer_account>` and independently reads the certified publ
 Plus and above can make upload-only links, `<site>/r/<account>/<request_id>#<page_key>`. The sender needs no account; `request_id` is 32 bytes of hex and `page_key` 32 bytes of base64url in the fragment, sent to no server. Formats and cross-language vectors are in `tests/vectors/client/request-v1.json`:
 
 - `upload_token = HKDF(page_key, ["dmsg/request-upload-token/1", account, request_id])`, sent as `X-Dmsg-Request-Token`; the relay keeps only its SHA-256. `receipt_key` derives the same way from `dmsg/request-receipt/1`.
-- The descriptor (title, instructions, HPKE public key, at most 8 KiB) is sealed under `page_key`. File manifests are sealed with HPKE (X25519-HKDF-SHA256, HKDF-SHA256, AES-256-GCM) to the link's public key, on the wire as `enc(32) || ciphertext`. Chunks use the ordinary file format; zero-byte files are refused.
-- The HPKE seed and `page_key` are kept sealed under the account root in the management blob, so the account's other devices can read the link and its files; neither the relay nor anyone holding the link can open received files.
+- The descriptor (title, instructions, public keys, at most 8 KiB) is sealed under `page_key` (`("dmsg/request-descriptor/1", account, request_id)`). Current **`dmsg-request/2`** links include a 1,216-byte X-Wing public key (`pq_pub`) and seal each uploaded file manifest as `0x02 || enc(1120) || ciphertext` using X-Wing HPKE with info/AAD `("dmsg/request-file/2", XWING_SUITE, account, request_id, upload_id, object_id, version_id)`. Legacy `dmsg-request/1` links seal manifests with classical X25519 HPKE (`enc(32) || ciphertext`, `"dmsg/request-file/1"`) and remain readable until expiry. Chunks use the ordinary file format (supporting presigned chunk PUT uploads when advertised); zero-byte files are refused.
+- The decryption seed(s) and `page_key` are kept sealed under the account root in the management blob, so the account's other devices can read the link and its files; neither the relay nor anyone holding the link can open received files.
 
 Public routes start with `/public/requests/:account/:request`. Writes accept only `SITE_ORIGIN`, and no route returns bytes or signed URLs:
 

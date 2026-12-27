@@ -1,4 +1,6 @@
-; Document profiles v1; see README.md. Not a general COSE grammar.
+; Classical document profiles v1 (Tag 18 COSE_Sign1, Ed25519); see README.md.
+; Hybrid post-quantum attestations (dmsg-attestation/2) wrap the same protected
+; headers and payloads in Tag 98 COSE_Sign (Ed25519 -19 + ML-DSA-65 -49).
 ; The media types are experimental, not registered standards.
 signed-statement = text-statement / digest-statement / file-statement / app-action-statement
 text-statement = #6.18([

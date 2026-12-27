@@ -2,7 +2,7 @@
 
 English | [简体中文](agent_zh.md)
 
-This document describes only public canister interfaces and byte rules. The specification at commit `965d3a1` and the Rust and TypeScript SDKs use [agent-protocols v0.13.0](https://github.com/ldclabs/agent-protocols/tree/v0.13.0).
+This document describes the public canister interfaces and byte rules for Agent Delegation in dMsg. The adopted specification (commit `c1928b4`) and Rust/TypeScript SDKs use [agent-protocols v0.15.0](https://github.com/ldclabs/agent-protocols/tree/v0.15.0).
 
 ## Roles
 
@@ -11,7 +11,7 @@ This document describes only public canister interfaces and byte rules. The spec
 | Principal host | `dmsg_directory` | Serves the principal document at `principal_origin/<account_id>` through ICP-certified HTTP |
 | Authoritative state | `dmsg_user` (the account's home) | Public profile updates and controller registration, retirement, compromise marking and renaming |
 | Controller key | Ordinary Ed25519 key entry in the client vault | Readable by root-holding devices; proves possession to the home at registration; signs events locally |
-| Delegation service | The document's `delegation_service` origin, the dmsg-cloud relay API origin (`https://api.dmsg.net`) | Accepts Agent Delegation 1.0 events, stores accepted records, and serves credentials and queries through endpoints in its discovery document |
+| Delegation service | The document's `delegation_service` origin, the dMsg cloud relay API origin (`https://api.dmsg.net`) | Accepts Agent Delegation 1.0 events, stores accepted records, and serves credentials and queries through endpoints in its discovery document |
 
 The user home is the linearization point for controller changes: once retirement commits, the key cannot produce accepted new events regardless of directory publication timing. The directory publishes only home-pushed state and does not authorize actions.
 
@@ -52,7 +52,7 @@ The client (desktop daemon, `src/dmsg_client`'s `agent` module) constructs, sign
 - HTTP: `GET /<account_id>` returns a 200 document with `content-type: application/json`, `access-control-allow-origin: *` and `cache-control: public, max-age=30`. `/.well-known/ic-domains` serves custom domains; `/favicon.ico` serves the monochrome dMsg icon as `image/x-icon`, cached for 24 hours. Other paths return certified 404 JSON. All response headers are certified with response-only certification for gateway verification. No redirects are used, since the final URL must equal document `id`.
 - HTTP routing and certification use the same path rules: percent-decode, ignore empty segments caused by consecutive slashes, and preserve trailing-slash distinctions. Equivalent paths return the same certified response.
 - Only two ingress classes are accepted: `publish` from registered homes, and controller/governance calls. Other ingress is rejected before execution; use query calls for reads. `directory_stats` returns published-account count, stable pages and cycles balance.
-- Directory stable schema 7 stores exact bodies and their SHA-256 hashes, with certification trees in stable memory. Routine upgrades recertify only 404, domains and favicon without visiting documents. Home migration (`handoff`) is not implemented.
+- `dmsg_directory` stores exact documents (with opportunistic raw deflate for metadata/chunked blobs) and their SHA-256 hashes alongside compact certification trees in stable memory, so routine upgrades recertify only 404, domains, and favicon without rewriting documents. Home migration (`handoff`) is not implemented.
 
 ## Security snapshots
 
@@ -72,7 +72,7 @@ The client (desktop daemon, `src/dmsg_client`'s `agent` module) constructs, sign
 - `dmsg_client` tests: locally signed grants/revocations accepted by SDK `validate_delegation_acceptance` against directory-rendered documents; ceiling violations rejected; nonce `max(last + 1, created_at)` no earlier than `valid_from`; validity over 366 days rejected; controller keys stored at fixed vault IDs.
 - Desktop E2E `desktop_agents` in `tests/dmsg_integration/tests/desktop.rs`: enable, register, publish through real `dmsg_directory`, identical resubmission after a lost grant reply, relying-party verification of `usable`, and unusability after revocation.
 
-These are test entry points, not a claim that they were rerun during this documentation review or that deployment acceptance or a security audit is complete.
+These entry points verify local protocol, canister, and client behavior; deployment configuration and independent security audits are verified separately.
 
 ## Unified public identity document
 
@@ -82,9 +82,9 @@ User public profiles directly use `agent_protocols::delegation::PrincipalDocumen
 
 Publishing a profile is an account mutation plus a directory push; ordinary messages, content grants and file operations do not gain on-chain writes. `updated_at` and internal version increase monotonically without advancing device `security_epoch`. Failures/unknown replies preserve the committed version for `publish_principal` retry; the client must distinguish local commit from directory publication.
 
-`principal_document(account_id)` returns `CertifiedBatch` containing exactly the HTTP JSON bytes at `[b"documents", account_id[12]]`. The root is `fork(labeled("documents", documents_root), labeled("http_expr", http_root))`; each read surface retains the other branch's pruned hash. SDK and native clients independently verify the IC root, canister, 60-second certificate freshness, account path and canonical document ID. HTTP headers and certification expressions are unchanged. User stable schema is 18 and directory schema is 7; these numbers are separate from certified-leaf schemas.
+`principal_document(account_id)` returns a `CertifiedBatch` containing the exact HTTP JSON bytes at `[b"documents", account_id[12]]`, and `principal_documents(account_ids)` serves certified batch queries for 1–64 accounts (up to 256 KiB). The root is `fork(labeled("documents", documents_root), labeled("http_expr", http_root))`; each read surface retains the other branch's pruned hash. SDK and native clients independently verify the IC root, canister, 60-second certificate freshness, account path, and canonical document ID. HTTP headers and certification expressions remain unchanged. See [dMsg Canisters](../dmsg_canisters.md#persistence-and-upgrades) for current stable schema versions and upgrade rules.
 
-Upgrades support user 14–17 → 18 and directory 6 → 7. Missing principal display metadata defaults to `{}`; upgrades preserve existing document bytes. Optional publication `metadata` accepts older homes. Same-version retries must match the original state; later publications use the current renderer. Upgrade directory before homes and preserve stable state.
+Upgrades preserve existing document bytes in place (missing display metadata defaults to `{}`). Upgrade `dmsg_directory` before user homes while preserving stable state.
 
 The historical principal migration regression is in `scripts/test-dmsg-principal-upgrade.sh`; see the [account contract](account_root.md) for the current account layout and recovery rules.
 

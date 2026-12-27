@@ -1,6 +1,6 @@
 # dmsg-android/1
 
-Android 原生服务的公开合同。新增能力需服务显式声明；源码和本地验证不表示已经部署。Play Integrity 仅证明应用安装与本次请求，账户权限仍由设备 COSE、HTTP PoP 和最新认证安全状态决定；它不代表用户批准、购买或会员权益。
+Android 原生服务的公开合同，运行时能力由服务配置（`android-configuration`）显式声明。Play Integrity 仅证明应用安装与本次请求，账户权限仍由设备 COSE、HTTP PoP 和最新认证安全状态决定；它不代表用户批准、购买或会员权益。本地工作区密钥默认使用 Android Keystore 硬件保护的 `aes-gcm-256-v1`（旧版 `rsa-oaep-v1` 槽位可读并原地升级）。
 
 ## 安装与证明
 
@@ -13,7 +13,7 @@ Android 原生服务的公开合同。新增能力需服务显式声明；源码
 - 服务生成 32 字节 nonce，按 [AndroidAssertion](../../src/dmsg_protocol/src/android.rs) 的账户、设备、安装、用途、完整 action 摘要、nonce、环境、包名计算 `base64url(SHA256(canonical-CBOR([1,"dmsg/android/assert/v1",assertion])))`。返回 `{challenge_id,request_hash,expires_at}`，有效期 5 分钟。客户端仅把摘要交给 Google。
 - 客户端使用 Standard Play Integrity API 对该 request_hash 获取 token。注册请求 `{details,proof:{challenge_id,token}}`，不是客户端填写的 verdict 或 `attested` 布尔值。
 - 服务在线解密验证后，精确核对 requestHash、requestPackageName、时间窗、PLAY_RECOGNIZED、包名、签名证书集合、最低 versionCode、LICENSED 和 MEETS_DEVICE_INTEGRITY。任一缺失或不符即拒绝。测试判定只在隔离的测试绑定产生。
-- await 后重新核对设备、challenge、原 action 摘要、配置及期限。成功证明的持久收据只允许原 request_hash；过期不可重用。Google 解密发生未知结果且没有收据时，使用新 token 证明原 challenge，不把重解密返回的空 verdict 当成功。
+- 核验提交时服务原子复核设备状态、challenge、原 action 摘要、配置及期限。成功证明的持久收据只允许原 `request_hash`；过期不可重用。Google 解密发生未知结果且没有收据时，使用新 token 证明原 challenge，不把重解密返回的空 verdict 当成功。
 - 注册返回 `{installation,revision,expires_at}`，租期 7 天。令牌替换或续租需要新证明，递增 revision；仅原设备能更新。撤销 `{installation}` 保留修订墓碑，防止旧 revision 复活。
 
 共享向量：[android-v1.json](../../tests/vectors/client/android-v1.json)，由 `cargo run -p dmsg_protocol --example android_vector` 生成。它验证 canonical 编码与绑定字段，不是 Google 实际验收。

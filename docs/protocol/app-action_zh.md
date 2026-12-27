@@ -16,7 +16,7 @@ dMsg 作为平台不定义应用命令，负责：
 
 ## 签署对象
 
-`typ` 为 `application/vnd.dmsg.app-action+cose;v=1`。保护头严格为 `alg`（1）、`crit`（2）=`[15,16]`、content type（3）=`application/cbor`、`kid`（4）、CWT claims（15）=`{1: issuer}` 和 `typ`（16）。没有可与类型化动作矛盾的独立 `sub` 或声明 `iat`，external AAD 为空。批准设备以 Ed25519（-19）签名，与三个文档 profile 相同；`AppAction` 是账户 `SensitivePolicy` 中独立的用途。
+`typ` 为 `application/vnd.dmsg.app-action+cose;v=1`。保护头严格为 `alg`（1）、`crit`（2）=`[15,16]`、content type（3）=`application/cbor`、`kid`（4）、CWT claims（15）=`{1: issuer}` 和 `typ`（16）。没有可与类型化动作矛盾的独立 `sub` 或声明 `iat`，external AAD 为空。经典设备使用 Ed25519（-19）签署 Tag 18 `COSE_Sign1`；已登记 ML-DSA-65 签名公钥的设备使用 Ed25519（-19）+ ML-DSA-65（-49）双签 Tag 98 混合 `COSE_Sign`（`dmsg-attestation/2`，附带 `pq_cose_key`），与三个文档 profile 一致。`AppAction` 是账户 `SensitivePolicy` 中独立的用途。
 
 payload 是 [integration.cddl](integration.cddl) 中 `AppAction` 的确定性 CBOR。与现有文档 profile 不同，应用 origin、接收者与意图有效期均进入签署内容。完整摘要为 `SHA256(CBOR([1, "dmsg/app-action/v1", action]))`。
 
@@ -61,7 +61,7 @@ DecideReview  "Record review decision"
 
 桌面审批窗口读取认证登记，核对 `schema_hash`，只从 schema 渲染标题与标签；请求不携带展示文案。窗口说明文案由应用定义、经治理登记。只有新审批需要当前登记；暂停或登记版本更新后，已批准动作仍可打开对账，若登记不再匹配则不显示按 schema 渲染的详情。
 
-仅文档入口 `dmsg_user.attest` 对 `AppAction` 返回 `UnsupportedProtocol`。`attest_app_action` 接收 `AppActionAttestRequest { account_id, issuer, action, signature, approval }`，依登记准入，调用固定产品权威的 `verify_dmsg_action` 核对精确动作和账户，并在 await 后重读账户、设备与配置。它复用文档认证的月额度、原请求重放 `get_attestation` 和 schema 2 认证回执机制。
+仅文档入口 `dmsg_user.attest` 对 `AppAction` 返回 `UnsupportedProtocol`。`attest_app_action` 接收 `AppActionAttestRequest { account_id, issuer, action, signature, approval, pq_signature?, pq_signing_pub? }`，依登记准入，调用固定产品权威的 `verify_dmsg_action` 核对精确动作和账户，并在提交前重读账户、设备与配置。它复用文档认证的月额度、原请求重放 `get_attestation` 以及认证回执机制（经典 Ed25519 为 schema 2，混合 Ed25519 + ML-DSA-65 为 schema 3）。
 
 ## 应用接入
 
