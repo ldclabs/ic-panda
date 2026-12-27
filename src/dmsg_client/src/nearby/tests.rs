@@ -394,7 +394,7 @@ async fn vault_secret_package_flows_through_secret_share_and_secret_package_impo
     let mut reserved = Item::new("key", "Agent Key", 1);
     reserved.tags = vec!["dmsg-agent".into()];
     let reserved_entry = sender
-        .vault_item_with_id("reserved-agent-key-1", &reserved)
+        .vault_item_with_id(&crate::upload::random_hex(), &reserved)
         .unwrap();
     assert!(
         sender

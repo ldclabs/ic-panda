@@ -546,7 +546,22 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
     assert_eq!(inspected.device.role, ControllerRole::Member);
     assert_eq!(inspected.replaces, Some(Hash::new([0xbb; 32])));
 
-    // Encrypted device metadata records and reads back cleanly.
+    // Encrypted device metadata uses a valid 64-hex object ID and reads back cleanly.
+    let meta_id = crate::device_meta::device_meta_object_id(&member_dev.device_id);
+    assert_eq!(meta_id.len(), 64);
+    crate::upload::hex_id(&meta_id).unwrap();
+    assert_eq!(
+        old.write(
+            crate::device_meta::DEVICE_META_KIND,
+            meta_id[..32].to_string(),
+            None,
+            false,
+            b"{}",
+            None,
+        )
+        .unwrap_err(),
+        Error::IntegrityFailed
+    );
     let recorded = old
         .record_device_meta(
             member_dev.device_id,
@@ -561,6 +576,89 @@ fn v4_single_enroll_invitation_and_device_meta_round_trip() {
         Some("iPhone 17 Pro")
     );
     assert_eq!(map[&member_dev.device_id].platform.as_deref(), Some("iOS"));
+
+    // Legacy 32-hex device_meta records from 2.3.0-beta.1 migrate cleanly onto
+    // the 64-hex ID, removing the invalid row, head and sync job.
+    let own_old = old.workspace.meta.device_id;
+    let short_id = crate::device_meta::device_meta_object_id(&own_old)[..32].to_string();
+    let legacy_meta = crate::device_meta::DeviceMetaRecord {
+        format: crate::device_meta::DEVICE_META_FORMAT.into(),
+        device_id: hex::encode(*own_old),
+        label: Some("MacBook Pro".into()),
+        platform: Some("macOS".into()),
+        updated_at: now,
+    };
+    let roots = old.roots().unwrap();
+    let legacy_obj = crate::content::EncryptedObject::seal(
+        old.environment(),
+        (roots.generation, roots.key(roots.generation).unwrap()),
+        &account.id.to_string(),
+        &hex::encode(*own_old),
+        crate::device_meta::DEVICE_META_KIND,
+        short_id.clone(),
+        None,
+        false,
+        &crate::codec::canonical(&legacy_meta),
+        now,
+    );
+    let legacy_row = crate::store::ObjectRow {
+        key: legacy_obj.key.clone(),
+        item: legacy_obj.id.clone(),
+        revision: legacy_obj.revision.clone(),
+        kind: legacy_obj.kind.clone(),
+        frame: crate::codec::canonical(&legacy_obj),
+        state: crate::store::LOCAL.into(),
+        conflict: false,
+        resolved: false,
+        created_at: now,
+    };
+    old.workspace.store.put_object(&legacy_row).unwrap();
+    old.workspace
+        .store
+        .set_head(&short_id, &legacy_row.revision, &legacy_row.kind)
+        .unwrap();
+    old.workspace
+        .store
+        .set_job(
+            &legacy_row.key,
+            &old.prepare_job(&legacy_obj, None, now).unwrap(),
+        )
+        .unwrap();
+    let migrated = old.flush_pending_device_meta().unwrap();
+    assert_eq!(migrated, 1);
+    assert!(
+        old.workspace
+            .store
+            .object(&legacy_row.key)
+            .unwrap()
+            .is_none()
+    );
+    assert!(old.workspace.store.head(&short_id).unwrap().is_none());
+    assert!(
+        old.workspace
+            .store
+            .job::<serde_json::Value>(&legacy_row.key)
+            .unwrap()
+            .is_none()
+    );
+    let fixed_id = crate::device_meta::device_meta_object_id(&own_old);
+    assert!(old.workspace.store.head(&fixed_id).unwrap().is_some());
+    assert_eq!(
+        old.device_meta_map()[&own_old].label.as_deref(),
+        Some("MacBook Pro")
+    );
+    assert_eq!(
+        old.device_meta_map()[&own_old].platform.as_deref(),
+        Some("macOS")
+    );
+    assert!(
+        old.workspace
+            .store
+            .objects_in(crate::store::LOCAL)
+            .unwrap()
+            .iter()
+            .all(|row| crate::upload::hex_id(&row.item).is_ok())
+    );
 
     // A handover approved too late says so.
     let (late, late_token) = new

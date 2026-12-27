@@ -499,7 +499,7 @@ async fn channel_encrypted_buckets_bidirectional_window_and_pinyin_search() {
     let dir = TempDir::new();
     let mut c = unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let channel = "0".repeat(64);
+    let channel = "1".repeat(64);
     crate::testing::joined_channel(&mut c, &channel);
     let keys = c.keys().unwrap();
 

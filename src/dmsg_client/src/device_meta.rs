@@ -107,11 +107,11 @@ pub fn clean_device_platform(raw: Option<&str>) -> Result<Option<String>> {
     Ok(Some(trimmed.to_string()))
 }
 
-/// Deterministic 32-character lowercase hex content object ID for `device_id`.
+/// Deterministic 64-character lowercase hex content object ID for `device_id`.
 #[must_use]
 pub fn device_meta_object_id(device_id: &Hash) -> String {
     let tag = format!("dmsg/device-meta-id/1:{}", hex::encode(**device_id));
-    hex::encode(&sha256(tag.as_bytes())[..16])
+    hex::encode(*sha256(tag.as_bytes()))
 }
 
 fn env_hostname() -> Option<String> {
@@ -274,6 +274,7 @@ impl Client {
             updated_at: now,
         };
         if !self.is_local() && self.roots().is_ok() {
+            self.migrate_short_device_meta()?;
             self.write_device_meta_object(device_id, &meta)?;
             let _ = self.workspace.delete_private(&pending_key(&device_id));
         } else {
@@ -281,6 +282,87 @@ impl Client {
                 .put_private(keys, &pending_key(&device_id), &meta)?;
         }
         Ok(meta)
+    }
+
+    /// Migrate any `device_meta` objects written under the legacy 32-hex ID from
+    /// `2.3.0-beta.1` onto the full 64-hex [`device_meta_object_id`] and remove
+    /// the invalid rows, heads and sync jobs so queued uploads recover cleanly.
+    fn migrate_short_device_meta(&self) -> Result<usize> {
+        let stale: Vec<crate::store::ObjectRow> = self
+            .workspace
+            .store
+            .objects_of_kind(DEVICE_META_KIND)?
+            .into_iter()
+            .filter(|row| crate::upload::hex_id(&row.item).is_err())
+            .collect();
+        if stale.is_empty() {
+            return Ok(0);
+        }
+        let mut rescued: BTreeMap<Hash, DeviceMetaRecord> = BTreeMap::new();
+        if let Ok(roots) = self.roots() {
+            for row in &stale {
+                let Ok(obj) = record(row) else {
+                    continue;
+                };
+                if obj.tombstone {
+                    continue;
+                }
+                let Ok(bytes) = obj.open(self.environment(), roots) else {
+                    continue;
+                };
+                let Ok(meta) = decode::<DeviceMetaRecord>(&bytes, crate::content::MAX_OBJECT)
+                else {
+                    continue;
+                };
+                if meta.format != DEVICE_META_FORMAT {
+                    continue;
+                }
+                let Ok(raw) = hex::decode(&meta.device_id) else {
+                    continue;
+                };
+                let Ok(arr) = <[u8; 32]>::try_from(raw.as_slice()) else {
+                    continue;
+                };
+                let id = Hash::new(arr);
+                if rescued
+                    .get(&id)
+                    .is_none_or(|prev| meta.updated_at >= prev.updated_at)
+                {
+                    rescued.insert(id, meta);
+                }
+            }
+        }
+        let mut written = 0usize;
+        self.workspace.store.atomic(|store| {
+            for (device_id, meta) in rescued {
+                let id = device_meta_object_id(&device_id);
+                let has_newer = store
+                    .head(&id)?
+                    .and_then(|rev| store.object(&format!("{id}:{rev}")).ok().flatten())
+                    .and_then(|row| record(&row).ok())
+                    .filter(|obj| !obj.tombstone)
+                    .and_then(|obj| {
+                        let roots = self.roots().ok()?;
+                        let bytes = obj.open(self.environment(), roots).ok()?;
+                        decode::<DeviceMetaRecord>(&bytes, crate::content::MAX_OBJECT).ok()
+                    })
+                    .is_some_and(|prev| {
+                        prev.updated_at > meta.updated_at
+                            || (prev.label == meta.label && prev.platform == meta.platform)
+                    });
+                if !has_newer {
+                    self.write_device_meta_object(device_id, &meta)?;
+                    written += 1;
+                }
+            }
+            for row in &stale {
+                store.delete_object(&row.key)?;
+                store.delete_job(&row.key)?;
+                store.delete_head(&row.item)?;
+            }
+            Ok(())
+        })?;
+        Ok(written)
     }
 
     fn write_device_meta_object(&self, device_id: Hash, meta: &DeviceMetaRecord) -> Result<()> {
@@ -310,11 +392,11 @@ impl Client {
         if self.is_local() || self.roots().is_err() {
             return Ok(0);
         }
+        let mut written = self.migrate_short_device_meta()?;
         let keys = self.keys()?;
         let pending: Vec<DeviceMetaRecord> =
             self.workspace
                 .private_after(keys, PENDING_META_PREFIX, "", MAX_DEVICES * 2)?;
-        let mut written = 0usize;
         for meta in pending {
             if let Ok(raw) = hex::decode(&meta.device_id)
                 && let Ok(arr) = <[u8; 32]>::try_from(raw.as_slice())

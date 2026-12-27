@@ -475,6 +475,7 @@ impl Client {
         file: Option<&FileManifest>,
     ) -> Result<(EncryptedObject, bool)> {
         ensure(payload.len() <= MAX_OBJECT, Error::QuotaExceeded)?;
+        crate::upload::hex_id(&id)?;
         let account = self.content_id()?.to_string();
         let roots = self.roots()?;
         let generation = roots.generation;
@@ -528,6 +529,7 @@ impl Client {
             !self.is_local() || (record.kind == VAULT && file.is_none()),
             crate::local::only(),
         )?;
+        crate::upload::hex_id(&record.id)?;
         let head = self.workspace.store.head(&record.id)?;
         let conflict = head != record.parent;
         let row = ObjectRow {

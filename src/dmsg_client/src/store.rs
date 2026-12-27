@@ -1601,6 +1601,14 @@ impl Store {
             .map_err(storage)
     }
 
+    /// Delete an object version row by key.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` when SQLite fails.
+    pub(crate) fn delete_object(&self, key: &str) -> Result<()> {
+        self.delete("objects", key)
+    }
+
     /// Make `revision` the current version of an item.
     ///
     /// # Errors
