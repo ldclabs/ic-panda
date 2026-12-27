@@ -351,6 +351,21 @@ const en = {
   "Read Architecture & Overview": "Read Architecture & Overview",
   "Get dMsg": "Get dMsg",
   "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.",
+  'Domain migration notice': 'Domain migration notice',
+  'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
+    'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.',
+  'Open {domain}': 'Open {domain}',
+  'Using a panda.fans Internet Identity? Complete migration by February 10, 2027':
+    'Using a panda.fans Internet Identity? Complete migration by February 10, 2027',
+  'Withdraw remaining ICP/PANDA and unregister any old name on the legacy account page.':
+    'Withdraw remaining ICP/PANDA and unregister any old name on the legacy account page.',
+  'Open legacy account': 'Open legacy account',
+  'In dMsg, bind a Passkey or dmsg.net Internet Identity login and save an offline PQ Recovery Kit.':
+    'In dMsg, bind a Passkey or dmsg.net Internet Identity login and save an offline PQ Recovery Kit.',
+  'Claim any reserved legacy @handle in dMsg Desktop and export old dmsg.net/legacy archives.':
+    'Claim any reserved legacy @handle in dMsg Desktop and export old dmsg.net/legacy archives.',
+  'Replace any NNS or SNS neuron hotkey derived from panda.fans.':
+    'Replace any NNS or SNS neuron hotkey derived from panda.fans.'
 }
 
 export type MessageKey = keyof typeof en

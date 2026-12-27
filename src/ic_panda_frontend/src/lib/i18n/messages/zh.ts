@@ -341,4 +341,19 @@ export default {
   "Read Architecture & Overview": "阅读端密架构概览",
   "Get dMsg": "前往 dMsg 端密",
   "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "这些密码学与去中心化存储沉淀如今驱动着跨 iOS、桌面端、CLI 与 MCP 的新一代后量子 dMsg 端密工作台与加密邮件；早期全链通信源码仍完整公开，作为工程演进归档保留。",
+  'Domain migration notice': '域名迁移公告',
+  'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
+    'panda.fans 将于 2027 年 2 月 17 日停用，ICPanda DAO 官网已迁至 pandadao.org。',
+  'Open {domain}': '前往 {domain}',
+  'Using a panda.fans Internet Identity? Complete migration by February 10, 2027':
+    '仍在使用 panda.fans 的 Internet Identity？请于 2027 年 2 月 10 日前完成迁移',
+  'Withdraw remaining ICP/PANDA and unregister any old name on the legacy account page.':
+    '前往旧账户页面转出残留的 ICP/PANDA，并按需注销旧版名称。',
+  'Open legacy account': '打开旧账户页面',
+  'In dMsg, bind a Passkey or dmsg.net Internet Identity login and save an offline PQ Recovery Kit.':
+    '在 dMsg 中绑定 Passkey 或 dmsg.net 的 Internet Identity 登录，并保存离线 PQ Recovery Kit。',
+  'Claim any reserved legacy @handle in dMsg Desktop and export old dmsg.net/legacy archives.':
+    '在 dMsg 桌面端认领保留的历史 @handle，并导出 dmsg.net/legacy 旧版归档。',
+  'Replace any NNS or SNS neuron hotkey derived from panda.fans.':
+    '如将 panda.fans 派生的 Principal 设为 NNS 或 SNS 神经元热键，请及时替换。'
 } satisfies Messages

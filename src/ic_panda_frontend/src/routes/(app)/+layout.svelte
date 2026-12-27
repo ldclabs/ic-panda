@@ -2,6 +2,7 @@
   import { t } from '$lib/i18n'
   import { browser } from '$app/environment'
   import { afterNavigate } from '$app/navigation'
+  import DomainSunsetBanner from '$lib/components/core/DomainSunsetBanner.svelte'
   import ModalHost from '$lib/components/ui/ModalHost.svelte'
   import PageHeader from '$lib/components/core/PageHeader.svelte'
   import ToastHost from '$lib/components/ui/ToastHost.svelte'
@@ -143,6 +144,7 @@
       style:scrollbar-gutter="stable both-edges"
       on:scroll
     >
+      <DomainSunsetBanner />
       <main id="page-content" class="flex-auto"><slot /></main>
     </div>
   </div>

@@ -1,7 +1,7 @@
 /**
- * Single source of truth for the panda.fans brand surface.
+ * Single source of truth for the pandadao.org brand surface.
  *
- * panda.fans answers "who is building & governing?".
+ * pandadao.org answers "who is building & governing?".
  * Anda, TokenList, and dMsg carry their own technical narratives — this site
  * explains what each product offers and links to its own home.
  *

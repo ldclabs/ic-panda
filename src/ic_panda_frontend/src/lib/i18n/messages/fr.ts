@@ -351,4 +351,19 @@ export default {
   "Read Architecture & Overview": "Lire l’architecture et l’aperçu",
   "Get dMsg": "Obtenir dMsg",
   "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "Cette ingénierie cryptographique alimente aujourd’hui l’espace de travail post-quantique dMsg et son e-mail chiffré sur iOS, ordinateur, CLI et MCP. L’ancien code de messagerie on-chain reste public au titre de notre archive d’ingénierie.",
+  'Domain migration notice': 'Avis de migration de domaine',
+  'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
+    'panda.fans sera retiré le 17 février 2027. ICPanda DAO a déménagé vers pandadao.org.',
+  'Open {domain}': 'Ouvrir {domain}',
+  'Using a panda.fans Internet Identity? Complete migration by February 10, 2027':
+    'Vous utilisez un Internet Identity panda.fans ? Terminez la migration avant le 10 février 2027',
+  'Withdraw remaining ICP/PANDA and unregister any old name on the legacy account page.':
+    'Retirez tout solde ICP/PANDA restant et désinscrivez tout ancien nom depuis la page de compte hérité.',
+  'Open legacy account': 'Ouvrir le compte hérité',
+  'In dMsg, bind a Passkey or dmsg.net Internet Identity login and save an offline PQ Recovery Kit.':
+    'Dans dMsg, associez une Passkey ou une connexion Internet Identity dmsg.net et conservez un PQ Recovery Kit hors ligne.',
+  'Claim any reserved legacy @handle in dMsg Desktop and export old dmsg.net/legacy archives.':
+    'Réclamez tout @handle hérité réservé dans dMsg Desktop et exportez les anciennes archives dmsg.net/legacy.',
+  'Replace any NNS or SNS neuron hotkey derived from panda.fans.':
+    'Remplacez toute hotkey de neurone NNS ou SNS dérivée de panda.fans.'
 } satisfies Messages

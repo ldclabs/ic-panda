@@ -344,4 +344,19 @@ export default {
   "Read Architecture & Overview": "اقرأ البنية والنظرة العامة",
   "Get dMsg": "احصل على dMsg",
   "That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.": "تُشغّل تلك الهندسة التشفيرية اليوم مساحة عمل dMsg المقاومة للكم والبريد المشفر عبر iOS وسطح المكتب وCLI وMCP. وتبقى شيفرة المراسلة السابقة على السلسلة متاحة للعامة كجزء من أرشيفنا الهندسي.",
+  'Domain migration notice': 'إشعار ترحيل النطاق',
+  'panda.fans retires on February 17, 2027. ICPanda DAO has moved to pandadao.org.':
+    'سيتوقف نطاق panda.fans في 17 فبراير 2027. انتقل موقع ICPanda DAO إلى pandadao.org.',
+  'Open {domain}': 'افتح {domain}',
+  'Using a panda.fans Internet Identity? Complete migration by February 10, 2027':
+    'هل تستخدم هوية Internet Identity على panda.fans؟ أكمل الترحيل قبل 10 فبراير 2027',
+  'Withdraw remaining ICP/PANDA and unregister any old name on the legacy account page.':
+    'اسحب ما تبقى من ICP/PANDA وألغِ تسجيل أي اسم قديم عبر صفحة الحساب القديم.',
+  'Open legacy account': 'افتح الحساب القديم',
+  'In dMsg, bind a Passkey or dmsg.net Internet Identity login and save an offline PQ Recovery Kit.':
+    'في dMsg، اربط مفتاح مرور Passkey أو تسجيل دخول Internet Identity عبر dmsg.net واحفظ حزمة PQ Recovery Kit دون اتصال.',
+  'Claim any reserved legacy @handle in dMsg Desktop and export old dmsg.net/legacy archives.':
+    'طالب بأي معرّف @handle قديم محجوز في تطبيق dMsg لسطح المكتب وصدّر أرشيفات dmsg.net/legacy القديمة.',
+  'Replace any NNS or SNS neuron hotkey derived from panda.fans.':
+    'استبدل أي مفتاح ساخن (hotkey) لعصبون NNS أو SNS مشتق من panda.fans.'
 } satisfies Messages
