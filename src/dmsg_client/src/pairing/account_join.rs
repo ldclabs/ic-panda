@@ -140,7 +140,10 @@ pub fn saved_invitation(c: &Client) -> Result<Option<String>> {
         return Ok(None);
     };
     if Invitation::parse(&saved.invitation, now_ms()).is_err() || c.workspace.bound()? {
-        c.workspace.delete_private(DELIVERY)?;
+        // An expired v4 invitation may still be needed to finish a handover at unlock.
+        if !saved.single_enroll {
+            c.workspace.delete_private(DELIVERY)?;
+        }
         return Ok(None);
     }
     Ok((saved.principal == session.principal).then_some(saved.invitation))
@@ -179,6 +182,23 @@ pub(crate) fn sent_enrollment(c: &Client, account: &AccountId) -> Result<Option<
     (invite.account == *account)
         .then(|| invite.open(&saved.sealed))
         .transpose()
+}
+
+/// Preserve the reply when the account has a separate provisional workspace.
+pub(crate) fn move_sent_invitation(
+    c: &Client,
+    account: &AccountId,
+    waiting: &Workspace,
+    keys: &crate::workspace::Keys,
+) -> Result<()> {
+    if let Some(saved) = Delivery::load(c)?
+        && saved.single_enroll
+        && Invitation::decode(&saved.invitation)?.account == *account
+    {
+        waiting.put_private(keys, DELIVERY, &saved)?;
+        clear_saved_invitation(c)?;
+    }
+    Ok(())
 }
 
 /// Remove a completed saved invitation record.

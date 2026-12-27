@@ -70,6 +70,7 @@ struct AnyAccountInfo {
     sensitive_policy: SensitivePolicy,
     approval_keys: Option<std::collections::BTreeMap<Hash, ApprovalKey>>,
     hardware_policy: Option<Vec<HardwarePurpose>>,
+    successions: Option<std::collections::BTreeMap<Hash, Hash>>,
 }
 
 impl From<AnyAccountInfo> for AccountInfo {
@@ -94,6 +95,7 @@ impl From<AnyAccountInfo> for AccountInfo {
             sensitive_policy: a.sensitive_policy,
             approval_keys: a.approval_keys.unwrap_or_default(),
             hardware_policy: a.hardware_policy.unwrap_or_default(),
+            successions: a.successions,
         }
     }
 }

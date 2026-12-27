@@ -53,7 +53,7 @@ struct PairView: View {
     @State private var needsLogin = false
     @State private var paused = false
     @State private var checking = false
-    private var preparing: Bool { model.session?.state == "root_required" }
+    private var preparing: Bool { model.session?.state == "root_required" || activeJoin?.stage == "waiting_root" }
 
     var body: some View {
         List {
@@ -66,7 +66,7 @@ struct PairView: View {
             }.listRowBackground(Color.clear)
             if readyToUnlock {
                 NoticeBar(text: String(localized: "Device approved. Confirm your identity to unlock your workspace."))
-                SettingsAction("Unlock workspace") { Task { paused = false; readyToUnlock = false; await refresh() } }.disabled(checking)
+                SettingsAction("Unlock workspace") { Task { await refresh() } }.disabled(checking)
             } else if preparing {
                 NoticeBar(text: String(localized: "Approved. Preparing your vault…"))
             } else {
@@ -76,7 +76,7 @@ struct PairView: View {
                 if activeJoin?.quota?.quotaFull == true && replaceTarget.isEmpty {
                     NoticeBar(text: String(localized: "Your plan has reached its active device limit. Select an active device below to replace it directly."))
                 }
-                if let token {
+                if let token, (activeJoin?.replaces ?? "") == replaceTarget {
                     Section {
                         if let image = qrImage { ZoomableQRCodeView(image: image, label: String(localized: "Device pairing request QR code")) }
                         if let code = activeJoin?.code {
@@ -108,6 +108,8 @@ struct PairView: View {
                             }
                         }
                     }
+                } else if activeJoin != nil {
+                    SettingsAction("Refresh") { Task { await request() } }
                 } else if model.engine != nil { ProgressView().frame(maxWidth: .infinity) }
             }
             if paused && !readyToUnlock {
@@ -138,7 +140,7 @@ struct PairView: View {
 
     private func watch() async {
         guard model.engine != nil else { return }
-        if model.session?.state == "pairing_required" { await request() }
+        if model.session?.state == "pairing_required" && !readyToUnlock { await request() }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
@@ -152,19 +154,14 @@ struct PairView: View {
     private func request() async {
         guard let engine = model.engine else { return }
         let epoch = model.epoch
+        let replaces = replaceTarget.isEmpty ? nil : replaceTarget
         do {
-            let replaces = replaceTarget.isEmpty ? nil : replaceTarget
             let snapshot = try await engine.activeJoinRequest(target: model.session?.account, replaces: replaces)
-            guard epoch == model.epoch else { return }
+            guard epoch == model.epoch, (replaces ?? "") == replaceTarget else { return }
             let next: DesktopPairingView.ActiveJoin = try model.decode(snapshot)
             activeJoin = next
             if next.stage == "ready_to_unlock" {
-                if next.autoUnlock == true {
-                    await refresh()
-                } else {
-                    readyToUnlock = true
-                    paused = true
-                }
+                await approved(next)
                 return
             }
             token = next.token
@@ -175,7 +172,7 @@ struct PairView: View {
             }
             qrImage = token.flatMap(QRCode.image)
         } catch {
-            guard epoch == model.epoch else { return }
+            guard epoch == model.epoch, (replaces ?? "") == replaceTarget else { return }
             if let failure = error as? MobileError, case .Failure(let code) = failure, ["AUTH_REQUIRED", "LOGIN_EXPIRED"].contains(code) {
                 needsLogin = true
             } else {
@@ -192,13 +189,10 @@ struct PairView: View {
             guard epoch == model.epoch else { return }
             let progress: DesktopPairingView.ActiveJoin = try model.decode(snapshot)
             if progress.stage == "ready_to_unlock" {
-                if progress.autoUnlock == true {
-                    await refresh()
-                } else {
-                    readyToUnlock = true
-                    paused = true
-                }
-            } else if model.session?.state == "pairing_required" && expires <= .now {
+                await approved(progress)
+            } else if progress.stage == "waiting_root" {
+                activeJoin = progress
+            } else if progress.stage == "waiting_approval" && expires <= .now {
                 await request()
             }
         } catch {
@@ -209,6 +203,12 @@ struct PairView: View {
                 model.reportBackground(error)
             }
         }
+    }
+
+    private func approved(_ progress: DesktopPairingView.ActiveJoin) async {
+        readyToUnlock = true
+        paused = true
+        if progress.autoUnlock == true { await refresh() }
     }
 
     private func refresh() async {

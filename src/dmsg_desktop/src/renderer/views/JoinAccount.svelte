@@ -391,7 +391,7 @@
               { value: '', label: t('deviceReplaceNone') },
               ...activeView.quota.replaceable_devices.map(dev => ({ value: dev.device_id, label: deviceOptionLabel(dev) }))
             ]}
-            onChange={(next) => { replaceTarget = next; void loadActiveJoin() }}
+            onChange={(next) => { replaceTarget = next; activeView = null; void loadActiveJoin() }}
             disabled={busy}
             testid="join-replace-select"
           />

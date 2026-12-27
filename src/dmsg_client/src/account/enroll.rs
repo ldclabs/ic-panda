@@ -575,48 +575,49 @@ impl Client {
             .put_private(self.keys()?, ACTIVE_JOIN_KEY, record)
     }
 
-    /// Drain any pending join records on the currently selected workspace and
-    /// create this device's `Side::Successor` handover task when the replaced
-    /// device approved its own replacement.
-    pub(crate) fn settle_joined_handover(
-        &self,
-        security: &Security,
-        extra_tokens: impl IntoIterator<Item = String>,
-    ) -> Result<()> {
-        let account = security.snapshot.account_id;
-        let local = [
+    /// Only the account read at unlock knows whether the administrator
+    /// accepted the proposed handover or chose to just add the device.
+    pub(crate) fn settle_joined_handover(&self, state: &AccountState) -> Result<()> {
+        let account = state.info.account_id;
+        let own = self.workspace.meta.device_id;
+        let requests = [
             crate::pairing::sent_enrollment(self, &account)?,
             self.load_active_join()?
                 .filter(|join| join.account == account)
                 .map(|join| join.token),
         ];
-        crate::pairing::clear_saved_invitation(self)?;
-        self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
-        self.forget_binding_nonce(&account)?;
-        for token in extra_tokens.into_iter().chain(local.into_iter().flatten()) {
-            if self.continue_handover(security, &token)? {
+        for token in requests.into_iter().flatten() {
+            let (packet, _) =
+                EnrollPacket::decode_checked(&token, state.info.home_user, &account, None)?;
+            if let Some(old) = packet.replaces
+                && packet.device.device_id == own
+                && state.device(&own).and_then(|d| d.added_by) == Some(old)
+                && state.active(&old).is_ok()
+                // Older homes only accept the exact predecessor signed by the device.
+                && state.info.successions.as_ref().is_none_or(|pairs| pairs.get(&old) == Some(&own))
+            {
+                self.ensure_enroll_succession_task(Side::Successor, &packet, &token, old)?;
                 break;
             }
         }
-        Ok(())
-    }
-
-    /// Continue in the workspace of the account that approved this device: the
-    /// login's own workspace moves there, unless one already waits. Returns
-    /// whether unlocking it asks for presence.
-    fn enter_joined(&mut self, security: &Security) -> Result<bool> {
-        let account = security.snapshot.account_id;
-        let requests: Vec<String> = [
-            crate::pairing::sent_enrollment(self, &account)?,
-            self.load_active_join()?
-                .filter(|join| join.account == account)
-                .map(|join| join.token),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
         crate::pairing::clear_saved_invitation(self)?;
         self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
+        self.forget_binding_nonce(&account)
+    }
+
+    /// Continue in the workspace of the account that approved this device.
+    /// A login workspace moves with its requests. If the account already
+    /// has a waiting workspace, carry the requests there before switching.
+    fn enter_joined(&mut self, security: &Security) -> Result<bool> {
+        let account = security.snapshot.account_id;
+        if let Some(waiting) = waiting_workspace_mut(self, account)? {
+            let keys = waiting.unlock_provisional()?;
+            if let Some(join) = self.load_active_join()?.filter(|j| j.account == account) {
+                waiting.put_private(&keys, ACTIVE_JOIN_KEY, &join)?;
+                self.workspace.delete_private(ACTIVE_JOIN_KEY)?;
+            }
+            crate::pairing::move_sent_invitation(self, &account, &waiting, &keys)?;
+        }
         self.forget_binding_nonce(&account)?;
         self.select(Slot::Account(account))?;
         if self.workspace.provisional() && self.keys.is_none() {
@@ -624,27 +625,7 @@ impl Client {
         }
         self.located = Some((security.snapshot.home_user, account));
         self.observe(&account, security)?;
-        self.settle_joined_handover(security, requests)?;
         self.join_needs_interactive_presence()
-    }
-
-    /// A device that approved its own replacement only starts the handover.
-    /// This device finishes it, and revokes the other one. Returns whether
-    /// that device approved `token` so.
-    fn continue_handover(&self, security: &Security, token: &str) -> Result<bool> {
-        let snapshot = &security.snapshot;
-        let (packet, _) =
-            EnrollPacket::decode_checked(token, snapshot.home_user, &snapshot.account_id, None)?;
-        let sponsor = security
-            .device(&packet.device.device_id)
-            .and_then(|device| device.added_by);
-        match packet.replaces {
-            Some(old) if sponsor == Some(old) && security.active(&old).is_ok() => {
-                self.ensure_enroll_succession_task(Side::Successor, &packet, token, old)?;
-                Ok(true)
-            }
-            _ => Ok(false),
-        }
     }
 }
 
@@ -835,25 +816,20 @@ pub async fn resolve_join_target<H: Hold>(h: &H, query: Option<&str>) -> Result<
     }))
 }
 
-async fn account_has_wallets<H: Hold>(h: &H, account: AccountId) -> bool {
-    let Ok(Some(hub)) = h.with(|c| Ok(c.config.wallet.hub)).await else {
-        return false;
+async fn needs_successor_cosigner<H: Hold>(h: &H, account: AccountId) -> Result<bool> {
+    let Some(hub) = h
+        .with(|c| Ok(c.cosign.as_ref().and(c.config.wallet.hub)))
+        .await?
+    else {
+        return Ok(false);
     };
-    let Ok(ic) = h.reader().await else {
-        return false;
-    };
-    tokio::time::timeout(
-        QUOTA_QUERY_TIMEOUT,
-        ic.query::<_, Vec<dmsg_types::wallet::WalletRecord>>(
-            hub,
-            "list_wallets_of",
-            (MemberId::Account(account),),
-        ),
-    )
-    .await
-    .ok()
-    .and_then(Result::ok)
-    .is_some_and(|records| !records.is_empty())
+    // Wallet hubs are outside the login's delegation targets.
+    let records: Vec<dmsg_types::wallet::WalletRecord> = h
+        .anonymous()
+        .await?
+        .query(hub, "list_wallets_of", (MemberId::Account(account),))
+        .await?;
+    Ok(!records.is_empty())
 }
 
 /// Prepare optional hardware approval and wallet cosigner keys when an enrollment
@@ -877,6 +853,9 @@ pub(crate) async fn prepare_handover_keys_for_enroll<H: Hold>(
         return Ok((None, None));
     }
     let (cached_approval, cached_cosigner) = reused.unwrap_or((None, None));
+    // Read the wallet list before creating any hardware keys. A failed lookup
+    // leaves the request retryable without dropping the cosigner from it.
+    let create_cosigner = cached_cosigner.is_none() && needs_successor_cosigner(h, account).await?;
     let approval_key = match cached_approval {
         Some(existing) => Some(existing),
         None if need_approval_key => {
@@ -892,9 +871,7 @@ pub(crate) async fn prepare_handover_keys_for_enroll<H: Hold>(
     };
     let cosigner = match cached_cosigner {
         Some(existing) => Some(existing),
-        None if account_has_wallets(h, account).await => {
-            crate::wallet::rotate::successor_for_enroll(h, account).await?
-        }
+        None if create_cosigner => crate::wallet::rotate::successor_for_enroll(h, account).await?,
         None => None,
     };
     Ok((approval_key, cosigner))

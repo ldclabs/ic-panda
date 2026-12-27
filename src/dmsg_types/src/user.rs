@@ -880,4 +880,7 @@ pub struct AccountInfo {
     pub approval_keys: BTreeMap<Hash, ApprovalKey>,
     /// The purposes that need an approval-key proof; empty when off.
     pub hardware_policy: Vec<HardwarePurpose>,
+    /// Active predecessor to successor mapping. Older homes omit this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub successions: Option<BTreeMap<Hash, Hash>>,
 }

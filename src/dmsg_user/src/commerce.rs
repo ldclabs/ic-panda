@@ -31,32 +31,6 @@ pub async fn device_plan(home_user: candid::Principal, id: &AccountId) -> Result
     Ok((plan, at))
 }
 
-fn device_plan_from_view(
-    view: &EntitlementView,
-    home: candid::Principal,
-    b: &dmsg_types::membership::Beneficiary,
-    at: u64,
-) -> Result<PlanId> {
-    ensure(
-        view.schema == 1
-            && view.home_commerce == home
-            && view.beneficiary == *b
-            && view.issued_at_ms <= at
-            && at < view.valid_until_ms
-            && view.next_limit_change_at_ms.is_none_or(|end| at < end)
-            && view.effective_stop_at_ms.is_none_or(|end| at < end)
-            && view.eligibility_status == dmsg_types::membership::Eligibility::Eligible
-            && (view.source_status == SourceStatus::Active
-                || (view.plan_snapshot.plan_id == PlanId::Free
-                    && matches!(
-                        view.source_status,
-                        SourceStatus::Free | SourceStatus::Expired
-                    ))),
-        Error::MembershipStale,
-    )?;
-    Ok(view.plan_snapshot.plan_id.clone())
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Month {
     pub(crate) usage: ExecutionUsage,

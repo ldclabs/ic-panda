@@ -12,7 +12,9 @@ use crate::crypto::{aes_gcm_open, aes_gcm_seal, random_id, random_key};
 use crate::hold::{Hold, Session, Unlocked};
 use crate::now_ms;
 pub use account_join::{account_invitation, saved_invitation};
-pub(crate) use account_join::{clear_saved_invitation, saved_invitation_detail, sent_enrollment};
+pub(crate) use account_join::{
+    clear_saved_invitation, move_sent_invitation, saved_invitation_detail, sent_enrollment,
+};
 use candid::Principal;
 use dmsg_types::user::{Capability, ControllerRole};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure};

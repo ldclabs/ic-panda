@@ -232,6 +232,8 @@ type AccountInfo = record {
   // Device enrolled by the latest completed recovery and the root generation
   // it may derive; None once that device commits a new root.
   recovered_device : opt record { blob; nat64 };
+  // Active predecessor to successor mapping. Older homes omit this field.
+  successions : opt vec record { blob; blob };
   // Account security revision used to invalidate stale approvals.
   security_epoch : nat64;
   // Immutable creation time recorded by the user home, in Unix milliseconds.

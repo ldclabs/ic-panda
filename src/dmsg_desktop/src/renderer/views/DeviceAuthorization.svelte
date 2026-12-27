@@ -72,7 +72,7 @@
   const now = $derived(open ? nowSecond() : Date.now())
   const wrongKind = $derived(enrollmentOnly && !!candidate && candidate.kind !== 'approval_key')
   const handoff = $derived(candidate?.route === 'handoff' && !wrongKind)
-  const expired = $derived(!!candidate?.expires_at && candidate.expires_at <= now)
+  const expired = $derived(!!candidate?.expires_at && candidate.expires_at <= Math.max(now, Date.now()))
   const candidateQuotaFull = $derived(candidate?.route === 'quota_full' && !chosenReplaces)
   /** This device only goes when the request says so: its successor then finishes the handover. */
   const replaceOptions = $derived((candidate?.quota?.replaceable_devices ?? []).filter(dev => !dev.current || dev.device_id === candidate?.replaces))
@@ -88,7 +88,7 @@
     preflightNotice = ''
     chosenRole = next.role ?? 'Administrator'
     chosenCaps = (next.capabilities ?? ['ContentSign', 'VaultUnlock', 'RootManage']).filter(c => deviceCapabilities.has(c))
-    chosenReplaces = next.replaces ?? inviteReplaces ?? ''
+    chosenReplaces = next.replaces ?? ''
   }
 
   function pickRole(nextRole: string) {
@@ -203,6 +203,7 @@
 
   function paste() {
     revision++; cancelInvitation(); scanning = false; candidate = null; enrollment = null; quotaGate = null
+    inviteReplaces = ''; chosenReplaces = ''
     request = ''; pending = ''; loginApproval = ''; loginApproved = false; otherAdmins = null; busy = ''; error = ''; preflightNotice = ''; manual = true
   }
 

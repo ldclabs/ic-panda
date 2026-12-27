@@ -1145,6 +1145,7 @@ fn a_sequence_another_attestation_holds_is_not_signed_again() {
             sensitive_policy: SensitivePolicy::default(),
             approval_keys: Default::default(),
             hardware_policy: vec![],
+            successions: None,
         },
         security: crate::testing::security(1, devices),
     };

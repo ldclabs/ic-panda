@@ -94,7 +94,7 @@ struct DesktopPairingView: View {
             }
             if expired { NoticeBar(text: String(localized: "This request has expired")) }
             if let failure { NoticeBar(text: failure) }
-            if mode == .scan && ((paused && !expired && preview?.stage != "ready_to_unlock") || failure != nil) {
+            if mode == .scan && preview?.stage != "ready_to_unlock" && ((paused && !expired) || failure != nil) {
                 Button("Retry") { Task { paused = false; await check(continueJoin: retryContinuation) } }
             }
             if mode == .scan && preview != nil {
@@ -236,7 +236,12 @@ struct DesktopPairingView: View {
                     Section("Replaces device") {
                         Picker("Choose a device to replace", selection: Binding(
                             get: { replaceTarget },
-                            set: { next in replaceTarget = next; Task { await generateActiveQr() } }
+                            set: { next in
+                                replaceTarget = next
+                                activeJoin = nil
+                                activeQr = nil
+                                Task { await generateActiveQr() }
+                            }
                         )) {
                             Text("Add as a new device").tag("")
                             ForEach(devices) { dev in
@@ -320,21 +325,25 @@ struct DesktopPairingView: View {
 
     private func pollActiveJoin() async {
         guard !working, let active = activeJoin, let engine = model.engine else { return }
+        let epoch = model.epoch
+        func current() -> Bool {
+            !Task.isCancelled && model.showingJoinAccount && !working && epoch == model.epoch
+                && activeJoin?.account == active.account && activeJoin?.token == active.token
+        }
         do {
             let progress: ActiveJoin = try model.decode(try await engine.pollJoinProgress(account: active.account))
+            guard current() else { return }
             if progress.stage == "ready_to_unlock" {
-                if progress.autoUnlock == true {
-                    await unlockJoinedWorkspace()
-                } else {
-                    activeJoin?.stage = "ready_to_unlock"
-                    paused = true
-                }
+                activeJoin?.stage = "ready_to_unlock"
+                paused = true
+                if progress.autoUnlock == true { await unlockJoinedWorkspace() }
             } else if progress.stage == "waiting_root" {
                 activeJoin?.stage = "waiting_root"
             } else if hasExpired(active.expiresAt) {
                 await generateActiveQr()
             }
         } catch {
+            guard current() else { return }
             if let err = error as? MobileError, case .Failure(let code) = err,
                ["UNAVAILABLE", "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE", "SYNC_BUSY"].contains(code) {
                 return
@@ -366,12 +375,11 @@ struct DesktopPairingView: View {
                     let progress: ActiveJoin = try model.decode(try await engine.pollJoinProgress(account: preview?.account))
                     guard input == token, !Task.isCancelled, model.showingJoinAccount else { return }
                     if progress.stage == "ready_to_unlock" {
+                        preview?.stage = "ready_to_unlock"
+                        paused = true
                         if progress.autoUnlock == true {
                             working = false
                             await unlockJoinedWorkspace()
-                        } else {
-                            preview?.stage = "ready_to_unlock"
-                            paused = true
                         }
                     } else if progress.stage == "waiting_root" {
                         preview?.stage = "waiting_root"

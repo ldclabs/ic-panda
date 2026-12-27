@@ -41,6 +41,24 @@ impl DeviceInputExt for DeviceInput {
     }
 }
 
+/// A self-replacement must be able to revoke its predecessor and rotate
+/// the vault root, without receiving rights the predecessor does not hold.
+///
+/// # Errors
+/// Returns `Error::Forbidden` for an ineligible successor.
+pub fn check_enroll_successor(old: &DeviceInput, new: &DeviceInput) -> Result<()> {
+    ensure(
+        new.role == ControllerRole::Administrator
+            && new.capabilities.contains(&Capability::RootManage)
+            && new.capabilities.contains(&Capability::VaultUnlock)
+            && new
+                .capabilities
+                .iter()
+                .all(|c| old.capabilities.contains(c)),
+        Error::Forbidden,
+    )
+}
+
 /// Exact signing input of a statement attested by one device key.
 pub struct PreparedAttestation {
     /// Canonical COSE Sig_structure bytes the device signs.

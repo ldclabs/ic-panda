@@ -802,7 +802,7 @@ fn direct_unlock_settles_self_handover_and_writable_waiting_workspace_stores_pq_
         .unwrap();
     new.keys = Some(new.workspace.unlock_provisional().unwrap());
     let nonce = new.binding_nonce(account.home, &account.id).unwrap();
-    new.save_active_join(&account::ActiveJoinRecord {
+    let join = account::ActiveJoinRecord {
         home: account.home,
         account: account.id,
         handle: None,
@@ -815,11 +815,11 @@ fn direct_unlock_settles_self_handover_and_writable_waiting_workspace_stores_pq_
         token,
         code: packet.comparison_code(),
         expires_at: now + account::APPROVAL_MS,
-    })
-    .unwrap();
+    };
+    new.save_active_join(&join).unwrap();
 
-    let mut security = crate::testing::account_state(&old).security;
-    security.devices.insert(
+    let mut state = crate::testing::account_state(&old);
+    state.security.devices.insert(
         waiting_device_id,
         dmsg_types::user::Device {
             input: packet.device.clone(),
@@ -829,8 +829,20 @@ fn direct_unlock_settles_self_handover_and_writable_waiting_workspace_stores_pq_
             next_sequence: 0,
         },
     );
-    new.settle_joined_handover(&security, std::iter::empty())
-        .unwrap();
+    // The same administrator can approve just adding this device. Its
+    // added_by field is identical, but there must be no handover to run.
+    state.info.successions = Some(Default::default());
+    new.settle_joined_handover(&state).unwrap();
+    assert!(
+        new.workspace
+            .private_after::<crate::succession::Task>(new.keys().unwrap(), "succession:", "", 16)
+            .unwrap()
+            .is_empty()
+    );
+
+    new.save_active_join(&join).unwrap();
+    state.info.successions = Some([(old_id, waiting_device_id)].into());
+    new.settle_joined_handover(&state).unwrap();
     assert!(new.load_active_join().unwrap().is_none());
     assert_eq!(new.pending_binding_nonce(&account.id).unwrap(), None);
     let tasks: Vec<crate::succession::Task> = new

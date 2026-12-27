@@ -74,6 +74,7 @@ import net.dmsg.android.platform.SidecarCrypto
 
     fun request(replaces: String = replaceTarget) {
         val replacesArg = replaces.trim().ifEmpty { null }
+        if (activeJoin?.text("replaces") != replacesArg) activeJoin = null
         client.perform({ core ->
             core.activeJoinRequest(state.session?.account, replacesArg).decode().objectValue()
         }, key = "access:pair-request", onError = { failure = it }) { value ->
@@ -98,13 +99,10 @@ import net.dmsg.android.platform.SidecarCrypto
                 }
             }) { progress ->
             if (progress.text("stage") == "ready_to_unlock") {
-                if (progress.flag("auto_unlock")) {
-                    unlockNow()
-                } else {
-                    readyToUnlock = true
-                    polling = false
-                }
-            } else if (state.session?.state == "pairing_required" && activeJoin?.expired() == true) {
+                readyToUnlock = true
+                polling = false
+                if (progress.flag("auto_unlock")) unlockNow()
+            } else if (progress.text("stage") == "waiting_approval" && activeJoin?.expired() == true) {
                 request()
             }
         }

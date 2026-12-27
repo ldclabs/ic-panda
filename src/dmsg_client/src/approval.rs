@@ -24,7 +24,6 @@ use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
 use crate::secure::{ApprovalKeys, Authorized, PresenceKey};
 use crate::store::ApprovalRow;
-use crate::succession::Side;
 use dmsg_protocol::digest;
 use dmsg_types::{
     DAY, Error, Hash, MINUTE, P256Signature, Result, Statement, StatementContent,
@@ -2357,13 +2356,7 @@ pub async fn enroll_device_request<H: Hold>(
         if let Some(target) = chosen_replaces {
             let target_dev = security.active(&target)?;
             if target == own_id {
-                ensure(
-                    chosen_device
-                        .capabilities
-                        .iter()
-                        .all(|cap| target_dev.input.capabilities.contains(cap)),
-                    Error::Forbidden,
-                )?;
+                dmsg_protocol::check_enroll_successor(&target_dev.input, &chosen_device)?;
             } else {
                 let remaining_admin = security.devices.iter().any(|(id, d)| {
                     *id != target
@@ -2388,11 +2381,7 @@ pub async fn enroll_device_request<H: Hold>(
             )?;
         }
         let self_handover = chosen_replaces == Some(own_id);
-        let mut succession_id = None;
-        if self_handover && let Some(enroll) = &pairing.enroll {
-            succession_id =
-                Some(c.ensure_enroll_succession_task(Side::Predecessor, enroll, token, own_id)?);
-        }
+        let succession_id = self_handover.then_some(pairing.mutation.approval.request_id);
         let expires_at = pairing
             .mutation
             .approval

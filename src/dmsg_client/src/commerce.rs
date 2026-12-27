@@ -806,7 +806,12 @@ pub(crate) async fn certified_account_plan(
         key.as_slice(),
     )
     .await?;
-    Ok(view.map_or(PlanId::Free, |v| v.plan_snapshot.plan_id))
+    match view {
+        Some(view) => {
+            billing::device_plan_from_view(&view, init.commerce_canister, &beneficiary, now_ms())
+        }
+        None => Ok(PlanId::Free),
+    }
 }
 
 async fn catalog_by(ic: &Ic, commerce: Principal) -> Result<Catalog> {

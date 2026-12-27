@@ -140,6 +140,25 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   await close()
   failInvite = false
 
+  // A replacement picked for an invitation does not apply to a different QR.
+  const startInvite = methods['device/pair_invite']
+  const inspectRequest = methods['device/pair_inspect']
+  const replaceable = { device_id: 'ab'.repeat(32), role: 'Member', label: 'Spare' }
+  const quota = { quota_full: true, replaceable_devices: [replaceable] }
+  methods['device/pair_invite'] = p => p.replaces ? startInvite(p) : { route: 'quota_full', quota }
+  methods['device/pair_inspect'] = p => ({ ...preview(p.token), kind: 'device_enroll', flexible_role: true, replaces: null, route: 'quota_full', quota })
+  await open()
+  await main.getByTestId('device-quota-replace-list').getByRole('button').click()
+  await main.getByTestId('device-invitation-qr').waitFor()
+  await main.getByTestId('device-pair-mode').click()
+  await main.getByTestId('device-pair-request').fill('unrelated-request')
+  await main.getByTestId('device-pair-inspect').click()
+  await main.getByTestId('device-enroll-replaces').waitFor()
+  assert.equal(await main.getByTestId('device-pair-review').count(), 0)
+  await close()
+  methods['device/pair_invite'] = startInvite
+  methods['device/pair_inspect'] = inspectRequest
+
   // Late status replies cannot cross navigation or a switch to manual entry.
   const finishStatus = hold('device/pair_invite_status')
   await open()
@@ -433,11 +452,13 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
 
   // Its own code is replaced as it runs out. Another login gets one of its own.
   let shown = 0
+  let replacementFails = true
   methods['device/join_active'] = p => {
     assert.equal(p.target, '@alice')
     if (principal === 'new-principal') return { stage: 'other_account', account: target, principal }
+    if (p.replaces && replacementFails) throw { code: 'NETWORK_UNAVAILABLE', message: 'Replacement request interrupted' }
     const code = ++shown === 1 ? '2222 BBBB' : '3333 CCCC'
-    return { stage: 'waiting_approval', account: target, handle: 'alice', principal, token: code, qr: vector.qr, code, expires_at: Date.now() + (shown === 1 ? -1 : 240000) }
+    return { stage: 'waiting_approval', account: target, handle: 'alice', principal, token: code, qr: vector.qr, code, quota, replaces: p.replaces, expires_at: Date.now() + (shown === 1 ? -1 : 240000) }
   }
   methods['session/unlock'] = p => {
     assert.equal(p.account, target)
@@ -460,6 +481,15 @@ export async function pairingFlow({ app, main, shots, methods, hold, waitFor, ca
   await wizard.getByText('3333 CCCC').waitFor()
   methods['session/login_result'] = originalLoginResult
   await main.screenshot({ path: join(shots, 'one-step-join-show.png'), animations: 'disabled' })
+  // An interrupted change of replacement target must retire the old QR.
+  await wizard.getByTestId('join-replace-select').click()
+  await main.getByRole('menuitemradio', { name: /Spare/ }).click()
+  await wizard.getByTestId('join-generate-qr').waitFor()
+  assert.equal(await wizard.getByTestId('join-active-qr').count(), 0)
+  replacementFails = false
+  await wizard.getByTestId('join-generate-qr').click()
+  await wizard.getByTestId('join-active-qr').waitFor()
+  assert.equal(last('device/join_active').params.replaces, replaceable.device_id)
   // A failed automatic unlock leaves the button to try again.
   progress = { stage: 'ready_to_unlock', auto_unlock: true, needs_presence: false }
   const unlockJoined = wizard.getByTestId('join-unlock-workspace')

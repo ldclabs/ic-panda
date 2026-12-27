@@ -196,6 +196,7 @@ async fn security_view_reports_offline_pq_kit_ready_and_not_stuck_updating() {
         sensitive_policy: SensitivePolicy::default(),
         approval_keys: Default::default(),
         hardware_policy: vec![],
+        successions: None,
         created_at_ms: 1000,
     };
     let pq_info = dmsg_types::user::AccountPqInfo {

@@ -1850,28 +1850,25 @@ impl Client {
     /// keystore or usable hardware, the II path remains available.
     fn default_binding_needed(&self) -> Result<bool> {
         Ok(!self.workspace.provisional()
-            && !self.binding_declined()
             && !self.workspace.bound()?
+            && self.wants_hardware_binding())
+    }
+
+    fn wants_hardware_binding(&self) -> bool {
+        !self.binding_declined()
             && self.secure.is_some()
             && self
                 .presence
                 .as_ref()
                 // An existing enclave anchor proves hardware support even
                 // when the OS cannot currently offer a presence prompt.
-                .is_some_and(|key| {
-                    key.presence().is_some() || self.workspace.meta.anchor.is_some()
-                }))
+                .is_some_and(|key| key.presence().is_some() || self.workspace.meta.anchor.is_some())
     }
 
     /// Whether binding and unlocking a newly approved workspace on this device
     /// will trigger an interactive platform presence/biometric prompt.
     pub(crate) fn join_needs_interactive_presence(&self) -> Result<bool> {
-        Ok(!self.binding_declined()
-            && !self.workspace.bound()?
-            && self.secure.is_some()
-            && self.presence.as_ref().is_some_and(|key| {
-                key.presence().is_some() || self.workspace.meta.anchor.is_some()
-            }))
+        Ok(self.workspace.bound()? || self.wants_hardware_binding())
     }
 
     /// Use the secret already returned by the login query. A new binding

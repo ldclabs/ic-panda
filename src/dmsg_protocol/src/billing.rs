@@ -17,6 +17,36 @@ pub fn beneficiary(home: candid::Principal, account: &AccountId) -> Beneficiary 
     }
 }
 
+/// Device quota tier of a current entitlement for this commerce canister and beneficiary.
+///
+/// # Errors
+/// Returns `MembershipStale` if the lease no longer supports device admission.
+pub fn device_plan_from_view(
+    view: &EntitlementView,
+    home: candid::Principal,
+    b: &Beneficiary,
+    at: u64,
+) -> Result<PlanId> {
+    ensure(
+        view.schema == 1
+            && view.home_commerce == home
+            && view.beneficiary == *b
+            && view.issued_at_ms <= at
+            && at < view.valid_until_ms
+            && view.next_limit_change_at_ms.is_none_or(|end| at < end)
+            && view.effective_stop_at_ms.is_none_or(|end| at < end)
+            && view.eligibility_status == Eligibility::Eligible
+            && (view.source_status == SourceStatus::Active
+                || (view.plan_snapshot.plan_id == PlanId::Free
+                    && matches!(
+                        view.source_status,
+                        SourceStatus::Free | SourceStatus::Expired
+                    ))),
+        Error::MembershipStale,
+    )?;
+    Ok(view.plan_snapshot.plan_id.clone())
+}
+
 /// Decode a dMsg beneficiary's 12-byte account ID. Does not check authority trust.
 /// Other product/schema names return UnsupportedProtocol; wrong size is InvalidInput.
 pub fn beneficiary_account(b: &Beneficiary) -> Result<AccountId> {

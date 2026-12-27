@@ -234,6 +234,7 @@ pub fn account_state(client: &Client) -> crate::account::AccountState {
             sensitive_policy: SensitivePolicy::default(),
             approval_keys: BTreeMap::new(),
             hardware_policy: vec![],
+            successions: None,
         },
     }
 }

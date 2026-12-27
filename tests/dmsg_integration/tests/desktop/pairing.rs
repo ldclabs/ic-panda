@@ -656,6 +656,12 @@ fn a_device_approving_its_own_replacement_hands_over_to_the_new_one() {
     // Only a device that asked for it can finish the handover.
     assert_eq!(review(&join(json!({})), &old).unwrap_err(), "FORBIDDEN");
     let request = join(json!({"replaces": old}));
+    let handover = review(&request, &old).unwrap();
+    a.decide(http, &handover, false).unwrap();
+    assert_eq!(
+        a.rpc(http, "device/successions", json!({})).unwrap(),
+        json!([])
+    );
     let beside = review(&request, &Value::Null).unwrap();
     assert_eq!(beside["detail"]["succession"], false);
     assert!(beside["detail"]["replaces"].is_null());

@@ -1057,6 +1057,7 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
             sensitive_policy: Default::default(),
             approval_keys: Default::default(),
             hardware_policy: vec![],
+            successions: None,
             created_at_ms: 1000,
         },
         security: security.clone(),

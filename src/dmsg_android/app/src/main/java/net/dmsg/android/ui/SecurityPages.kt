@@ -37,7 +37,7 @@ import net.dmsg.core.PasskeyOperation
         val trimmed = raw.trim()
         if (!manage || trimmed.isEmpty()) return
         client.approvals.request("login:bind:" + trimmed.hashCode()) {
-            it.approveDeviceEnrollment(trimmed, null, null, null)
+            it.reviewBinding(trimmed)
         }
     }
     LaunchedEffect(qr.result) {

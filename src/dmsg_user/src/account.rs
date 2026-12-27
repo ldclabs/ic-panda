@@ -718,11 +718,7 @@ pub(crate) fn apply_with_pq_cached(
             match replaces {
                 Some(target) if *target == m.approval.device_id => {
                     ensure(s.successions.is_empty(), Error::Pending)?;
-                    let rights = &s.devices[target].input.capabilities;
-                    ensure(
-                        device.capabilities.iter().all(|c| rights.contains(c)),
-                        Error::Forbidden,
-                    )?;
+                    check_enroll_successor(&s.devices[target].input, device)?;
                     enroll(
                         &mut next,
                         &mut next_pq,

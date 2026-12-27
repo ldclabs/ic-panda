@@ -167,6 +167,7 @@ fn info(client: &Client, key: Option<&LocalKey>, policy: &[HardwarePurpose]) -> 
             })
             .unwrap_or_default(),
         hardware_policy: policy.to_vec(),
+        successions: None,
     }
 }
 

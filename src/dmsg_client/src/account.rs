@@ -906,13 +906,7 @@ impl PairingRequest {
                 if let Some(target) = self.replaces {
                     let target_dev = state.active(&target)?;
                     if target == own_id {
-                        ensure(
-                            self.device
-                                .capabilities
-                                .iter()
-                                .all(|c| target_dev.input.capabilities.contains(c)),
-                            Error::Forbidden,
-                        )?;
+                        dmsg_protocol::check_enroll_successor(&target_dev.input, &self.device)?;
                     }
                 }
                 let pq_public_key = self
@@ -931,6 +925,19 @@ impl PairingRequest {
                     },
                     Some((enroll.request_id, state.info.account_version)),
                 ));
+            }
+            // After AddSuccessor the predecessor may no longer bind a login.
+            // A hardware-protected BindAuth needs a separate approval as well.
+            // Refuse before registering a device its login cannot use.
+            if enroll.pending_auth.as_ref().is_some_and(|auth| {
+                !state.info.auth_bindings.contains(&auth.principal)
+                    && (self.replaces.is_some()
+                        || state
+                            .info
+                            .hardware_policy
+                            .contains(&HardwarePurpose::AccountControl))
+            }) {
+                return Err(Error::UnsupportedProtocol);
             }
             let legacy = enroll
                 .legacy_fallback
@@ -2089,7 +2096,7 @@ impl Client {
         self.located = None;
         // A login's own workspace becomes the account's.
         self.adopt(&account)?;
-        self.settle_joined_handover(&state.security, std::iter::empty())?;
+        self.settle_joined_handover(&state)?;
         let prepared = self.prepare_login_keys(secret)?;
         Ok((reference, prepared))
     }
@@ -2408,6 +2415,12 @@ impl Client {
         } else {
             self.inspect_pairing(token)?
         };
+        // Persisted legacy approvals predate the explicit replacement field.
+        let replaces = if replaces.is_none() && succession && pairing.enroll.is_none() {
+            pairing.replaces
+        } else {
+            replaces
+        };
         pairing.apply_admin_choice(device.clone(), replaces)?;
         Ok(pairing)
     }
@@ -2565,6 +2578,15 @@ impl Client {
         let pq_kem = self.extract_pairing_pq_kem(token, succession, device)?;
         let account = self.account()?.clone();
         let mut state = self.refresh(account.home, &account.id).await?;
+        if succession && let Some(packet) = &enroll {
+            // A rejected or expired approval must not leave a handover task.
+            self.ensure_enroll_succession_task(
+                crate::succession::Side::Predecessor,
+                packet,
+                token,
+                self.workspace.meta.device_id,
+            )?;
+        }
         let pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
         if !state
             .security

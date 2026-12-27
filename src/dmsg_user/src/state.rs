@@ -128,6 +128,7 @@ impl AccountState {
             sensitive_policy: self.sensitive_policy.clone(),
             approval_keys: self.approval_keys.clone(),
             hardware_policy: self.hardware_policy.clone(),
+            successions: Some(self.successions.clone()),
         }
     }
 

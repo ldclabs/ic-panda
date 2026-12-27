@@ -74,6 +74,7 @@ fn info(devices: Vec<Device>) -> AccountInfo {
         sensitive_policy: SensitivePolicy::default(),
         approval_keys: BTreeMap::new(),
         hardware_policy: vec![],
+        successions: None,
     }
 }
 
@@ -257,11 +258,14 @@ async fn tokens_name_this_device_and_prove_every_key() {
     assert_eq!(pairing.device.device_id, hash(9));
     assert_eq!(pairing.mutation, valid.pairing);
     assert_eq!(parsed.cosigner, Some(cosigner.clone()));
-    // Its approval names this device as the one replaced.
-    let approved = client
-        .approved_pairing(&text(&valid), &pairing.device, true, Some(own))
-        .unwrap();
-    assert_eq!(approved.mutation, valid.pairing);
+    // Approvals saved before the replacement field rely on the predecessor
+    // in the signed succession token.
+    for replaces in [None, Some(own)] {
+        let approved = client
+            .approved_pairing(&text(&valid), &pairing.device, true, replaces)
+            .unwrap();
+        assert_eq!(approved.mutation, valid.pairing);
+    }
 
     // A token for another predecessor, an expired one, or a key that does
     // not prove itself is refused.

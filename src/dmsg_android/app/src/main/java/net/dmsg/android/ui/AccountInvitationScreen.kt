@@ -104,15 +104,14 @@ internal val grantableDeviceCapabilities = listOf(
                 if (!currentInput()) return@perform
                 failure = null
                 if (progress.text("stage") == "ready_to_unlock") {
-                    if (progress.flag("auto_unlock")) {
-                        unlockJoinedWorkspace()
-                    } else if (current != null) {
+                    if (current != null) {
                         view = JsonObject(current + ("stage" to JsonPrimitive("ready_to_unlock")))
                         paused = true
                     }
+                    if (progress.flag("auto_unlock")) unlockJoinedWorkspace()
                 } else if (progress.text("stage") == "waiting_root" && current != null && phase != "waiting_root") {
                     view = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
-                } else if (current?.expired() == true) {
+                } else if (progress.text("stage") == "waiting_approval" && current?.expired() == true) {
                     failed("EXPIRED")
                 }
             }
@@ -137,6 +136,7 @@ internal val grantableDeviceCapabilities = listOf(
         if (state.busy || client.isWorking(key) || state.concealed) return
         val requestedTarget = targetQuery.trim().ifEmpty { null }
         val requestedReplaces = replacesOverride.trim().ifEmpty { null }
+        if (activeJoin?.text("replaces") != requestedReplaces) activeJoin = null
         failure = null
         paused = false
         client.perform({ it.activeJoinRequest(requestedTarget, requestedReplaces).decode().objectValue() },
@@ -159,12 +159,9 @@ internal val grantableDeviceCapabilities = listOf(
             }) { progress ->
             if (!visible) return@perform
             if (progress.text("stage") == "ready_to_unlock") {
-                if (progress.flag("auto_unlock")) {
-                    unlockJoinedWorkspace()
-                } else {
-                    activeJoin = JsonObject(current + ("stage" to JsonPrimitive("ready_to_unlock")))
-                    paused = true
-                }
+                activeJoin = JsonObject(current + ("stage" to JsonPrimitive("ready_to_unlock")))
+                paused = true
+                if (progress.flag("auto_unlock")) unlockJoinedWorkspace()
             } else if (progress.text("stage") == "waiting_root" && activeStage != "waiting_root") {
                 activeJoin = JsonObject(current + ("stage" to JsonPrimitive("waiting_root")))
             } else if (progress.text("stage") == "waiting_approval" && current.expired()) {
@@ -238,7 +235,7 @@ internal val grantableDeviceCapabilities = listOf(
                 }
                 failure?.let {
                     Notice(if (it == "EXPIRED") str(R.string.text_this_invitation_has_expired_ask_for_a_new_invitation_d58d62e) else errorText(it), true)
-                    if (modeIndex == 0 && it != "EXPIRED") OutlinedButton(onClick = { paused = false; check(retryAdvance) }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
+                    if (modeIndex == 0 && stage != "ready_to_unlock" && it != "EXPIRED") OutlinedButton(onClick = { paused = false; check(retryAdvance) }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
                         Text(str(R.string.text_retry_563171c))
                     }
                 }

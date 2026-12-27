@@ -159,6 +159,7 @@ async fn prepared_device_bound_unlock_preserves_the_binding_and_rejects_late_ans
     // Bound fast unlock has no independent fast-key record.
     assert!(storage.get(&client.fast_name().unwrap()).unwrap().is_none());
     client.lock();
+    assert!(client.join_needs_interactive_presence().unwrap());
     let count = hardware.opened.load(SeqCst);
     let prepared = client.prepare_fast_unlock().unwrap();
     assert_eq!(hardware.opened.load(SeqCst), count);

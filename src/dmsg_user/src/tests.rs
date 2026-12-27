@@ -3816,6 +3816,10 @@ fn enroll_device_replaces_other_device_atomically_or_starts_self_handover() {
     .unwrap();
     assert_eq!(s.devices[&dev2.device_id].revoked_at, Some(3));
     assert!(s.devices[&dev3.device_id].revoked_at.is_none());
+    assert_eq!(
+        s.info("https://dmsg.test/u/").successions,
+        Some(BTreeMap::new())
+    );
 
     // Self-replacement (`replaces: Some(device 1)`) starts a quota-exempt handover.
     let dev4 = device(4, true);
@@ -3864,7 +3868,44 @@ fn enroll_device_replaces_other_device_atomically_or_starts_self_handover() {
         )
         .to_bytes()
         .into();
+    // Changing the proposed permissions cannot leave an incapable successor
+    // and a predecessor restricted to handover operations.
+    for (role, capabilities) in [
+        (ControllerRole::Member, vec![Capability::VaultUnlock]),
+        (ControllerRole::Administrator, vec![Capability::VaultUnlock]),
+        (ControllerRole::Administrator, vec![Capability::RootManage]),
+    ] {
+        let mut invalid = m4.clone();
+        let AccountCommand::EnrollDevice { device, .. } = &mut invalid.command else {
+            unreachable!()
+        };
+        device.role = role;
+        device.capabilities = capabilities;
+        invalid.approval.signature = sk(1)
+            .sign(
+                approval_message(
+                    s.home_user,
+                    &s.account_id,
+                    "dmsg/account/v2",
+                    &(&invalid.expected_version, &invalid.command),
+                    &invalid.approval,
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        assert_eq!(
+            account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &invalid, 4, p(7), &PlanId::Free),
+            Err(Error::Forbidden)
+        );
+        assert!(s.successions.is_empty());
+        assert!(!s.devices.contains_key(&dev4.device_id));
+    }
     account::apply_with_pq(&mut s, &mut pq_ctx, p(1), &m4, 4, p(7), &PlanId::Free).unwrap();
+    assert_eq!(
+        s.info("https://dmsg.test/u/").successions.as_ref(),
+        Some(&s.successions)
+    );
     assert_eq!(
         s.successions.get(&Hash::new([1; 32])),
         Some(&dev4.device_id)
