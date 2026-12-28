@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release only commits already merged to main and validated by its push CI.
+# Release only commits already merged to main and validated by full Test CI.
 set -euo pipefail
 
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
@@ -20,12 +20,12 @@ fi
 
 run_id="$(gh api --method GET \
   "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs" \
-  -f head_sha="$GITHUB_SHA" -f event=push -f status=success \
+  -f head_sha="$GITHUB_SHA" -f status=success \
   -f per_page=100 | \
-  jq -r --arg sha "$GITHUB_SHA" '.workflow_runs | map(select(.head_branch == "main" and .head_sha == $sha and .event == "push" and .conclusion == "success")) | first | .id // empty')"
+  jq -r --arg sha "$GITHUB_SHA" '.workflow_runs | map(select(.head_branch == "main" and .head_sha == $sha and (.event == "push" or .event == "workflow_dispatch" or .event == "schedule") and .conclusion == "success")) | first | .id // empty')"
 
 if [[ -z "$run_id" ]]; then
-  echo "::error::No successful main push CI exists for this commit. Wait for Test to pass, then rerun this release workflow."
+  echo "::error::No successful main Test CI run (push, workflow_dispatch, or schedule) exists for this commit. Run the Test workflow on main and wait for it to pass, then rerun this release workflow."
   exit 1
 fi
 

@@ -1,14 +1,26 @@
 name: Test
+# Full regression and release-gate suite.
+# Fast per-commit checks run in ci-fast.yml; scripts/ci/verify-release-source.sh
+# requires a complete successful run of this workflow on main (push,
+# workflow_dispatch, or schedule) before publishing a release, so workflow_dispatch
+# must always run every job without skip options.
 on:
-  push:
-    branches: ["main"]
+  workflow_dispatch:
+  # schedule:
+    # Daily full regression check on main (02:15 UTC).
+    # - cron: "15 2 * * *"
   pull_request:
     branches: ["main"]
+    types: [labeled]
 permissions:
   contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   web:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: ubuntu-latest
     env:
       # Only the local smoke test runs Electron.
@@ -48,6 +60,7 @@ jobs:
       - run: pnpm --dir src/dmsg_desktop test
       - run: pnpm --dir src/dmsg_desktop build
   windows-release-verifier:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,6 +80,7 @@ jobs:
           catch { Write-Host "Modified executable rejected"; exit 0 }
           throw 'Accepted a modified executable'
   lint:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -88,6 +102,7 @@ jobs:
       - name: Run clippy
         run: cargo clippy --all-targets --all-features
   test-workspace:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -107,7 +122,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Client leaf crates run sequentially in test-client to avoid parallel link OOM;
-      # dmsg_integration tests are gated on pocketic-tests and run in the dmsg matrix.
+      # dmsg_integration tests are gated on pocketic-tests and run in the dmsg-pocketic matrix.
       - name: Run workspace tests
         run: >
           cargo test --workspace
@@ -116,6 +131,7 @@ jobs:
           --exclude dmsg_mobile
           --exclude dmsg_integration
   test-client:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -163,36 +179,100 @@ jobs:
           cargo test -p dmsg_mobile --lib
           --config 'profile.test.package.dmsg_client.opt-level=0'
           --config 'profile.test.package.dmsg_mobile.opt-level=0'
-  # The PocketIC suites take most of the run, so each runner takes a third of them.
-  dmsg:
+  # Build the Wasm canisters and run non-PocketIC canister/vector/Candid checks once,
+  # then fan out only the PocketIC integration suite across runners.
+  dmsg-build:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
+    timeout-minutes: 30
     env:
-      DMSG_POCKETIC_SHARD: ${{ matrix.shard }}/3
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+      # Apply mold only to Linux host binaries; wasm32-unknown-unknown uses rust-lld.
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install mold linker
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mold
       # Keep in step with rust-toolchain.toml.
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.98.1
           targets: wasm32-unknown-unknown
           components: clippy
-      # The shards build the same targets; one saves the cache, candid-extractor included.
+      # Only main saves the cache, candid-extractor included; pull requests restore it.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 }}
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
-          cache: pnpm
-      # make test-dmsg runs the SDK tests against the PocketIC proof with node --test.
-      - name: Install dMsg SDK dependencies
-        run: pnpm install --frozen-lockfile --filter dmsg-sdk
       - name: Install Candid extractor
         run: cargo install candid-extractor --version 0.1.6 --locked
-      - name: Test dMsg Wasm and protocol contracts
-        run: make test-dmsg
+      - name: Build dMsg Wasm and check Candid and vectors
+        run: bash scripts/test-dmsg.sh build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dmsg-wasm
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            target/wasm32-unknown-unknown/release/dmsg_auth.wasm
+            target/wasm32-unknown-unknown/release/dmsg_cose.wasm
+            target/wasm32-unknown-unknown/release/dmsg_directory.wasm
+            target/wasm32-unknown-unknown/release/dmsg_handle.wasm
+            target/wasm32-unknown-unknown/release/membership.wasm
+            target/wasm32-unknown-unknown/release/dmsg_user.wasm
+            target/wasm32-unknown-unknown/release/dmsg_commerce.wasm
+            target/wasm32-unknown-unknown/release/dmsg_wallet.wasm
+            target/wasm32-unknown-unknown/release/dmsg_wallet_hub.wasm
+            target/wasm32-unknown-unknown/release/dmsg_test_ledger.wasm
+            target/wasm32-unknown-unknown/release/dmsg_test_sns.wasm
+            target/wasm32-unknown-unknown/release/dmsg_test_cmc.wasm
+            target/wasm32-unknown-unknown/release/dmsg_account_product.wasm
+            target/wasm32-unknown-unknown/release/ic_signin_with.wasm
+  # The PocketIC suites take most of the run, so each runner takes a quarter of them.
+  dmsg-pocketic:
+    needs: dmsg-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+      DMSG_POCKETIC_SHARD: ${{ matrix.shard }}/4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install mold linker
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mold
+      # Keep in step with rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.98.1
+      # The shards compile the same integration targets; shard 1 saves the cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dmsg-wasm
+          path: ${{ runner.temp }}/dmsg-wasm
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: matrix.shard == 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: matrix.shard == 1
+        with:
+          node-version: "22"
+          cache: pnpm
+      # Shard 1 exports the PocketIC authentication proof and checks packages/dmsg-sdk against it.
+      - name: Install dMsg SDK dependencies
+        if: matrix.shard == 1
+        run: pnpm install --frozen-lockfile --filter dmsg-sdk
+      - name: Run PocketIC integration shard
+        env:
+          DMSG_WASM_DIR: ${{ runner.temp }}/dmsg-wasm
+        run: bash scripts/test-dmsg.sh pocketic
