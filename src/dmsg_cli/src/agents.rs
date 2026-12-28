@@ -1066,11 +1066,24 @@ impl Daemon {
                 return h
                     .with(|c| {
                         let detail = c.email_get_local(&email_id, false)?;
+                        ensure(detail.summary.folder != "screener", Error::Forbidden)?;
+                        let redacted_guard = detail
+                            .summary
+                            .mail_guard
+                            .as_ref()
+                            .map(dmsg_mail_guard::GuardVerdict::redacted_for_agent);
+                        if let Some(ref g) = redacted_guard {
+                            ensure(
+                                g.phishing_level < dmsg_mail_guard::RiskLevel::High,
+                                Error::Forbidden,
+                            )?;
+                        }
                         Ok(json!({
                             "email_id": detail.summary.email_id,
                             "from": detail.summary.from,
                             "security_tier": detail.summary.security_tier,
                             "ai_attribution": detail.ai_attribution,
+                            "mail_guard": redacted_guard,
                             "human_body_omitted": true,
                             "attachments_omitted": true,
                             "structured_parts": detail.structured_parts,
@@ -1096,6 +1109,14 @@ impl Daemon {
                 return h
                     .with(|c| {
                         let detail = c.email_get_local(&email_id, false)?;
+                        ensure(detail.summary.folder != "screener", Error::Forbidden)?;
+                        if let Some(ref g) = detail.summary.mail_guard {
+                            ensure(
+                                g.redacted_for_agent().phishing_level
+                                    < dmsg_mail_guard::RiskLevel::High,
+                                Error::Forbidden,
+                            )?;
+                        }
                         let att = detail.attachments.get(part_index).ok_or(Error::NotFound)?;
                         let bytes = dmsg_client::codec::unb64(
                             att.data_b64.as_deref().ok_or(Error::NotFound)?,
@@ -2020,5 +2041,183 @@ mod tests {
                 validate_capability(&format!("{name}:https://discourse.dmsg.net")).unwrap();
             }
         }
+    }
+
+    #[tokio::test]
+    async fn pqmail_mcp_blocks_screener_and_high_phishing_and_redacts_guard() {
+        use dmsg_client::email::{EmailAttachment, EmailStructuredPart};
+
+        let dir = dmsg_client::testing::TempDir::new();
+        let home = crate::home::Home {
+            dir: dir.0.join("home"),
+        };
+        let mut client = dmsg_client::testing::unlocked(
+            &dir.0.join("workspace"),
+            false,
+            Some(Arc::new(dmsg_client::testing::MemoryStorage::default())),
+        );
+        let agent = client.test_host_agent("pqmail-reader").unwrap();
+
+        let att_bytes = b"{\"invoice\":42}";
+        let att_sha = {
+            use sha2::{Digest, Sha256};
+            hex::encode(Sha256::digest(att_bytes))
+        };
+        let make_att = || {
+            vec![EmailAttachment {
+                filename: "invoice.json".into(),
+                content_type: "application/json".into(),
+                size: att_bytes.len() as u64,
+                sha256: att_sha.clone(),
+                data_b64: Some(dmsg_client::codec::b64(att_bytes)),
+            }]
+        };
+        let make_parts = || {
+            vec![EmailStructuredPart {
+                schema_uri: "https://schema.example/invoice/v1".into(),
+                content_type: "application/json".into(),
+                origin_class: "automated".into(),
+                intent_hint: None,
+                data_b64: Some(dmsg_client::codec::b64(att_bytes)),
+                size: att_bytes.len() as u64,
+            }]
+        };
+
+        let screener_id = "11".repeat(32);
+        let phish_id = "22".repeat(32);
+        let clean_id = "33".repeat(32);
+
+        client
+            .test_seed_email_for_guard(
+                &screener_id,
+                "screener",
+                "billing@vendor.org",
+                "Clean body in screener",
+                None,
+                make_parts(),
+                make_att(),
+            )
+            .unwrap();
+        let phish_verdict = client
+            .test_seed_email_for_guard(
+                &phish_id,
+                "inbox",
+                "billing@vendor.org",
+                "Click to verify: SECRET_HUMAN_BODY_MARKER",
+                Some(
+                    r#"<p>SECRET_HUMAN_BODY_MARKER <a href="http://198.51.100.9/login">https://vendor.org/login</a></p>"#,
+                ),
+                make_parts(),
+                make_att(),
+            )
+            .unwrap();
+        assert_eq!(
+            phish_verdict.phishing.level,
+            dmsg_mail_guard::RiskLevel::High
+        );
+        client
+            .test_seed_email_for_guard(
+                &clean_id,
+                "inbox",
+                "billing@vendor.org",
+                "Monthly invoice attached",
+                None,
+                make_parts(),
+                make_att(),
+            )
+            .unwrap();
+
+        client
+            .capability_grant(
+                "cli",
+                &agent.agent_id,
+                vec![
+                    "email.structured.read".into(),
+                    format!("email.attachment.read:{screener_id}:{att_sha}:0"),
+                    format!("email.attachment.read:{phish_id}:{att_sha}:0"),
+                    format!("email.attachment.read:{clean_id}:{att_sha}:0"),
+                ],
+                None,
+            )
+            .unwrap();
+
+        let daemon = Daemon::new(
+            "owner".into(),
+            0,
+            home.settings().unwrap(),
+            client,
+            dmsg_agent::Runtime::new(&dmsg_agent::Options::default()).unwrap(),
+            crate::mcp_events::McpEvents::new(&[]).unwrap(),
+        );
+
+        // 1. Screener messages are blocked for both structured parts and attachments.
+        for (tool, input) in [
+            (
+                "dmsg_pqmail_structured_parts",
+                json!({"email_id": screener_id}),
+            ),
+            (
+                "dmsg_pqmail_attachment_read",
+                json!({"email_id": screener_id, "part_index": 0, "sha256": att_sha}),
+            ),
+        ] {
+            let reply = daemon
+                .call_agent(&agent, "mcp/call", &json!({"tool": tool, "input": input}))
+                .await
+                .unwrap();
+            assert_eq!(reply["error"]["code"], "FORBIDDEN", "{tool}: {reply}");
+        }
+
+        // 2. High-risk phishing messages in Inbox are blocked even with capability grant.
+        for (tool, input) in [
+            (
+                "dmsg_pqmail_structured_parts",
+                json!({"email_id": phish_id}),
+            ),
+            (
+                "dmsg_pqmail_attachment_read",
+                json!({"email_id": phish_id, "part_index": 0, "sha256": att_sha}),
+            ),
+        ] {
+            let reply = daemon
+                .call_agent(&agent, "mcp/call", &json!({"tool": tool, "input": input}))
+                .await
+                .unwrap();
+            assert_eq!(reply["error"]["code"], "FORBIDDEN", "{tool}: {reply}");
+        }
+
+        // 3. Clean Inbox message succeeds and returns redacted `mail_guard`.
+        let ok_clean = daemon
+            .call_agent(
+                &agent,
+                "mcp/call",
+                &json!({"tool": "dmsg_pqmail_structured_parts", "input": {"email_id": clean_id}}),
+            )
+            .await
+            .unwrap();
+        assert!(ok_clean["error"].is_null(), "{ok_clean}");
+        assert_eq!(ok_clean["result"]["mail_guard"]["phishing_level"], "none");
+
+        // 4. Owner explicit override (`not_spam`) unblocks the message while keeping prose omitted.
+        daemon
+            .client()
+            .lock()
+            .await
+            .email_guard_feedback(&phish_id, "not_spam")
+            .unwrap();
+        let ok_override = daemon
+            .call_agent(
+                &agent,
+                "mcp/call",
+                &json!({"tool": "dmsg_pqmail_structured_parts", "input": {"email_id": phish_id}}),
+            )
+            .await
+            .unwrap();
+        assert!(ok_override["error"].is_null(), "{ok_override}");
+        assert_eq!(
+            ok_override["result"]["mail_guard"]["phishing_level"],
+            "none"
+        );
+        assert!(!ok_override.to_string().contains("SECRET_HUMAN_BODY_MARKER"));
     }
 }

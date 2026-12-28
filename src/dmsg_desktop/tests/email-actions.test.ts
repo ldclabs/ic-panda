@@ -3,11 +3,16 @@ import { test } from 'node:test'
 import {
   canArchive,
   canAutoMarkRead,
+  canGuardFeedback,
   canMarkRead,
   canStar,
   canTrash,
+  hasGuardPhishing,
+  hasSecurityWarning,
   isSelectable,
+  isSuspectedSpam,
   nextSelectionAfterRemoval,
+  partitionSuspectedSpam,
   selectionRange,
   summarizeSelection,
   undoFolderFor,
@@ -132,4 +137,68 @@ test('nextSelectionAfterRemoval moves to the next surviving row or previous when
   assert.equal(undoFolderFor('sent'), 'inbox')
   assert.equal(undoFolderFor('archive'), 'archive')
   assert.equal(undoFolderFor('screener'), null)
+})
+
+test('mail guard helpers honor user not_spam override and fold suspected spam cleanly', () => {
+  const phishRow: EmailRowLike = {
+    ...regularRead,
+    email_id: '44'.repeat(32),
+    mail_guard: {
+      phishing: {
+        level: 'high',
+        reasons: [{ code: 'link_text_mismatch', params: ['partner.org', '198.51.100.7'] }]
+      },
+      spam: { flagged: false }
+    }
+  }
+  const overriddenRow: EmailRowLike = {
+    ...phishRow,
+    email_id: '55'.repeat(32),
+    mail_guard: {
+      ...phishRow.mail_guard,
+      spam: { flagged: true },
+      user_verdict: 'not_spam'
+    }
+  }
+  const spamRow: EmailRowLike = {
+    ...screenerItem,
+    email_id: '66'.repeat(32),
+    mail_guard: {
+      phishing: { level: 'none', reasons: [] },
+      spam: { flagged: true, probability_bp: 9400 }
+    }
+  }
+  const sentRow: EmailRowLike = {
+    ...regularRead,
+    email_id: `sent:${'77'.repeat(32)}`,
+    folder: 'sent',
+    source: 'sent'
+  }
+
+  assert.equal(hasGuardPhishing(phishRow), true)
+  assert.equal(hasSecurityWarning(phishRow), true)
+  assert.equal(hasGuardPhishing(overriddenRow), false)
+  assert.equal(hasSecurityWarning(overriddenRow), false)
+  assert.equal(isSuspectedSpam(overriddenRow), false)
+  assert.equal(isSuspectedSpam(spamRow), true)
+
+  assert.equal(canGuardFeedback(regularRead), true)
+  assert.equal(canGuardFeedback(screenerItem), true)
+  assert.equal(canGuardFeedback(legacyReceived), false)
+  assert.equal(canGuardFeedback(sentRow), false)
+
+  const folded = partitionSuspectedSpam([regularInbox, spamRow, overriddenRow], true, null, new Set())
+  assert.deepEqual(
+    folded.primary.map((r) => r.email_id),
+    [regularInbox.email_id, overriddenRow.email_id]
+  )
+  assert.deepEqual(
+    folded.folded.map((r) => r.email_id),
+    [spamRow.email_id]
+  )
+
+  // Selected or batch-chosen spam row stays directly visible in primary list.
+  const selectedOpen = partitionSuspectedSpam([regularInbox, spamRow], true, spamRow.email_id, new Set())
+  assert.equal(selectedOpen.folded.length, 0)
+  assert.equal(selectedOpen.primary.length, 2)
 })

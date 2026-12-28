@@ -50,6 +50,8 @@
 	<string>A download session is a retrieval allowance, not a count of file reads. Expiry or revocation cannot erase copies already saved.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>A file or folder with this name already exists.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>A link displays %1$@ but actually leads to %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Managed by dMsg</string>
 	<key>Mark as read</key>
 	<string>Mark as read</string>
+	<key>Mark as spam</key>
+	<string>Mark as spam</string>
 	<key>Mark as unread</key>
 	<string>Mark as unread</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Not published</string>
 	<key>Not registered</key>
 	<string>Not registered</string>
+	<key>Not spam</key>
+	<string>Not spam</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>Revoking stops routing future mail for this prefix to that account. Existing mail already in their inbox stays with them.</string>
 	<key>Rich text</key>
 	<string>Rich text</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Risky or disguised attachment detected: %@.</string>
 	<key>Role</key>
 	<string>Role</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Sender account</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Sender claims to be %1$@ from unrelated domain %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Senders that cannot meet this requirement cannot deliver mail.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Subscriptions renew automatically unless cancelled in your Apple account settings. Deleting your dMsg account does not cancel an Apple subscription.</string>
 	<key>Suggested fee</key>
 	<string>Suggested fee</string>
+	<key>Suspected spam</key>
+	<string>Suspected spam</string>
 	<key>Suspended</key>
 	<string>Suspended</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</string>
 	<key>Sweep path</key>
 	<string>Sweep path</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>This login belongs to another account. Choose a different login.</string>
 	<key>This message could not be verified.</key>
 	<string>This message could not be verified.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>This message embeds a password or credential form.</string>
 	<key>This message is too long.</key>
 	<string>This letter is too long.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Unconfirmed</string>
 	<key>Unconfirmed proposals</key>
 	<string>Unconfirmed proposals</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>Unidentified app or website</string>
 	<key>Unknown sender</key>

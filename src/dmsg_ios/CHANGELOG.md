@@ -5,6 +5,18 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## Unreleased
+
+- Add client-side anti-phishing, correspondent lookalike (BEC) detection and
+  personal spam learning (`dmsg_mail_guard`): detect deceptive link anchor
+  domains, inline credential forms, high-risk double-extension attachments,
+  brand impersonation, UTS-39/edit-distance lookalikes against contacts and Sent
+  correspondents, and unexpected sender domains on single-merchant privacy
+  aliases while exempting domain-self-consistent DMARC transactional mail;
+  sync a privacy-preserving CRDT Naive Bayes sketch (`kind = "mail_guard"`)
+  across devices under `VRK_g` to fold suspected spam into a collapsible group,
+  unmask external sender addresses and block automatic remote images on warning.
+
 ## 2.3.0
 
 ### Build 61 — 2026-12-27

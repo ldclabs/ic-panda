@@ -2527,6 +2527,7 @@ dependencies = [
  "dav-server",
  "dmsg_agent",
  "dmsg_client",
+ "dmsg_mail_guard",
  "dmsg_types",
  "fuse3",
  "futures-util",
@@ -2566,6 +2567,7 @@ dependencies = [
  "candid",
  "cbor2",
  "cose2",
+ "dmsg_mail_guard",
  "dmsg_protocol",
  "dmsg_types",
  "ed25519-dalek",
@@ -2753,6 +2755,19 @@ dependencies = [
  "sha2 0.11.3",
  "tokio",
  "tungstenite 0.30.0",
+]
+
+[[package]]
+name = "dmsg_mail_guard"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "icu_normalizer",
+ "idna",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "zeroize",
 ]
 
 [[package]]

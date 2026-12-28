@@ -3,6 +3,10 @@ use super::*;
 
 const SETTINGS: &str = "email-automation";
 
+fn default_true() -> bool {
+    true
+}
+
 /// Independent automation choices in one encrypted account workspace.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MailAutomation {
@@ -12,6 +16,9 @@ pub struct MailAutomation {
     pub replay: bool,
     /// Enforce the automatic body cache budget.
     pub evict: bool,
+    /// Fold suspected spam into a collapsible group in Screener and open inboxes.
+    #[serde(default = "default_true")]
+    pub fold_suspected_spam: bool,
 }
 
 impl Default for MailAutomation {
@@ -21,6 +28,7 @@ impl Default for MailAutomation {
             replay: true,
             // Only copies the relay can return go, and only over the budget.
             evict: true,
+            fold_suspected_spam: true,
         }
     }
 }
@@ -42,6 +50,7 @@ impl Client {
             "send" => flags.send = enabled,
             "replay" => flags.replay = enabled,
             "evict" => flags.evict = enabled,
+            "fold_suspected_spam" => flags.fold_suspected_spam = enabled,
             _ => return Err(dmsg_types::invalid("mail automation")),
         }
         self.workspace.put_private(self.keys()?, SETTINGS, &flags)?;

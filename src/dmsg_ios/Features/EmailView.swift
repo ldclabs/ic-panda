@@ -36,6 +36,72 @@ struct EmailSpoofWarningData: Decodable, Equatable, Sendable {
     let recipient: String?
 }
 
+struct EmailMailGuardReasonData: Decodable, Equatable, Sendable {
+    let code: String
+    let params: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case code, params
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        code = try c.decode(String.self, forKey: .code)
+        params = try c.decodeIfPresent([String].self, forKey: .params) ?? []
+    }
+}
+
+struct EmailMailGuardPhishingData: Decodable, Equatable, Sendable {
+    let level: String
+    let scoreBp: UInt16?
+    let reasons: [EmailMailGuardReasonData]
+
+    private enum CodingKeys: String, CodingKey {
+        case level, scoreBp, reasons
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        level = try c.decodeIfPresent(String.self, forKey: .level) ?? "none"
+        scoreBp = try c.decodeIfPresent(UInt16.self, forKey: .scoreBp)
+        reasons = try c.decodeIfPresent([EmailMailGuardReasonData].self, forKey: .reasons) ?? []
+    }
+}
+
+struct EmailMailGuardSpamData: Decodable, Equatable, Sendable {
+    let flagged: Bool
+    let probabilityBp: UInt16?
+    let learnedSamples: UInt32?
+
+    private enum CodingKeys: String, CodingKey {
+        case flagged, probabilityBp, learnedSamples
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        flagged = try c.decodeIfPresent(Bool.self, forKey: .flagged) ?? false
+        probabilityBp = try c.decodeIfPresent(UInt16.self, forKey: .probabilityBp)
+        learnedSamples = try c.decodeIfPresent(UInt32.self, forKey: .learnedSamples)
+    }
+}
+
+struct EmailMailGuardData: Decodable, Equatable, Sendable {
+    let phishing: EmailMailGuardPhishingData?
+    let spam: EmailMailGuardSpamData?
+    let userVerdict: String?
+
+    var hasPhishingWarning: Bool {
+        guard userVerdict != "not_spam" else { return false }
+        let level = phishing?.level ?? "none"
+        return level == "high" || level == "medium"
+    }
+
+    var isSuspectedSpam: Bool {
+        guard userVerdict != "not_spam" else { return false }
+        return userVerdict == "spam" || (spam?.flagged == true)
+    }
+}
+
 struct EmailAiAttributionData: Decodable, Equatable, Sendable {
     let subjectKind: String
     let delegationRefHex: String?
@@ -89,13 +155,14 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let isBccCopy: Bool
     /// External recipients whose mail service returned this sent message.
     let bounced: [String]
+    let mailGuard: EmailMailGuardData?
     var id: String { emailId }
 
     private enum CodingKeys: String, CodingKey {
         case emailId, threadId, folder, source, from, mailFrom, senderAccount, to, rcptTo
         case subject, snippet, dateMs, read, starred, hasAttachments
         case securityTier, signatureVerified, postQuantumSigned, dmarcPass
-        case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy, bounced
+        case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy, bounced, mailGuard
     }
 
     init(from decoder: Decoder) throws {
@@ -125,9 +192,13 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         wireFormat = try c.decodeIfPresent(String.self, forKey: .wireFormat)
         isBccCopy = try c.decodeIfPresent(Bool.self, forKey: .isBccCopy) ?? false
         bounced = try c.decodeIfPresent([String].self, forKey: .bounced) ?? []
+        mailGuard = try c.decodeIfPresent(EmailMailGuardData.self, forKey: .mailGuard)
     }
 
     var outgoing: Bool { source == "sent" || folder == "sent" }
+    var hasPhishingWarning: Bool { mailGuard?.hasPhishingWarning == true }
+    var isSuspectedSpam: Bool { mailGuard?.isSuspectedSpam == true }
+    var hasSecurityWarning: Bool { !spoofWarnings.isEmpty || hasPhishingWarning }
     var correspondentAccount: String? {
         if !outgoing { return senderAccount }
         guard let recipient = to.first, validMessageAccount(recipient) else { return nil }
@@ -136,6 +207,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     var legacyReceived: Bool { emailId.hasPrefix("legacy:") }
     var legacySent: Bool { emailId.hasPrefix("legacy-sent:") || (securityTier == "legacy_letter" && !legacyReceived) }
     var legacy: Bool { securityTier == "legacy_letter" || legacyReceived || legacySent }
+    var canGuardFeedback: Bool { !outgoing && !legacy }
     var canMarkRead: Bool { folder != "screener" && !legacySent }
     var canArchive: Bool { folder != "screener" && !legacySent }
     var canTrash: Bool { folder != "screener" && !legacyReceived && !legacySent && folder != "trash" }
@@ -177,6 +249,8 @@ struct MailAutomation: Decodable, Equatable, Sendable {
     let send: Bool
     let replay: Bool
     let evict: Bool
+    var foldSuspectedSpam: Bool? = nil
+    var shouldFoldSuspectedSpam: Bool { foldSuspectedSpam ?? true }
 }
 
 struct EmailCountsData: Decodable, Equatable, Sendable {
@@ -505,8 +579,9 @@ struct EmailRowView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let sender = item.correspondentAccount.flatMap { model.people.people[$0]?.name }
-            ?? (!item.outgoing && item.spoofWarnings.isEmpty ? item.authorDisplayName : nil) ?? item.displaySender
+        let sender = (!item.hasSecurityWarning ? item.correspondentAccount.flatMap { model.people.people[$0]?.name } : nil)
+            ?? (!item.outgoing && !item.hasSecurityWarning ? item.authorDisplayName : nil)
+            ?? (item.hasSecurityWarning ? (item.authorMailbox ?? item.displaySender) : item.displaySender)
         let header = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
@@ -552,6 +627,12 @@ struct EmailRowView: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
                     Spacer(minLength: 4)
+                    if item.hasPhishingWarning {
+                        Image(systemName: "exclamationmark.shield.fill")
+                            .accessibilityLabel(String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files."))
+                            .font(.caption2)
+                            .foregroundStyle(Theme.badgeRed)
+                    }
                     if !item.bounced.isEmpty {
                         Image(systemName: "exclamationmark.triangle").accessibilityLabel(partlyDelivered(item.bounced))
                             .font(.caption2)
@@ -682,8 +763,9 @@ private struct EmailDetailView: View {
             } else if let detail {
                 let summary = detail.summary
                 let sec = EmailSecurityDescriptor.forTier(summary.securityTier)
-                let name = summary.senderAccount.flatMap { model.people.people[$0]?.name }
-                    ?? (summary.spoofWarnings.isEmpty ? summary.authorDisplayName : nil)
+                let name = (!summary.hasSecurityWarning ? summary.senderAccount.flatMap { model.people.people[$0]?.name } : nil)
+                    ?? (!summary.hasSecurityWarning ? summary.authorDisplayName : nil)
+                    ?? (summary.hasSecurityWarning ? summary.authorMailbox : nil)
                     ?? [summary.from, summary.mailFrom, summary.senderAccount].compactMap { $0 }.first { !$0.isEmpty }
                     ?? String(localized: "Unknown sender")
                 let rawRecipients = summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to
@@ -791,6 +873,32 @@ private struct EmailDetailView: View {
                     Section {
                         ForEach(Array(summary.spoofWarnings.enumerated()), id: \.offset) { _, warning in
                             NoticeBar(text: spoofWarningMessage(warning, authentication: detail.authResults))
+                        }
+                    }
+                }
+
+                if summary.hasPhishingWarning {
+                    let reasons = summary.mailGuard?.phishing?.reasons ?? []
+                    let banner = String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.")
+                    Section {
+                        NoticeBar(text: reasons.isEmpty
+                                  ? banner
+                                  : ([banner] + reasons.map(guardReasonMessage)).joined(separator: "\n"))
+                            .accessibilityIdentifier("email.guard.warning")
+                        if summary.canGuardFeedback {
+                            Button("Not spam") { Task { await guardFeedback("not_spam") } }
+                                .disabled(busy)
+                                .accessibilityIdentifier("email.guard.notSpam")
+                        }
+                    }
+                } else if summary.isSuspectedSpam {
+                    Section {
+                        NoticeBar(text: String(localized: "Suspected spam"))
+                            .accessibilityIdentifier("email.guard.spam")
+                        if summary.canGuardFeedback {
+                            Button("Not spam") { Task { await guardFeedback("not_spam") } }
+                                .disabled(busy)
+                                .accessibilityIdentifier("email.guard.notSpam")
                         }
                     }
                 }
@@ -922,7 +1030,7 @@ private struct EmailDetailView: View {
             if let summary = detail?.summary, summary.folder != "screener" {
                 let canReply = detail?.replyTo.isEmpty == false
                 let canReplyAll = canReply && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy)
-                let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead
+                let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead || summary.canGuardFeedback
                 ToolbarItemGroup(placement: .bottomBar) {
                     if summary.canTrash {
                         Button("Delete", systemImage: "trash") { Task { await mark(folder: "trash", read: nil, starred: nil) } }
@@ -964,6 +1072,13 @@ private struct EmailDetailView: View {
                             if summary.canMarkRead {
                                 Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
                                     Task { await mark(folder: nil, read: !summary.read, starred: nil) }
+                                }
+                            }
+                            if summary.canGuardFeedback {
+                                let clearWarn = summary.hasPhishingWarning || summary.isSuspectedSpam
+                                Button(LocalizedStringKey(clearWarn ? "Not spam" : "Mark as spam"),
+                                       systemImage: clearWarn ? "checkmark.shield" : "exclamationmark.octagon") {
+                                    Task { await guardFeedback(clearWarn ? "not_spam" : "spam") }
                                 }
                             }
                         }
@@ -1034,6 +1149,40 @@ private struct EmailDetailView: View {
         }
     }
 
+    private func guardReasonMessage(_ reason: EmailMailGuardReasonData) -> String {
+        let p0 = reason.params.first.flatMap { $0.isEmpty ? nil : $0 } ?? "—"
+        let p1 = (reason.params.count > 1 ? reason.params[1] : nil).flatMap { $0.isEmpty ? nil : $0 } ?? "—"
+        switch reason.code {
+        case "link_text_mismatch":
+            return String(format: NSLocalizedString("A link displays %1$@ but actually leads to %2$@.", comment: ""), p0, p1)
+        case "lookalike_correspondent_domain":
+            return String(format: NSLocalizedString("Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).", comment: ""), p0, p1)
+        case "brand_impersonation":
+            return String(format: NSLocalizedString("Sender claims to be %1$@ from unrelated domain %2$@.", comment: ""), p0, p1)
+        case "html_password_form":
+            return String(localized: "This message embeds a password or credential form.")
+        case "double_extension_attachment", "risky_executable_attachment", "html_attachment":
+            return String(format: NSLocalizedString("Risky or disguised attachment detected: %@.", comment: ""), p0)
+        case "alias_unexpected_domain":
+            return String(format: NSLocalizedString("Unexpected domain %2$@ sent mail to your dedicated alias %1$@.", comment: ""), p0, p1)
+        default:
+            return String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.")
+        }
+    }
+
+    private func guardFeedback(_ verdict: String) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await engine.emailGuardFeedback(emailId: emailId, verdict: verdict)
+            await load()
+            await onChanged()
+        } catch {
+            model.report(error)
+        }
+    }
+
     private func openReplyAll(_ detail: EmailDetailData?) {
         guard let detail else { return }
         let summary = detail.summary
@@ -1083,7 +1232,7 @@ private struct EmailDetailView: View {
     }
 
     private func threadRow(_ item: EmailSummaryData) -> some View {
-        let name = item.spoofWarnings.isEmpty ? item.authorDisplayName ?? item.from : item.from
+        let name = !item.hasSecurityWarning ? item.authorDisplayName ?? item.from : (item.authorMailbox ?? item.from)
         return Button { select(item.id) } label: {
             HStack(alignment: .top, spacing: 10) {
                 Avatar(name, seed: item.senderAccount ?? item.from, kind: .person)

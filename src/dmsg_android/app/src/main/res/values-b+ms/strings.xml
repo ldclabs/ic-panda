@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Buka ruang kerja peribadi"</string>
     <string name="widget_title" formatted="false">"Ruang kerja dMsg"</string>
     <string name="without_backup" formatted="false">"Tiada sandaran awan"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Pautan, borang atau lampiran mencurigakan dikesan. Jangan masukkan kata laluan atau buka fail yang tidak dipercayai."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Pautan memaparkan %1$s tetapi sebenarnya menghala ke %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Domain penghantar %1$s sangat menyerupai domain kenalan anda %2$s (kemungkinan penyamaran)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Penghantar mendakwa sebagai %1$s daripada domain tidak berkaitan %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"Mesej ini membenamkan borang kata laluan atau kelayakan."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Lampiran berisiko atau menyamar dikesan: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Domain tidak dijangka %2$s menghantar e-mel ke alias khusus anda %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Disyaki spam"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Tandakan sebagai spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"Bukan spam"</string>
     <plurals name="create_links">
         <item quantity="other">"Cipta %1$s pautan"</item>
     </plurals>

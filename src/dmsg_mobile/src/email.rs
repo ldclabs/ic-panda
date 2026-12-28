@@ -521,6 +521,42 @@ impl MobileEngine {
         })
         .await
     }
+
+    /// Apply or undo explicit user spam feedback (`"spam"`, `"not_spam"`, or `"clear"`).
+    pub async fn email_guard_feedback(
+        &self,
+        email_id: String,
+        verdict: String,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.email_guard_feedback(&email_id, &verdict))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Read the account's mail guard configuration and CRDT online learner counters.
+    pub async fn email_guard_config(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { h.with(|c| c.email_guard_config()).await }))
+            .await
+    }
+
+    /// Update `fold_suspected_spam` and/or reset learned CRDT online spam counters.
+    pub async fn update_email_guard_config(
+        &self,
+        fold_suspected_spam: Option<bool>,
+        reset_learned: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.update_email_guard_config(fold_suspected_spam, reset_learned))
+                    .await
+            })
+        })
+        .await
+    }
 }
 
 /// Render semantic Markdown into allowlisted email HTML for live compose preview.

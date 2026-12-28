@@ -418,4 +418,62 @@ class EmailModelsTest {
         )
         assertTrue(encoded.contains("\"body_format\":\"markdown\""))
     }
+
+    @Test
+    fun parsesMailGuardVerdictAndRespectsNotSpamOverride() {
+        val phish = parseEmailSummary(
+            Json.parseToJsonElement(
+                """
+                {
+                  "email_id": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "folder": "inbox",
+                  "source": "smtp_inbound",
+                  "from": "CFO <cfo@nordicfreight-billing.io>",
+                  "mail_guard": {
+                    "phishing": {
+                      "level": "high",
+                      "score_bp": 9500,
+                      "reasons": [{"code": "lookalike_correspondent_domain", "params": ["nordicfreight-billing.io", "nordicfreight.io"]}]
+                    },
+                    "spam": {"flagged": false, "probability_bp": 2400, "learned_samples": 10}
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(phish.hasPhishingWarning)
+        assertTrue(phish.hasSecurityWarning)
+        assertFalse(phish.isSuspectedSpam)
+        assertTrue(phish.canGuardFeedback)
+        assertEquals("lookalike_correspondent_domain", phish.mailGuard?.reasons?.single()?.code)
+        assertEquals(listOf("nordicfreight-billing.io", "nordicfreight.io"), phish.mailGuard?.reasons?.single()?.params)
+
+        val overridden = parseEmailSummary(
+            Json.parseToJsonElement(
+                """
+                {
+                  "email_id": "3333333333333333333333333333333333333333333333333333333333333333",
+                  "folder": "screener",
+                  "source": "smtp_inbound",
+                  "from": "alerts@partner.org",
+                  "mail_guard": {
+                    "phishing": {"level": "high", "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
+                    "spam": {"flagged": true, "probability_bp": 9600, "learned_samples": 20},
+                    "user_verdict": "not_spam"
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertFalse(overridden.hasPhishingWarning)
+        assertFalse(overridden.hasSecurityWarning)
+        assertFalse(overridden.isSuspectedSpam)
+
+        val counts = parseEmailCounts(
+            Json.parseToJsonElement(
+                """{"automation":{"send":false,"replay":true,"evict":true,"fold_suspected_spam":false},"inbox":1,"inbox_unread":0,"screener":1,"sent":0,"archive":0,"trash":0}""",
+            ),
+        )
+        assertEquals(false, counts.automation?.foldSuspectedSpam)
+    }
 }

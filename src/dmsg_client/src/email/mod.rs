@@ -15,6 +15,7 @@ mod cache;
 #[cfg(test)]
 mod delivery_tests;
 mod drafts;
+pub mod guard;
 pub(crate) mod index;
 pub(crate) mod lanes;
 pub mod maintenance;
@@ -25,6 +26,7 @@ use operations::outbox;
 pub mod pqmail;
 mod thread;
 
+pub use guard::{MAIL_GUARD_KIND, mail_guard_object};
 pub use lanes::{MailPass, run_mail};
 pub use mime::{
     EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
@@ -375,6 +377,9 @@ pub struct EmailMessageSummary {
     /// External recipients of a Sent copy whose mail service returned the message for good.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bounced: Vec<String>,
+    /// Client-side anti-phishing, BEC lookalike, and personal CRDT spam assessment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail_guard: Option<dmsg_mail_guard::GuardVerdict>,
 }
 
 /// Full decrypted email view including sanitized HTML, attachments, and security audit details.
@@ -669,6 +674,9 @@ pub(crate) struct CachedEmailBody {
     /// The `Content-ID` of each attachment, empty for one without.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) content_ids: Vec<String>,
+    /// True when MIME headers included `List-Unsubscribe` or `List-Id` (stored in `EmailBodyExt`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) has_list_headers: bool,
 }
 
 impl CachedEmailBody {
@@ -679,6 +687,7 @@ impl CachedEmailBody {
             text: parsed.text_body.take().unwrap_or_default(),
             html: parsed.html_body.take(),
             reply_to: std::mem::take(&mut parsed.reply_to),
+            has_list_headers: parsed.has_list_headers,
             ..Self::default()
         };
         for file in files {
@@ -1425,6 +1434,7 @@ impl Client {
                     wire_format: None,
                     is_bcc_copy: false,
                     bounced: Vec::new(),
+                    mail_guard: None,
                 });
             }
         }
@@ -1475,6 +1485,7 @@ impl Client {
                     wire_format: None,
                     is_bcc_copy: false,
                     bounced: Vec::new(),
+                    mail_guard: None,
                 });
             }
         }
@@ -1702,6 +1713,10 @@ impl Client {
             || !matches!(summary.folder.as_str(), "inbox" | "archive")
             || summary.dmarc_pass != Some(true)
             || !summary.spoof_warnings.is_empty()
+            || summary
+                .mail_guard
+                .as_ref()
+                .is_some_and(dmsg_mail_guard::GuardVerdict::has_phishing_warning)
         {
             return Ok(false);
         }
@@ -2216,6 +2231,7 @@ mod tests {
             wire_format: Some("dmsg-email/1".into()),
             is_bcc_copy: false,
             bounced: Vec::new(),
+            mail_guard: None,
         };
         c.save_cached_email(&CachedEmailItem {
             summary,
@@ -3890,6 +3906,7 @@ mod tests {
                 wire_format: Some("dmsg-email/1".into()),
                 is_bcc_copy: false,
                 bounced: Vec::new(),
+                mail_guard: None,
             },
             upload_id: None,
             email_key_gen: None,

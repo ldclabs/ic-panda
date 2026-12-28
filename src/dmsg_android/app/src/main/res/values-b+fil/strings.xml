@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Buksan ang pribadong workspace"</string>
     <string name="widget_title" formatted="false">"dMsg workspace"</string>
     <string name="without_backup" formatted="false">"Walang cloud backup"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"May nakitang kahina-hinalang link, form, o attachment. Huwag maglagay ng password o magbukas ng hindi pinagkakatiwalaang file."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Ipinapakita ng link ang %1$s ngunit aktwal na pumupunta sa %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Ang domain ng nagpadala na %1$s ay kahawig ng domain ng iyong contact na %2$s (posibleng panggagaya)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Nagpapanggap ang nagpadala bilang %1$s mula sa walang kaugnayang domain na %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"Naglalaman ang mensaheng ito ng form para sa password o kredensyal."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"May nakitang mapanganib o nakatagong attachment: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Pinaghihinalaang spam"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Markahan bilang spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"Hindi spam"</string>
     <plurals name="create_links">
         <item quantity="other">"Gumawa ng %1$s link"</item>
     </plurals>

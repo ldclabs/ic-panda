@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Özel çalışma alanını aç"</string>
     <string name="widget_title" formatted="false">"dMsg çalışma alanı"</string>
     <string name="without_backup" formatted="false">"Bulut yedeği olmayan"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Şüpheli bağlantılar, formlar veya ekler algılandı. Parola girmeyin veya güvenilmeyen dosyaları açmayın."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Bir bağlantı %1$s gösteriyor ancak gerçekte %2$s adresine yönlendiriyor."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Gönderen alan adı %1$s, kişi alan adınız %2$s ile çok benziyor (olası taklit)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Gönderen, ilgisiz %2$s alan adından %1$s olduğunu iddia ediyor."</string>
+    <string name="email_guard_password_form" formatted="false">"Bu ileti yerleşik bir parola veya kimlik bilgisi formu içeriyor."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Riskli veya gizlenmiş ek algılandı: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Beklenmeyen %2$s alan adı, özel takma adınız %1$s adresine e-posta gönderdi."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Şüpheli spam"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Spam olarak işaretle"</string>
+    <string name="email_guard_not_spam" formatted="false">"Spam değil"</string>
     <plurals name="create_links">
         <item quantity="other">"%1$s bağlantı oluştur"</item>
         <item quantity="one">"%1$s bağlantı oluştur"</item>

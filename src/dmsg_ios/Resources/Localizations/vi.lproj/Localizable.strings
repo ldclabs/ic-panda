@@ -50,6 +50,8 @@
 	<string>Phiên tải xuống là mức cho phép truy xuất chứ không phải số lần đọc tệp. Hết hạn hoặc thu hồi không thể xóa các bản sao đã được lưu.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>Đã có tệp hoặc thư mục mang tên này.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Liên kết hiển thị %1$@ nhưng thực tế dẫn đến %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 của địa chỉ native gắn với khóa của một thiết bị, nên thiết bị này nhận địa chỉ riêng và coin được chuyển sang đó. Mỗi bước là một đề xuất do thành viên phê duyệt.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Do dMsg quản lý</string>
 	<key>Mark as read</key>
 	<string>Đánh dấu là đã đọc</string>
+	<key>Mark as spam</key>
+	<string>Đánh dấu là thư rác</string>
 	<key>Mark as unread</key>
 	<string>Đánh dấu chưa đọc</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Chưa công bố</string>
 	<key>Not registered</key>
 	<string>Chưa đăng ký</string>
+	<key>Not spam</key>
+	<string>Không phải thư rác</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>Thu hồi sẽ dừng chuyển thư mới của tiền tố này đến tài khoản đó. Thư đã nhận vẫn ở lại trong hộp thư của họ.</string>
 	<key>Rich text</key>
 	<string>Văn bản định dạng</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %@.</string>
 	<key>Role</key>
 	<string>Vai trò</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Tài khoản người gửi</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Người gửi tự nhận là %1$@ từ tên miền không liên quan %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Tên miền người gửi %1$@ rất giống tên miền liên hệ %2$@ của bạn (nghi giả mạo).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Người gửi không đáp ứng yêu cầu này sẽ không thể chuyển thư.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Đăng ký tự động gia hạn trừ khi bị hủy trong cài đặt tài khoản Apple của bạn. Việc xóa tài khoản dMsg của bạn sẽ không hủy đăng ký Apple.</string>
 	<key>Suggested fee</key>
 	<string>Phí đề xuất</string>
+	<key>Suspected spam</key>
+	<string>Nghi là thư rác</string>
 	<key>Suspended</key>
 	<string>Bị đình chỉ</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Phát hiện liên kết, biểu mẫu hoặc tệp đính kèm đáng ngờ. Không nhập mật khẩu hoặc mở tệp không đáng tin cậy.</string>
 	<key>Sweep path</key>
 	<string>Đường quét</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Cách đăng nhập này thuộc về một tài khoản khác. Hãy chọn cách khác.</string>
 	<key>This message could not be verified.</key>
 	<string>Không thể xác minh tin nhắn này.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Email này nhúng biểu mẫu thu thập mật khẩu hoặc thông tin đăng nhập.</string>
 	<key>This message is too long.</key>
 	<string>Nội dung quá dài.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Chưa xác nhận</string>
 	<key>Unconfirmed proposals</key>
 	<string>Đề xuất chưa được xác nhận</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Tên miền lạ %2$@ đã gửi thư tới bí danh riêng %1$@ của bạn.</string>
 	<key>Unidentified app or website</key>
 	<string>Ứng dụng hoặc trang web chưa xác định</string>
 	<key>Unknown sender</key>

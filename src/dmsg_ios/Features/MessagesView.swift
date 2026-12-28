@@ -31,6 +31,7 @@ struct MessagesView: View {
     @State private var loadingEmails = false
     @State private var emailFailed = false
     @State private var confirmingEmptyTrash = false
+    @State private var showSuspectedSpam = false
     @State private var query = ""
     @State private var searchScope: WorkspaceSearchScope = .current
     @State private var globalSearch = GlobalSearchStore()
@@ -543,84 +544,33 @@ struct MessagesView: View {
             .listRowSeparator(.hidden)
             .listSectionSeparator(.hidden)
         } else {
-            ForEach(shown) { item in
-                Group {
-                    if selectingEmails {
-                        Button { toggleEmailSelection(item) } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: emailSelection.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(item.selectable ? Theme.forest : Color.secondary)
-                                    .accessibilityHidden(true)
-                                EmailRowView(item: item)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!item.selectable || batchWorking)
-                        .accessibilityAddTraits(emailSelection.contains(item.id) ? .isSelected : [])
-                        .accessibilityIdentifier("email.select.row.\(item.emailId)")
-                    } else {
-                        NavigationLink(value: "email:\(item.emailId)") {
-                            EmailRowView(item: item)
-                        }
-                        .tag("email:" + item.emailId)
-                        .accessibilityIdentifier("email.row.\(item.emailId)")
-                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            if item.canMarkRead && !item.read {
-                                Button("Mark as read", systemImage: "envelope.open") {
-                                    Task { await markEmail(item, read: true) }
-                                }.tint(Theme.forestFill)
-                            } else if item.canArchive {
-                                let restore = ["archive", "trash"].contains(item.folder)
-                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
-                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
-                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
-                                }.tint(Theme.forestFill)
-                            }
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: item.canArchive) {
-                            if item.canArchive {
-                                let restore = ["archive", "trash"].contains(item.folder)
-                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
-                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
-                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
-                                }.tint(Theme.forestFill)
-                            }
-                            if item.canTrash {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await markEmail(item, folder: "trash") }
-                                }.tint(Theme.badgeRed)
-                            }
-                        }
-                        .contextMenu {
-                            if item.selectable {
-                                Button("Select", systemImage: "checkmark.circle") {
-                                    selectingEmails = true
-                                    emailSelection = [item.id]
-                                }
-                            }
-                            if item.canMarkRead {
-                                Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
-                                       systemImage: item.read ? "envelope.badge" : "envelope.open") {
-                                    Task { await markEmail(item, read: !item.read) }
-                                }
-                            }
-                            if item.canArchive {
-                                let restore = ["archive", "trash"].contains(item.folder)
-                                let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
-                                Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
-                                    Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
-                                }
-                            }
-                            if item.canTrash {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await markEmail(item, folder: "trash") }
-                                }
-                            }
-                        }
+            let foldActive = !searchingAll
+                && trimmedQuery.isEmpty
+                && (emailFolder == .screener || emailFolder == .inbox)
+                && (model.emailCounts?.automation?.shouldFoldSuspectedSpam ?? true)
+            let primaryShown = foldActive
+                ? shown.filter { !$0.isSuspectedSpam || model.route.message == "email:\($0.emailId)" || emailSelection.contains($0.id) }
+                : shown
+            let foldedSpam = foldActive
+                ? shown.filter { $0.isSuspectedSpam && model.route.message != "email:\($0.emailId)" && !emailSelection.contains($0.id) }
+                : []
+            ForEach(primaryShown) { item in
+                emailListRow(item)
+            }
+            if !foldedSpam.isEmpty {
+                DisclosureGroup(isExpanded: Binding(
+                    get: { showSuspectedSpam || primaryShown.isEmpty },
+                    set: { showSuspectedSpam = $0 }
+                )) {
+                    ForEach(foldedSpam) { item in
+                        emailListRow(item)
                     }
+                } label: {
+                    (Text("Suspected spam") + Text(verbatim: " · " + foldedSpam.count.formatted()))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
                 }
-                .compactObjectRow()
+                .accessibilityIdentifier("email.suspectedSpam.group")
             }
             if moreEmails {
                 LoadMoreRow(working: loadingEmails, trigger: emails.count) {
@@ -629,6 +579,104 @@ struct MessagesView: View {
                     await loadEmails()
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func emailListRow(_ item: EmailSummaryData) -> some View {
+        Group {
+            if selectingEmails {
+                Button { toggleEmailSelection(item) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: emailSelection.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(item.selectable ? Theme.forest : Color.secondary)
+                            .accessibilityHidden(true)
+                        EmailRowView(item: item)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!item.selectable || batchWorking)
+                .accessibilityAddTraits(emailSelection.contains(item.id) ? .isSelected : [])
+                .accessibilityIdentifier("email.select.row.\(item.emailId)")
+            } else {
+                NavigationLink(value: "email:\(item.emailId)") {
+                    EmailRowView(item: item)
+                }
+                .tag("email:" + item.emailId)
+                .accessibilityIdentifier("email.row.\(item.emailId)")
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    if item.canMarkRead && !item.read {
+                        Button("Mark as read", systemImage: "envelope.open") {
+                            Task { await markEmail(item, read: true) }
+                        }.tint(Theme.forestFill)
+                    } else if item.canArchive {
+                        let restore = ["archive", "trash"].contains(item.folder)
+                        let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                            Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                        }.tint(Theme.forestFill)
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: item.canArchive) {
+                    if item.canArchive {
+                        let restore = ["archive", "trash"].contains(item.folder)
+                        let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                            Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                        }.tint(Theme.forestFill)
+                    }
+                    if item.canTrash {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            Task { await markEmail(item, folder: "trash") }
+                        }.tint(Theme.badgeRed)
+                    }
+                }
+                .contextMenu {
+                    if item.selectable {
+                        Button("Select", systemImage: "checkmark.circle") {
+                            selectingEmails = true
+                            emailSelection = [item.id]
+                        }
+                    }
+                    if item.canMarkRead {
+                        Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
+                               systemImage: item.read ? "envelope.badge" : "envelope.open") {
+                            Task { await markEmail(item, read: !item.read) }
+                        }
+                    }
+                    if item.canArchive {
+                        let restore = ["archive", "trash"].contains(item.folder)
+                        let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
+                            Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                        }
+                    }
+                    if item.canGuardFeedback {
+                        let clearWarn = item.hasPhishingWarning || item.isSuspectedSpam
+                        Button(LocalizedStringKey(clearWarn ? "Not spam" : "Mark as spam"),
+                               systemImage: clearWarn ? "checkmark.shield" : "exclamationmark.octagon") {
+                            Task { await guardFeedbackEmail(item, verdict: clearWarn ? "not_spam" : "spam") }
+                        }
+                    }
+                    if item.canTrash {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            Task { await markEmail(item, folder: "trash") }
+                        }
+                    }
+                }
+            }
+        }
+        .compactObjectRow()
+    }
+
+    private func guardFeedbackEmail(_ item: EmailSummaryData, verdict: String) async {
+        guard let engine = model.mailContactsEngine else { return }
+        let epoch = model.epoch
+        do {
+            _ = try await engine.emailGuardFeedback(emailId: item.emailId, verdict: verdict)
+            if epoch == model.epoch { await loadEmails() }
+        } catch {
+            if epoch == model.epoch { model.report(error) }
         }
     }
 

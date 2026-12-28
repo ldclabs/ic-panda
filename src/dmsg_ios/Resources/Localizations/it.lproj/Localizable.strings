@@ -50,6 +50,8 @@
 	<string>Una sessione di download è un limite di recupero, non un conteggio delle letture di file. La scadenza o la revoca non possono cancellare le copie già salvate.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>Esiste già un file o una cartella con questo nome.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Un link mostra %1$@ ma conduce in realtà a %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L’L1 di un indirizzo nativo è legato alla chiave di un solo dispositivo: questo dispositivo riceve quindi un indirizzo proprio e i fondi vi vengono spostati. Ogni passaggio è una proposta che i membri approvano.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Elementi gestiti da dMsg</string>
 	<key>Mark as read</key>
 	<string>Segna come letto</string>
+	<key>Mark as spam</key>
+	<string>Segna come spam</string>
 	<key>Mark as unread</key>
 	<string>Segna come non letto</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Non pubblicata</string>
 	<key>Not registered</key>
 	<string>Non registrato</string>
+	<key>Not spam</key>
+	<string>Non è spam</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>La revoca interrompe l’inoltro delle email future per questo prefisso. Le email già ricevute restano nella casella del membro.</string>
 	<key>Rich text</key>
 	<string>Testo formattato</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Rilevato allegato rischioso o camuffato: %@.</string>
 	<key>Role</key>
 	<string>Ruolo</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Conto mittente</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Il mittente dichiara di essere %1$@ dal dominio non correlato %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Il dominio mittente %1$@ somiglia molto al dominio del contatto %2$@ (possibile impersonificazione).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>I mittenti che non soddisfano questo requisito non possono consegnare la posta.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Gli abbonamenti si rinnovano automaticamente a meno che non vengano annullati nelle impostazioni del tuo account Apple. L'eliminazione del tuo account dMsg non annulla un abbonamento Apple.</string>
 	<key>Suggested fee</key>
 	<string>Commissione suggerita</string>
+	<key>Suspected spam</key>
+	<string>Sospetto spam</string>
 	<key>Suspended</key>
 	<string>Sospeso</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Rilevati link, moduli o allegati sospetti. Non inserire password e non aprire file non attendibili.</string>
 	<key>Sweep path</key>
 	<string>Percorso di spostamento</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Questo accesso appartiene a un altro account. Scegli un altro accesso.</string>
 	<key>This message could not be verified.</key>
 	<string>Impossibile verificare questo messaggio.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Questo messaggio incorpora un modulo per password o credenziali.</string>
 	<key>This message is too long.</key>
 	<string>Il contenuto è troppo lungo.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Non confermato</string>
 	<key>Unconfirmed proposals</key>
 	<string>Proposte non confermate</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Il dominio inatteso %2$@ ha inviato un’email al tuo alias dedicato %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>App o sito web non identificato</string>
 	<key>Unknown sender</key>

@@ -50,6 +50,8 @@
 	<string>다운로드 세션은 파일 읽기 횟수가 아닌 검색 허용량입니다. 만료 또는 취소 시 이미 저장된 사본은 지울 수 없습니다.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>이 이름의 파일이나 폴더가 이미 있습니다.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>링크에 %1$@(으)로 표시되지만 실제로는 %2$@(으)로 연결됩니다.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>네이티브 주소의 L1은 한 장치의 키에 묶여 있으므로, 이 장치용 새 주소를 만들고 코인을 그리로 옮깁니다. 각 단계는 구성원이 승인하는 제안입니다.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>dMsg에서 관리하는 항목</string>
 	<key>Mark as read</key>
 	<string>읽음으로 표시</string>
+	<key>Mark as spam</key>
+	<string>스팸으로 표시</string>
 	<key>Mark as unread</key>
 	<string>읽지 않음으로 표시</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>게시되지 않음</string>
 	<key>Not registered</key>
 	<string>등록되지 않음</string>
+	<key>Not spam</key>
+	<string>스팸 아님</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>회수하면 이 접두사의 향후 메일이 해당 계정으로 전달되지 않습니다. 이미 받은 메일은 그대로 남습니다.</string>
 	<key>Rich text</key>
 	<string>서식 있는 텍스트</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>위험하거나 위장된 첨부 파일이 감지됨: %@.</string>
 	<key>Role</key>
 	<string>역할</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>보내는 사람 계정</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>발신자가 %1$@(으)로 사칭하지만 무관한 도메인 %2$@에서 발송되었습니다.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>발신 도메인 %1$@이(가) 연락처 도메인 %2$@와(과) 매우 유사합니다(사칭 의심).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>이 요건을 충족하지 못하는 발신자는 메일을 전달할 수 없습니다.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Apple 계정 설정에서 취소하지 않는 한 구독은 자동으로 갱신됩니다. dMsg 계정을 삭제해도 Apple 구독은 취소되지 않습니다.</string>
 	<key>Suggested fee</key>
 	<string>권장 수수료</string>
+	<key>Suspected spam</key>
+	<string>스팸 의심</string>
 	<key>Suspended</key>
 	<string>정지됨</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>의심스러운 링크, 양식 또는 위험한 첨부 파일이 감지되었습니다. 비밀번호를 입력하거나 신뢰할 수 없는 파일을 열지 마세요.</string>
 	<key>Sweep path</key>
 	<string>이동 경로</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>이 로그인 수단은 다른 계정에 연결되어 있습니다. 다른 로그인 수단을 선택하세요.</string>
 	<key>This message could not be verified.</key>
 	<string>이 메시지를 확인할 수 없습니다.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>이 메일에는 비밀번호 또는 자격 증명 입력 양식이 포함되어 있습니다.</string>
 	<key>This message is too long.</key>
 	<string>내용이 너무 깁니다.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>미확인</string>
 	<key>Unconfirmed proposals</key>
 	<string>확인되지 않은 제안</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>예상치 못한 도메인 %2$@에서 전용 별칭 %1$@(으)로 메일을 보냈습니다.</string>
 	<key>Unidentified app or website</key>
 	<string>확인할 수 없는 앱 또는 웹사이트</string>
 	<key>Unknown sender</key>

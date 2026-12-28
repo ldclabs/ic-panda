@@ -50,6 +50,8 @@
 	<string>Ang session sa pag-download ay isang retrieval allowance, hindi bilang ng mga nabasang file. Ang pag-expire o pagbawi ay hindi makakapagbura ng mga kopyang na-save na.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>May file o folder na may ganitong pangalan.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Ipinapakita ng link ang %1$@ ngunit aktwal na pumupunta sa %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Nakatali ang L1 ng native address sa key ng iisang device, kaya kukuha ang device na ito ng sariling address at doon ililipat ang mga coin. Bawat hakbang ay panukalang inaaprubahan ng mga miyembro.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Pinamamahalaan ng dMsg</string>
 	<key>Mark as read</key>
 	<string>Markahan bilang nabasa</string>
+	<key>Mark as spam</key>
+	<string>Markahan bilang spam</string>
 	<key>Mark as unread</key>
 	<string>Markahan bilang hindi pa nababasa</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Hindi pa nailalathala</string>
 	<key>Not registered</key>
 	<string>Hindi nakarehistro</string>
+	<key>Not spam</key>
+	<string>Hindi spam</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>Ititigil ng pagbawi ang pagruruta ng mga bagong mail para sa prefix na ito sa account na iyon. Mananatili sa kanila ang mga natanggap nang mail.</string>
 	<key>Rich text</key>
 	<string>Rich text</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>May nakitang mapanganib o nakatagong attachment: %@.</string>
 	<key>Role</key>
 	<string>Tungkulin</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Account ng nagpadala</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Nagpapanggap ang nagpadala bilang %1$@ mula sa walang kaugnayang domain na %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Ang domain ng nagpadala na %1$@ ay kahawig ng domain ng iyong contact na %2$@ (posibleng panggagaya).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Hindi makapaghahatid ng email ang mga sender na hindi nakatutugon sa kinakailangang ito.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Awtomatikong nagre-renew ang mga subscription maliban kung kinansela sa mga setting ng iyong Apple account. Ang pagtanggal sa iyong dMsg account ay hindi makakansela ng isang Apple subscription.</string>
 	<key>Suggested fee</key>
 	<string>Iminungkahing bayad</string>
+	<key>Suspected spam</key>
+	<string>Pinaghihinalaang spam</string>
 	<key>Suspended</key>
 	<string>Nasuspinde</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>May nakitang kahina-hinalang link, form, o attachment. Huwag maglagay ng password o magbukas ng hindi pinagkakatiwalaang file.</string>
 	<key>Sweep path</key>
 	<string>Daan ng sweep</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Para sa ibang account ang login na ito. Pumili ng ibang login.</string>
 	<key>This message could not be verified.</key>
 	<string>Hindi ma-verify ang mensaheng ito.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Naglalaman ang mensaheng ito ng form para sa password o kredensyal.</string>
 	<key>This message is too long.</key>
 	<string>Masyadong mahaba ang nilalaman.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Hindi pa kumpirmado</string>
 	<key>Unconfirmed proposals</key>
 	<string>Mga hindi kumpirmadong panukala</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Nagpadala ng email ang hindi inaasahang domain na %2$@ sa iyong nakalaang alias na %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>Hindi kilalang app o website</string>
 	<key>Unknown sender</key>

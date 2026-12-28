@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Abrir espacio privado"</string>
     <string name="widget_title" formatted="false">"Espacio de trabajo dMsg"</string>
     <string name="without_backup" formatted="false">"Sin copia en la nube"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Se detectaron enlaces, formularios o archivos adjuntos sospechosos. No introduzca contraseñas ni abra archivos no confiables."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Un enlace muestra %1$s, pero en realidad dirige a %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"El dominio remitente %1$s se parece mucho al dominio de su contacto %2$s (posible suplantación)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"El remitente dice ser %1$s desde el dominio no relacionado %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"Este mensaje incluye un formulario de contraseña o credenciales."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Archivo adjunto peligroso o camuflado detectado: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"El dominio inesperado %2$s envió correo a su alias dedicado %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Posible spam"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Marcar como spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"No es spam"</string>
     <plurals name="create_links">
         <item quantity="one">"Crear %1$s enlace"</item>
         <item quantity="other">"Crear %1$s enlaces"</item>

@@ -50,6 +50,8 @@
 	<string>Une session de téléchargement autorise une récupération ; elle ne compte pas les lectures du fichier. L’expiration ou la révocation n’efface pas les copies déjà enregistrées.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>Un fichier ou dossier porte déjà ce nom.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Un lien affiche %1$@ mais mène en réalité vers %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Le L1 d’une adresse native est lié à la clé d’un seul appareil : cet appareil reçoit donc sa propre adresse et les fonds y sont déplacés. Chaque étape est une proposition que les membres approuvent.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Éléments gérés par dMsg</string>
 	<key>Mark as read</key>
 	<string>Marquer comme lu</string>
+	<key>Mark as spam</key>
+	<string>Marquer comme spam</string>
 	<key>Mark as unread</key>
 	<string>Marquer comme non lu</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Non publiée</string>
 	<key>Not registered</key>
 	<string>Non enregistrée</string>
+	<key>Not spam</key>
+	<string>Non-spam</string>
 	<key>Not verified</key>
 	<string>Identité non vérifiée</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>La révocation arrête l’acheminement des futurs e-mails pour ce préfixe. Les messages déjà reçus restent dans sa boîte.</string>
 	<key>Rich text</key>
 	<string>Texte enrichi</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Pièce jointe risquée ou déguisée détectée : %@.</string>
 	<key>Role</key>
 	<string>Rôle</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Compte de l’expéditeur</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>L’expéditeur prétend être %1$@ depuis le domaine non affilié %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Le domaine expéditeur %1$@ ressemble fortement au domaine connu %2$@ (usurpation possible).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Les expéditeurs qui ne remplissent pas cette condition ne pourront pas vous envoyer de courrier.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Les abonnements se renouvellent automatiquement sauf annulation dans votre compte Apple. Supprimer votre compte dMsg n’annule pas l’abonnement Apple.</string>
 	<key>Suggested fee</key>
 	<string>Frais suggérés</string>
+	<key>Suspected spam</key>
+	<string>Spam suspecté</string>
 	<key>Suspended</key>
 	<string>Suspendu</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Liens, formulaires ou pièces jointes suspects détectés. Ne saisissez aucun mot de passe et n’ouvrez pas les fichiers non fiables.</string>
 	<key>Sweep path</key>
 	<string>Chemin de balayage</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Cet identifiant appartient à un autre compte. Choisissez un autre identifiant.</string>
 	<key>This message could not be verified.</key>
 	<string>Ce message n’a pas pu être vérifié.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Ce message intègre un formulaire de mot de passe ou d’identifiants.</string>
 	<key>This message is too long.</key>
 	<string>Le contenu est trop long.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Non confirmée</string>
 	<key>Unconfirmed proposals</key>
 	<string>Propositions non confirmées</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Le domaine inattendu %2$@ a écrit à votre alias dédié %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>App ou site web non identifié</string>
 	<key>Unknown sender</key>

@@ -50,6 +50,8 @@
 	<string>ڈاؤن لوڈ سیشن ایک بازیافت الاؤنس ہے، فائل پڑھنے کی گنتی نہیں۔ میعاد ختم یا منسوخی پہلے سے محفوظ شدہ کاپیاں نہیں مٹا سکتی۔</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>اس نام کی فائل یا فولڈر پہلے سے موجود ہے۔</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>ایک لنک %1$@ دکھاتا ہے لیکن درحقیقت %2$@ پر لے جاتا ہے۔</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>مقامی پتے کا L1 ایک ہی آلے کی کلید سے بندھا ہوتا ہے، اس لیے یہ آلہ اپنا پتہ لیتا ہے اور سکے وہاں منتقل ہوتے ہیں۔ ہر مرحلہ ایک تجویز ہے جسے ارکان منظور کرتے ہیں۔</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>dMsg کے زیر انتظام</string>
 	<key>Mark as read</key>
 	<string>پڑھا ہوا نشان زد کریں</string>
+	<key>Mark as spam</key>
+	<string>اسپام کے طور پر نشان زد کریں</string>
 	<key>Mark as unread</key>
 	<string>بغیر پڑھا نشان لگائیں</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>ابھی شائع نہیں ہوئی</string>
 	<key>Not registered</key>
 	<string>رجسٹرڈ نہیں ہے</string>
+	<key>Not spam</key>
+	<string>اسپام نہیں</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>منسوخ کرنے سے اس سابقے کی آئندہ ای میلز اس اکاؤنٹ پر نہیں جائیں گی۔ پہلے سے موصول ای میلز ان کے ان باکس میں رہیں گی۔</string>
 	<key>Rich text</key>
 	<string>فارمیٹ شدہ متن</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>خطرناک یا بھیس بدلی منسلکہ فائل ملی: %@۔</string>
 	<key>Role</key>
 	<string>کردار</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>بھیجنے والا اکاؤنٹ</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>مرسل غیر متعلقہ ڈومین %2$@ سے %1$@ ہونے کا دعویٰ کر رہا ہے۔</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>مرسل کا ڈومین %1$@ آپ کے رابطے کے ڈومین %2$@ سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>یہ شرط پوری نہ کرنے والے ارسال کنندگان میل نہیں پہنچا سکیں گے۔</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>سبسکرپشنز خودکار طور پر تجدید ہوتی ہیں جب تک کہ آپ کے Apple اکاؤنٹ کی ترتیبات میں منسوخ نہ کی جائیں۔ اپنا dMsg اکاؤنٹ حذف کرنے سے Apple سبسکرپشن منسوخ نہیں ہوتی۔</string>
 	<key>Suggested fee</key>
 	<string>تجویز کردہ فیس</string>
+	<key>Suspected spam</key>
+	<string>مشتبہ اسپام</string>
 	<key>Suspended</key>
 	<string>معطل</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>مشکوک لنکس، فارم یا منسلکات کا پتہ چلا ہے۔ پاس ورڈ درج نہ کریں اور غیر معتبر فائلیں نہ کھولیں۔</string>
 	<key>Sweep path</key>
 	<string>منتقلی کا راستہ</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>یہ لاگ ان دوسرے اکاؤنٹ سے منسلک ہے۔ کوئی اور لاگ ان منتخب کریں۔</string>
 	<key>This message could not be verified.</key>
 	<string>اس پیغام کی تصدیق نہیں ہو سکی۔</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>اس پیغام میں پاس ورڈ یا اسناد کا فارم شامل ہے۔</string>
 	<key>This message is too long.</key>
 	<string>مواد بہت طویل ہے۔</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>غیر تصدیق شدہ</string>
 	<key>Unconfirmed proposals</key>
 	<string>غیر مصدقہ تجاویز</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>غیر متوقع ڈومین %2$@ نے آپ کے مخصوص عرفی پتے %1$@ پر ای میل بھیجی۔</string>
 	<key>Unidentified app or website</key>
 	<string>نامعلوم ایپ یا ویب سائٹ</string>
 	<key>Unknown sender</key>

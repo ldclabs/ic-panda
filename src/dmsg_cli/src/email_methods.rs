@@ -17,7 +17,7 @@ use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 25] = [
+pub(crate) const METHODS: [&str; 27] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -43,6 +43,8 @@ pub(crate) const METHODS: [&str; 25] = [
     "email/domain",
     "email/domain_member",
     "email/outbound_status",
+    "email/guard_feedback",
+    "email/guard_config",
 ];
 
 /// The events a method's success announces to connected desktop windows.
@@ -55,12 +57,14 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/screener_decide_batch"
         | "email/empty_trash"
         | "email/empty_sent"
-        | "email/pqmail_forget_pin" => &["email/changed"],
+        | "email/pqmail_forget_pin"
+        | "email/guard_feedback" => &["email/changed"],
         "email/settings_update"
         | "email/alias"
         | "email/domain"
         | "email/domain_member"
-        | "email/publish_key" => &["email/settings_changed"],
+        | "email/publish_key"
+        | "email/guard_config" => &["email/settings_changed"],
         _ => &[],
     }
 }
@@ -283,6 +287,22 @@ impl Daemon {
                     catch_all_target.as_ref().map(|o| o.as_deref()),
                 )
                 .await
+            }
+            "email/guard_feedback" => {
+                let email_id = text(params, "email_id")?;
+                let verdict = text(params, "verdict")?;
+                hold.with(|c| Ok(to_json(&c.email_guard_feedback(&email_id, &verdict)?)))
+                    .await
+            }
+            "email/guard_config" => {
+                let fold_suspected_spam = params["fold_suspected_spam"].as_bool();
+                let reset_learned = params["reset_learned"].as_bool().unwrap_or(false);
+                if fold_suspected_spam.is_some() || reset_learned {
+                    hold.with(|c| c.update_email_guard_config(fold_suspected_spam, reset_learned))
+                        .await
+                } else {
+                    hold.with(|c| c.email_guard_config()).await
+                }
             }
             _ => Err(Error::NotFound),
         }

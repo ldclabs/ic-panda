@@ -50,6 +50,8 @@
 	<string>একটি ডাউনলোড সেশন হল একটি পুনরুদ্ধার ভাতা, ফাইল পড়ার সংখ্যা নয়। মেয়াদ বা প্রত্যাহার ইতিমধ্যে সংরক্ষিত কপি মুছে ফেলতে পারে না।</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>এই নামে একটি ফাইল বা ফোল্ডার ইতিমধ্যেই আছে।</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>একটি লিঙ্ক %1$@ দেখায় কিন্তু প্রকৃতপক্ষে %2$@-এ নিয়ে যায়।</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>নেটিভ ঠিকানার L1 একটিমাত্র ডিভাইসের কীর সঙ্গে বাঁধা, তাই এই ডিভাইস নিজের ঠিকানা পায় এবং কয়েন সেখানে সরে যায়। প্রতিটি ধাপ সদস্যদের অনুমোদনসাপেক্ষ একটি প্রস্তাব।</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>dMsg দ্বারা পরিচালিত</string>
 	<key>Mark as read</key>
 	<string>পঠিত হিসাবে চিহ্নিত করুন</string>
+	<key>Mark as spam</key>
+	<string>স্প্যাম হিসেবে চিহ্নিত করুন</string>
 	<key>Mark as unread</key>
 	<string>অপঠিত হিসেবে চিহ্নিত করুন</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>প্রকাশিত হয়নি</string>
 	<key>Not registered</key>
 	<string>নিবন্ধিত নয়</string>
+	<key>Not spam</key>
+	<string>স্প্যাম নয়</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>প্রত্যাহার করলে এই প্রিফিক্সের ভবিষ্যৎ মেইল ওই অ্যাকাউন্টে যাবে না। ইতিমধ্যে প্রাপ্ত মেইল তাদের ইনবক্সেই থাকবে।</string>
 	<key>Rich text</key>
 	<string>রিচ টেক্সট</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>ঝুঁকিপূর্ণ বা ছদ্মবেশী সংযুক্তি শনাক্ত হয়েছে: %@।</string>
 	<key>Role</key>
 	<string>ভূমিকা</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>প্রেরকের অ্যাকাউন্ট</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>প্রেরক অসম্পর্কিত ডোমেইন %2$@ থেকে নিজেকে %1$@ বলে দাবি করছে।</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>প্রেরকের ডোমেইন %1$@ আপনার পরিচিত ডোমেইন %2$@-এর সাথে খুবই মিল (সম্ভাব্য ছদ্মবেশ)।</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>এই শর্ত পূরণ না করলে প্রেরক মেল পৌঁছে দিতে পারবেন না।</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>আপনার Apple অ্যাকাউন্ট সেটিংসে বাতিল না হলে সদস্যতা স্বয়ংক্রিয়ভাবে পুনর্নবীকরণ হয়। আপনার dMsg অ্যাকাউন্ট মুছে ফেলা একটি Apple সদস্যতা বাতিল করে না।</string>
 	<key>Suggested fee</key>
 	<string>প্রস্তাবিত ফি</string>
+	<key>Suspected spam</key>
+	<string>সন্দেহভাজন স্প্যাম</string>
 	<key>Suspended</key>
 	<string>স্থগিত</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>সন্দেহজনক লিঙ্ক, ফর্ম বা সংযুক্তি শনাক্ত হয়েছে। পাসওয়ার্ড লিখবেন না বা অবিশ্বস্ত ফাইল খুলবেন না।</string>
 	<key>Sweep path</key>
 	<string>স্থানান্তরের পথ</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>এই লগইন অন্য একটি অ্যাকাউন্টের। অন্য লগইন বেছে নিন।</string>
 	<key>This message could not be verified.</key>
 	<string>এই বার্তা যাচাই করা যায়নি.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>এই বার্তায় একটি পাসওয়ার্ড বা লগইন ফর্ম যুক্ত রয়েছে।</string>
 	<key>This message is too long.</key>
 	<string>বিষয়বস্তু খুব দীর্ঘ।</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>অনিশ্চিত</string>
 	<key>Unconfirmed proposals</key>
 	<string>অপ্রমাণিত প্রস্তাব</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>অপ্রত্যাশিত ডোমেইন %2$@ আপনার নির্দিষ্ট অ্যালিয়াস %1$@-এ মেইল পাঠিয়েছে।</string>
 	<key>Unidentified app or website</key>
 	<string>অজ্ঞাত অ্যাপ বা ওয়েবসাইট</string>
 	<key>Unknown sender</key>

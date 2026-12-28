@@ -195,6 +195,8 @@ pub struct ParsedMimeEmail {
     pub html_body: Option<String>,
     /// Extracted attachments.
     pub attachments: Vec<ParsedMimeAttachment>,
+    /// True when RFC 2369 / 2919 `List-Unsubscribe` or `List-Id` headers are present.
+    pub has_list_headers: bool,
 }
 
 /// Output of sanitizing an HTML email body.
@@ -316,6 +318,8 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
             .then(|| join_bodies(message.html_bodies()))
             .flatten(),
         attachments,
+        has_list_headers: message.headers().get(HeaderName::ListUnsubscribe).is_some()
+            || message.headers().get(HeaderName::ListId).is_some(),
     }
 }
 

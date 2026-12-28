@@ -6,6 +6,20 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [Unreleased]
+
+- Add client-side anti-phishing, correspondent lookalike (BEC) detection and
+  personal spam learning (`dmsg_mail_guard`): detect deceptive link anchor
+  domains, inline credential forms, high-risk double-extension attachments,
+  brand impersonation, UTS-39/edit-distance lookalikes against contacts and Sent
+  correspondents, and unexpected sender domains on single-merchant privacy
+  aliases while exempting domain-self-consistent DMARC transactional mail;
+  sync a privacy-preserving CRDT Naive Bayes sketch (`kind = "mail_guard"`)
+  across devices under `VRK_g` to fold suspected spam into a collapsible group,
+  unmask external sender addresses and block automatic remote images on warning,
+  and refuse MCP `dmsg_pqmail_structured_parts` / `dmsg_pqmail_attachment_read`
+  disclosure for unapproved Screener or high-risk phishing mail.
+
 ## [2.3.0] - 2026-12-27
 
 - Streamline device authorization and replacement: introduce single-mailbox

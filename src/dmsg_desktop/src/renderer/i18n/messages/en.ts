@@ -3432,7 +3432,17 @@ const messages = {
     "joinReadyToUnlock": "Device approved. Confirm your identity to unlock your workspace.",
     "joinUnlockWorkspace": "Unlock workspace",
     "welcomeJoinCardTitle": "Join an existing account",
-    "welcomeJoinCardHint": "Already use dMsg on a phone or another computer? Authorize this device without creating a duplicate account."
+    "welcomeJoinCardHint": "Already use dMsg on a phone or another computer? Authorize this device without creating a duplicate account.",
+    "emailGuardPhishingBanner": "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.",
+    "emailGuardLinkMismatch": "A link displays {shown} but actually leads to {target}.",
+    "emailGuardLookalikeContact": "Sender domain {sender} closely resembles your contact domain {known} (possible impersonation).",
+    "emailGuardBrandImpersonation": "Sender claims to be {brand} from unrelated domain {domain}.",
+    "emailGuardPasswordForm": "This message embeds a password or credential form.",
+    "emailGuardRiskyAttachment": "Risky or disguised attachment detected: {filename}.",
+    "emailGuardAliasUnexpected": "Unexpected domain {domain} sent mail to your dedicated alias {alias}.",
+    "emailGuardSuspectedSpam": "Suspected spam",
+    "emailGuardMarkSpam": "Mark as spam",
+    "emailGuardNotSpam": "Not spam"
 }
 
 /** Approval states, as the approvals list and the approval window show them. */

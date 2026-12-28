@@ -50,6 +50,8 @@
 	<string>جلسة التنزيل تمنح إذنًا بالاسترجاع، ولا تحسب مرات قراءة الملف. انتهاء الصلاحية أو الإبطال لا يمحو النسخ المحفوظة سابقًا.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>يوجد ملف أو مجلد بهذا الاسم بالفعل.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>يعرض الرابط %1$@ لكنه يؤدي فعليًا إلى %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>يرتبط L1 للعنوان الأصلي بمفتاح جهاز واحد، لذا يحصل هذا الجهاز على عنوان خاص به وتُنقل العملات إليه. كل خطوة مقترح يوافق عليه الأعضاء.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>عناصر بإدارة dMsg</string>
 	<key>Mark as read</key>
 	<string>وضع علامة كمقروءة</string>
+	<key>Mark as spam</key>
+	<string>تصنيف كبريد مزعج</string>
 	<key>Mark as unread</key>
 	<string>وضع علامة كغير مقروءة</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>لم يُنشر بعد</string>
 	<key>Not registered</key>
 	<string>غير مسجّل</string>
+	<key>Not spam</key>
+	<string>ليس بريدًا مزعجًا</string>
 	<key>Not verified</key>
 	<string>هوية غير مؤكدة</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>يؤدي السحب إلى إيقاف توجيه الرسائل المستقبلية لهذه البادئة إلى ذلك الحساب. تبقى الرسائل الموجودة في صندوقه لديه.</string>
 	<key>Rich text</key>
 	<string>نص منسق</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>تم اكتشاف مرفق خطير أو مموّه: %@.</string>
 	<key>Role</key>
 	<string>الدور</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>حساب المرسل</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>توجد شبهة في مصادقة المرسل أو اسمه الظاهر. تحقّق من هويته قبل الرد أو فتح الروابط.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>يدّعي المرسل أنه %1$@ من نطاق غير مرتبط %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>يشبه نطاق المرسل %1$@ إلى حد كبير نطاق جهة الاتصال %2$@ (انتحال محتمل).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>تتجدد الاشتراكات تلقائيًا ما لم تُلغها في إعدادات حساب Apple. حذف حساب dMsg لا يلغي اشتراك Apple.</string>
 	<key>Suggested fee</key>
 	<string>الرسوم المقترحة</string>
+	<key>Suspected spam</key>
+	<string>بريد مزعج مشتبه به</string>
 	<key>Suspended</key>
 	<string>معلّقة</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة.</string>
 	<key>Sweep path</key>
 	<string>مسار النقل</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>يرتبط تسجيل الدخول هذا بحساب آخر. اختر طريقة تسجيل دخول أخرى.</string>
 	<key>This message could not be verified.</key>
 	<string>تعذّر التحقق من هذه الرسالة.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد.</string>
 	<key>This message is too long.</key>
 	<string>المحتوى طويل جدًا.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>غير مؤكد</string>
 	<key>Unconfirmed proposals</key>
 	<string>اقتراحات غير مؤكدة</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>أرسل النطاق غير المتوقع %2$@ بريدًا إلى عنوانك المستعار المخصص %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>تطبيق أو موقع غير معروف</string>
 	<key>Unknown sender</key>

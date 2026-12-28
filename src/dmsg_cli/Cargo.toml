@@ -22,6 +22,7 @@ clap.workspace = true
 dav-server.workspace = true
 dmsg_agent = { path = "../dmsg_agent" }
 dmsg_client = { path = "../dmsg_client" }
+dmsg_mail_guard = { path = "../dmsg_mail_guard" }
 dmsg_types = { path = "../dmsg_types" }
 futures-util = { workspace = true, features = ["sink", "std"] }
 hex.workspace = true

@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"فتح مساحة العمل الخاصة"</string>
     <string name="widget_title" formatted="false">"مساحة عمل dMsg"</string>
     <string name="without_backup" formatted="false">"بلا نسخة سحابية"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
+    <string name="email_guard_mark_spam" formatted="false">"تصنيف كبريد مزعج"</string>
+    <string name="email_guard_not_spam" formatted="false">"ليس بريدًا مزعجًا"</string>
     <plurals name="create_links">
         <item quantity="zero">"إنشاء %1$s رابط"</item>
         <item quantity="one">"إنشاء %1$s رابط"</item>

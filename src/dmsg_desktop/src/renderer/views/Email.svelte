@@ -43,19 +43,25 @@
   import {
     canArchive,
     canAutoMarkRead,
+    canGuardFeedback,
     canMarkRead,
     canStar,
     canTrash,
+    hasGuardPhishing,
+    hasSecurityWarning,
     isRestoreFolder,
     isScreener,
     isSelectable,
+    isSuspectedSpam,
     MAX_EMAIL_BATCH,
     nextSelectionAfterRemoval,
+    partitionSuspectedSpam,
     selectionRange,
     summarizeSelection,
     undoFolderFor,
     type EmailBatchReport,
-    type EmailFolder
+    type EmailFolder,
+    type MailGuardReason
   } from './email/actions'
   import {
     dmsgMailRecipient,
@@ -85,7 +91,7 @@
   let hoveredRow = $state<string | null>(null)
   let focusedRow = $state<string | null>(null)
   let listedQuery = $state('')
-  let counts = $state({ automation: undefined as { send: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
+  let counts = $state({ automation: undefined as { send: boolean; fold_suspected_spam?: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
@@ -260,7 +266,19 @@
 
   // Keep rows in place while typing, but never act on a previous search.
   const staleList = $derived(listedQuery !== query.trim())
-  const focusRow = $derived(items.some(row => row.email_id === selectedId) ? selectedId : items[0]?.email_id)
+  const foldSpamActive = $derived(
+    !listedQuery &&
+      (folder === 'screener' || folder === 'inbox') &&
+      counts.automation?.fold_suspected_spam !== false
+  )
+  const partitionedRows = $derived(partitionSuspectedSpam(items, foldSpamActive, selectedId, chosen))
+  const primaryItems = $derived(partitionedRows.primary)
+  const foldedSpamItems = $derived(partitionedRows.folded)
+  const focusRow = $derived(
+    items.some(row => row.email_id === selectedId)
+      ? selectedId
+      : (primaryItems[0] ?? foldedSpamItems[0])?.email_id
+  )
   const selecting = $derived(selectMode || chosen.size > 0)
   const selectableItems = $derived(items.filter(isSelectable))
   const allSelectableChosen = $derived(selectableItems.length > 0 && chosen.size === Math.min(MAX_EMAIL_BATCH, selectableItems.length))
@@ -323,10 +341,55 @@
       const target = item.to?.[0] ?? ''
       return target ? (!target.includes('@') && nameOf(target)) || target : t('emailNoRecipient')
     }
-    if (item.sender_account) {
+    if (item.sender_account && !hasSecurityWarning(item)) {
       return nameOf(item.sender_account) || item.from || item.sender_account
     }
+    if (hasSecurityWarning(item)) {
+      const addr = extractEmailAddress(item.from) || extractEmailAddress(item.mail_from)
+      if (addr) return addr
+    }
     return item.from || item.mail_from || t('emailUnknownSender')
+  }
+
+  function guardReasonText(reason: MailGuardReason): string {
+    const p0 = reason.params?.[0] || '—'
+    const p1 = reason.params?.[1] || '—'
+    switch (reason.code) {
+      case 'link_text_mismatch':
+        return t('emailGuardLinkMismatch', { shown: p0, target: p1 })
+      case 'lookalike_correspondent_domain':
+        return t('emailGuardLookalikeContact', { sender: p0, known: p1 })
+      case 'brand_impersonation':
+        return t('emailGuardBrandImpersonation', { brand: p0, domain: p1 })
+      case 'html_password_form':
+        return t('emailGuardPasswordForm')
+      case 'double_extension_attachment':
+      case 'risky_executable_attachment':
+      case 'html_attachment':
+        return t('emailGuardRiskyAttachment', { filename: p0 })
+      case 'alias_unexpected_domain':
+        return t('emailGuardAliasUnexpected', { alias: p0, domain: p1 })
+      default:
+        return t('emailGuardPhishingBanner')
+    }
+  }
+
+  async function setGuardFeedback(emailId: string, verdict: 'spam' | 'not_spam') {
+    if (!emailId || busy) return
+    busy = true
+    try {
+      const updated = await call<any>('email/guard_feedback', { email_id: emailId, verdict })
+      if (!alive) return
+      if (detail?.summary?.email_id === emailId) {
+        detail = { ...detail, summary: { ...detail.summary, mail_guard: updated } }
+      }
+      await reloadLocal()
+      if (readingId === emailId) await loadDetail(readingId, allowRemoteImages)
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) busy = false
+    }
   }
 
   function displaySender(item: any): string {
@@ -1544,6 +1607,12 @@
             <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => decideScreener('allow', true, entry.email_id)}>
               <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowAdd')}</span>
             </ContextMenu.Item>
+            {#if canGuardFeedback(entry)}
+              {@const clearWarn = isSuspectedSpam(entry) || hasGuardPhishing(entry)}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setGuardFeedback(entry.email_id, clearWarn ? 'not_spam' : 'spam')}>
+                <span class="flex items-center gap-2"><Icon name={clearWarn ? 'check' : 'warning'} class="text-faint" />{t(clearWarn ? 'emailGuardNotSpam' : 'emailGuardMarkSpam')}</span>
+              </ContextMenu.Item>
+            {/if}
             <ContextMenu.Separator class="my-1 h-px bg-line" />
             <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => (decision = { id: entry.email_id, sender: displaySender(entry), action: 'block' })}>
               <span class="flex items-center gap-2"><Icon name="warning" />{t('emailScreenerBlock')}</span>
@@ -1571,6 +1640,12 @@
             <ContextMenu.Item class={menuItemClass} onSelect={() => replyToRow(entry)}>
               <span class="flex items-center gap-2"><Icon name="reply" class="text-faint" />{t('reply')}</span>
             </ContextMenu.Item>
+            {#if canGuardFeedback(entry)}
+              {@const clearWarn = isSuspectedSpam(entry) || hasGuardPhishing(entry)}
+              <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setGuardFeedback(entry.email_id, clearWarn ? 'not_spam' : 'spam')}>
+                <span class="flex items-center gap-2"><Icon name={clearWarn ? 'check' : 'warning'} class="text-faint" />{t(clearWarn ? 'emailGuardNotSpam' : 'emailGuardMarkSpam')}</span>
+              </ContextMenu.Item>
+            {/if}
             {#if canTrash(entry)}
               <ContextMenu.Separator class="my-1 h-px bg-line" />
               <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} onSelect={() => markItem(entry, { folder: 'trash' }, { showUndo: true })}>
@@ -1578,6 +1653,185 @@
               </ContextMenu.Item>
             {/if}
           {/if}
+        {/snippet}
+
+        {#snippet emailListRow(item: any, rowIndex: number)}
+          {@const isSelected = !selecting && selectedId === item.email_id}
+          {@const isChosen = chosen.has(item.email_id)}
+          {@const selectable = isSelectable(item)}
+          {@const restore = isRestoreFolder(item)}
+          {@const hasQuick = isScreener(item) || canMarkRead(item) || canArchive(item) || canTrash(item)}
+          {@const spans = subjectSpans.get(item.email_id) ?? []}
+          <li
+            class="group relative"
+            data-id={item.email_id}
+            style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 4px;' : undefined}
+            onpointerenter={() => (hoveredRow = item.email_id)}
+            onpointerleave={() => { if (hoveredRow === item.email_id) hoveredRow = null }}
+            onfocusin={() => (focusedRow = item.email_id)}
+            onfocusout={(event) => {
+              if (focusedRow === item.email_id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) focusedRow = null
+            }}
+          >
+            <div
+              class={cn(
+                'flex w-full min-w-0 items-start rounded-lg transition-colors',
+                isSelected || isChosen ? 'bg-select' : 'hover:bg-wash'
+              )}
+              data-chosen={isChosen || (!selecting && isSelected) ? 'true' : undefined}
+            >
+              {#if selecting}
+                <div class="flex shrink-0 items-center ps-2.5 pt-3">
+                  <Checkbox
+                    checked={isChosen}
+                    disabled={!selectable || anyWorking}
+                    label={displaySender(item)}
+                    onCheckedChange={() => toggleChoose(item.email_id)}
+                    testid={`email-check-${item.email_id}`}
+                  />
+                </div>
+              {/if}
+              <button
+                type="button"
+                class={cn(
+                  'relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg py-2.5 pe-2.5 text-start outline-none focus-visible:ring-3 focus-visible:ring-focus/35',
+                  selecting ? 'ps-2' : 'ps-5'
+                )}
+                data-row
+                data-id={item.email_id}
+                aria-current={!selecting && isSelected ? 'true' : undefined}
+                onkeydown={(event) => onRowKey(item, event)}
+                tabindex={focusRow === item.email_id ? 0 : -1}
+                id={`mail-row-${item.email_id}`}
+                onclick={(event) => onRowClick(item, event)}
+                data-testid={`email-row-${item.email_id}`}
+              >
+                <div class="flex items-center gap-2">
+                  <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-bold text-ink' : 'font-semibold text-ink')}>
+                    {displaySender(item)}
+                  </span>
+                  {#if !item.read && !selecting}
+                    <span class="absolute start-2 size-1.5 rounded-full bg-forest" aria-label={t('unread')}></span>
+                  {/if}
+                  <span class="shrink-0 text-caption tabular-nums text-faint">{ago(item.date_ms)}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <span class={cn('min-w-0 flex-1 truncate text-callout', !item.read ? 'font-medium text-ink' : 'text-ink-2')}>
+                    {#if spans.length > 0}
+                      <HighlightText text={item.subject || t('emailNoSubject')} {spans} />
+                    {:else}
+                      {item.subject || (item.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}
+                    {/if}
+                  </span>
+                  {#if item.security_tier === 'legacy_letter'}
+                    <Pill tone="neutral">{t('emailLegacyBadge')}</Pill>
+                  {/if}
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
+                    {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
+                  </span>
+                  {#if hasGuardPhishing(item)}
+                    <span role="img" class="shrink-0 text-danger" aria-label={t('emailGuardPhishingBanner')} title={t('emailGuardPhishingBanner')}><Icon name="warning" class="size-3" /></span>
+                  {/if}
+                  {#if item.bounced?.length}
+                    <span role="img" class="shrink-0 text-warn" aria-label={partlyDelivered(item.bounced)} title={partlyDelivered(item.bounced)}><Icon name="warning" class="size-3" /></span>
+                  {/if}
+                  {#if item.has_attachments}
+                    <Icon name="attach" class="size-3 shrink-0 text-faint" />
+                  {/if}
+                  {#if item.starred}
+                    <Icon name="starred" class="size-3 shrink-0 text-gem" />
+                  {/if}
+                  {#if item.security_tier === 'external_plain'}
+                    <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
+                  {:else if item.security_tier === 'pqmail_e2ee_tofu'}
+                    <Icon name="key" class="size-3 shrink-0 text-warn" />
+                  {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
+                    <Icon
+                      name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
+                      class={cn('size-3 shrink-0', item.security_tier === 'dmsg_e2ee_classic' ? 'text-warn' : 'text-faint')}
+                    />
+                  {/if}
+                </div>
+              </button>
+            </div>
+
+            {#if !selecting && hasQuick && (hoveredRow === item.email_id || focusedRow === item.email_id)}
+              <div
+                role="group"
+                aria-label={t('moreActions')}
+                class="pointer-events-none absolute top-1.5 end-1.5 hidden items-center gap-0.5 rounded-lg border border-line bg-surface/95 p-0.5 text-ink-2 shadow-pop group-hover:pointer-events-auto group-hover:flex group-focus-within:pointer-events-auto group-focus-within:flex"
+                data-testid={`email-quick-${item.email_id}`}
+              >
+                {#if isScreener(item)}
+                  <button
+                    type="button"
+                    class={iconButtonClass('ghost', 'md', 'size-7')}
+                    disabled={anyWorking}
+                    aria-label={t('emailScreenerAllowOnce')}
+                    title={t('emailScreenerAllowOnce')}
+                    onclick={(event) => { event.stopPropagation(); void decideScreener('allow', false, item.email_id) }}
+                    data-testid={`email-quick-allow-${item.email_id}`}
+                  >
+                    <Icon name="check" />
+                  </button>
+                  <button
+                    type="button"
+                    class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                    disabled={anyWorking}
+                    aria-label={t('remove')}
+                    title={t('remove')}
+                    onclick={(event) => { event.stopPropagation(); decision = { id: item.email_id, sender: displaySender(item), action: 'delete' } }}
+                    data-testid={`email-quick-delete-${item.email_id}`}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                {:else}
+                  {#if canMarkRead(item)}
+                    {@const readLabel = item.read ? t('emailMarkUnread') : t('markRead')}
+                    <button
+                      type="button"
+                      class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
+                      aria-label={readLabel}
+                      title={readLabel}
+                      onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
+                      data-testid={`email-quick-read-${item.email_id}`}
+                    >
+                      <Icon name="mail" />
+                    </button>
+                  {/if}
+                  {#if canArchive(item)}
+                    {@const moveLabel = filingLabelFor(item)}
+                    <button
+                      type="button"
+                      class={iconButtonClass('ghost', 'md', 'size-7')}
+                      aria-label={moveLabel}
+                      title={moveLabel}
+                      onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
+                      data-testid={`email-quick-archive-${item.email_id}`}
+                    >
+                      <Icon name={restore ? 'unarchive' : 'archive'} />
+                    </button>
+                  {/if}
+                  {#if canTrash(item)}
+                    <button
+                      type="button"
+                      class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
+                      aria-label={t('moveToTrash')}
+                      title={t('moveToTrash')}
+                      onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
+                      data-testid={`email-quick-trash-${item.email_id}`}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
+          </li>
         {/snippet}
 
         <TargetMenu find={element => staleList ? null : rowAt(element)} resolve={entry => staleList ? null : items.find(row => row.email_id === entry.email_id) ?? null} testid="email-row-menu">
@@ -1592,181 +1846,27 @@
               <Empty icon="mail" title={t('emailEmptyFolder')} description={folder === 'inbox' ? t('emailEmptyFolderBody') : undefined} />
             </li>
           {:else}
-            {#each items as item, rowIndex (item.email_id)}
-              {@const isSelected = !selecting && selectedId === item.email_id}
-              {@const isChosen = chosen.has(item.email_id)}
-              {@const selectable = isSelectable(item)}
-              {@const restore = isRestoreFolder(item)}
-              {@const hasQuick = isScreener(item) || canMarkRead(item) || canArchive(item) || canTrash(item)}
-              {@const spans = subjectSpans.get(item.email_id) ?? []}
-              <li
-                class="group relative"
-                data-id={item.email_id}
-                style={rowIndex >= 16 ? 'content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 4px;' : undefined}
-                onpointerenter={() => (hoveredRow = item.email_id)}
-                onpointerleave={() => { if (hoveredRow === item.email_id) hoveredRow = null }}
-                onfocusin={() => (focusedRow = item.email_id)}
-                onfocusout={(event) => {
-                  if (focusedRow === item.email_id && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) focusedRow = null
-                }}
-              >
-                <div
-                  class={cn(
-                    'flex w-full min-w-0 items-start rounded-lg transition-colors',
-                    isSelected || isChosen ? 'bg-select' : 'hover:bg-wash'
-                  )}
-                  data-chosen={isChosen || (!selecting && isSelected) ? 'true' : undefined}
-                >
-                  {#if selecting}
-                    <div class="flex shrink-0 items-center ps-2.5 pt-3">
-                      <Checkbox
-                        checked={isChosen}
-                        disabled={!selectable || anyWorking}
-                        label={displaySender(item)}
-                        onCheckedChange={() => toggleChoose(item.email_id)}
-                        testid={`email-check-${item.email_id}`}
-                      />
-                    </div>
-                  {/if}
-                  <button
-                    type="button"
-                    class={cn(
-                      'relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg py-2.5 pe-2.5 text-start outline-none focus-visible:ring-3 focus-visible:ring-focus/35',
-                      selecting ? 'ps-2' : 'ps-5'
-                    )}
-                    data-row
-                    data-id={item.email_id}
-                    aria-current={!selecting && isSelected ? 'true' : undefined}
-                    onkeydown={(event) => onRowKey(item, event)}
-                    tabindex={focusRow === item.email_id ? 0 : -1}
-                    id={`mail-row-${item.email_id}`}
-                    onclick={(event) => onRowClick(item, event)}
-                    data-testid={`email-row-${item.email_id}`}
-                  >
-                    <div class="flex items-center gap-2">
-                      <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-bold text-ink' : 'font-semibold text-ink')}>
-                        {displaySender(item)}
-                      </span>
-                      {#if !item.read && !selecting}
-                        <span class="absolute start-2 size-1.5 rounded-full bg-forest" aria-label={t('unread')}></span>
-                      {/if}
-                      <span class="shrink-0 text-caption tabular-nums text-faint">{ago(item.date_ms)}</span>
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                      <span class={cn('min-w-0 flex-1 truncate text-callout', !item.read ? 'font-medium text-ink' : 'text-ink-2')}>
-                        {#if spans.length > 0}
-                          <HighlightText text={item.subject || t('emailNoSubject')} {spans} />
-                        {:else}
-                          {item.subject || (item.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}
-                        {/if}
-                      </span>
-                      {#if item.security_tier === 'legacy_letter'}
-                        <Pill tone="neutral">{t('emailLegacyBadge')}</Pill>
-                      {/if}
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                      <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
-                        {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
-                      </span>
-                      {#if item.bounced?.length}
-                        <span role="img" class="shrink-0 text-warn" aria-label={partlyDelivered(item.bounced)} title={partlyDelivered(item.bounced)}><Icon name="warning" class="size-3" /></span>
-                      {/if}
-                      {#if item.has_attachments}
-                        <Icon name="attach" class="size-3 shrink-0 text-faint" />
-                      {/if}
-                      {#if item.starred}
-                        <Icon name="starred" class="size-3 shrink-0 text-gem" />
-                      {/if}
-                      {#if item.security_tier === 'external_plain'}
-                        <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
-                      {:else if item.security_tier === 'pqmail_e2ee_tofu'}
-                        <Icon name="key" class="size-3 shrink-0 text-warn" />
-                      {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
-                        <Icon
-                          name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
-                          class={cn('size-3 shrink-0', item.security_tier === 'dmsg_e2ee_classic' ? 'text-warn' : 'text-faint')}
-                        />
-                      {/if}
-                    </div>
-                  </button>
-                </div>
-
-                {#if !selecting && hasQuick && (hoveredRow === item.email_id || focusedRow === item.email_id)}
-                  <div
-                    role="group"
-                    aria-label={t('moreActions')}
-                    class="pointer-events-none absolute top-1.5 end-1.5 hidden items-center gap-0.5 rounded-lg border border-line bg-surface/95 p-0.5 text-ink-2 shadow-pop group-hover:pointer-events-auto group-hover:flex group-focus-within:pointer-events-auto group-focus-within:flex"
-                    data-testid={`email-quick-${item.email_id}`}
-                  >
-                    {#if isScreener(item)}
-                      <button
-                        type="button"
-                        class={iconButtonClass('ghost', 'md', 'size-7')}
-                        disabled={anyWorking}
-                        aria-label={t('emailScreenerAllowOnce')}
-                        title={t('emailScreenerAllowOnce')}
-                        onclick={(event) => { event.stopPropagation(); void decideScreener('allow', false, item.email_id) }}
-                        data-testid={`email-quick-allow-${item.email_id}`}
-                      >
-                        <Icon name="check" />
-                      </button>
-                      <button
-                        type="button"
-                        class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
-                        disabled={anyWorking}
-                        aria-label={t('remove')}
-                        title={t('remove')}
-                        onclick={(event) => { event.stopPropagation(); decision = { id: item.email_id, sender: displaySender(item), action: 'delete' } }}
-                        data-testid={`email-quick-delete-${item.email_id}`}
-                      >
-                        <Icon name="trash" />
-                      </button>
-                    {:else}
-                      {#if canMarkRead(item)}
-                        {@const readLabel = item.read ? t('emailMarkUnread') : t('markRead')}
-                        <button
-                          type="button"
-                          class={iconButtonClass(item.read ? 'ghost' : 'subtle', 'md', 'size-7')}
-                          aria-label={readLabel}
-                          title={readLabel}
-                          onclick={(event) => { event.stopPropagation(); void markItem(item, { read: !item.read }) }}
-                          data-testid={`email-quick-read-${item.email_id}`}
-                        >
-                          <Icon name="mail" />
-                        </button>
-                      {/if}
-                      {#if canArchive(item)}
-                        {@const moveLabel = filingLabelFor(item)}
-                        <button
-                          type="button"
-                          class={iconButtonClass('ghost', 'md', 'size-7')}
-                          aria-label={moveLabel}
-                          title={moveLabel}
-                          onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: restore ? 'inbox' : 'archive' }, { showUndo: true }) }}
-                          data-testid={`email-quick-archive-${item.email_id}`}
-                        >
-                          <Icon name={restore ? 'unarchive' : 'archive'} />
-                        </button>
-                      {/if}
-                      {#if canTrash(item)}
-                        <button
-                          type="button"
-                          class={iconButtonClass('ghost', 'md', 'size-7 text-danger')}
-                          aria-label={t('moveToTrash')}
-                          title={t('moveToTrash')}
-                          onclick={(event) => { event.stopPropagation(); void markItem(item, { folder: 'trash' }, { showUndo: true }) }}
-                          data-testid={`email-quick-trash-${item.email_id}`}
-                        >
-                          <Icon name="trash" />
-                        </button>
-                      {/if}
-                    {/if}
-                  </div>
-                {/if}
-              </li>
+            {#each primaryItems as item, rowIndex (item.email_id)}
+              {@render emailListRow(item, rowIndex)}
             {/each}
+            {#if foldedSpamItems.length > 0}
+              <li class="mt-1 border-t border-line pt-1.5" data-testid="email-suspected-spam-section">
+                <Collapsible open={primaryItems.length === 0} class="px-2 py-1 text-callout text-muted" testid="email-suspected-spam-group">
+                  {#snippet title()}
+                    <span class="inline-flex items-center gap-1.5 tabular-nums">
+                      <span>{t('emailGuardSuspectedSpam')}</span>
+                      <span>·</span>
+                      <span>{foldedSpamItems.length}</span>
+                    </span>
+                  {/snippet}
+                  <ul class="mt-1 grid gap-0.5">
+                    {#each foldedSpamItems as item, rowIndex (item.email_id)}
+                      {@render emailListRow(item, primaryItems.length + rowIndex)}
+                    {/each}
+                  </ul>
+                </Collapsible>
+              </li>
+            {/if}
             {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += PAGE; void reloadLocal() }}>{t('more')}</button></li>{/if}
           {/if}
         </ul>
@@ -1950,6 +2050,51 @@
                   </Notice>
                 {/each}
               </div>
+            {/if}
+
+            {#if hasGuardPhishing(s)}
+              {@const guardReasons = (s.mail_guard?.phishing?.reasons ?? []).map(guardReasonText)}
+              <Notice
+                tone={s.mail_guard?.phishing?.level === 'high' ? 'danger' : 'warn'}
+                testid="email-guard-warning"
+              >
+                <div class="grid gap-1">
+                  <span>{t('emailGuardPhishingBanner')}</span>
+                  {#each guardReasons as line, idx (idx)}
+                    <span class="text-caption">{line}</span>
+                  {/each}
+                </div>
+                {#snippet action()}
+                  {#if canGuardFeedback(s)}
+                    <button
+                      type="button"
+                      class={buttonClass('subtle', 'xs')}
+                      disabled={busy}
+                      onclick={() => setGuardFeedback(s.email_id, 'not_spam')}
+                      data-testid="email-guard-not-spam"
+                    >
+                      {t('emailGuardNotSpam')}
+                    </button>
+                  {/if}
+                {/snippet}
+              </Notice>
+            {:else if isSuspectedSpam(s)}
+              <Notice tone="warn" testid="email-guard-spam-warning">
+                {t('emailGuardSuspectedSpam')}
+                {#snippet action()}
+                  {#if canGuardFeedback(s)}
+                    <button
+                      type="button"
+                      class={buttonClass('subtle', 'xs')}
+                      disabled={busy}
+                      onclick={() => setGuardFeedback(s.email_id, 'not_spam')}
+                      data-testid="email-guard-not-spam"
+                    >
+                      {t('emailGuardNotSpam')}
+                    </button>
+                  {/if}
+                {/snippet}
+              </Notice>
             {/if}
 
             {#if s.bounced?.length}

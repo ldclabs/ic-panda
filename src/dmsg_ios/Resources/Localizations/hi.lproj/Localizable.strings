@@ -50,6 +50,8 @@
 	<string>एक डाउनलोड सत्र एक पुनर्प्राप्ति भत्ता है, फ़ाइल पढ़ने की गिनती नहीं। समाप्ति या निरस्तीकरण पहले से सहेजी गई प्रतियों को नहीं मिटा सकता।</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>इस नाम की फ़ाइल या फ़ोल्डर पहले से मौजूद है।</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>एक लिंक %1$@ दिखाता है लेकिन वास्तव में %2$@ पर ले जाता है।</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>नेटिव पते का L1 एक ही उपकरण की कुंजी से बँधा होता है, इसलिए यह उपकरण अपना पता पाता है और सिक्के वहाँ ले जाए जाते हैं। हर चरण एक प्रस्ताव है जिसे सदस्य स्वीकृत करते हैं।</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>dMsg द्वारा प्रबंधित</string>
 	<key>Mark as read</key>
 	<string>पढ़ा गया के रूप में चिह्नित करें</string>
+	<key>Mark as spam</key>
+	<string>स्पैम के रूप में चिह्नित करें</string>
 	<key>Mark as unread</key>
 	<string>अपठित चिह्नित करें</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>प्रकाशित नहीं हुई</string>
 	<key>Not registered</key>
 	<string>पंजीकृत नहीं है</string>
+	<key>Not spam</key>
+	<string>स्पैम नहीं है</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>वापस लेने पर इस उपसर्ग के भविष्य के ईमेल उस खाते में नहीं जाएंगे। पहले से प्राप्त मेल उनके इनबॉक्स में रहेंगे।</string>
 	<key>Rich text</key>
 	<string>रिच टेक्स्ट</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>जोखिम भरा या छद्म अटैचमेंट मिला: %@।</string>
 	<key>Role</key>
 	<string>भूमिका</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>प्रेषक खाता</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>प्रेषक असंबंधित डोमेन %2$@ से %1$@ होने का दावा करता है।</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>प्रेषक डोमेन %1$@ आपके संपर्क डोमेन %2$@ से बहुत मिलता-जुलता है (संभावित प्रतिरूपण)।</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>जब तक आपकी Apple खाता सेटिंग में रद्द नहीं किया जाता, सदस्यताएँ स्वचालित रूप से नवीनीकृत हो जाती हैं। अपना dMsg खाता हटाने से Apple सदस्यता रद्द नहीं होती है।</string>
 	<key>Suggested fee</key>
 	<string>सुझाया गया शुल्क</string>
+	<key>Suspected spam</key>
+	<string>संदिग्ध स्पैम</string>
 	<key>Suspended</key>
 	<string>निलंबित</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>संदिग्ध लिंक, फ़ॉर्म या अटैचमेंट मिले हैं। पासवर्ड दर्ज न करें और अविश्वसनीय फ़ाइलें न खोलें।</string>
 	<key>Sweep path</key>
 	<string>स्थानांतरण मार्ग</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>यह लॉगिन किसी दूसरे खाते से जुड़ा है। कोई और लॉगिन चुनें।</string>
 	<key>This message could not be verified.</key>
 	<string>इस संदेश को सत्यापित नहीं किया जा सका.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>इस संदेश में पासवर्ड या क्रेडेंशियल फ़ॉर्म एम्बेड किया गया है।</string>
 	<key>This message is too long.</key>
 	<string>सामग्री बहुत लंबी है।</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>अपुष्ट</string>
 	<key>Unconfirmed proposals</key>
 	<string>अपुष्ट प्रस्ताव</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>अनपेक्षित डोमेन %2$@ ने आपके समर्पित उपनाम %1$@ पर मेल भेजा है।</string>
 	<key>Unidentified app or website</key>
 	<string>अज्ञात ऐप या वेबसाइट</string>
 	<key>Unknown sender</key>

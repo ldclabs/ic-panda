@@ -44,6 +44,8 @@ pub(super) struct EmailItemMeta {
     pub(super) last_access_at: Option<u64>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) evicted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) mail_guard: Option<dmsg_mail_guard::GuardVerdict>,
 }
 
 impl EmailItemMeta {
@@ -53,6 +55,7 @@ impl EmailItemMeta {
             && self.verified_upload.is_none()
             && self.last_access_at.is_none()
             && !self.evicted
+            && self.mail_guard.is_none()
     }
 }
 
@@ -69,6 +72,8 @@ pub(super) struct EmailBodyExt {
     pub(super) content_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) attachment_chunks: Vec<EmailAttachmentChunk>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) has_list_headers: bool,
 }
 
 impl EmailMessageSummary {
@@ -115,6 +120,7 @@ impl Client {
             verified_upload,
             last_access_at,
             evicted,
+            mail_guard: None,
         })
     }
 
@@ -256,12 +262,14 @@ impl Client {
         }
         s.wire_format = None;
         let bounced = std::mem::take(&mut s.bounced);
+        let mail_guard = s.mail_guard.take();
         // The beta decoder requires every persisted key to survive its typed round trip.
         let mut projection = serde_json::to_value(&base).map_err(|_| Error::IntegrityFailed)?;
-        projection["summary"]
+        let summary_obj = projection["summary"]
             .as_object_mut()
-            .ok_or(Error::IntegrityFailed)?
-            .remove("is_bcc_copy");
+            .ok_or(Error::IntegrityFailed)?;
+        summary_obj.remove("is_bcc_copy");
+        summary_obj.remove("mail_guard");
         self.workspace.store.atomic(|store| {
             store.note_mail_write();
             self.update_email_unread(id, Some(&item.summary))?;
@@ -271,6 +279,7 @@ impl Client {
                 Err(error) => return Err(error),
             };
             meta.pqmail = extension;
+            meta.mail_guard = mail_guard;
             if !bounced.is_empty() || item.summary.source == "sent" {
                 meta.bounced = bounced;
             }
@@ -332,6 +341,7 @@ impl Client {
         if s.source == "sent" {
             s.bounced = meta.bounced;
         }
+        s.mail_guard = meta.mail_guard;
         Ok(Some(item))
     }
 
@@ -424,6 +434,7 @@ impl Client {
             reply_to: std::mem::take(&mut base.reply_to),
             content_ids: std::mem::take(&mut base.content_ids),
             attachment_chunks,
+            has_list_headers: std::mem::take(&mut base.has_list_headers),
         };
         let replaced = self.email_body_chunk_digests(id)?;
         self.workspace.store.atomic(|store| {
@@ -488,6 +499,7 @@ impl Client {
             body.structured_parts = ext.structured_parts;
             body.reply_to = ext.reply_to;
             body.content_ids = ext.content_ids;
+            body.has_list_headers = ext.has_list_headers;
             let has_cid_html = body
                 .html
                 .as_deref()

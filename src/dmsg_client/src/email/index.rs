@@ -26,6 +26,9 @@ impl Drop for Header {
         s.to.zeroize();
         s.rcpt_to.zeroize();
         s.mail_from.zeroize();
+        if let Some(guard) = &mut s.mail_guard {
+            guard.zeroize();
+        }
         self.links.zeroize();
     }
 }
@@ -83,6 +86,10 @@ struct Rows {
     by_id: BTreeMap<String, Header>,
     /// The messages that carry each conversation link.
     by_link: BTreeMap<String, BTreeSet<String>>,
+    /// Reference-counted normalized external recipients of Sent copies (O(1) correspondent trust).
+    sent_recipients: BTreeMap<String, usize>,
+    /// Reference-counted registrable domains of Sent copies (O(K) BEC lookalike protection).
+    sent_domains: BTreeMap<String, usize>,
     /// Private letters from before email, once read. Unlike mail they seldom change.
     letters: Option<Vec<Header>>,
     /// A rolled back commit may have taken a change made here with it.
@@ -93,6 +100,12 @@ impl Drop for Rows {
     fn drop(&mut self) {
         for (mut link, _) in std::mem::take(&mut self.by_link) {
             link.zeroize();
+        }
+        for (mut addr, _) in std::mem::take(&mut self.sent_recipients) {
+            addr.zeroize();
+        }
+        for (mut dom, _) in std::mem::take(&mut self.sent_domains) {
+            dom.zeroize();
         }
     }
 }
@@ -106,6 +119,17 @@ impl Rows {
                 .or_default()
                 .insert(id.into());
         }
+        if header.summary.source == "sent" {
+            for raw_to in &header.summary.to {
+                let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                if !parsed.address.is_empty() {
+                    *self.sent_recipients.entry(parsed.address).or_default() += 1;
+                }
+                if !parsed.registrable.is_empty() {
+                    *self.sent_domains.entry(parsed.registrable).or_default() += 1;
+                }
+            }
+        }
         self.by_id.insert(id.into(), header);
     }
 
@@ -117,6 +141,32 @@ impl Rows {
         let Some(old) = self.by_id.remove(id) else {
             return;
         };
+        if old.summary.source == "sent" {
+            for raw_to in &old.summary.to {
+                let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                if !parsed.address.is_empty()
+                    && let Some(cnt) = self.sent_recipients.get_mut(&parsed.address)
+                {
+                    *cnt = cnt.saturating_sub(1);
+                    if *cnt == 0
+                        && let Some((mut k, _)) = self.sent_recipients.remove_entry(&parsed.address)
+                    {
+                        k.zeroize();
+                    }
+                }
+                if !parsed.registrable.is_empty()
+                    && let Some(cnt) = self.sent_domains.get_mut(&parsed.registrable)
+                {
+                    *cnt = cnt.saturating_sub(1);
+                    if *cnt == 0
+                        && let Some((mut k, _)) =
+                            self.sent_domains.remove_entry(&parsed.registrable)
+                    {
+                        k.zeroize();
+                    }
+                }
+            }
+        }
         for link in &old.links {
             if let Some(ids) = self.by_link.get_mut(link) {
                 ids.remove(id);
@@ -207,6 +257,16 @@ impl Client {
         self.with_rows(|rows| read(Links(rows)))
     }
 
+    /// Snapshot normalized Sent recipients and registrable domains from the open header index.
+    pub(super) fn sent_correspondents(&self) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
+        self.with_rows(|rows| {
+            Ok((
+                rows.sent_recipients.keys().cloned().collect(),
+                rows.sent_domains.keys().cloned().collect(),
+            ))
+        })?
+    }
+
     fn with_rows<T>(&self, read: impl FnOnce(&mut Rows) -> T) -> Result<T> {
         self.migrate_email_cache()?;
         self.keys()?;
@@ -219,6 +279,8 @@ impl Client {
             let mut rows = Rows {
                 by_id: BTreeMap::new(),
                 by_link: BTreeMap::new(),
+                sent_recipients: BTreeMap::new(),
+                sent_domains: BTreeMap::new(),
                 letters: None,
                 rollbacks,
             };

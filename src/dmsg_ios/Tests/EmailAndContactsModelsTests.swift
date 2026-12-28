@@ -93,6 +93,68 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(detail.emailKeyGen, 3)
     }
 
+    func testEmailSummaryDecodesMailGuardVerdictAndRespectsNotSpamOverride() throws {
+        let phishJson = """
+        {
+          "email_id": "2222222222222222222222222222222222222222222222222222222222222222",
+          "folder": "inbox",
+          "source": "smtp_inbound",
+          "from": "CFO <cfo@nordicfreight-billing.io>",
+          "subject": "Urgent IBAN change",
+          "snippet": "Wire transfer",
+          "date_ms": 1760000100000,
+          "read": false,
+          "starred": false,
+          "has_attachments": false,
+          "bytes": 1024,
+          "security_tier": "external_tls",
+          "signature_verified": false,
+          "post_quantum_signed": false,
+          "dmarc_pass": true,
+          "legacy_body_unrecoverable": false,
+          "mail_guard": {
+            "phishing": {
+              "level": "high",
+              "score_bp": 9500,
+              "reasons": [{"code": "lookalike_correspondent_domain", "params": ["nordicfreight-billing.io", "nordicfreight.io"]}]
+            },
+            "spam": {"flagged": false, "probability_bp": 3000, "learned_samples": 12}
+          }
+        }
+        """
+        let phish = try decoder.decode(EmailSummaryData.self, from: Data(phishJson.utf8))
+        XCTAssertTrue(phish.hasPhishingWarning)
+        XCTAssertTrue(phish.hasSecurityWarning)
+        XCTAssertFalse(phish.isSuspectedSpam)
+        XCTAssertTrue(phish.canGuardFeedback)
+        XCTAssertEqual(phish.mailGuard?.phishing?.reasons.first?.code, "lookalike_correspondent_domain")
+        XCTAssertEqual(phish.mailGuard?.phishing?.reasons.first?.params, ["nordicfreight-billing.io", "nordicfreight.io"])
+
+        let overriddenJson = """
+        {
+          "email_id": "3333333333333333333333333333333333333333333333333333333333333333",
+          "folder": "screener",
+          "source": "smtp_inbound",
+          "from": "alerts@partner.org",
+          "mail_guard": {
+            "phishing": {"level": "high", "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
+            "spam": {"flagged": true, "probability_bp": 9600, "learned_samples": 20},
+            "user_verdict": "not_spam"
+          }
+        }
+        """
+        let overridden = try decoder.decode(EmailSummaryData.self, from: Data(overriddenJson.utf8))
+        XCTAssertFalse(overridden.hasPhishingWarning)
+        XCTAssertFalse(overridden.hasSecurityWarning)
+        XCTAssertFalse(overridden.isSuspectedSpam)
+
+        let countsJson = """
+        {"automation":{"send":false,"replay":true,"evict":true,"fold_suspected_spam":false},"inbox":1,"inbox_unread":0,"screener":2,"sent":0,"archive":0,"trash":0}
+        """
+        let counts = try decoder.decode(EmailCountsData.self, from: Data(countsJson.utf8))
+        XCTAssertEqual(counts.automation?.shouldFoldSuspectedSpam, false)
+    }
+
     func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {
         let empty = #"{"summary":{"email_id":"i"},"text":"Plain body","sanitized_html":"<div>&nbsp;<span></span></div>"}"#
         let detail = try decoder.decode(EmailDetailData.self, from: Data(empty.utf8))

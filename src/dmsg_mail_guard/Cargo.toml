@@ -1,0 +1,19 @@
+[package]
+name = "dmsg_mail_guard"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Pure-Rust client-side anti-phishing, BEC lookalike detection, and CRDT online spam filter for dMsg"
+repository.workspace = true
+publish = false
+
+[dependencies]
+flate2.workspace = true
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+idna = "1.1"
+serde = { workspace = true, features = ["derive"] }
+sha2.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+serde_json.workspace = true

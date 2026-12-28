@@ -50,6 +50,8 @@
 	<string>Een downloadsessie is een ophaalvergoeding, geen telling van het aantal gelezen bestanden. Bij het verlopen of intrekken kunnen reeds opgeslagen kopieën niet worden gewist.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>Er bestaat al een bestand of map met deze naam.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Een link toont %1$@ maar verwijst daadwerkelijk naar %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Het L1 van een native adres is gebonden aan de sleutel van één apparaat, dus dit apparaat krijgt een eigen adres en de munten gaan daarheen. Elke stap is een voorstel dat de leden goedkeuren.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Beheerd door dMsg</string>
 	<key>Mark as read</key>
 	<string>Markeer als gelezen</string>
+	<key>Mark as spam</key>
+	<string>Markeren als spam</string>
 	<key>Mark as unread</key>
 	<string>Markeren als ongelezen</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Niet gepubliceerd</string>
 	<key>Not registered</key>
 	<string>Niet geregistreerd</string>
+	<key>Not spam</key>
+	<string>Geen spam</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>Intrekken stopt de bezorging van toekomstige e-mail voor dit prefix naar dat account. Eerder ontvangen e-mail blijft in hun inbox.</string>
 	<key>Rich text</key>
 	<string>Opgemaakte tekst</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Risicovolle of vermomde bijlage gedetecteerd: %@.</string>
 	<key>Role</key>
 	<string>Rol</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Afzenderaccount</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Afzender beweert %1$@ te zijn vanaf het niet-gerelateerde domein %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Afzenderdomein %1$@ lijkt sterk op uw contactdomein %2$@ (mogelijke imitatie).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Afzenders die niet aan deze eis voldoen kunnen geen e-mail afleveren.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Abonnementen worden automatisch verlengd, tenzij je ze opzegt in je Apple-accountinstellingen. Als je je dMsg-account verwijdert, wordt een Apple-abonnement niet opgezegd.</string>
 	<key>Suggested fee</key>
 	<string>Voorgestelde kosten</string>
+	<key>Suspected spam</key>
+	<string>Vermoedelijke spam</string>
 	<key>Suspended</key>
 	<string>Opgeschort</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Verdachte links, formulieren of bijlagen gedetecteerd. Voer geen wachtwoorden in en open geen onvertrouwde bestanden.</string>
 	<key>Sweep path</key>
 	<string>Overhevelingspad</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Deze aanmelding hoort bij een ander account. Kies een andere aanmelding.</string>
 	<key>This message could not be verified.</key>
 	<string>Dit bericht kon niet worden geverifieerd.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Dit bericht bevat een ingesloten wachtwoord- of inlogformulier.</string>
 	<key>This message is too long.</key>
 	<string>De inhoud is te lang.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Onbevestigd</string>
 	<key>Unconfirmed proposals</key>
 	<string>Onbevestigde voorstellen</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Onverwacht domein %2$@ stuurde e-mail naar uw specifieke alias %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>Onbekende app of website</string>
 	<key>Unknown sender</key>

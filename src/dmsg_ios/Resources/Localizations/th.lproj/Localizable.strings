@@ -50,6 +50,8 @@
 	<string>เซสชันการดาวน์โหลดเป็นสิทธิ์ในการเรียกข้อมูล ไม่ใช่จำนวนการอ่านไฟล์ การหมดอายุหรือการเพิกถอนไม่สามารถลบสำเนาที่บันทึกไว้แล้วได้</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>ลิงก์แสดงเป็น %1$@ แต่ความจริงนำไปสู่ %2$@</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 ของที่อยู่ native ผูกกับคีย์ของอุปกรณ์เครื่องเดียว อุปกรณ์นี้จึงได้ที่อยู่ของตนเองและเหรียญจะย้ายไปที่นั่น แต่ละขั้นตอนเป็นข้อเสนอที่สมาชิกอนุมัติ</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>จัดการโดย dMsg</string>
 	<key>Mark as read</key>
 	<string>ทำเครื่องหมายว่าอ่านแล้ว</string>
+	<key>Mark as spam</key>
+	<string>ทำเครื่องหมายว่าเป็นสแปม</string>
 	<key>Mark as unread</key>
 	<string>ทำเครื่องหมายว่ายังไม่ได้อ่าน</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>ยังไม่ได้เผยแพร่</string>
 	<key>Not registered</key>
 	<string>ไม่ได้ลงทะเบียน</string>
+	<key>Not spam</key>
+	<string>ไม่ใช่สแปม</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>การเพิกถอนจะหยุดส่งอีเมลใหม่สำหรับคำนำหน้านี้ไปยังบัญชีนั้น อีเมลที่ได้รับแล้วจะยังคงอยู่ในกล่องจดหมายของพวกเขา</string>
 	<key>Rich text</key>
 	<string>ข้อความจัดรูปแบบ</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %@</string>
 	<key>Role</key>
 	<string>บทบาท</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>บัญชีผู้ส่ง</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>ผู้ส่งอ้างว่าเป็น %1$@ จากโดเมนที่ไม่เกี่ยวข้อง %2$@</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>โดเมนผู้ส่ง %1$@ คล้ายกับโดเมนผู้ติดต่อ %2$@ ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>การสมัครสมาชิกจะต่ออายุโดยอัตโนมัติเว้นแต่จะยกเลิกในการตั้งค่าบัญชี Apple ของคุณ การลบบัญชี dMsg ของคุณไม่ได้เป็นการยกเลิกการสมัครสมาชิก Apple</string>
 	<key>Suggested fee</key>
 	<string>ค่าธรรมเนียมที่แนะนำ</string>
+	<key>Suspected spam</key>
+	<string>สงสัยว่าเป็นสแปม</string>
 	<key>Suspended</key>
 	<string>ถูกระงับ</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>ตรวจพบลิงก์ แบบฟอร์ม หรือไฟล์แนบที่น่าสงสัย โปรดอย่ากรอกรหัสผ่านหรือเปิดไฟล์ที่ไม่น่าเชื่อถือ</string>
 	<key>Sweep path</key>
 	<string>เส้นทางการกวาด</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>วิธีเข้าสู่ระบบนี้ผูกกับบัญชีอื่น โปรดเลือกวิธีอื่น</string>
 	<key>This message could not be verified.</key>
 	<string>ไม่สามารถยืนยันข้อความนี้ได้</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>ข้อความนี้ฝังแบบฟอร์มรหัสผ่านหรือข้อมูลรับรอง</string>
 	<key>This message is too long.</key>
 	<string>เนื้อหายาวเกินไป</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>ยังไม่ยืนยัน</string>
 	<key>Unconfirmed proposals</key>
 	<string>ข้อเสนอที่ไม่ได้รับการยืนยัน</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>โดเมนที่ไม่คาดคิด %2$@ ส่งอีเมลมายังนามแฝงเฉพาะ %1$@ ของคุณ</string>
 	<key>Unidentified app or website</key>
 	<string>แอปหรือเว็บไซต์ที่ระบุไม่ได้</string>
 	<key>Unknown sender</key>

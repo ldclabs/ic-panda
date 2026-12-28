@@ -71,7 +71,7 @@ classify_path() {
     tests/dmsg_integration/*|tests/dmsg_test_support/*|tests/dmsg_test_ledger/*|\
     tests/dmsg_test_sns/*|tests/dmsg_test_cmc/*|tests/dmsg_test_legacy/*|\
     examples/dmsg-account-product/*|\
-    src/pqmail_core/*|src/dmsg_types/*|src/dmsg_protocol/*|src/dmsg_client/*|\
+    src/pqmail_core/*|src/dmsg_mail_guard/*|src/dmsg_types/*|src/dmsg_protocol/*|src/dmsg_client/*|\
     src/dmsg_mobile/*|src/dmsg_agent/*|src/dmsg_cli/*|src/dmsg_runtime/*|\
     src/dmsg_auth/*|src/dmsg_handle/*|src/dmsg_user/*|src/dmsg_cose/*|\
     src/dmsg_directory/*|src/membership/*|src/dmsg_commerce/*|\

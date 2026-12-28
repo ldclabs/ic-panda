@@ -1,11 +1,32 @@
 export type EmailFolder = 'inbox' | 'screener' | 'sent' | 'archive' | 'trash'
 
+export interface MailGuardReason {
+  code: string
+  params?: string[]
+}
+
+export interface MailGuardVerdict {
+  phishing?: {
+    level?: 'none' | 'low' | 'medium' | 'high'
+    score_bp?: number
+    reasons?: MailGuardReason[]
+  }
+  spam?: {
+    flagged?: boolean
+    probability_bp?: number
+    learned_samples?: number
+  }
+  user_verdict?: 'spam' | 'not_spam' | null
+}
+
 export interface EmailRowLike {
   email_id: string
   folder: string
   source?: string
   read: boolean
   starred: boolean
+  spoof_warnings?: unknown[]
+  mail_guard?: MailGuardVerdict | null
 }
 
 export interface EmailBatchSkip {
@@ -53,6 +74,47 @@ export const canStar = (item: Pick<EmailRowLike, 'email_id' | 'folder'>) =>
 
 export const isSelectable = (item: Pick<EmailRowLike, 'email_id' | 'folder'>) =>
   isScreener(item) || canMarkRead(item) || canArchive(item) || canTrash(item)
+
+export const isOutgoing = (item: Pick<EmailRowLike, 'folder' | 'source'>) =>
+  item.folder === 'sent' || item.source === 'sent'
+
+export const hasGuardPhishing = (item: Pick<EmailRowLike, 'mail_guard'> | null | undefined): boolean => {
+  const guard = item?.mail_guard
+  if (!guard || guard.user_verdict === 'not_spam') return false
+  return guard.phishing?.level === 'high' || guard.phishing?.level === 'medium'
+}
+
+export const hasSecurityWarning = (
+  item: Pick<EmailRowLike, 'spoof_warnings' | 'mail_guard'> | null | undefined
+): boolean => Boolean((item?.spoof_warnings?.length ?? 0) > 0 || hasGuardPhishing(item))
+
+export const isSuspectedSpam = (item: Pick<EmailRowLike, 'mail_guard'> | null | undefined): boolean => {
+  const guard = item?.mail_guard
+  if (!guard || guard.user_verdict === 'not_spam') return false
+  return guard.user_verdict === 'spam' || guard.spam?.flagged === true
+}
+
+export const canGuardFeedback = (item: Pick<EmailRowLike, 'email_id' | 'folder' | 'source'>): boolean =>
+  !isOutgoing(item) && !isLegacyAny(item)
+
+export function partitionSuspectedSpam<T extends Pick<EmailRowLike, 'email_id' | 'mail_guard'>>(
+  rows: readonly T[],
+  foldEnabled: boolean,
+  selectedId: string | null,
+  chosen: ReadonlySet<string>
+): { primary: T[]; folded: T[] } {
+  if (!foldEnabled) return { primary: [...rows], folded: [] }
+  const primary: T[] = []
+  const folded: T[] = []
+  for (const row of rows) {
+    if (isSuspectedSpam(row) && row.email_id !== selectedId && !chosen.has(row.email_id)) {
+      folded.push(row)
+    } else {
+      primary.push(row)
+    }
+  }
+  return { primary, folded }
+}
 
 export function undoFolderFor(folder: EmailFolder): 'inbox' | 'archive' | 'trash' | null {
   switch (folder) {

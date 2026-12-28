@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"打开私密工作区"</string>
     <string name="widget_title" formatted="false">"dMsg 工作区"</string>
     <string name="without_backup" formatted="false">"没有云端备份"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"检测到可疑链接、表单或高危附件。请勿输入密码或打开不受信任的文件。"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"链接表面显示为 %1$s，实际指向 %2$s。"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"发件域名 %1$s 与你的往来联系人域名 %2$s 高度相似（疑似仿冒诈骗）。"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"发件人声称为 %1$s，但实际来自无关域名 %2$s。"</string>
+    <string name="email_guard_password_form" formatted="false">"此邮件内嵌了密码或凭据采集表单。"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"检测到高危或伪装后缀附件：%1$s。"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"未知域名 %2$s 向你的专用隐私别名 %1$s 发送了可疑邮件。"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾邮件"</string>
+    <string name="email_guard_mark_spam" formatted="false">"标记为垃圾邮件"</string>
+    <string name="email_guard_not_spam" formatted="false">"非垃圾邮件"</string>
     <plurals name="create_links">
         <item quantity="other">"创建 %1$s 条链接"</item>
     </plurals>

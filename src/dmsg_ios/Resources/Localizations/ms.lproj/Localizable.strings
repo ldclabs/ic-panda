@@ -50,6 +50,8 @@
 	<string>Sesi muat turun ialah elaun mendapatkan semula, bukan kiraan fail dibaca. Tamat tempoh atau pembatalan tidak boleh memadam salinan yang telah disimpan.</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>Fail atau folder dengan nama ini sudah wujud.</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>Pautan memaparkan %1$@ tetapi sebenarnya menghala ke %2$@.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 alamat native terikat pada kunci satu peranti, jadi peranti ini mendapat alamatnya sendiri dan syiling dipindahkan ke sana. Setiap langkah ialah cadangan yang diluluskan ahli.</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>Diurus oleh dMsg</string>
 	<key>Mark as read</key>
 	<string>Tandakan sebagai dibaca</string>
+	<key>Mark as spam</key>
+	<string>Tandakan sebagai spam</string>
 	<key>Mark as unread</key>
 	<string>Tandakan belum dibaca</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>Belum diterbitkan</string>
 	<key>Not registered</key>
 	<string>Tidak berdaftar</string>
+	<key>Not spam</key>
+	<string>Bukan spam</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>Pembatalan menghentikan penghalaan mel masa hadapan bagi awalan ini ke akaun tersebut. Mel sedia ada kekal dalam peti masuk mereka.</string>
 	<key>Rich text</key>
 	<string>Teks kaya</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>Lampiran berisiko atau menyamar dikesan: %@.</string>
 	<key>Role</key>
 	<string>Peranan</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>Akaun penghantar</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>Penghantar mendakwa sebagai %1$@ daripada domain tidak berkaitan %2$@.</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>Domain penghantar %1$@ sangat menyerupai domain kenalan anda %2$@ (kemungkinan penyamaran).</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda.</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Langganan diperbaharui secara automatik melainkan dibatalkan dalam tetapan akaun Apple anda. Memadam akaun dMsg anda tidak membatalkan langganan Apple.</string>
 	<key>Suggested fee</key>
 	<string>Fi dicadangkan</string>
+	<key>Suspected spam</key>
+	<string>Disyaki spam</string>
 	<key>Suspended</key>
 	<string>Digantung</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>Pautan, borang atau lampiran mencurigakan dikesan. Jangan masukkan kata laluan atau buka fail yang tidak dipercayai.</string>
 	<key>Sweep path</key>
 	<string>Laluan sapuan</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>Log masuk ini milik akaun lain. Pilih log masuk lain.</string>
 	<key>This message could not be verified.</key>
 	<string>Mesej ini tidak dapat disahkan.</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>Mesej ini membenamkan borang kata laluan atau kelayakan.</string>
 	<key>This message is too long.</key>
 	<string>Kandungan terlalu panjang.</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>Belum disahkan</string>
 	<key>Unconfirmed proposals</key>
 	<string>Cadangan yang tidak disahkan</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>Domain tidak dijangka %2$@ menghantar e-mel ke alias khusus anda %1$@.</string>
 	<key>Unidentified app or website</key>
 	<string>Aplikasi atau laman web tidak dikenal pasti</string>
 	<key>Unknown sender</key>

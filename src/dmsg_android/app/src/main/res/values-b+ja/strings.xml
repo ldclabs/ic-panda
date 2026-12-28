@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"プライベートワークスペースを開く"</string>
     <string name="widget_title" formatted="false">"dMsg ワークスペース"</string>
     <string name="without_backup" formatted="false">"クラウドバックアップなし"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"不審なリンク、フォーム、または危険な添付ファイルが検出されました。パスワードの入力や不明なファイルの開封は避けてください。"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"リンクの表示は %1$s ですが、実際の遷移先は %2$s です。"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"送信元ドメイン %1$s が連絡先ドメイン %2$s に酷似しています（なりすましの疑い）。"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"送信者は %1$s を名乗っていますが、無関係なドメイン %2$s から送信されています。"</string>
+    <string name="email_guard_password_form" formatted="false">"このメールにはパスワードまたは認証情報の入力フォームが埋め込まれています。"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"危険または偽装された添付ファイルが検出されました: %1$s。"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"想定外のドメイン %2$s から専用エイリアス %1$s 宛てにメールが届きました。"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"迷惑メールの疑い"</string>
+    <string name="email_guard_mark_spam" formatted="false">"迷惑メールとして報告"</string>
+    <string name="email_guard_not_spam" formatted="false">"迷惑メールではない"</string>
     <plurals name="create_links">
         <item quantity="other">"リンクを %1$s 件作成"</item>
     </plurals>

@@ -6,9 +6,19 @@ const val LOCAL_ACCOUNT = "00000000000000000000"
 
 data class SavedAccount(val id: String, val device: String, val current: Boolean, val bound: Boolean, val quickUnlock: Boolean, val moved: Boolean, val lastLogin: ULong?)
 data class LocalContent(val versions: ULong, val bytes: ULong, val unbacked: ULong, val unbackedBytes: ULong, val pending: ULong, val lastSync: ULong?)
-data class MailAutomation(val send: Boolean, val replay: Boolean, val evict: Boolean)
+data class MailAutomation(
+    val send: Boolean,
+    val replay: Boolean,
+    val evict: Boolean,
+    val foldSuspectedSpam: Boolean = true,
+)
 internal fun parseMailAutomation(value: JsonObject) =
-    MailAutomation(value.requiredFlag("send"), value.requiredFlag("replay"), value.requiredFlag("evict"))
+    MailAutomation(
+        send = value.requiredFlag("send"),
+        replay = value.requiredFlag("replay"),
+        evict = value.requiredFlag("evict"),
+        foldSuspectedSpam = value.flag("fold_suspected_spam", true),
+    )
 data class DisplayCacheUsage(
     val bytes: ULong, val domains: Int, val mailBytes: ULong, val clearable: ULong,
     val automation: MailAutomation? = null, val cleared: ULong? = null,

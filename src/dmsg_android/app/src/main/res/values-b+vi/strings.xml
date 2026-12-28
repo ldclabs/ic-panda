@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Mở không gian làm việc riêng tư"</string>
     <string name="widget_title" formatted="false">"Không gian làm việc dMsg"</string>
     <string name="without_backup" formatted="false">"Không có bản sao lưu đám mây"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Phát hiện liên kết, biểu mẫu hoặc tệp đính kèm đáng ngờ. Không nhập mật khẩu hoặc mở tệp không đáng tin cậy."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Liên kết hiển thị %1$s nhưng thực tế dẫn đến %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Tên miền người gửi %1$s rất giống tên miền liên hệ %2$s của bạn (nghi giả mạo)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Người gửi tự nhận là %1$s từ tên miền không liên quan %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"Email này nhúng biểu mẫu thu thập mật khẩu hoặc thông tin đăng nhập."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Nghi là thư rác"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Đánh dấu là thư rác"</string>
+    <string name="email_guard_not_spam" formatted="false">"Không phải thư rác"</string>
     <plurals name="create_links">
         <item quantity="other">"Tạo %1$s liên kết"</item>
     </plurals>

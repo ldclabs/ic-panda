@@ -50,6 +50,8 @@
 	<string>下载会话是一次取回授权，并非文件读取次数。到期或撤销不能删除已保存的副本。</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>已存在同名文件或文件夹。</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>链接表面显示为 %1$@，实际指向 %2$@。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>原生地址的 L1 只承诺一台设备的钥匙，因此本设备需要自己的新地址，并把币转过去。每一步都是需要成员批准的提案。</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>由 dMsg 管理</string>
 	<key>Mark as read</key>
 	<string>标记为已读</string>
+	<key>Mark as spam</key>
+	<string>标记为垃圾邮件</string>
 	<key>Mark as unread</key>
 	<string>标为未读</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>尚未发布</string>
 	<key>Not registered</key>
 	<string>未注册</string>
+	<key>Not spam</key>
+	<string>非垃圾邮件</string>
 	<key>Not verified</key>
 	<string>未验签</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>收回后该前缀的新邮件将不再投递到对方邮箱；对方邮箱中已收到的历史加密邮件不受影响。</string>
 	<key>Rich text</key>
 	<string>富文本</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>检测到高危或伪装后缀附件：%@。</string>
 	<key>Role</key>
 	<string>角色</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>发送者账号</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>发件人声称为 %1$@，但实际来自无关域名 %2$@。</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>发件域名 %1$@ 与你的往来联系人域名 %2$@ 高度相似（疑似仿冒诈骗）。</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>不满足此条件的发件服务器将无法投递邮件。</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>订阅会自动续费，除非你在 Apple 账号设置中取消。删除 dMsg 账号不会取消 Apple 订阅。</string>
 	<key>Suggested fee</key>
 	<string>建议费用</string>
+	<key>Suspected spam</key>
+	<string>疑似垃圾邮件</string>
 	<key>Suspended</key>
 	<string>已暂停</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>检测到可疑链接、表单或高危附件。请勿输入密码或打开不受信任的文件。</string>
 	<key>Sweep path</key>
 	<string>扫币路径</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>此登录身份属于另一个账号。请选择其他登录方式。</string>
 	<key>This message could not be verified.</key>
 	<string>无法验证这条消息。</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>此邮件内嵌了密码或凭据采集表单。</string>
 	<key>This message is too long.</key>
 	<string>内容过长。</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>未确认</string>
 	<key>Unconfirmed proposals</key>
 	<string>未确认提案</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>未知域名 %2$@ 向你的专用隐私别名 %1$@ 发送了可疑邮件。</string>
 	<key>Unidentified app or website</key>
 	<string>无法识别的 App 或网站</string>
 	<key>Unknown sender</key>

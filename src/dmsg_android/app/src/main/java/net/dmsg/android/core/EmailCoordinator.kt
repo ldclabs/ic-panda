@@ -15,6 +15,27 @@ data class EmailSpoofWarningDetail(
     val recipient: String? = null,
 )
 
+data class EmailMailGuardReason(
+    val code: String,
+    val params: List<String> = emptyList(),
+)
+
+data class EmailMailGuard(
+    val phishingLevel: String = "none",
+    val phishingScoreBp: Int = 0,
+    val reasons: List<EmailMailGuardReason> = emptyList(),
+    val spamFlagged: Boolean = false,
+    val spamProbabilityBp: Int = 0,
+    val learnedSamples: Int = 0,
+    val userVerdict: String? = null,
+) {
+    val hasPhishingWarning: Boolean
+        get() = userVerdict != "not_spam" && (phishingLevel == "high" || phishingLevel == "medium")
+
+    val isSuspectedSpam: Boolean
+        get() = userVerdict != "not_spam" && (userVerdict == "spam" || spamFlagged)
+}
+
 data class EmailAiAttribution(
     val subjectKind: String,
     val delegationRefHex: String? = null,
@@ -58,11 +79,16 @@ data class EmailSummary(
     val isBccCopy: Boolean = false,
     /** External recipients whose mail service returned this sent message. */
     val bounced: List<String> = emptyList(),
+    val mailGuard: EmailMailGuard? = null,
 ) {
     val outgoing: Boolean get() = source == "sent" || folder == "sent"
+    val hasPhishingWarning: Boolean get() = mailGuard?.hasPhishingWarning == true
+    val isSuspectedSpam: Boolean get() = mailGuard?.isSuspectedSpam == true
+    val hasSecurityWarning: Boolean get() = spoofWarnings.isNotEmpty() || spoofWarningDetails.isNotEmpty() || hasPhishingWarning
     val legacyReceived: Boolean get() = emailId.startsWith("legacy:")
     val legacySent: Boolean get() = emailId.startsWith("legacy-sent:")
     val legacy: Boolean get() = securityTier == "legacy_letter" || legacyReceived || legacySent
+    val canGuardFeedback: Boolean get() = !outgoing && !legacy
     val canMarkRead: Boolean get() = folder != "screener" && !legacySent
     val canArchive: Boolean get() = folder != "screener" && !legacySent
     val canTrash: Boolean get() = folder != "screener" && !legacyReceived && !legacySent && folder != "trash"
@@ -441,6 +467,30 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
         wireFormat = row.text("wire_format"),
         isBccCopy = row.flag("is_bcc_copy", false),
         bounced = (row["bounced"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
+        mailGuard = (row["mail_guard"] as? JsonObject)?.let(::parseEmailMailGuard),
+    )
+}
+
+fun parseEmailMailGuard(obj: JsonObject): EmailMailGuard {
+    val phishing = obj["phishing"] as? JsonObject
+    val spam = obj["spam"] as? JsonObject
+    val reasons = (phishing?.get("reasons") as? JsonArray).orEmpty().mapNotNull { item ->
+        val r = item as? JsonObject ?: return@mapNotNull null
+        r.text("code")?.let { code ->
+            val params = (r["params"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .orEmpty()
+            EmailMailGuardReason(code = code, params = params)
+        }
+    }
+    return EmailMailGuard(
+        phishingLevel = phishing?.text("level") ?: "none",
+        phishingScoreBp = phishing?.int("score_bp") ?: 0,
+        reasons = reasons,
+        spamFlagged = spam?.flag("flagged", false) ?: false,
+        spamProbabilityBp = spam?.int("probability_bp") ?: 0,
+        learnedSamples = spam?.int("learned_samples") ?: 0,
+        userVerdict = obj.text("user_verdict"),
     )
 }
 
@@ -890,6 +940,18 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
             core.emailPqmailForgetPin(address)
         }, key = "email:pqmail-forget-pin") {
             detail.value()?.summary?.emailId?.let { id -> loadDetail(id) }
+            onDone()
+        }
+    }
+
+    fun guardFeedback(emailId: String, verdict: String, onDone: () -> Unit = {}) {
+        client.perform({ core ->
+            parseEmailMailGuard(core.emailGuardFeedback(emailId, verdict).decode().objectValue())
+        }, key = "email:guard:$emailId") { updated ->
+            browse(lastFolder, lastQuery, syncRemote = false)
+            detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
+                detail.accept(detail.begin(), current.copy(summary = current.summary.copy(mailGuard = updated)))
+            }
             onDone()
         }
     }

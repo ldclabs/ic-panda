@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"Ouvrir l’espace privé"</string>
     <string name="widget_title" formatted="false">"Espace de travail dMsg"</string>
     <string name="without_backup" formatted="false">"Sans sauvegarde dans le cloud"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Liens, formulaires ou pièces jointes suspects détectés. Ne saisissez aucun mot de passe et n’ouvrez pas les fichiers non fiables."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Un lien affiche %1$s mais mène en réalité vers %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Le domaine expéditeur %1$s ressemble fortement au domaine connu %2$s (usurpation possible)."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"L’expéditeur prétend être %1$s depuis le domaine non affilié %2$s."</string>
+    <string name="email_guard_password_form" formatted="false">"Ce message intègre un formulaire de mot de passe ou d’identifiants."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Pièce jointe risquée ou déguisée détectée : %1$s."</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Le domaine inattendu %2$s a écrit à votre alias dédié %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Spam suspecté"</string>
+    <string name="email_guard_mark_spam" formatted="false">"Marquer comme spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"Non-spam"</string>
     <plurals name="create_links">
         <item quantity="one">"Créer %1$s lien"</item>
         <item quantity="other">"Créer %1$s liens"</item>

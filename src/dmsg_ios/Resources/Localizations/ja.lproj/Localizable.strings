@@ -50,6 +50,8 @@
 	<string>ダウンロード セッションは取得許可であり、ファイルの読み取り数ではありません。有効期限または取り消しによって、すでに保存されているコピーを消去することはできません。</string>
 	<key>A file or folder with this name already exists.</key>
 	<string>同じ名前のファイルまたはフォルダがすでに存在します。</string>
+	<key>A link displays %1$@ but actually leads to %2$@.</key>
+	<string>リンクの表示は %1$@ ですが、実際の遷移先は %2$@ です。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>ネイティブアドレスの L1 は 1 台のデバイスのキーに結び付いているため、このデバイス用の新しいアドレスを作り、そこへコインを移します。各手順はメンバーが承認する提案です。</string>
 	<key>A product of ICPanda DAO.</key>
@@ -1904,6 +1906,8 @@
 	<string>dMsg が管理する項目</string>
 	<key>Mark as read</key>
 	<string>既読としてマークする</string>
+	<key>Mark as spam</key>
+	<string>迷惑メールとして報告</string>
 	<key>Mark as unread</key>
 	<string>未読にする</string>
 	<key>Mark as verified</key>
@@ -2188,6 +2192,8 @@
 	<string>未公開</string>
 	<key>Not registered</key>
 	<string>未登録</string>
+	<key>Not spam</key>
+	<string>迷惑メールではない</string>
 	<key>Not verified</key>
 	<string>Not verified</string>
 	<key>Note</key>
@@ -3102,6 +3108,8 @@
 	<string>取り消すと、このプレフィックス宛ての新規メールはそのアカウントへ配信されなくなります。既存の受信メールは残ります。</string>
 	<key>Rich text</key>
 	<string>リッチテキスト</string>
+	<key>Risky or disguised attachment detected: %@.</key>
+	<string>危険または偽装された添付ファイルが検出されました: %@。</string>
 	<key>Role</key>
 	<string>役割</string>
 	<key>Rotate email key</key>
@@ -3326,6 +3334,10 @@
 	<string>送信者アカウント</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Sender claims to be %1$@ from unrelated domain %2$@.</key>
+	<string>送信者は %1$@ を名乗っていますが、無関係なドメイン %2$@ から送信されています。</string>
+	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
+	<string>送信元ドメイン %1$@ が連絡先ドメイン %2$@ に酷似しています（なりすましの疑い）。</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>条件を満たさない送信元からのメールは届きません。</string>
 	<key>Sending</key>
@@ -3582,8 +3594,12 @@
 	<string>Apple アカウント設定でキャンセルしない限り、サブスクリプションは自動的に更新されます。 dMsg アカウントを削除しても、Apple サブスクリプションはキャンセルされません。</string>
 	<key>Suggested fee</key>
 	<string>推奨手数料</string>
+	<key>Suspected spam</key>
+	<string>迷惑メールの疑い</string>
 	<key>Suspended</key>
 	<string>一時停止中</string>
+	<key>Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.</key>
+	<string>不審なリンク、フォーム、または危険な添付ファイルが検出されました。パスワードの入力や不明なファイルの開封は避けてください。</string>
 	<key>Sweep path</key>
 	<string>移動経路</string>
 	<key>Sweep the old address</key>
@@ -3870,6 +3886,8 @@
 	<string>このログイン方法は別のアカウントに登録されています。他のログイン方法を選んでください。</string>
 	<key>This message could not be verified.</key>
 	<string>このメッセージは確認できませんでした。</string>
+	<key>This message embeds a password or credential form.</key>
+	<string>このメールにはパスワードまたは認証情報の入力フォームが埋め込まれています。</string>
 	<key>This message is too long.</key>
 	<string>内容が長すぎます。</string>
 	<key>This only hides this exact finding and revision on this device. It does not repair a credential or dismiss future changes.</key>
@@ -4014,6 +4032,8 @@
 	<string>未承認</string>
 	<key>Unconfirmed proposals</key>
 	<string>未確認の提案</string>
+	<key>Unexpected domain %2$@ sent mail to your dedicated alias %1$@.</key>
+	<string>想定外のドメイン %2$@ から専用エイリアス %1$@ 宛てにメールが届きました。</string>
 	<key>Unidentified app or website</key>
 	<string>識別できないアプリまたはウェブサイト</string>
 	<key>Unknown sender</key>

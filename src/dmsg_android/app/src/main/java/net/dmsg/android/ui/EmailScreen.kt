@@ -86,6 +86,7 @@ fun EmailScreen(
     var selectMode by remember(folder, query, searchAll, state.epoch) { mutableStateOf(false) }
     var selection by remember(folder, query, searchAll, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
     var revealedId by remember(folder, query, state.epoch) { mutableStateOf<String?>(null) }
+    var showSuspectedSpam by remember(folder, state.epoch) { mutableStateOf(false) }
     val selecting = selectMode || selection.isNotEmpty()
     val batchBusy = state.working("email:batch")
     val haptics = LocalHapticFeedback.current
@@ -520,8 +521,37 @@ fun EmailScreen(
                     )
                 }
             } else {
-                items(items, key = { it.emailId }, contentType = { "email-row" }) { item ->
-                    val sender = item.authorName?.takeUnless { item.outgoing || item.spoofWarnings.isNotEmpty() } ?: item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
+                val foldActive = !searching &&
+                    (folder == EmailFolderTab.SCREENER || folder == EmailFolderTab.INBOX) &&
+                    counts.automation?.foldSuspectedSpam != false
+                val primaryItems = if (foldActive) {
+                    items.filter { !it.isSuspectedSpam || it.emailId == selectedId || it.emailId in selection }
+                } else items
+                val foldedSpamItems = if (foldActive) {
+                    items.filter { it.isSuspectedSpam && it.emailId != selectedId && it.emailId !in selection }
+                } else emptyList()
+                val expandSpam = showSuspectedSpam || primaryItems.isEmpty()
+                val displayedRows = if (expandSpam) primaryItems + foldedSpamItems else primaryItems
+                val firstFoldedId = if (expandSpam) foldedSpamItems.firstOrNull()?.emailId else null
+
+                if (!expandSpam && foldedSpamItems.isNotEmpty() && primaryItems.isEmpty()) {
+                    // Handled above via expandSpam = true when primaryItems is empty.
+                }
+
+                items(displayedRows, key = { it.emailId }, contentType = { "email-row" }) { item ->
+                    if (item.emailId == firstFoldedId && primaryItems.isNotEmpty()) {
+                        TextButton(
+                            onClick = { showSuspectedSpam = false },
+                            modifier = Modifier.fillMaxWidth().testTag("email-suspected-spam-toggle"),
+                        ) {
+                            Icon(Icons.Outlined.ExpandLess, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(str(R.string.email_guard_suspected_spam) + " · " + localizedNumber(foldedSpamItems.size.toLong()))
+                        }
+                    }
+                    val sender = item.authorName?.takeUnless { item.outgoing || item.hasSecurityWarning }
+                        ?: (if (item.hasSecurityWarning) item.authorMailbox else null)
+                        ?: item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
                     val subject = item.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
                     val snippet = if (item.legacyBodyUnrecoverable) str(R.string.email_legacy_unrecoverable_short) else item.snippet
                     val active = selectedId == item.emailId
@@ -681,6 +711,9 @@ fun EmailScreen(
                                         )
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (item.hasPhishingWarning) {
+                                            Icon(Icons.Outlined.ErrorOutline, str(R.string.email_guard_phishing_banner), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
+                                        }
                                         if (item.hasAttachments) Icon(Icons.Outlined.AttachFile, str(R.string.text_attachments_be5733e), Modifier.size(14.dp))
                                         if (item.starred) Icon(Icons.Outlined.Star, str(R.string.mail_starred), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                         if (item.securityTier == "dmsg_e2ee_classic") {
@@ -694,6 +727,18 @@ fun EmailScreen(
                                 }
                             },
                         )
+                    }
+                }
+                if (!expandSpam && foldedSpamItems.isNotEmpty()) {
+                    item(key = "suspected-spam-toggle") {
+                        TextButton(
+                            onClick = { showSuspectedSpam = true },
+                            modifier = Modifier.fillMaxWidth().testTag("email-suspected-spam-toggle"),
+                        ) {
+                            Icon(Icons.Outlined.ExpandMore, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(str(R.string.email_guard_suspected_spam) + " · " + localizedNumber(foldedSpamItems.size.toLong()))
+                        }
                     }
                 }
                 if (hasMore) item(key = "more") {
@@ -882,7 +927,9 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
         ReadFeedback(detailState) { client.email.loadDetail(emailId, allowRemoteImages) }
         if (detail != null) {
             val summary = detail.summary
-            val sender = summary.authorName?.takeIf { summary.spoofWarnings.isEmpty() } ?: summary.from.ifBlank { summary.senderAccount ?: summary.mailFrom ?: str(R.string.email_unknown_sender) }
+            val sender = summary.authorName?.takeIf { !summary.hasSecurityWarning }
+                ?: (if (summary.hasSecurityWarning) summary.authorMailbox else null)
+                ?: summary.from.ifBlank { summary.senderAccount ?: summary.mailFrom ?: str(R.string.email_unknown_sender) }
 
             if (canShowThread && (threadState is ReadState.Failed || threadState is ReadState.Stale)) {
                 ReadFeedback(threadState) { client.email.loadThread(emailId) }
@@ -976,25 +1023,66 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 }
             }
 
-            if (summary.spoofWarningDetails.isNotEmpty()) {
-                summary.spoofWarningDetails.forEach { warning ->
-                    val warningCopy = when (warning.kind) {
-                        "outer_from_mismatch" -> str(
-                            R.string.email_spoof_outer_from_mismatch,
-                            warning.outerFrom.orEmpty().ifBlank { "—" },
-                            warning.signedFrom.orEmpty().ifBlank { "—" },
+            val warningLines = buildList {
+                if (summary.spoofWarningDetails.isNotEmpty()) {
+                    summary.spoofWarningDetails.forEach { warning ->
+                        add(
+                            when (warning.kind) {
+                                "outer_from_mismatch" -> str(
+                                    R.string.email_spoof_outer_from_mismatch,
+                                    warning.outerFrom.orEmpty().ifBlank { "—" },
+                                    warning.signedFrom.orEmpty().ifBlank { "—" },
+                                )
+                                "resealed_forward_detected" -> str(R.string.email_spoof_resealed_forward)
+                                "dmarc_failed" -> str(if (detail.authentication["DMARC"] == "none") R.string.email_spoof_no_dmarc else R.string.email_spoof_warning)
+                                else -> str(R.string.email_spoof_warning)
+                            }
                         )
-                        "resealed_forward_detected" -> str(R.string.email_spoof_resealed_forward)
-                        "dmarc_failed" -> str(if (detail.authentication["DMARC"] == "none") R.string.email_spoof_no_dmarc else R.string.email_spoof_warning)
-                        else -> str(R.string.email_spoof_warning)
                     }
-                    Notice(text = warningCopy, warning = true)
+                } else if (summary.spoofWarnings.isNotEmpty()) {
+                    add(str(R.string.email_spoof_warning))
                 }
-            } else if (summary.spoofWarnings.isNotEmpty()) {
-                Notice(text = str(R.string.email_spoof_warning), warning = true)
-            }
+                if (summary.hasPhishingWarning) {
+                    add(str(R.string.email_guard_phishing_banner))
+                    summary.mailGuard?.reasons.orEmpty().forEach { reason ->
+                        val p0 = reason.params.getOrNull(0)?.takeIf(String::isNotBlank) ?: "—"
+                        val p1 = reason.params.getOrNull(1)?.takeIf(String::isNotBlank) ?: "—"
+                        add(
+                            when (reason.code) {
+                                "link_text_mismatch" -> str(R.string.email_guard_link_mismatch, p0, p1)
+                                "lookalike_correspondent_domain" -> str(R.string.email_guard_lookalike_contact, p0, p1)
+                                "brand_impersonation" -> str(R.string.email_guard_brand_impersonation, p0, p1)
+                                "html_password_form" -> str(R.string.email_guard_password_form)
+                                "double_extension_attachment", "risky_executable_attachment", "html_attachment" ->
+                                    str(R.string.email_guard_risky_attachment, p0)
+                                "alias_unexpected_domain" -> str(R.string.email_guard_alias_unexpected, p0, p1)
+                                else -> str(R.string.email_guard_phishing_banner)
+                            }
+                        )
+                    }
+                } else if (summary.isSuspectedSpam) {
+                    add(str(R.string.email_guard_suspected_spam))
+                }
+                if (summary.bounced.isNotEmpty()) {
+                    add(partlyDelivered(summary.bounced))
+                }
+            }.distinct()
 
-            if (summary.bounced.isNotEmpty()) Notice(text = partlyDelivered(summary.bounced), warning = true)
+            if (warningLines.isNotEmpty()) {
+                val showNotSpam = summary.canGuardFeedback && (summary.hasPhishingWarning || summary.isSuspectedSpam)
+                Notice(
+                    text = warningLines.joinToString("\n"),
+                    warning = true,
+                    action = if (showNotSpam) ({
+                        TextButton(
+                            enabled = !busy,
+                            onClick = { client.email.guardFeedback(summary.emailId, "not_spam") },
+                        ) {
+                            Text(str(R.string.email_guard_not_spam))
+                        }
+                    }) else null,
+                )
+            }
 
             if (summary.folder == "screener") {
                 DetailCard {
@@ -1159,7 +1247,8 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
     val hasMore = summary != null && (
         (canReply && (detail.cc.isNotEmpty() || summary.to.size > 1 || summary.isBccCopy)) ||
         summary.canStar ||
-        summary.canMarkRead
+        summary.canMarkRead ||
+        summary.canGuardFeedback
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -1199,6 +1288,16 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
                                         client.email.mark(summary.emailId, read = !summary.read) { if (summary.read) leaveMessage() }
                                     })
                             }
+                            if (summary.canGuardFeedback) {
+                                val clearWarn = summary.hasPhishingWarning || summary.isSuspectedSpam
+                                DropdownMenuItem(
+                                    text = { Text(str(if (clearWarn) R.string.email_guard_not_spam else R.string.email_guard_mark_spam)) },
+                                    onClick = {
+                                        open = false
+                                        client.email.guardFeedback(summary.emailId, if (clearWarn) "not_spam" else "spam")
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -1223,9 +1322,11 @@ private fun ThreadRows(rows: List<EmailSummary>, showAll: Boolean, expand: () ->
                 Text(str(R.string.text_show_more_items_688023e) + " · " + localizedNumber((rows.size - 2).toLong()))
             }
         }
-        val sender = item.authorName?.takeIf { item.spoofWarnings.isEmpty() } ?: item.from.ifBlank {
-            item.senderAccount ?: item.mailFrom ?: str(R.string.email_unknown_sender)
-        }
+        val sender = item.authorName?.takeIf { !item.hasSecurityWarning }
+            ?: (if (item.hasSecurityWarning) item.authorMailbox else null)
+            ?: item.from.ifBlank {
+                item.senderAccount ?: item.mailFrom ?: str(R.string.email_unknown_sender)
+            }
         ListItem(headlineContent = { Text(sender) },
             supportingContent = { Text(item.snippet, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingContent = { Avatar(sender, item.senderAccount ?: item.from) },

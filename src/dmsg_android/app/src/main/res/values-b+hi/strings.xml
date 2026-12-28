@@ -2527,6 +2527,16 @@
     <string name="widget_open" formatted="false">"निजी कार्यक्षेत्र खोलें"</string>
     <string name="widget_title" formatted="false">"dMsg कार्यक्षेत्र"</string>
     <string name="without_backup" formatted="false">"क्लाउड बैकअप के बिना"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"संदिग्ध लिंक, फ़ॉर्म या अटैचमेंट मिले हैं। पासवर्ड दर्ज न करें और अविश्वसनीय फ़ाइलें न खोलें।"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"एक लिंक %1$s दिखाता है लेकिन वास्तव में %2$s पर ले जाता है।"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"प्रेषक डोमेन %1$s आपके संपर्क डोमेन %2$s से बहुत मिलता-जुलता है (संभावित प्रतिरूपण)।"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"प्रेषक असंबंधित डोमेन %2$s से %1$s होने का दावा करता है।"</string>
+    <string name="email_guard_password_form" formatted="false">"इस संदेश में पासवर्ड या क्रेडेंशियल फ़ॉर्म एम्बेड किया गया है।"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"जोखिम भरा या छद्म अटैचमेंट मिला: %1$s।"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"अनपेक्षित डोमेन %2$s ने आपके समर्पित उपनाम %1$s पर मेल भेजा है।"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"संदिग्ध स्पैम"</string>
+    <string name="email_guard_mark_spam" formatted="false">"स्पैम के रूप में चिह्नित करें"</string>
+    <string name="email_guard_not_spam" formatted="false">"स्पैम नहीं है"</string>
     <plurals name="create_links">
         <item quantity="other">"%1$s लिंक बनाएँ"</item>
         <item quantity="one">"%1$s लिंक बनाएँ"</item>

@@ -2779,6 +2779,7 @@ fn apply_incoming_row(
         wire_format,
         is_bcc_copy,
         bounced: Vec::new(),
+        mail_guard: None,
     };
     if resealed {
         flag_resealed_forward(&mut summary);
@@ -2803,6 +2804,15 @@ fn apply_incoming_row(
             && c.email_body_generation() == cache_generation
             && !c.body_evicted(email_id)?,
     };
+    if let Some(prev_guard) = cached
+        .as_ref()
+        .and_then(|prev| prev.summary.mail_guard.clone())
+        .filter(|g| g.body_evaluated && body_opt.is_none())
+    {
+        item.summary.mail_guard = Some(prev_guard);
+    } else {
+        item.summary.mail_guard = c.evaluate_item_guard(&item, body_opt.as_ref())?;
+    }
     if item.body_cached
         && let Some(body) = &body_opt
     {
@@ -3007,6 +3017,7 @@ fn sent_cache_item(
         },
         is_bcc_copy: false,
         bounced: Vec::new(),
+        mail_guard: None,
     };
     Ok(CachedEmailItem {
         summary,
@@ -3361,6 +3372,7 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
             };
 
             cached.body_cached = true;
+            cached.summary.mail_guard = c.evaluate_item_guard(&cached, Some(&body))?;
             c.workspace.store.atomic(|_| {
                 c.save_cached_email_body(email_id, &body)?;
                 c.save_cached_email(&cached)?;
@@ -3460,11 +3472,24 @@ async fn decide_screener_inner<H: Hold>(
             };
             if decision == "allow" {
                 if let Some(mut item) = c.load_cached_email(email_id)? {
+                    let body = c
+                        .load_cached_email_body_selective(email_id, Some(false))?
+                        .map(|(b, _)| b);
                     item.summary.folder = "inbox".into();
                     item.summary.expires_at = None;
+                    item.summary.mail_guard =
+                        c.record_screener_guard_decision(&item, body.as_ref(), "allow")?;
                     c.save_cached_email(&item)?;
                 }
             } else {
+                if decision == "block"
+                    && let Some(item) = c.load_cached_email(email_id)?
+                {
+                    let body = c
+                        .load_cached_email_body_selective(email_id, Some(false))?
+                        .map(|(b, _)| b);
+                    let _ = c.record_screener_guard_decision(&item, body.as_ref(), "block");
+                }
                 c.delete_cached_email(email_id)?;
             }
             if project_notice {
