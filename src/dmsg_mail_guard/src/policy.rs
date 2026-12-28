@@ -134,7 +134,7 @@ pub fn evaluate_with_context(
         body_evaluated: msg.body_present,
         phishing,
         spam,
-        user_verdict,
+        user_verdict: user_verdict.filter(|label| *label != FeedbackLabel::Allowed),
     }
 }
 
@@ -149,7 +149,10 @@ fn evaluate_spam_track(
     pretrained_model: Option<&DmgModel>,
 ) -> SpamAssessment {
     // 1. Explicit user override on this exact email always wins on the spam track.
-    if user_verdict == Some(FeedbackLabel::NotSpam) {
+    if matches!(
+        user_verdict,
+        Some(FeedbackLabel::NotSpam | FeedbackLabel::Allowed)
+    ) {
         return SpamAssessment {
             level: RiskLevel::None,
             probability_bps: 0,
@@ -205,9 +208,11 @@ fn evaluate_spam_track(
         && is_builtin_dmarc_trusted(&sender.address);
 
     // 4. Online personal CRDT learner score.
+    let protected =
+        builtin_dmarc_trusted || is_domain_self_consistent_transactional(msg, extracted, phishing);
     let online_score = online_state.and_then(|(state, salt)| {
         let sketch = extract_online_sketch(salt, extracted);
-        state.score_spam(&sketch)
+        state.score_spam_with_protection(&sketch, protected)
     });
 
     // If the user explicitly trained their personal learner to dislike this sender/template, honor it!
@@ -230,8 +235,7 @@ fn evaluate_spam_track(
 
     // 5. Domain-Self-Consistent Transactional Guardrail:
     // Protects legitimate verification codes, receipts, and e-invoices from unknown startups & Chinese merchants.
-    let domain_self_consistent = is_domain_self_consistent_transactional(msg, extracted, phishing);
-    if builtin_dmarc_trusted || domain_self_consistent {
+    if protected {
         return SpamAssessment {
             level: RiskLevel::None,
             probability_bps: online_score.map_or(0, |(b, _)| b.min(4_500)),

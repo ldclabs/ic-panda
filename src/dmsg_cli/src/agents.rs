@@ -182,6 +182,21 @@ fn refused(error: &Error) -> Value {
     json!({"error": {"code": error_code(error), "message": error.to_string()}})
 }
 
+/// Both tools use the verdict from the same local read as the requested parts.
+fn agent_mail_guard(
+    summary: &dmsg_client::email::EmailMessageSummary,
+) -> Result<Option<dmsg_mail_guard::RedactedAgentGuard>> {
+    ensure(summary.folder != "screener", Error::Forbidden)?;
+    let guard = summary.mail_guard.as_ref().map(|g| g.redacted_for_agent());
+    ensure(
+        guard
+            .as_ref()
+            .is_none_or(|g| g.phishing_level < dmsg_mail_guard::RiskLevel::High),
+        Error::Forbidden,
+    )?;
+    Ok(guard)
+}
+
 impl Daemon {
     /// The same scope and pause checks as an agent's own Mail call. A
     /// locked device can receive only for an explicitly resident agent.
@@ -1066,14 +1081,7 @@ impl Daemon {
                 return h
                     .with(|c| {
                         let detail = c.email_get_local(&email_id, false)?;
-                        ensure(detail.summary.folder != "screener", Error::Forbidden)?;
-                        let redacted_guard = c.email_guard_for_agent(&email_id)?;
-                        if let Some(ref g) = redacted_guard {
-                            ensure(
-                                g.phishing_level < dmsg_mail_guard::RiskLevel::High,
-                                Error::Forbidden,
-                            )?;
-                        }
+                        let redacted_guard = agent_mail_guard(&detail.summary)?;
                         Ok(json!({
                             "email_id": detail.summary.email_id,
                             "from": detail.summary.from,
@@ -1105,13 +1113,7 @@ impl Daemon {
                 return h
                     .with(|c| {
                         let detail = c.email_get_local(&email_id, false)?;
-                        ensure(detail.summary.folder != "screener", Error::Forbidden)?;
-                        if let Some(ref g) = c.email_guard_for_agent(&email_id)? {
-                            ensure(
-                                g.phishing_level < dmsg_mail_guard::RiskLevel::High,
-                                Error::Forbidden,
-                            )?;
-                        }
+                        agent_mail_guard(&detail.summary)?;
                         let att = detail.attachments.get(part_index).ok_or(Error::NotFound)?;
                         let bytes = dmsg_client::codec::unb64(
                             att.data_b64.as_deref().ok_or(Error::NotFound)?,
@@ -2230,13 +2232,6 @@ mod tests {
             )
             .unwrap();
             cli.test_clear_mail_guard(&legacy_cache_id).unwrap();
-            assert!(
-                cli.email_get_local(&legacy_cache_id, false)
-                    .unwrap()
-                    .summary
-                    .mail_guard
-                    .is_none()
-            );
             cli.capability_grant(
                 "cli",
                 &agent.agent_id,

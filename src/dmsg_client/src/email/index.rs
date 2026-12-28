@@ -12,6 +12,8 @@ use zeroize::Zeroize;
 pub(crate) struct Header {
     pub(super) summary: EmailMessageSummary,
     pub(super) links: Vec<String>,
+    /// Sent Cc/Bcc belong to the correspondence graph, never the list or search projection.
+    sent_copies: Vec<String>,
     /// Subject, sender, receiving address, recipients and snippet, prepared by
     /// the first search that reaches this row.
     texts: OnceLock<[PreparedText; 5]>,
@@ -30,6 +32,7 @@ impl Drop for Header {
             guard.zeroize();
         }
         self.links.zeroize();
+        self.sent_copies.zeroize();
     }
 }
 
@@ -38,8 +41,19 @@ impl Header {
         Self {
             summary,
             links,
+            sent_copies: Vec::new(),
             texts: OnceLock::new(),
         }
+    }
+
+    fn from_item(item: &CachedEmailItem) -> Self {
+        let mut header = Self::new(item.summary.clone(), item.thread_links());
+        if header.summary.source == "sent" {
+            header
+                .sent_copies
+                .extend(item.cc.iter().chain(&item.bcc).cloned());
+        }
+        header
     }
 
     fn matches(&self, query: &Query) -> Option<EmailSearchHit> {
@@ -120,7 +134,7 @@ impl Rows {
                 .insert(id.into());
         }
         if header.summary.source == "sent" {
-            for raw_to in &header.summary.to {
+            for raw_to in header.summary.to.iter().chain(&header.sent_copies) {
                 let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
                 if !parsed.address.is_empty() {
                     *self.sent_recipients.entry(parsed.address).or_default() += 1;
@@ -142,7 +156,7 @@ impl Rows {
             return;
         };
         if old.summary.source == "sent" {
-            for raw_to in &old.summary.to {
+            for raw_to in old.summary.to.iter().chain(&old.sent_copies) {
                 let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
                 if !parsed.address.is_empty()
                     && let Some(cnt) = self.sent_recipients.get_mut(&parsed.address)
@@ -226,10 +240,7 @@ impl EmailIndex {
         let mut guard = self.rows();
         match guard.as_mut() {
             Some(rows) if rows.rollbacks == rollbacks => match item {
-                Some(item) => {
-                    let header = Header::new(item.summary.clone(), item.thread_links());
-                    rows.insert(id, header);
-                }
+                Some(item) => rows.insert(id, Header::from_item(item)),
                 None => rows.remove(id),
             },
             _ => *guard = None,
@@ -287,10 +298,7 @@ impl Client {
             for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
                 let id = &key[EMAIL_ITEM_PREFIX.len()..];
                 match self.load_cached_email(id) {
-                    Ok(Some(item)) => {
-                        let links = item.thread_links();
-                        rows.insert(id, Header::new(item.summary, links));
-                    }
+                    Ok(Some(item)) => rows.insert(id, Header::from_item(&item)),
                     Ok(None) => {}
                     Err(error) if unreadable(&error) => {}
                     Err(error) => return Err(error),

@@ -245,7 +245,8 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     if let Some(raw_href) = extract_attr(attrs_raw, "href") {
                         let href = strip_controls(&decode_html_entities(&raw_href));
                         if !href.is_empty() {
-                            if tag_name == "area" || self_closing {
+                            // An unquoted href often ends in '/'. HTML anchors are not void elements.
+                            if tag_name == "area" {
                                 let alt = extract_attr(attrs_raw, "alt")
                                     .map(|v| decode_html_entities(&v))
                                     .unwrap_or_default();
@@ -549,7 +550,7 @@ fn extract_attr(attrs: &str, target_name: &str) -> Option<String> {
 
 fn has_hidden_styling(attrs: &str) -> bool {
     // Standalone `hidden` boolean attribute
-    if has_boolean_attr(attrs, "hidden") {
+    if extract_attr(attrs, "hidden").is_some() {
         return true;
     }
     let Some(raw_style) = extract_attr(attrs, "style") else {
@@ -614,15 +615,6 @@ fn normalize_color(c: &str) -> &str {
         "#000" | "#000000" | "black" | "rgb(0,0,0)" => "black",
         other => other,
     }
-}
-
-fn has_boolean_attr(attrs: &str, target: &str) -> bool {
-    attrs
-        .split(|c: char| c.is_ascii_whitespace() || c == '/')
-        .any(|tok| {
-            let name = tok.split('=').next().unwrap_or("");
-            name.eq_ignore_ascii_case(target)
-        })
 }
 
 fn extract_meta_refresh_url(content: &str) -> Option<String> {

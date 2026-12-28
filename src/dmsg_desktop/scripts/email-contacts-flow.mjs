@@ -78,6 +78,11 @@ export function emailContactsFixture(methods, peer) {
     external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, domain_member_limit: 5, domain_prefix_limit: 20, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
   const projection = { effective_blocked_accounts: [], blocked_accounts: {}, allowed_external: [], blocked_external: [], standalone_blocked_external: [] }
   Object.assign(methods, {
+    'email/guard_feedback': ({ email_id, verdict }) => {
+      const { summary } = messages.find(m => m.summary.email_id === email_id)
+      summary.mail_guard = { ...summary.mail_guard, user_verdict: verdict, spam: { flagged: verdict === 'spam' } }
+      return summary.mail_guard
+    },
     'email/screener_decide': ({email_id, decision}) => {
       const i = messages.findIndex(m => m.summary.email_id === email_id)
       if (decision === 'allow') messages[i].summary.folder = 'inbox'
@@ -285,9 +290,18 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   assert.equal(await id('sidebar').locator('[data-testid^="email-folder-"]').count(), 0)
   assert.equal(await id('sidebar').locator('nav button[aria-current="page"]').count(), 1)
   await id('email-folder-inbox').focus()
+  const screened = methods['email/get']({ email_id: 'screen' }).summary
+  screened.mail_guard = { phishing: { level: 'high', reasons: [
+    { code: 'link_text_mismatch', params: ['studio.example.org', 'other.example.net'] }
+  ] } }
   await main.keyboard.press('Tab')
   await main.keyboard.press('Enter')
-  await id('email-row-screen').waitFor()
+  await id('email-row-screen').click()
+  await id('email-guard-warning').waitFor()
+  await formMatrix(app, main, out, 'mail-guard', '[data-testid="email-guard-warning"]')
+  await id('email-guard-not-spam').press('Enter')
+  await id('email-guard-warning').waitFor({ state: 'detached' })
+  assert.equal(screened.mail_guard.user_verdict, 'not_spam')
   await id('email-folder-inbox').click()
   await id('email-row-project').click()
   await capture('01-inbox', id('email-text-body'))

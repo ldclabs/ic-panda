@@ -299,15 +299,22 @@ fn extract_first_email_token(text: &str) -> Option<&str> {
 }
 
 fn clean_host(raw: &str) -> Option<String> {
+    if let Some(literal) = raw
+        .trim()
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+    {
+        return literal
+            .parse::<std::net::Ipv6Addr>()
+            .ok()
+            .map(|ip| format!("[{ip}]"));
+    }
     let host = raw
         .trim()
         .trim_end_matches(['.', ',', ';', ':', ')', ']', '>'])
         .to_ascii_lowercase();
     if host.is_empty() || host.len() > 253 {
         return None;
-    }
-    if host.starts_with('[') && host.ends_with(']') {
-        return Some(host);
     }
     if host
         .chars()
@@ -417,7 +424,7 @@ pub fn is_ip_literal(host: &str) -> bool {
     {
         return true;
     }
-    if h.len() >= 8 && h.len() <= 10 && h.chars().all(|c| c.is_ascii_digit()) {
+    if h.as_bytes()[0].is_ascii_digit() && h.parse::<u32>().is_ok() {
         return true;
     }
     let mut octets = 0usize;

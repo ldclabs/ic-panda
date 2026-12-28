@@ -348,6 +348,7 @@ export const WINDOW_METHODS = new Set([
   'email/mark_batch',
   'email/screener_decide',
   'email/screener_decide_batch',
+  'email/guard_feedback',
   'email/screener_status',
   'email/empty_trash',
   'email/publish_key',

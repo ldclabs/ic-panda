@@ -2817,18 +2817,20 @@ fn apply_incoming_row(
             && c.email_body_generation() == cache_generation
             && !c.body_evicted(email_id)?,
     };
-    if let Some(prev_guard) = cached
+    item.summary.mail_guard = cached
         .as_ref()
-        .and_then(|prev| prev.summary.mail_guard.clone())
-        .filter(|g| g.body_evaluated && body_opt.is_none())
-    {
-        item.summary.mail_guard = Some(prev_guard);
-    } else {
+        .and_then(|prev| prev.summary.mail_guard.clone());
+    let first_body = item
+        .summary
+        .mail_guard
+        .as_ref()
+        .is_none_or(|g| !g.body_evaluated);
+    if body_opt.is_some() || first_body {
         let ctx = match guard {
             Some(ctx) => ctx,
             None => guard.insert(c.guard_context()?),
         };
-        item.summary.mail_guard = ctx.evaluate(&item, body_opt.as_ref(), cached.is_none());
+        item.summary.mail_guard = ctx.evaluate(&item, body_opt.as_ref(), first_body);
     }
     if item.body_cached
         && let Some(body) = &body_opt
@@ -3389,7 +3391,13 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
             };
 
             cached.body_cached = true;
-            cached.summary.mail_guard = c.evaluate_item_guard(&cached, Some(&body), false)?;
+            let first_body = !current.1
+                && cached
+                    .summary
+                    .mail_guard
+                    .as_ref()
+                    .is_none_or(|g| !g.body_evaluated);
+            cached.summary.mail_guard = c.evaluate_item_guard(&cached, Some(&body), first_body)?;
             c.workspace.store.atomic(|_| {
                 c.save_cached_email_body(email_id, &body)?;
                 c.save_cached_email(&cached)?;

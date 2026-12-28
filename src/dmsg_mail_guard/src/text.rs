@@ -356,13 +356,28 @@ fn extract_urls_from_text(text: &str, out: &mut Vec<String>) {
         c.is_whitespace()
             || matches!(
                 c,
-                '<' | '>' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}'
+                '<' | '>'
+                    | '"'
+                    | '\''
+                    | '('
+                    | ')'
+                    | '{'
+                    | '}'
+                    | '|'
+                    | '：'
+                    | '，'
+                    | '。'
+                    | '（'
+                    | '）'
             )
     }) {
         if out.len() >= MAX_URLS {
             return;
         }
-        let trimmed = token.trim_end_matches(['.', ',', ';', ':', '!', '?']);
+        // Keep brackets within the authority of an IPv6 URL.
+        let trimmed = token
+            .trim_start_matches('[')
+            .trim_end_matches(['.', ',', ';', ':', '!', '?']);
         if is_url_token(trimmed) && !out.iter().any(|u| u == trimmed) {
             out.push(trimmed.to_owned());
         }

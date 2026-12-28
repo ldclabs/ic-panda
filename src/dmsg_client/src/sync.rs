@@ -1283,6 +1283,9 @@ async fn sync_once<H: Hold>(
         .await?;
     let inbox = if unlocked && !receive_only && paused.is_none() {
         let _ = h.with(|c| c.flush_pending_device_meta()).await;
+        if let Err(error) = h.with(|c| c.flush_pending_mail_guard()).await {
+            crate::diagnostic::Diagnostic::error(&error).emit();
+        }
         crate::inbox::maintenance::prepare(h).await?
     } else {
         None

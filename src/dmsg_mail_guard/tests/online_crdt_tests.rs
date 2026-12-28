@@ -125,6 +125,89 @@ fn multi_device_crdt_merge_is_commutative_and_idempotent() {
 }
 
 #[test]
+fn concurrent_feedback_counts_each_message_once_and_respects_undo() {
+    let salt = [5; 16];
+    let sketch = extract_online_sketch(
+        &salt,
+        &extract_message(&GuardMessage {
+            from: "weekly@vendor.org",
+            text: "weekly digest subscription",
+            ..Default::default()
+        }),
+    );
+    let mut a = MailGuardStateV1::default();
+    let mut b = a.clone();
+    a.apply_feedback(&salt, "a", 1, Some(FeedbackLabel::Spam), &sketch);
+    b.apply_feedback(&salt, "b", 1, Some(FeedbackLabel::Spam), &sketch);
+    let stale = a.clone();
+    a.merge_crdt(&b);
+    assert_eq!(a.total_spam, 2);
+    assert!(a.features.iter().all(|f| f.spam == 2));
+    // A header-only view may not reproduce the original body features.
+    a.apply_feedback(&salt, "a", 2, None, &Default::default());
+    assert!(a.features.iter().all(|f| f.spam == 1));
+    b.apply_feedback(&salt, "b", 2, None, &sketch);
+    a.merge_crdt(&b);
+    a.merge_crdt(&stale);
+    assert_eq!(a.total_spam, 0);
+    assert!(a.features.is_empty());
+    let mut other = b.clone();
+    other.merge_crdt(&a);
+    assert_eq!(a, other);
+}
+
+#[test]
+fn merging_an_old_replica_does_not_replay_votes_outside_the_ring() {
+    let salt = [4; 16];
+    let mut state = MailGuardStateV1::default();
+    let sketch =
+        dmsg_mail_guard::build_sketch_features(&salt, "sales@vendor.org", "vendor.org", &[], &[]);
+    state.apply_feedback(&salt, "first", 1, Some(FeedbackLabel::Spam), &sketch);
+    let old = state.clone();
+    for i in 0..256 {
+        state.apply_feedback(&salt, &i.to_string(), 2, Some(FeedbackLabel::Spam), &sketch);
+    }
+    let mut merged = state.clone();
+    merged.merge_crdt(&old);
+    assert_eq!(merged, state);
+}
+
+#[test]
+fn authenticated_receipt_is_not_folded_for_shared_words_alone() {
+    let salt = [2; 16];
+    let mut state = MailGuardStateV1::default();
+    let msg = GuardMessage {
+        from: "offers@marketing.example",
+        text: "Your account verification code expires within ten minutes",
+        ..Default::default()
+    };
+    let sketch = extract_online_sketch(&salt, &extract_message(&msg));
+    state.apply_feedback(&salt, "first", 1, Some(FeedbackLabel::Spam), &sketch);
+    let receipt = GuardMessage {
+        from: "billing@merchant.org",
+        auth: dmsg_mail_guard::TransportAuth {
+            author_pass: Some(true),
+            dmarc_pass: Some(true),
+            ..Default::default()
+        },
+        ..msg
+    };
+    let guard = MailGuard::new();
+    let verdict = guard.evaluate(
+        &receipt,
+        &EmptyOracle,
+        Some((&state, &salt)),
+        Some("receipt"),
+    );
+    assert!(!verdict.spam.flagged);
+    assert!(verdict.spam.protected_known_or_transactional);
+    let sketch = extract_online_sketch(&salt, &extract_message(&receipt));
+    state.apply_feedback(&salt, "receipt", 2, Some(FeedbackLabel::Spam), &sketch);
+    let next = guard.evaluate(&receipt, &EmptyOracle, Some((&state, &salt)), Some("next"));
+    assert!(next.spam.flagged);
+}
+
+#[test]
 fn class_imbalance_never_inverts_ham_or_spam_predictions() {
     let guard = MailGuard::new();
     let salt = derive_guard_salt(b"imbalance-seed");

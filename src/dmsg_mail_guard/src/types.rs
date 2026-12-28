@@ -389,6 +389,8 @@ pub struct RedactedAgentGuard {
 pub enum FeedbackLabel {
     /// Explicitly marked as spam or blocked from Screener.
     Spam,
-    /// Explicitly marked as legitimate (`not_spam`) or allowed from Screener.
+    /// Explicitly marked as legitimate (`not_spam`).
     NotSpam,
+    /// Allowed from Screener. Trains the spam classifier without dismissing phishing warnings.
+    Allowed,
 }

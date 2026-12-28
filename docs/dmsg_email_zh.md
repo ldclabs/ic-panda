@@ -361,7 +361,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 - **零网络客户端侧反钓鱼、BEC 仿冒检测与加密 CRDT 垃圾邮件学习（`src/dmsg_mail_guard`）**：
   - **纯 Rust、零 C 依赖、零正则回溯、零外联**：在已解密正文做 HTML 净化前运行单遍反隐藏扫描（剔除 `display:none`/`opacity:0`/`font-size:0` 诱饵填充词，解码含省略分号数字引用在内的 HTML 实体并剥离零宽/控制字符），提取超链接锚文本域名、内联口令表单、`<meta refresh>` 与附件双扩展名特征；
   - **确定性结构化风险引擎 + 域名自洽免误伤**：对锚文本域名欺骗（`LinkTextMismatch`）、基于加密联系人与 `Sent` 历史建立的商业邮件诈骗（BEC）UTS-39 骨架/编辑距离形近域仿冒（`LookalikeCorrespondentDomain`）、高频品牌与系统保留名仿冒（`BrandImpersonation`）、内联凭据采集表单（`HtmlPasswordForm`）、高危可执行/双扩展名附件以及隐私别名跨域名异常投递（`AliasUnexpectedDomain`）给出可解释的 `GuardReasonCode`，同时对 DMARC 通过且全链路链接均落入发件人自身注册域（含多段公共后缀表如 `co.uk`/`com.cn`/`co.jp`）的合法验证码、账单与电子发票豁免垃圾折叠；
-  - **跨设备 `VRK_g` 加密同步的在线 CRDT 对数似然计数草图（`kind = "mail_guard"`，格式 `"dmsg-mail-guard/1"`）**：使用账户内容标识派生的确定性 128-bit 盐将 `subject`/`body`/`from`/`link` 特征哈希到最多 4,096 项稀疏 `(ham, spam)` 计数器及 256 条可逆反馈撤销环（不落盘明文词表，支持 `reset_epoch` 重置与离线多设备逐项 `max` 合并），随 Screener `allow`/`block` 与“标记垃圾邮件 / 非垃圾邮件”自动增量学习，并在筛查箱与开放收件箱中将疑似垃圾邮件收纳至底部折叠组（绝不静默丢信，亦不篡改真实的 `dmarc_pass` 密码学记录）；
+  - **加密同步垃圾邮件学习记录**（`kind = "mail_guard"`，格式 `"dmsg-mail-guard/1"`）。学习状态上限为 64 KiB，保存加盐特征哈希及计数。最近 256 条反馈按邮件记录特征贡献，正文缓存清理后仍可撤销。同步时按邮件合并近期反馈，较早的计数逐项取最大值。筛查箱放行和拉黑都会参与学习，放行保留钓鱼告警，只有用户明确标记“非垃圾邮件”才解除告警。折叠疑似垃圾邮件不会删除邮件或改写已保存的 DMARC 结果。
   - **界面与 `PQMail-AI/1` Agent MCP 安全门禁**：当触发伪造或钓鱼告警时，三端界面停止仅展示外部发件人显示名、强制阻断联系人远程图片自动加载；`dmsg_pqmail_structured_parts` 与 `dmsg_pqmail_attachment_read` 对仍处 `screener` 或触发 `High` 钓鱼风险（未经用户显式标记 `not_spam`）的邮件直接拒绝披露（`FORBIDDEN`），且仅向已授权 Agent 暴露不含自然语言正文的脱敏枚举信号。
 - **隔离的 `PQMail-AI/1` 渲染**：客户端以独立徽标标示 `delegated_agent` / `automated` 发件归属，将机器可读 `structured_parts` 放入明确标注为不可信的独立卡片，绝不将正文自然语言或 `intent_hint` 视作可执行权限。
 

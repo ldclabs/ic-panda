@@ -129,6 +129,41 @@ fn markdown_tables_and_url_placeholders_are_preserved_cleanly() {
 }
 
 #[test]
+fn literal_hosts_are_recognized_in_html_plain_text_and_compact_markdown() {
+    let guard = MailGuard::new();
+    for (text, raw_html) in [
+        (
+            "",
+            Some(r#"<a href="https://[2001:db8::1]:443/index">Visit</a>"#),
+        ),
+        ("See https://[2001:db8::1]/", None),
+        ("|重置密码|http://192.0.2.7/|", None),
+        ("请点击：https://192.0.2.7/。", None),
+    ] {
+        let msg = GuardMessage {
+            text,
+            raw_html,
+            ..Default::default()
+        };
+        let v = guard.evaluate(&msg, &EmptyOracle, None, None);
+        assert!(
+            v.phishing
+                .reasons
+                .iter()
+                .any(|r| r.code == GuardReasonCode::LinkIpAddress),
+            "{text} {raw_html:?}"
+        );
+    }
+}
+
+#[test]
+fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
+    let html = r#"<a href=https://other.example/ title="no hidden files">studio.org</a>"#;
+    let facts = scan_html(html);
+    assert_eq!(facts.anchors[0].label, "studio.org");
+}
+
+#[test]
 fn white_on_white_and_zero_font_css_hiding_are_counted() {
     let html = concat!(
         r#"<div style="color: #fff; background-color: white">hidden padding words to fool statistical filters and stuff</div>"#,

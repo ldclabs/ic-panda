@@ -1630,7 +1630,7 @@ impl Client {
             ));
         }
 
-        let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+        let mut cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
         if !cached.body_cached && self.body_evicted(email_id)? {
             return Err(dmsg_types::invalid("EMAIL_BODY_EVICTED"));
         }
@@ -1638,17 +1638,19 @@ impl Client {
             let _ = self.touch_email_body(email_id, now_ms());
         }
         let inline_mode = selective_attachments.then_some(cached.summary.folder != "screener");
-        let (body, available) = self
-            .load_cached_email_body_selective(email_id, inline_mode)?
-            .unwrap_or_else(|| {
-                (
-                    CachedEmailBody {
-                        text: cached.summary.snippet.clone(),
-                        ..Default::default()
-                    },
-                    Vec::new(),
-                )
-            });
+        let loaded = self.load_cached_email_body_selective(email_id, inline_mode)?;
+        if let Some((body, _)) = &loaded {
+            self.refresh_reader_guard(&mut cached, body)?;
+        }
+        let (body, available) = loaded.unwrap_or_else(|| {
+            (
+                CachedEmailBody {
+                    text: cached.summary.snippet.clone(),
+                    ..Default::default()
+                },
+                Vec::new(),
+            )
+        });
         let mut contact_allows = false;
         let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
