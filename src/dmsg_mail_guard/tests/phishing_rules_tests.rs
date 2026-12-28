@@ -314,3 +314,86 @@ fn agent_redaction_strips_all_body_and_header_strings() {
     assert!(!json.contains("192.0.2.7"));
     assert!(!json.contains("Secret human subject"));
 }
+
+#[test]
+fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
+    let guard = MailGuard::new();
+
+    // Consumer freemail accounts claiming protected brands must trigger BrandImpersonation
+    // even though icloud.com / outlook.com / qq.com are consumer products of those companies.
+    for spoof in [
+        "Microsoft Security <m365-alert@outlook.com>",
+        "Apple Support <apple-verify@icloud.com>",
+        "微信支付 <123456789@qq.com>",
+    ] {
+        let v = guard.evaluate(
+            &GuardMessage {
+                from: spoof,
+                subject: "Account alert",
+                text: "Please check your account.",
+                ..GuardMessage::default()
+            },
+            &EmptyOracle,
+            None,
+            None,
+        );
+        assert_eq!(v.phishing.level, RiskLevel::High, "{spoof}");
+        assert!(
+            v.phishing
+                .reasons
+                .iter()
+                .any(|r| r.code == GuardReasonCode::BrandImpersonation),
+            "{spoof}"
+        );
+    }
+
+    // Regular personal freemail users and official corporate subdomains must NOT trigger false alarms.
+    for legit in [
+        "Alice Smith <alice@outlook.com>",
+        "Bob <bob@icloud.com>",
+        "微信支付 <noreply@weixin.qq.com>",
+        "Apple <noreply@email.apple.com>",
+    ] {
+        let v = guard.evaluate(
+            &GuardMessage {
+                from: legit,
+                subject: "Hello",
+                text: "See you tomorrow.",
+                ..GuardMessage::default()
+            },
+            &EmptyOracle,
+            None,
+            None,
+        );
+        assert_eq!(v.phishing.level, RiskLevel::None, "{legit}");
+    }
+
+    // Parameterized `text/html; charset=utf-8` attachment without `.html` extension -> High!
+    let param_html_att = [AttachmentMeta {
+        filename: "invoice_view",
+        content_type: "text/html; charset=utf-8",
+        size: 2048,
+        is_inline_cid: false,
+        is_cloud_link: false,
+    }];
+    let v_att = guard.evaluate(
+        &GuardMessage {
+            from: "billing@vendor.org",
+            subject: "Invoice",
+            text: "Open attached view.",
+            attachments: &param_html_att,
+            ..GuardMessage::default()
+        },
+        &EmptyOracle,
+        None,
+        None,
+    );
+    assert_eq!(v_att.phishing.level, RiskLevel::High);
+    assert!(
+        v_att
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::HtmlAttachment)
+    );
+}

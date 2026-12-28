@@ -17,6 +17,15 @@ pub const MAIL_GUARD_KIND: &str = "mail_guard";
 /// Local LDK mirror key keeping passive alias observations and offline edits even during rekey windows.
 const LOCAL_GUARD_MIRROR_KEY: &str = "mail-guard-local-v1";
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct LocalGuardMirror {
+    state: MailGuardStateV1,
+    #[serde(default)]
+    pending_sync: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_rev: Option<String>,
+}
+
 /// Deterministic 64-hex object ID for the account's synced `MailGuardStateV1`.
 pub fn mail_guard_object(account: &str) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/mail-guard-state/1", account))))
@@ -69,49 +78,94 @@ impl Client {
         Ok((id, salt))
     }
 
+    fn load_local_guard_mirror(&self) -> Option<LocalGuardMirror> {
+        let keys = self.keys().ok()?;
+        if let Ok(Some(mirror)) = self
+            .workspace
+            .private::<LocalGuardMirror>(keys, LOCAL_GUARD_MIRROR_KEY)
+            && mirror.state.format == MAIL_GUARD_STATE_FORMAT
+            && mirror.state.v == 1
+        {
+            return Some(mirror);
+        }
+        // Backward compatibility with early un-wrapped `MailGuardStateV1` mirror entries.
+        self.workspace
+            .private::<MailGuardStateV1>(keys, LOCAL_GUARD_MIRROR_KEY)
+            .ok()
+            .flatten()
+            .filter(|s| s.format == MAIL_GUARD_STATE_FORMAT && s.v == 1)
+            .map(|state| LocalGuardMirror {
+                state,
+                pending_sync: false,
+                base_rev: None,
+            })
+    }
+
     /// Load and CRDT-merge the account's `MailGuardStateV1` across synced head, conflict branches,
     /// and the local LDK mirror without mutating storage.
     pub(crate) fn load_mail_guard_state(&self) -> Result<(MailGuardStateV1, [u8; 16])> {
         let (account, salt) = self.mail_guard_identity()?;
-        let keys = self.keys()?;
-        let mut merged: Option<MailGuardStateV1> = self
-            .workspace
-            .private::<MailGuardStateV1>(keys, LOCAL_GUARD_MIRROR_KEY)
-            .ok()
-            .flatten()
-            .filter(|s| s.format == MAIL_GUARD_STATE_FORMAT && s.v == 1);
+        let mirror = self.load_local_guard_mirror();
+        let mut head: Option<(String, MailGuardStateV1)> = None;
+        let mut conflict_branches: Vec<MailGuardStateV1> = Vec::new();
 
         if let Ok(roots) = self.roots() {
             let obj_id = mail_guard_object(&account);
-            if let Ok((_, head_obj)) = self.current(&obj_id)
+            if let Ok((row, head_obj)) = self.current(&obj_id)
                 && let Ok(plain) = head_obj.open(self.environment(), roots)
                 && let Ok(head_state) = decode::<MailGuardStateV1>(&plain, MAX_RECORD)
                 && head_state.format == MAIL_GUARD_STATE_FORMAT
                 && head_state.v == 1
             {
-                match &mut merged {
-                    Some(acc) => acc.merge_crdt(&head_state),
-                    None => merged = Some(head_state),
-                }
+                head = Some((row.revision, head_state));
             }
             if let Ok(conflicts) = self.workspace.store.conflicts(MAIL_GUARD_KIND) {
                 for row in conflicts {
+                    if row.item != obj_id {
+                        continue;
+                    }
                     if let Ok(obj) = decode_object_row(&row)
                         && let Ok(plain) = obj.open(self.environment(), roots)
                         && let Ok(branch) = decode::<MailGuardStateV1>(&plain, MAX_RECORD)
                         && branch.format == MAIL_GUARD_STATE_FORMAT
                         && branch.v == 1
                     {
-                        match &mut merged {
-                            Some(acc) => acc.merge_crdt(&branch),
-                            None => merged = Some(branch),
-                        }
+                        conflict_branches.push(branch);
                     }
                 }
             }
         }
 
-        Ok((merged.unwrap_or_default(), salt))
+        let state = if let Some((head_rev, mut synced)) = head {
+            for branch in &conflict_branches {
+                synced.merge_crdt(branch);
+            }
+            if let Some(m) = mirror {
+                if m.pending_sync {
+                    if m.base_rev.as_deref() == Some(head_rev.as_str())
+                        && conflict_branches.is_empty()
+                    {
+                        // Local unsynced edit (including an Undo) rests directly on this head.
+                        synced = m.state;
+                    } else {
+                        synced.merge_crdt(&m.state);
+                    }
+                } else {
+                    // Only merge monotonic passive alias observations; never merge stale
+                    // counter snapshots over a newer synced head (which would resurrect Undos).
+                    synced.merge_alias_profiles(&m.state.alias_profiles);
+                }
+            }
+            synced
+        } else {
+            let mut acc = mirror.map(|m| m.state).unwrap_or_default();
+            for branch in &conflict_branches {
+                acc.merge_crdt(branch);
+            }
+            acc
+        };
+
+        Ok((state, salt))
     }
 
     fn persist_mail_guard_state(
@@ -120,16 +174,57 @@ impl Client {
         sync_to_vault: bool,
     ) -> Result<()> {
         let keys = self.keys()?;
-        self.workspace
-            .put_private(keys, LOCAL_GUARD_MIRROR_KEY, state)?;
         if sync_to_vault && !self.is_local() {
             let (account, _) = self.mail_guard_identity()?;
             let obj_id = mail_guard_object(&account);
             let parent_rev = self.current(&obj_id).ok().map(|(row, _)| row.revision);
             let payload = Zeroizing::new(canonical(state));
-            // If vault roots are temporarily unavailable (e.g. rekey pending), LDK mirror retains the update.
-            let _ = self.write(MAIL_GUARD_KIND, obj_id, parent_rev, false, &payload, None);
+            match self.write(
+                MAIL_GUARD_KIND,
+                obj_id.clone(),
+                parent_rev.clone(),
+                false,
+                &payload,
+                None,
+            ) {
+                Ok((record, _)) => {
+                    if let Ok(conflicts) = self.workspace.store.conflicts(MAIL_GUARD_KIND) {
+                        for row in conflicts {
+                            if row.item == obj_id && row.key != record.key {
+                                let _ = self.workspace.store.set_resolved(&row.key);
+                            }
+                        }
+                    }
+                    let mirror = LocalGuardMirror {
+                        state: state.clone(),
+                        pending_sync: false,
+                        base_rev: Some(record.revision),
+                    };
+                    self.workspace
+                        .put_private(keys, LOCAL_GUARD_MIRROR_KEY, &mirror)?;
+                }
+                Err(_) => {
+                    // Vault roots temporarily unavailable (e.g. rekey pending): stage locally.
+                    let mirror = LocalGuardMirror {
+                        state: state.clone(),
+                        pending_sync: true,
+                        base_rev: parent_rev,
+                    };
+                    self.workspace
+                        .put_private(keys, LOCAL_GUARD_MIRROR_KEY, &mirror)?;
+                }
+            }
+            return Ok(());
         }
+
+        let prev = self.load_local_guard_mirror();
+        let mirror = LocalGuardMirror {
+            state: state.clone(),
+            pending_sync: prev.as_ref().is_some_and(|m| m.pending_sync),
+            base_rev: prev.and_then(|m| m.base_rev),
+        };
+        self.workspace
+            .put_private(keys, LOCAL_GUARD_MIRROR_KEY, &mirror)?;
         Ok(())
     }
 
@@ -187,10 +282,13 @@ impl Client {
     }
 
     /// Evaluate `dmsg_mail_guard` on a received email item (`None` for outgoing `sent` copies).
+    /// Pass `record_passive_alias = true` only on first sync of a new row so re-evaluating on body
+    /// load does not double-count the same message toward a privacy alias profile.
     pub(super) fn evaluate_item_guard(
         &self,
         item: &CachedEmailItem,
         body: Option<&CachedEmailBody>,
+        record_passive_alias: bool,
     ) -> Result<Option<GuardVerdict>> {
         let s = &item.summary;
         if s.source == "sent" || s.folder == "sent" || s.source == "legacy_letter" {
@@ -203,7 +301,8 @@ impl Client {
 
         // Passively record approved inbox deliveries to dedicated privacy aliases in the local LDK mirror
         // (zero background cloud upload traffic).
-        if s.folder == "inbox"
+        if record_passive_alias
+            && s.folder == "inbox"
             && s.source == "smtp_inbound"
             && !verdict.has_phishing_warning()
             && item
@@ -220,15 +319,37 @@ impl Client {
         {
             let sender = parse_sender(&s.from);
             if !sender.registrable.is_empty() {
-                let before_len = state.alias_profiles.len();
+                let before_profiles = state.alias_profiles.clone();
                 state.record_approved_alias_domain(&salt, rcpt, &sender.registrable);
-                if state.alias_profiles.len() != before_len {
+                if state.alias_profiles != before_profiles {
                     let _ = self.persist_mail_guard_state(&state, false);
                 }
             }
         }
 
         Ok(Some(verdict))
+    }
+
+    /// Return the prose-free [`dmsg_mail_guard::RedactedAgentGuard`] for `email_id`, evaluating
+    /// on the fly if the cached email predates `dmsg_mail_guard` or only had a header-only verdict.
+    pub fn email_guard_for_agent(
+        &self,
+        email_id: &str,
+    ) -> Result<Option<dmsg_mail_guard::RedactedAgentGuard>> {
+        let Some(cached) = self.load_cached_email(email_id)? else {
+            return Err(Error::NotFound);
+        };
+        if let Some(ref existing) = cached.summary.mail_guard
+            && (existing.body_evaluated || !cached.body_cached)
+        {
+            return Ok(Some(existing.redacted_for_agent()));
+        }
+        let body = self
+            .load_cached_email_body_selective(email_id, Some(false))?
+            .map(|(b, _)| b);
+        Ok(self
+            .evaluate_item_guard(&cached, body.as_ref(), false)?
+            .map(|v| v.redacted_for_agent()))
     }
 
     /// Record explicit online-learning feedback when the user decides `"allow"` or `"block"` in Screener.
@@ -407,11 +528,19 @@ impl Client {
         };
         self.save_cached_email_body(email_id, &body)?;
         let verdict = self
-            .evaluate_item_guard(&item, Some(&body))?
+            .evaluate_item_guard(&item, Some(&body), false)?
             .unwrap_or_default();
         item.summary.mail_guard = Some(verdict.clone());
         self.save_cached_email(&item)?;
         Ok(verdict)
+    }
+
+    /// Strip persisted `mail_guard` metadata to simulate a pre-2.4.0 cached message in tests.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn test_clear_mail_guard(&self, email_id: &str) -> Result<()> {
+        let mut item = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+        item.summary.mail_guard = None;
+        self.save_cached_email(&item)
     }
 }
 
@@ -505,12 +634,28 @@ fn with_guard_message<R>(
 
     let mut attachments: Vec<AttachmentMeta<'_>> = Vec::new();
     if let Some(b) = body {
+        let html_lower = b.html.as_deref().map(str::to_ascii_lowercase);
         attachments.reserve(b.attachments.len() + b.cloud_attachments.len());
         for (idx, att) in b.attachments.iter().enumerate() {
-            let is_inline_cid = b
+            let base_mime = att
+                .content_type
+                .split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            let cid_clean = b
                 .content_ids
                 .get(idx)
-                .is_some_and(|cid| !cid.trim().is_empty());
+                .map(|cid| cid.trim().trim_matches(['<', '>']).to_ascii_lowercase())
+                .unwrap_or_default();
+            // Only exempt true inline `cid:` image parts that are actually referenced in the HTML body
+            // (prevents bypassing HtmlAttachment by slapping an unused Content-ID header on `login.html`).
+            let is_inline_cid = base_mime.starts_with("image/")
+                && !cid_clean.is_empty()
+                && html_lower
+                    .as_deref()
+                    .is_some_and(|h| h.contains(&format!("cid:{cid_clean}")));
             attachments.push(AttachmentMeta {
                 filename: &att.filename,
                 content_type: &att.content_type,
@@ -581,7 +726,7 @@ mod tests {
         };
         c.save_cached_email_body(&id, &body).unwrap();
         item.body_cached = true;
-        item.summary.mail_guard = c.evaluate_item_guard(&item, Some(&body)).unwrap();
+        item.summary.mail_guard = c.evaluate_item_guard(&item, Some(&body), false).unwrap();
         c.save_cached_email(&item).unwrap();
 
         // 1. Raw `email-item:<id>` has NO `mail_guard` key and keeps `dmarc_pass == true` intact.
@@ -642,7 +787,7 @@ mod tests {
             text: "Wire payment to updated IBAN.".into(),
             ..CachedEmailBody::default()
         };
-        bec.summary.mail_guard = c.evaluate_item_guard(&bec, Some(&bec_body)).unwrap();
+        bec.summary.mail_guard = c.evaluate_item_guard(&bec, Some(&bec_body), false).unwrap();
         let guard = bec.summary.mail_guard.as_ref().unwrap();
         assert_eq!(guard.phishing.level, RiskLevel::High);
         assert!(
@@ -680,7 +825,9 @@ mod tests {
             text: "Monthly report ready.".into(),
             ..CachedEmailBody::default()
         };
-        clean.summary.mail_guard = c.evaluate_item_guard(&clean, Some(&clean_body)).unwrap();
+        clean.summary.mail_guard = c
+            .evaluate_item_guard(&clean, Some(&clean_body), false)
+            .unwrap();
         assert!(c.email_contact_allows_images(&clean.summary).unwrap());
 
         // Compromised message with inline password harvester -> blocks automatic remote images!
@@ -689,7 +836,9 @@ mod tests {
             html: Some(r#"<form action="https://steal.org"><input type="password"></form>"#.into()),
             ..CachedEmailBody::default()
         };
-        clean.summary.mail_guard = c.evaluate_item_guard(&clean, Some(&phish_body)).unwrap();
+        clean.summary.mail_guard = c
+            .evaluate_item_guard(&clean, Some(&phish_body), false)
+            .unwrap();
         c.save_cached_email_body(&clean_id, &phish_body).unwrap();
         c.save_cached_email(&clean).unwrap();
         assert!(!c.email_contact_allows_images(&clean.summary).unwrap());
@@ -709,5 +858,150 @@ mod tests {
         assert_eq!(cfg["fold_suspected_spam"], json!(false));
         assert_eq!(cfg["learned_ham"], json!(0));
         assert_eq!(cfg["reset_epoch"], json!(1));
+    }
+
+    #[test]
+    fn passive_alias_persists_past_count_one_and_unreferenced_cid_html_is_still_flagged() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+
+        // Two distinct approved deliveries from `chase.com` to dedicated alias `bank-9k4x@dmsg.net`.
+        for idx in 1..=2u8 {
+            let id = format!("{idx:02}").repeat(32);
+            let mut item = sample_email(&account, &id, "inbox", false);
+            item.summary.source = "smtp_inbound".into();
+            item.summary.from = "Alerts <alerts@chase.com>".into();
+            item.summary.rcpt_to = Some("bank-9k4x@dmsg.net".into());
+            item.summary.dmarc_pass = Some(true);
+            item.auth_results = Some(json!({"dmarc_pass": true, "author_pass": true}));
+            let body = CachedEmailBody {
+                text: format!("Monthly statement #{idx} is ready."),
+                ..CachedEmailBody::default()
+            };
+            let v = c
+                .evaluate_item_guard(&item, Some(&body), true)
+                .unwrap()
+                .unwrap();
+            assert_eq!(v.phishing.level, RiskLevel::None);
+        }
+
+        // Unexpected new domain sending a lure to `bank-9k4x@dmsg.net` now triggers AliasUnexpectedDomain!
+        let phish_id = "99".repeat(32);
+        let mut phish = sample_email(&account, &phish_id, "inbox", false);
+        phish.summary.source = "smtp_inbound".into();
+        phish.summary.from = "Security <alert@unknown-lure.org>".into();
+        phish.summary.rcpt_to = Some("bank-9k4x@dmsg.net".into());
+        phish.summary.dmarc_pass = Some(true);
+        phish.auth_results = Some(json!({"dmarc_pass": true, "author_pass": true}));
+        let phish_body = CachedEmailBody {
+            text: "Verify your account at https://unknown-lure.org/login".into(),
+            ..CachedEmailBody::default()
+        };
+        let v_alias = c
+            .evaluate_item_guard(&phish, Some(&phish_body), true)
+            .unwrap()
+            .unwrap();
+        assert_eq!(v_alias.phishing.level, RiskLevel::High);
+        assert!(
+            v_alias
+                .phishing
+                .reasons
+                .iter()
+                .any(|r| r.code == GuardReasonCode::AliasUnexpectedDomain)
+        );
+
+        // Spoofed `login.html` carrying a dummy unreferenced `Content-ID` must STILL trigger HtmlAttachment!
+        let fake_cid_body = CachedEmailBody {
+            text: "Open attached form".into(),
+            html: Some("<p>Open attached form</p>".into()),
+            attachments: vec![EmailAttachment {
+                filename: "login.html".into(),
+                content_type: "text/html; charset=utf-8".into(),
+                size: 1024,
+                sha256: "00".repeat(32),
+                data_b64: None,
+            }],
+            content_ids: vec!["<spoof-cid>".into()],
+            ..CachedEmailBody::default()
+        };
+        let v_fake_cid = c
+            .evaluate_item_guard(
+                &sample_email(&account, &"88".repeat(32), "inbox", false),
+                Some(&fake_cid_body),
+                false,
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(v_fake_cid.phishing.level, RiskLevel::High);
+        assert!(
+            v_fake_cid
+                .phishing
+                .reasons
+                .iter()
+                .any(|r| r.code == GuardReasonCode::HtmlAttachment)
+        );
+
+        // Truly referenced inline `cid:` SVG icon remains exempt.
+        let legit_svg_body = CachedEmailBody {
+            text: "Regards".into(),
+            html: Some(r#"<p>Regards</p><img src="cid:logo1">"#.into()),
+            attachments: vec![EmailAttachment {
+                filename: "logo.svg".into(),
+                content_type: "image/svg+xml".into(),
+                size: 512,
+                sha256: "01".repeat(32),
+                data_b64: None,
+            }],
+            content_ids: vec!["<logo1>".into()],
+            ..CachedEmailBody::default()
+        };
+        let v_legit_svg = c
+            .evaluate_item_guard(
+                &sample_email(&account, &"87".repeat(32), "inbox", false),
+                Some(&legit_svg_body),
+                false,
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(v_legit_svg.phishing.level, RiskLevel::None);
+    }
+
+    #[test]
+    fn remote_undo_is_not_resurrected_by_stale_local_mirror() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let id = "77".repeat(32);
+
+        let mut item = sample_email(&account, &id, "inbox", false);
+        item.summary.source = "smtp_inbound".into();
+        item.summary.from = "promo@noisy-vendor.org".into();
+        let body = CachedEmailBody {
+            text: "Buy exclusive deals now".into(),
+            ..CachedEmailBody::default()
+        };
+        c.save_cached_email_body(&id, &body).unwrap();
+        c.save_cached_email(&item).unwrap();
+
+        // Step 1: Mark spam (writes synced vault rev 1 + mirror with total_spam = 1).
+        let _ = c.email_guard_feedback(&id, "spam").unwrap();
+        assert_eq!(c.load_mail_guard_state().unwrap().0.total_spam, 1);
+        let stale_mirror = c.load_local_guard_mirror().unwrap();
+        assert_eq!(stale_mirror.state.total_spam, 1);
+        assert!(!stale_mirror.pending_sync);
+
+        // Step 2: Undo via `clear` (writes synced vault rev 2 with total_spam = 0).
+        let _ = c.email_guard_feedback(&id, "clear").unwrap();
+        assert_eq!(c.load_mail_guard_state().unwrap().0.total_spam, 0);
+
+        // Step 3: Simulate another device whose local mirror was still stuck at rev 1 (pending_sync = false)
+        // after pulling rev 2 into vault head. Reloading must NOT resurrect total_spam = 1!
+        c.workspace
+            .put_private(c.keys().unwrap(), LOCAL_GUARD_MIRROR_KEY, &stale_mirror)
+            .unwrap();
+        let (reloaded, _) = c.load_mail_guard_state().unwrap();
+        assert_eq!(reloaded.total_spam, 0);
+        assert!(reloaded.features.is_empty());
     }
 }

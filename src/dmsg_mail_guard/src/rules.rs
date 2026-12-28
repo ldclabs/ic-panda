@@ -18,7 +18,7 @@ use crate::types::{
 const EXECUTABLE_OR_MACRO_EXTS: &[&str] = &[
     "apk", "app", "bat", "cab", "cmd", "com", "cpl", "dll", "dmg", "docm", "dotm", "exe", "hta",
     "img", "iso", "jar", "js", "jse", "lnk", "mht", "mhtml", "msi", "msp", "one", "pif", "pkg",
-    "potm", "ppam", "ppsm", "pptm", "ps1", "reg", "scr", "sct", "sh", "VB", "vbe", "vbs", "vhd",
+    "potm", "ppam", "ppsm", "pptm", "ps1", "reg", "scr", "sct", "sh", "vb", "vbe", "vbs", "vhd",
     "vhdx", "wsf", "wsh", "xlam", "xlsm", "xltm",
 ];
 
@@ -443,15 +443,22 @@ fn check_attachments(
         let is_exec = EXECUTABLE_OR_MACRO_EXTS
             .iter()
             .any(|e| e.eq_ignore_ascii_case(ext));
+        let base_mime = att
+            .content_type
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
         let is_html_ext = HTML_ATTACHMENT_EXTS.binary_search(&ext).is_ok()
             || matches!(
-                att.content_type.trim().to_ascii_lowercase().as_str(),
+                base_mime.as_str(),
                 "text/html" | "application/xhtml+xml" | "image/svg+xml"
             );
 
         if let Some(inner) = prev_ext
             && DECOY_INNER_EXTS.binary_search(&inner).is_ok()
-            && (is_exec || is_html_ext)
+            && (is_exec || (is_html_ext && !att.is_inline_cid))
         {
             *score += 65;
             reasons.push((

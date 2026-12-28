@@ -53,35 +53,37 @@ struct EmailMailGuardReasonData: Decodable, Equatable, Sendable {
 
 struct EmailMailGuardPhishingData: Decodable, Equatable, Sendable {
     let level: String
-    let scoreBp: UInt16?
+    let score: UInt8?
     let reasons: [EmailMailGuardReasonData]
 
     private enum CodingKeys: String, CodingKey {
-        case level, scoreBp, reasons
+        case level, score, reasons
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         level = try c.decodeIfPresent(String.self, forKey: .level) ?? "none"
-        scoreBp = try c.decodeIfPresent(UInt16.self, forKey: .scoreBp)
+        score = try c.decodeIfPresent(UInt8.self, forKey: .score)
         reasons = try c.decodeIfPresent([EmailMailGuardReasonData].self, forKey: .reasons) ?? []
     }
 }
 
 struct EmailMailGuardSpamData: Decodable, Equatable, Sendable {
+    let level: String
     let flagged: Bool
-    let probabilityBp: UInt16?
-    let learnedSamples: UInt32?
+    let probabilityBps: UInt16?
+    let protectedKnownOrTransactional: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case flagged, probabilityBp, learnedSamples
+        case level, flagged, probabilityBps, protectedKnownOrTransactional
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        level = try c.decodeIfPresent(String.self, forKey: .level) ?? "none"
         flagged = try c.decodeIfPresent(Bool.self, forKey: .flagged) ?? false
-        probabilityBp = try c.decodeIfPresent(UInt16.self, forKey: .probabilityBp)
-        learnedSamples = try c.decodeIfPresent(UInt32.self, forKey: .learnedSamples)
+        probabilityBps = try c.decodeIfPresent(UInt16.self, forKey: .probabilityBps)
+        protectedKnownOrTransactional = try c.decodeIfPresent(Bool.self, forKey: .protectedKnownOrTransactional) ?? false
     }
 }
 
@@ -880,15 +882,20 @@ private struct EmailDetailView: View {
                 if summary.hasPhishingWarning {
                     let reasons = summary.mailGuard?.phishing?.reasons ?? []
                     let banner = String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.")
-                    Section {
-                        NoticeBar(text: reasons.isEmpty
-                                  ? banner
-                                  : ([banner] + reasons.map(guardReasonMessage)).joined(separator: "\n"))
-                            .accessibilityIdentifier("email.guard.warning")
-                        if summary.canGuardFeedback {
-                            Button("Not spam") { Task { await guardFeedback("not_spam") } }
-                                .disabled(busy)
-                                .accessibilityIdentifier("email.guard.notSpam")
+                    let detailLines = reasons.map(guardReasonMessage).reduce(into: [String]()) { acc, line in
+                        if line != banner && !acc.contains(line) {
+                            acc.append(line)
+                        }
+                    }
+                    if !reasons.isEmpty || summary.spoofWarnings.isEmpty {
+                        Section {
+                            NoticeBar(text: ([banner] + detailLines).joined(separator: "\n"))
+                                .accessibilityIdentifier("email.guard.warning")
+                            if summary.canGuardFeedback {
+                                Button("Not spam") { Task { await guardFeedback("not_spam") } }
+                                    .disabled(busy)
+                                    .accessibilityIdentifier("email.guard.notSpam")
+                            }
                         }
                     }
                 } else if summary.isSuspectedSpam {

@@ -1,7 +1,7 @@
 //! TR39-inspired visual homograph skeleton, typosquat / cousin-domain BEC detection,
 //! and protected brand impersonation table (covering global, Chinese, Web3, and dMsg brands).
 
-use crate::links::{ParsedSender, registrable_domain};
+use crate::links::{ParsedSender, is_exact_freemail_domain, registrable_domain};
 use icu_normalizer::ComposingNormalizerBorrowed;
 
 /// Protected brand entry: canonical brand display name, matching keywords in display names,
@@ -466,8 +466,9 @@ pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str
         .filter(|w| !w.is_empty())
         .collect();
 
+    let bare_freemail = is_exact_freemail_domain(&sender.domain);
     for brand in PROTECTED_BRANDS {
-        let is_official = brand.domains.contains(&sender.registrable.as_str());
+        let is_official = !bare_freemail && brand.domains.contains(&sender.registrable.as_str());
         if is_official {
             continue;
         }
@@ -478,10 +479,11 @@ pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str
                 name_words.contains(&tok)
             }
         });
-        let domain_mimics_brand = brand
-            .domains
-            .iter()
-            .any(|&official| is_lookalike_domain(&sender.registrable, official));
+        let domain_mimics_brand = !brand.domains.contains(&sender.registrable.as_str())
+            && brand
+                .domains
+                .iter()
+                .any(|&official| is_lookalike_domain(&sender.registrable, official));
 
         if name_claims_brand || domain_mimics_brand {
             return Some((brand.label, sender.registrable.clone()));

@@ -113,12 +113,15 @@ final class EmailAndContactsModelsTests: XCTestCase {
           "dmarc_pass": true,
           "legacy_body_unrecoverable": false,
           "mail_guard": {
+            "v": 1,
+            "engine_rev": 1,
+            "body_evaluated": true,
             "phishing": {
               "level": "high",
-              "score_bp": 9500,
+              "score": 60,
               "reasons": [{"code": "lookalike_correspondent_domain", "params": ["nordicfreight-billing.io", "nordicfreight.io"]}]
             },
-            "spam": {"flagged": false, "probability_bp": 3000, "learned_samples": 12}
+            "spam": {"level": "none", "flagged": false, "probability_bps": 3000}
           }
         }
         """
@@ -127,6 +130,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertTrue(phish.hasSecurityWarning)
         XCTAssertFalse(phish.isSuspectedSpam)
         XCTAssertTrue(phish.canGuardFeedback)
+        XCTAssertEqual(phish.mailGuard?.phishing?.score, 60)
+        XCTAssertEqual(phish.mailGuard?.spam?.probabilityBps, 3000)
         XCTAssertEqual(phish.mailGuard?.phishing?.reasons.first?.code, "lookalike_correspondent_domain")
         XCTAssertEqual(phish.mailGuard?.phishing?.reasons.first?.params, ["nordicfreight-billing.io", "nordicfreight.io"])
 
@@ -137,8 +142,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
           "source": "smtp_inbound",
           "from": "alerts@partner.org",
           "mail_guard": {
-            "phishing": {"level": "high", "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
-            "spam": {"flagged": true, "probability_bp": 9600, "learned_samples": 20},
+            "phishing": {"level": "high", "score": 55, "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
+            "spam": {"level": "high", "flagged": true, "probability_bps": 9600},
             "user_verdict": "not_spam"
           }
         }

@@ -158,5 +158,119 @@ fn multi_tenant_cloud_suffixes_and_country_tlds_resolve_accurately() {
     assert!(is_freemail_domain("user.qq.com") || is_freemail_domain("qq.com"));
     assert!(is_freemail_domain("foxmail.com"));
     assert!(is_builtin_dmarc_trusted("noreply@github.com"));
+    assert!(is_builtin_dmarc_trusted("noreply@weixin.qq.com"));
     assert!(!is_builtin_dmarc_trusted("random@gmail.com"));
+    assert!(!is_builtin_dmarc_trusted("random@qq.com"));
+    assert!(!is_builtin_dmarc_trusted("random@icloud.com"));
+}
+
+#[test]
+fn meta_refresh_inside_head_is_detected_without_leaking_head_text() {
+    let guard = MailGuard::new();
+    let html = r#"<html><head><title>Redirect</title><meta http-equiv="refresh" content="0;url=http://192.0.2.7/steal"></head><body><p>Loading document...</p></body></html>"#;
+    let facts = scan_html(html);
+    assert_eq!(facts.meta_refreshes, 1);
+    assert_eq!(facts.meta_refresh_urls, vec!["http://192.0.2.7/steal"]);
+    assert!(!facts.visible_text.contains("Redirect"));
+
+    let verdict = guard.evaluate(
+        &GuardMessage {
+            from: "notice@mailer.org",
+            subject: "Document",
+            raw_html: Some(html),
+            ..GuardMessage::default()
+        },
+        &EmptyOracle,
+        None,
+        None,
+    );
+    assert_eq!(verdict.phishing.level, RiskLevel::High);
+    assert!(
+        verdict
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::HtmlMetaRefresh)
+    );
+    assert!(
+        verdict
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::LinkIpAddress)
+    );
+}
+
+#[test]
+fn nested_inner_closing_tags_and_hidden_anchor_stuffing_cannot_evade_scanner() {
+    let guard = MailGuard::new();
+    // 1. Inner `</p>` inside `<div style="display:none">` must not prematurely exit hidden state.
+    let nested_hidden = concat!(
+        r#"<div style="display:none"><p>first</p><span>secret decoy stuffing words that must stay hidden</span></div>"#,
+        r#"<p>Visible line</p>"#,
+    );
+    let facts = scan_html(nested_hidden);
+    assert!(!facts.visible_text.contains("secret decoy stuffing"));
+    assert!(facts.hidden_text_bytes >= 50);
+
+    // 2. 600 bytes of hidden padding inside `<a>` must not push visible claimed domain past 512-byte cap.
+    let pad = "decoy ".repeat(110);
+    let stuffed_anchor = format!(
+        r#"<a href="https://evil-stealer.org/go"><span style="display:none">{pad}</span>paypal.com/verify</a>"#
+    );
+    let verdict = guard.evaluate(
+        &GuardMessage {
+            from: "alert@mailer.org",
+            subject: "Verify",
+            raw_html: Some(&stuffed_anchor),
+            ..GuardMessage::default()
+        },
+        &EmptyOracle,
+        None,
+        None,
+    );
+    assert_eq!(verdict.phishing.level, RiskLevel::High);
+    assert!(
+        verdict
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::LinkTextMismatch)
+    );
+}
+
+#[test]
+fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hidden() {
+    let guard = MailGuard::new();
+    let html = concat!(
+        r##"<table><tr><td bgcolor="#111111"><span style="color:#ffffff;font-size:20px">NewStartup Security</span></td></tr>"##,
+        r##"<tr><td bgcolor="#0070f3"><a href="https://app.newstartup.io/verify?t=1" style="color:#ffffff;font-size:16px">Verify your account now</a></td></tr>"##,
+        r##"<tr><td bgcolor="#222222"><div style="color:white;font-size:0.875rem;line-height:1.4">© 2026 NewStartup Inc. All rights reserved. Need help? Visit https://app.newstartup.io/help</div></td></tr></table>"##,
+    );
+    let facts = scan_html(html);
+    assert_eq!(facts.hidden_elements, 0);
+    assert_eq!(facts.hidden_text_bytes, 0);
+    assert!(facts.visible_text.contains("Verify your account now"));
+
+    let verdict = guard.evaluate(
+        &GuardMessage {
+            from: "NewStartup <auth@newstartup.io>",
+            subject: "Verify your account",
+            text: "Verify your account at https://app.newstartup.io/verify?t=1",
+            raw_html: Some(html),
+            auth: dmsg_mail_guard::TransportAuth {
+                source: dmsg_mail_guard::MessageSource::SmtpInbound,
+                dmarc_pass: Some(true),
+                author_pass: Some(true),
+                ..Default::default()
+            },
+            ..GuardMessage::default()
+        },
+        &EmptyOracle,
+        None,
+        None,
+    );
+    assert_eq!(verdict.phishing.level, RiskLevel::None);
+    assert!(!verdict.spam.flagged);
+    assert!(verdict.spam.protected_known_or_transactional);
 }

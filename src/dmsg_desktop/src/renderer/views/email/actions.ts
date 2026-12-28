@@ -6,15 +6,20 @@ export interface MailGuardReason {
 }
 
 export interface MailGuardVerdict {
+  v?: number
+  engine_rev?: number
+  body_evaluated?: boolean
   phishing?: {
     level?: 'none' | 'low' | 'medium' | 'high'
-    score_bp?: number
+    score?: number
     reasons?: MailGuardReason[]
   }
   spam?: {
+    level?: 'none' | 'low' | 'medium' | 'high'
+    probability_bps?: number
     flagged?: boolean
-    probability_bp?: number
-    learned_samples?: number
+    protected_known_or_transactional?: boolean
+    reasons?: MailGuardReason[]
   }
   user_verdict?: 'spam' | 'not_spam' | null
 }

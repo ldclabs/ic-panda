@@ -250,10 +250,10 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         try snapshot(["cleared": true])
     }
     override func emailGuardFeedback(emailId: String, verdict: String) async throws -> ObjectSnapshot {
-        try snapshot(["phishing": ["level": "none", "score_bp": 0, "reasons": []], "spam": ["flagged": verdict == "spam", "probability_bp": verdict == "spam" ? 9500 : 1000, "learned_samples": 1], "user_verdict": verdict == "clear" ? NSNull() : verdict] as [String: Any])
+        try snapshot(["v": 1, "engine_rev": 1, "body_evaluated": true, "phishing": ["level": "none", "score": 0, "reasons": []], "spam": ["level": verdict == "spam" ? "high" : "none", "flagged": verdict == "spam", "probability_bps": verdict == "spam" ? 10000 : 0], "user_verdict": verdict == "clear" ? NSNull() : verdict] as [String: Any])
     }
     override func emailGuardConfig() async throws -> ObjectSnapshot {
-        try snapshot(["fold_suspected_spam": true, "learned_spam": 0, "learned_ham": 0, "learned_samples": 0, "alias_profiles": 0, "reset_epoch": 0])
+        try snapshot(["fold_suspected_spam": true, "learned_spam": 0, "learned_ham": 0, "learned_features": 0, "reset_epoch": 0])
     }
     override func updateEmailGuardConfig(foldSuspectedSpam: Bool?, resetLearned: Bool) async throws -> ObjectSnapshot {
         if let fold = foldSuspectedSpam { await mailbox.setAutomation("fold_suspected_spam", fold) }

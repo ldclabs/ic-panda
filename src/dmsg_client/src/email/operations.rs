@@ -2811,7 +2811,8 @@ fn apply_incoming_row(
     {
         item.summary.mail_guard = Some(prev_guard);
     } else {
-        item.summary.mail_guard = c.evaluate_item_guard(&item, body_opt.as_ref())?;
+        item.summary.mail_guard =
+            c.evaluate_item_guard(&item, body_opt.as_ref(), cached.is_none())?;
     }
     if item.body_cached
         && let Some(body) = &body_opt
@@ -3372,7 +3373,7 @@ pub(super) async fn load_body<H: Hold>(h: &Unlocked<'_, H>, email_id: &str) -> R
             };
 
             cached.body_cached = true;
-            cached.summary.mail_guard = c.evaluate_item_guard(&cached, Some(&body))?;
+            cached.summary.mail_guard = c.evaluate_item_guard(&cached, Some(&body), false)?;
             c.workspace.store.atomic(|_| {
                 c.save_cached_email_body(email_id, &body)?;
                 c.save_cached_email(&cached)?;

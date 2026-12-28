@@ -171,7 +171,6 @@ const BUILTIN_DMARC_TRUSTED_DOMAINS: &[&str] = &[
     "hsbc.co.uk",
     "hsbc.com",
     "icbc.com.cn",
-    "icloud.com",
     "jd.com",
     "jpmorgan.com",
     "kraken.com",
@@ -354,11 +353,19 @@ pub fn registrable_domain(host: &str) -> String {
     }
 }
 
-/// True if `domain` is a known public freemail provider.
+/// True if `domain` (or its registrable parent) is a known public freemail provider.
 pub fn is_freemail_domain(domain: &str) -> bool {
-    let reg = registrable_domain(domain);
+    let lower = domain.to_ascii_lowercase();
+    let reg = registrable_domain(&lower);
     FREEMAIL_DOMAINS.binary_search(&reg.as_str()).is_ok()
-        || FREEMAIL_DOMAINS.contains(&domain.to_ascii_lowercase().as_str())
+        || FREEMAIL_DOMAINS.binary_search(&lower.as_str()).is_ok()
+}
+
+/// True if `domain` itself is an exact public consumer freemail host (excludes corporate subdomains
+/// such as `weixin.qq.com` or `insideicloud.icloud.com`).
+pub fn is_exact_freemail_domain(domain: &str) -> bool {
+    let lower = domain.trim().trim_end_matches('.').to_ascii_lowercase();
+    FREEMAIL_DOMAINS.binary_search(&lower.as_str()).is_ok()
 }
 
 /// True if `address` belongs to a high-assurance sender domain on the built-in DMARC list.
@@ -369,17 +376,22 @@ pub fn is_builtin_dmarc_trusted(address: &str) -> bool {
     let Some((_, domain)) = norm.rsplit_once('@') else {
         return false;
     };
-    if is_freemail_domain(domain) {
+    if is_exact_freemail_domain(domain) {
         return false;
     }
-    if domain == "accounts.google.com" || norm == "noreply@google.com" {
+    if domain == "accounts.google.com"
+        || norm == "noreply@google.com"
+        || BUILTIN_DMARC_TRUSTED_DOMAINS.binary_search(&domain).is_ok()
+    {
         return true;
+    }
+    if is_freemail_domain(domain) {
+        return false;
     }
     let reg = registrable_domain(domain);
     BUILTIN_DMARC_TRUSTED_DOMAINS
         .binary_search(&reg.as_str())
         .is_ok()
-        || BUILTIN_DMARC_TRUSTED_DOMAINS.binary_search(&domain).is_ok()
 }
 
 /// True if `host` uses a high-abuse disposable gTLD (excludes all country-code TLDs).
@@ -562,12 +574,13 @@ pub fn extract_claimed_domain_in_label(label: &str) -> Option<String> {
         {
             return Some(u.registrable);
         }
-        if !tok.contains('@')
-            && !tok.contains('/')
-            && looks_like_explicit_domain(tok)
-            && let Some(u) = parse_url(&format!("https://{tok}"))
-        {
-            return Some(u.registrable);
+        if !tok.contains('@') {
+            let host_candidate = tok.split(['/', '?', '#']).next().unwrap_or(tok);
+            if looks_like_explicit_domain(host_candidate)
+                && let Some(u) = parse_url(&format!("https://{host_candidate}"))
+            {
+                return Some(u.registrable);
+            }
         }
     }
     None

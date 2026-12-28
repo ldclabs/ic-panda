@@ -64,9 +64,11 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
     let mut i = 0usize;
     let mut tags = 0usize;
     let mut skip_until_close: Option<&'static str> = None;
+    let mut in_head = false;
     let mut active_anchor_href: Option<String> = None;
     let mut active_anchor_label = String::new();
     let mut hidden_depth = 0usize;
+    let mut hidden_stack: Vec<(String, bool)> = Vec::new();
 
     while i < bytes.len() {
         // 1. HTML comments `<!-- ... -->`
@@ -142,6 +144,10 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
             }
 
             if is_closing {
+                if tag_name == "head" {
+                    in_head = false;
+                    continue;
+                }
                 if tag_name == "a"
                     && let Some(href) = active_anchor_href.take()
                 {
@@ -153,8 +159,14 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     }
                     active_anchor_label.clear();
                 }
-                if hidden_depth > 0 && is_hideable_container(&tag_name) {
-                    hidden_depth -= 1;
+                if is_hideable_container(&tag_name)
+                    && let Some(pos) = hidden_stack.iter().rposition(|(t, _)| t == &tag_name)
+                {
+                    for (_, was_hidden) in hidden_stack.drain(pos..) {
+                        if was_hidden {
+                            hidden_depth = hidden_depth.saturating_sub(1);
+                        }
+                    }
                 }
                 continue;
             }
@@ -176,9 +188,12 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 }
                 "head" => {
                     if !self_closing {
-                        skip_until_close = Some("head");
+                        in_head = true;
                     }
                     continue;
+                }
+                "body" => {
+                    in_head = false;
                 }
                 "title" => {
                     if !self_closing {
@@ -198,10 +213,19 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 _ => {}
             }
 
-            if has_hidden_styling(attrs_raw) {
+            let is_hidden = has_hidden_styling(attrs_raw);
+            if is_hidden {
                 facts.hidden_elements = facts.hidden_elements.saturating_add(1);
-                if !self_closing && is_hideable_container(&tag_name) {
+            }
+            if !self_closing && is_hideable_container(&tag_name) {
+                if is_hidden {
                     hidden_depth += 1;
+                }
+                if hidden_stack.len() < 256 {
+                    hidden_stack.push((tag_name.clone(), is_hidden));
+                } else if is_hidden {
+                    // Depth cap reached; do not leave hidden_depth permanently stuck open.
+                    hidden_depth = hidden_depth.saturating_sub(1);
                 }
             }
 
@@ -250,8 +274,12 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     if is_pixel_dim(&w) || is_pixel_dim(&h) {
                         facts.tracking_pixels = facts.tracking_pixels.saturating_add(1);
                     }
-                    // Capture `<img alt="..." title="...">` inside `<a>...</a>` so image-spoofed URLs are caught!
-                    if active_anchor_href.is_some() && active_anchor_label.len() < 512 {
+                    // Capture `<img alt="..." title="...">` inside visible `<a>...</a>` so image-spoofed URLs are caught.
+                    if hidden_depth == 0
+                        && !in_head
+                        && active_anchor_href.is_some()
+                        && active_anchor_label.len() < 512
+                    {
                         for attr_name in ["alt", "title"] {
                             if let Some(val) = extract_attr(attrs_raw, attr_name) {
                                 let dec = decode_html_entities(&val);
@@ -313,14 +341,17 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
         let raw_text = &slice[i..next_lt];
         i = next_lt;
 
+        if in_head {
+            continue;
+        }
         let decoded = decode_html_entities(raw_text);
         if hidden_depth > 0 {
             facts.hidden_text_bytes = facts.hidden_text_bytes.saturating_add(decoded.trim().len());
         } else {
             facts.visible_text.push_str(&decoded);
-        }
-        if active_anchor_href.is_some() && active_anchor_label.len() < 512 {
-            push_bounded(&mut active_anchor_label, &decoded, 512);
+            if active_anchor_href.is_some() && active_anchor_label.len() < 512 {
+                push_bounded(&mut active_anchor_label, &decoded, 512);
+            }
         }
     }
 
@@ -529,14 +560,12 @@ fn has_hidden_styling(attrs: &str) -> bool {
         .filter(|c| !c.is_whitespace())
         .collect::<String>()
         .to_ascii_lowercase();
-    if style.contains("display:none")
-        || style.contains("visibility:hidden")
-        || style.contains("opacity:0;")
-        || style.ends_with("opacity:0")
-        || style.contains("font-size:0")
-        || style.contains("font-size:1px")
-        || style.contains("line-height:0")
-        || style.contains("max-height:0")
+    if matches!(extract_css_prop(&style, "display"), Some("none"))
+        || matches!(extract_css_prop(&style, "visibility"), Some("hidden"))
+        || extract_css_prop(&style, "opacity").is_some_and(is_css_zero)
+        || extract_css_prop(&style, "font-size").is_some_and(is_css_zero_or_1px)
+        || extract_css_prop(&style, "line-height").is_some_and(is_css_zero)
+        || extract_css_prop(&style, "max-height").is_some_and(is_css_zero)
     {
         return true;
     }
@@ -545,10 +574,6 @@ fn has_hidden_styling(attrs: &str) -> bool {
     let bg = extract_css_prop(&style, "background-color")
         .or_else(|| extract_css_prop(&style, "background"));
     if let Some(fg_val) = fg {
-        let is_white_fg = matches!(
-            fg_val,
-            "#fff" | "#ffffff" | "white" | "rgb(255,255,255)" | "transparent" | "rgba(0,0,0,0)"
-        );
         if fg_val == "transparent" || fg_val == "rgba(0,0,0,0)" {
             return true;
         }
@@ -557,11 +582,19 @@ fn has_hidden_styling(attrs: &str) -> bool {
         {
             return true;
         }
-        if is_white_fg && bg.is_none() && style.contains("font-size:") {
-            return true;
-        }
     }
     false
+}
+
+fn is_css_zero(val: &str) -> bool {
+    matches!(
+        val,
+        "0" | "0.0" | "0px" | "0pt" | "0em" | "0rem" | "0%" | "0.0px"
+    )
+}
+
+fn is_css_zero_or_1px(val: &str) -> bool {
+    is_css_zero(val) || matches!(val, "1px" | "0.5px")
 }
 
 fn extract_css_prop<'a>(compact_style: &'a str, prop: &str) -> Option<&'a str> {

@@ -242,15 +242,15 @@ impl MailGuardStateV1 {
         true
     }
 
-    /// Score a message using smoothed Bayesian log-odds over learned features.
+    /// Score a message using shrunk relative-rate Bayesian log-odds (Robinson smoothing) over learned features.
     /// Returns `Some((probability_bps, flagged))` when the learner has sufficient evidence.
     pub fn score_spam(&self, sketch: &SketchFeatures) -> Option<(u16, bool)> {
         if self.total_spam == 0 && self.total_ham == 0 {
             return None;
         }
 
-        let tot_spam = f64::from(self.total_spam.max(1));
-        let tot_ham = f64::from(self.total_ham.max(1));
+        let denom_spam = f64::from(self.total_spam) + 2.0;
+        let denom_ham = f64::from(self.total_ham) + 2.0;
         let mut weighted_llr = 0.0f64;
         let mut weight_sum = 0.0f64;
         let mut matched_features = 0usize;
@@ -272,9 +272,15 @@ impl MailGuardStateV1 {
                     direct_sender_ham = true;
                 }
             }
-            let p_spam = (f64::from(fc.spam) + PRIOR_ALPHA) / (tot_spam + 2.0 * PRIOR_ALPHA);
-            let p_ham = (f64::from(fc.ham) + PRIOR_ALPHA) / (tot_ham + 2.0 * PRIOR_ALPHA);
-            let llr = (p_spam / p_ham).ln().clamp(-3.5, 3.5);
+            // Relative class rates prevent Laplace baseline inversion under class imbalance
+            // (e.g. ham-only features stay negative even when total_ham >> total_spam, and
+            // spam-only features stay positive even when total_spam >> total_ham).
+            let r_spam = (f64::from(fc.spam) / denom_spam).min(1.0);
+            let r_ham = (f64::from(fc.ham) / denom_ham).min(1.0);
+            let p_raw = r_spam / (r_spam + r_ham);
+            let n = f64::from(fc.spam) + f64::from(fc.ham);
+            let p_shrunk = (PRIOR_ALPHA * 0.5 + n * p_raw) / (PRIOR_ALPHA + n);
+            let llr = (p_shrunk / (1.0 - p_shrunk)).ln().clamp(-3.5, 3.5);
             let wf = f64::from(w);
             weighted_llr += wf * llr;
             weight_sum += wf;
@@ -445,7 +451,8 @@ impl MailGuardStateV1 {
         self.merge_alias_profiles(&other.alias_profiles);
     }
 
-    fn merge_alias_profiles(&mut self, other_profiles: &[AliasDomainProfile]) {
+    /// Commutatively merge monotonic privacy-alias domain profiles via component-wise `max`.
+    pub fn merge_alias_profiles(&mut self, other_profiles: &[AliasDomainProfile]) {
         for other_prof in other_profiles {
             if let Some(local_prof) = self
                 .alias_profiles
@@ -456,18 +463,33 @@ impl MailGuardStateV1 {
                     if let Some(entry) = local_prof.domains.iter_mut().find(|(d, _)| *d == dom_tag)
                     {
                         entry.1 = entry.1.max(count);
-                    } else if local_prof.domains.len() < MAX_DOMAINS_PER_ALIAS {
+                    } else {
                         local_prof.domains.push((dom_tag, count));
                     }
                 }
+                if local_prof.domains.len() > MAX_DOMAINS_PER_ALIAS {
+                    local_prof
+                        .domains
+                        .sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                    local_prof.domains.truncate(MAX_DOMAINS_PER_ALIAS);
+                }
                 local_prof.domains.sort_by_key(|(d, _)| *d);
-            } else if self.alias_profiles.len() < MAX_TRACKED_ALIASES {
+            } else {
                 let mut cloned = other_prof.clone();
+                if cloned.domains.len() > MAX_DOMAINS_PER_ALIAS {
+                    cloned
+                        .domains
+                        .sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                    cloned.domains.truncate(MAX_DOMAINS_PER_ALIAS);
+                }
                 cloned.domains.sort_by_key(|(d, _)| *d);
                 self.alias_profiles.push(cloned);
             }
         }
         self.alias_profiles.sort_by_key(|p| p.alias_tag);
+        if self.alias_profiles.len() > MAX_TRACKED_ALIASES {
+            self.alias_profiles.truncate(MAX_TRACKED_ALIASES);
+        }
     }
 
     fn adjust_counts(

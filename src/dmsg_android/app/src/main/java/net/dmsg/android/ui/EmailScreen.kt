@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -531,24 +532,8 @@ fun EmailScreen(
                     items.filter { it.isSuspectedSpam && it.emailId != selectedId && it.emailId !in selection }
                 } else emptyList()
                 val expandSpam = showSuspectedSpam || primaryItems.isEmpty()
-                val displayedRows = if (expandSpam) primaryItems + foldedSpamItems else primaryItems
-                val firstFoldedId = if (expandSpam) foldedSpamItems.firstOrNull()?.emailId else null
 
-                if (!expandSpam && foldedSpamItems.isNotEmpty() && primaryItems.isEmpty()) {
-                    // Handled above via expandSpam = true when primaryItems is empty.
-                }
-
-                items(displayedRows, key = { it.emailId }, contentType = { "email-row" }) { item ->
-                    if (item.emailId == firstFoldedId && primaryItems.isNotEmpty()) {
-                        TextButton(
-                            onClick = { showSuspectedSpam = false },
-                            modifier = Modifier.fillMaxWidth().testTag("email-suspected-spam-toggle"),
-                        ) {
-                            Icon(Icons.Outlined.ExpandLess, null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(str(R.string.email_guard_suspected_spam) + " · " + localizedNumber(foldedSpamItems.size.toLong()))
-                        }
-                    }
+                val renderEmailRow: @Composable LazyItemScope.(EmailSummary) -> Unit = { item ->
                     val sender = item.authorName?.takeUnless { item.outgoing || item.hasSecurityWarning }
                         ?: (if (item.hasSecurityWarning) item.authorMailbox else null)
                         ?: item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
@@ -729,17 +714,21 @@ fun EmailScreen(
                         )
                     }
                 }
-                if (!expandSpam && foldedSpamItems.isNotEmpty()) {
+                items(primaryItems, key = { it.emailId }, contentType = { "email-row" }, itemContent = renderEmailRow)
+                if (foldedSpamItems.isNotEmpty() && primaryItems.isNotEmpty()) {
                     item(key = "suspected-spam-toggle") {
                         TextButton(
-                            onClick = { showSuspectedSpam = true },
+                            onClick = { showSuspectedSpam = !showSuspectedSpam },
                             modifier = Modifier.fillMaxWidth().testTag("email-suspected-spam-toggle"),
                         ) {
-                            Icon(Icons.Outlined.ExpandMore, null)
+                            Icon(if (expandSpam) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                             Spacer(Modifier.width(8.dp))
                             Text(str(R.string.email_guard_suspected_spam) + " · " + localizedNumber(foldedSpamItems.size.toLong()))
                         }
                     }
+                }
+                if (expandSpam && foldedSpamItems.isNotEmpty()) {
+                    items(foldedSpamItems, key = { it.emailId }, contentType = { "email-row" }, itemContent = renderEmailRow)
                 }
                 if (hasMore) item(key = "more") {
                     LaunchedEffect(items.size) { client.email.more() }
@@ -1043,8 +1032,12 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     add(str(R.string.email_spoof_warning))
                 }
                 if (summary.hasPhishingWarning) {
-                    add(str(R.string.email_guard_phishing_banner))
-                    summary.mailGuard?.reasons.orEmpty().forEach { reason ->
+                    val guardReasons = summary.mailGuard?.reasons.orEmpty()
+                    val hasSpoof = summary.spoofWarnings.isNotEmpty() || summary.spoofWarningDetails.isNotEmpty()
+                    if (guardReasons.isNotEmpty() || !hasSpoof) {
+                        add(str(R.string.email_guard_phishing_banner))
+                    }
+                    guardReasons.forEach { reason ->
                         val p0 = reason.params.getOrNull(0)?.takeIf(String::isNotBlank) ?: "—"
                         val p1 = reason.params.getOrNull(1)?.takeIf(String::isNotBlank) ?: "—"
                         add(

@@ -90,6 +90,7 @@
   let items = $state.raw<any[]>([])
   let hoveredRow = $state<string | null>(null)
   let focusedRow = $state<string | null>(null)
+  let spamExpanded = $state(false)
   let listedQuery = $state('')
   let counts = $state({ automation: undefined as { send: boolean; fold_suspected_spam?: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
   let screenerPool = $state<any>(null)
@@ -274,11 +275,19 @@
   const partitionedRows = $derived(partitionSuspectedSpam(items, foldSpamActive, selectedId, chosen))
   const primaryItems = $derived(partitionedRows.primary)
   const foldedSpamItems = $derived(partitionedRows.folded)
+  const spamOpen = $derived(spamExpanded || primaryItems.length === 0)
+  const displayedItems = $derived(
+    foldSpamActive ? [...primaryItems, ...(spamOpen ? foldedSpamItems : [])] : items
+  )
   const focusRow = $derived(
-    items.some(row => row.email_id === selectedId)
+    displayedItems.some(row => row.email_id === selectedId)
       ? selectedId
       : (primaryItems[0] ?? foldedSpamItems[0])?.email_id
   )
+  $effect(() => {
+    void folder
+    spamExpanded = false
+  })
   const selecting = $derived(selectMode || chosen.size > 0)
   const selectableItems = $derived(items.filter(isSelectable))
   const allSelectableChosen = $derived(selectableItems.length > 0 && chosen.size === Math.min(MAX_EMAIL_BATCH, selectableItems.length))
@@ -911,7 +920,7 @@
     const modKey = mod === '⌘' ? event.metaKey : event.ctrlKey
     if (event.shiftKey && isSelectable(item)) {
       const anchor = selectionAnchor ?? selectedId ?? item.email_id
-      const rangeIds = selectionRange(items, anchor, item.email_id)
+      const rangeIds = selectionRange(displayedItems, anchor, item.email_id)
       if (rangeIds.length > 0) {
         setChosen(modKey ? new Set([...chosen, ...rangeIds]) : rangeIds)
         selectionAnchor = anchor
@@ -958,12 +967,12 @@
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.shiftKey) {
       event.preventDefault()
       const step = event.key === 'ArrowDown' ? 1 : -1
-      const idx = items.findIndex(row => row.email_id === item.email_id)
-      const next = items[Math.max(0, Math.min(items.length - 1, idx + step))]
+      const idx = displayedItems.findIndex(row => row.email_id === item.email_id)
+      const next = displayedItems[Math.max(0, Math.min(displayedItems.length - 1, idx + step))]
       if (!next) return
       const anchor = selectionAnchor ?? item.email_id
       selectionAnchor = anchor
-      const rangeIds = selectionRange(items, anchor, next.email_id)
+      const rangeIds = selectionRange(displayedItems, anchor, next.email_id)
       if (rangeIds.length > 0) {
         setChosen(rangeIds)
         selectMode = true
@@ -1850,22 +1859,28 @@
               {@render emailListRow(item, rowIndex)}
             {/each}
             {#if foldedSpamItems.length > 0}
-              <li class="mt-1 border-t border-line pt-1.5" data-testid="email-suspected-spam-section">
-                <Collapsible open={primaryItems.length === 0} class="px-2 py-1 text-callout text-muted" testid="email-suspected-spam-group">
-                  {#snippet title()}
-                    <span class="inline-flex items-center gap-1.5 tabular-nums">
-                      <span>{t('emailGuardSuspectedSpam')}</span>
-                      <span>·</span>
-                      <span>{foldedSpamItems.length}</span>
-                    </span>
-                  {/snippet}
-                  <ul class="mt-1 grid gap-0.5">
-                    {#each foldedSpamItems as item, rowIndex (item.email_id)}
-                      {@render emailListRow(item, primaryItems.length + rowIndex)}
-                    {/each}
-                  </ul>
-                </Collapsible>
-              </li>
+              {#if primaryItems.length === 0}
+                {#each foldedSpamItems as item, rowIndex (item.email_id)}
+                  {@render emailListRow(item, rowIndex)}
+                {/each}
+              {:else}
+                <li class="mt-1 border-t border-line pt-1.5" data-testid="email-suspected-spam-section">
+                  <Collapsible bind:open={spamExpanded} class="px-2 py-1 text-callout text-muted" testid="email-suspected-spam-group">
+                    {#snippet title()}
+                      <span class="inline-flex items-center gap-1.5 tabular-nums">
+                        <span>{t('emailGuardSuspectedSpam')}</span>
+                        <span>·</span>
+                        <span>{foldedSpamItems.length}</span>
+                      </span>
+                    {/snippet}
+                    <ul class="mt-1 grid gap-0.5">
+                      {#each foldedSpamItems as item, rowIndex (item.email_id)}
+                        {@render emailListRow(item, primaryItems.length + rowIndex)}
+                      {/each}
+                    </ul>
+                  </Collapsible>
+                </li>
+              {/if}
             {/if}
             {#if hasMore}<li><button class={buttonClass('subtle','sm','m-2')} disabled={loading} onclick={() => { pageSize += PAGE; void reloadLocal() }}>{t('more')}</button></li>{/if}
           {/if}
@@ -2053,31 +2068,35 @@
             {/if}
 
             {#if hasGuardPhishing(s)}
-              {@const guardReasons = (s.mail_guard?.phishing?.reasons ?? []).map(guardReasonText)}
-              <Notice
-                tone={s.mail_guard?.phishing?.level === 'high' ? 'danger' : 'warn'}
-                testid="email-guard-warning"
-              >
-                <div class="grid gap-1">
-                  <span>{t('emailGuardPhishingBanner')}</span>
-                  {#each guardReasons as line, idx (idx)}
-                    <span class="text-caption">{line}</span>
-                  {/each}
-                </div>
-                {#snippet action()}
-                  {#if canGuardFeedback(s)}
-                    <button
-                      type="button"
-                      class={buttonClass('subtle', 'xs')}
-                      disabled={busy}
-                      onclick={() => setGuardFeedback(s.email_id, 'not_spam')}
-                      data-testid="email-guard-not-spam"
-                    >
-                      {t('emailGuardNotSpam')}
-                    </button>
-                  {/if}
-                {/snippet}
-              </Notice>
+              {@const guardBanner = t('emailGuardPhishingBanner')}
+              {@const rawReasons = s.mail_guard?.phishing?.reasons ?? []}
+              {@const guardReasons = [...new Set(rawReasons.map(guardReasonText))].filter(line => line !== guardBanner)}
+              {#if rawReasons.length > 0 || !(s.spoof_warnings?.length > 0)}
+                <Notice
+                  tone={s.mail_guard?.phishing?.level === 'high' ? 'danger' : 'warn'}
+                  testid="email-guard-warning"
+                >
+                  <div class="grid gap-1">
+                    <span>{guardBanner}</span>
+                    {#each guardReasons as line, idx (idx)}
+                      <span class="text-caption">{line}</span>
+                    {/each}
+                  </div>
+                  {#snippet action()}
+                    {#if canGuardFeedback(s)}
+                      <button
+                        type="button"
+                        class={buttonClass('subtle', 'xs')}
+                        disabled={busy}
+                        onclick={() => setGuardFeedback(s.email_id, 'not_spam')}
+                        data-testid="email-guard-not-spam"
+                      >
+                        {t('emailGuardNotSpam')}
+                      </button>
+                    {/if}
+                  {/snippet}
+                </Notice>
+              {/if}
             {:else if isSuspectedSpam(s)}
               <Notice tone="warn" testid="email-guard-spam-warning">
                 {t('emailGuardSuspectedSpam')}

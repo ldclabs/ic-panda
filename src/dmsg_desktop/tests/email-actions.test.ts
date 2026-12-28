@@ -146,9 +146,10 @@ test('mail guard helpers honor user not_spam override and fold suspected spam cl
     mail_guard: {
       phishing: {
         level: 'high',
+        score: 95,
         reasons: [{ code: 'link_text_mismatch', params: ['partner.org', '198.51.100.7'] }]
       },
-      spam: { flagged: false }
+      spam: { flagged: false, probability_bps: 0 }
     }
   }
   const overriddenRow: EmailRowLike = {
@@ -156,7 +157,7 @@ test('mail guard helpers honor user not_spam override and fold suspected spam cl
     email_id: '55'.repeat(32),
     mail_guard: {
       ...phishRow.mail_guard,
-      spam: { flagged: true },
+      spam: { flagged: true, probability_bps: 9600 },
       user_verdict: 'not_spam'
     }
   }
@@ -164,8 +165,8 @@ test('mail guard helpers honor user not_spam override and fold suspected spam cl
     ...screenerItem,
     email_id: '66'.repeat(32),
     mail_guard: {
-      phishing: { level: 'none', reasons: [] },
-      spam: { flagged: true, probability_bp: 9400 }
+      phishing: { level: 'none', score: 0, reasons: [] },
+      spam: { flagged: true, probability_bps: 9400 }
     }
   }
   const sentRow: EmailRowLike = {

@@ -22,11 +22,11 @@ data class EmailMailGuardReason(
 
 data class EmailMailGuard(
     val phishingLevel: String = "none",
-    val phishingScoreBp: Int = 0,
+    val phishingScore: Int = 0,
     val reasons: List<EmailMailGuardReason> = emptyList(),
     val spamFlagged: Boolean = false,
-    val spamProbabilityBp: Int = 0,
-    val learnedSamples: Int = 0,
+    val spamProbabilityBps: Int = 0,
+    val protectedKnownOrTransactional: Boolean = false,
     val userVerdict: String? = null,
 ) {
     val hasPhishingWarning: Boolean
@@ -485,11 +485,11 @@ fun parseEmailMailGuard(obj: JsonObject): EmailMailGuard {
     }
     return EmailMailGuard(
         phishingLevel = phishing?.text("level") ?: "none",
-        phishingScoreBp = phishing?.int("score_bp") ?: 0,
+        phishingScore = phishing?.int("score") ?: 0,
         reasons = reasons,
         spamFlagged = spam?.flag("flagged", false) ?: false,
-        spamProbabilityBp = spam?.int("probability_bp") ?: 0,
-        learnedSamples = spam?.int("learned_samples") ?: 0,
+        spamProbabilityBps = spam?.int("probability_bps") ?: 0,
+        protectedKnownOrTransactional = spam?.flag("protected_known_or_transactional", false) ?: false,
         userVerdict = obj.text("user_verdict"),
     )
 }

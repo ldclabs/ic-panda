@@ -430,12 +430,15 @@ class EmailModelsTest {
                   "source": "smtp_inbound",
                   "from": "CFO <cfo@nordicfreight-billing.io>",
                   "mail_guard": {
+                    "v": 1,
+                    "engine_rev": 1,
+                    "body_evaluated": true,
                     "phishing": {
                       "level": "high",
-                      "score_bp": 9500,
+                      "score": 60,
                       "reasons": [{"code": "lookalike_correspondent_domain", "params": ["nordicfreight-billing.io", "nordicfreight.io"]}]
                     },
-                    "spam": {"flagged": false, "probability_bp": 2400, "learned_samples": 10}
+                    "spam": {"level": "none", "flagged": false, "probability_bps": 2400}
                   }
                 }
                 """.trimIndent(),
@@ -445,6 +448,8 @@ class EmailModelsTest {
         assertTrue(phish.hasSecurityWarning)
         assertFalse(phish.isSuspectedSpam)
         assertTrue(phish.canGuardFeedback)
+        assertEquals(60, phish.mailGuard?.phishingScore)
+        assertEquals(2400, phish.mailGuard?.spamProbabilityBps)
         assertEquals("lookalike_correspondent_domain", phish.mailGuard?.reasons?.single()?.code)
         assertEquals(listOf("nordicfreight-billing.io", "nordicfreight.io"), phish.mailGuard?.reasons?.single()?.params)
 
@@ -457,8 +462,8 @@ class EmailModelsTest {
                   "source": "smtp_inbound",
                   "from": "alerts@partner.org",
                   "mail_guard": {
-                    "phishing": {"level": "high", "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
-                    "spam": {"flagged": true, "probability_bp": 9600, "learned_samples": 20},
+                    "phishing": {"level": "high", "score": 55, "reasons": [{"code": "link_text_mismatch", "params": ["partner.org", "evil.example"]}]},
+                    "spam": {"level": "high", "flagged": true, "probability_bps": 9600},
                     "user_verdict": "not_spam"
                   }
                 }
