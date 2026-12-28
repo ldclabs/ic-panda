@@ -253,7 +253,7 @@ signature_v4      = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 | 设备绑定槽位丢失或失效（如仅当前指纹的钥匙在指纹变化后） | 本机副本无法再打开，不回退旧封装；重置工作区后以新设备经配对或恢复取回                |
 | 新设备，已有管理员设备在手      | 管理员在审批中心批准配对（高风险）并换根，新设备下载根包解开自己的信封；账户要求硬件批准时还需管理员设备的批准钥匙 |
 | 账户要求硬件批准，某设备的批准钥匙丢失 | 该设备不能执行受保护操作；可在本机生成新钥匙与令牌，由有钥匙的管理员设备批准登记；没有任何可用钥匙时，仅事先开启的登录恢复可用 |
-| 所有设备丢失，绑定登录仍可用，且事先开启 `OfflinePqKit` | 登录申请恢复 → 等待期（默认 3 天，任一旧设备可取消）→ 完成接管并提供 `DMSG-PQK1-...` 纸卡 → 本机以 X-Wing 直接解封 `offline_recovery`（不调用 vetKD）→ 换根 |
+| 所有设备丢失，绑定登录仍可用，且事先开启接管与 `OfflinePqKit` | 登录申请恢复 → 等待期（默认 3 天，任一旧设备可取消）→ 核对 `DMSG-PQK1-...` 纸卡后完成接管 → 本机以 X-Wing 直接解封 `offline_recovery`（不调用 vetKD）→ 换根 |
 | 所有设备丢失，绑定登录仍可用，且事先开启 `VetKdClassic` | 登录申请恢复 → 等待期（默认 3 天，任一旧设备可取消）→ 替换设备与绑定，退役全部批准钥匙并关闭硬件批准 → 一次 vetKD 派生解开恢复信封 → 换根 |
 | 所有设备丢失，绑定登录仍可用，开启了接管但内容恢复为 `None`（或纸卡遗失） | 完成延迟登录接管 → 执行 `ResetContentRoot` 建立全新内容根并保留 `AccountId` 与身份控制权；此前已加密的历史内容永久不可恢复 |
 | 全部授权设备丢失，恢复未开启 | 绑定登录不能恢复内容；独立备份只能恢复其已导出的内容 |
@@ -287,21 +287,21 @@ Approval.hardware = { key_id, signature = P256(approval_key, H) }
 
 ## 10. 设备签名、正式认证与外部请求
 
-正式文档由设备 Ed25519 密钥签 COSE Sig_structure（kid = 设备公钥的 RFC 9679 指纹），再由设备批准 `dmsg/attest/v1` 的 `(statement, origin, signature)`。设备登记经认证的 ML-DSA-65 签名公钥后，正式认证自动改用 Ed25519 + ML-DSA-65 双签并导出标准 tagged 混合 `COSE_Sign`（`dmsg-attestation/2`，同时包含 Ed25519 与 ML-DSA-65 AKP 公钥 `COSE_Key`）及 schema 3 认证回执（旧版 `dmsg-attestation/1` `COSE_Sign1` 与 schema 2 回执继续有效）。user home 的 `attest` / `attest_app_action` 验签、扣减当月额度并写入认证回执。没有回执的签名只证明数学有效，不证明 dMsg 授权。
+经典签章以设备 Ed25519 密钥签署 `COSE_Sign1`，并按 `dmsg/attest/v1` 批准 `(statement, origin, signature)`，对应 schema 2 回执。设备登记 ML-DSA-65 签名公钥后，改用 Ed25519 与 ML-DSA-65 双签 `COSE_Sign`，按 `dmsg/attest/v2` 批准 `(statement, origin, signature, pq_signature)`，对应 schema 3 回执。两种模式均用 Ed25519 签署设备批准。`attest` 与 `attest_app_action` 核验后扣减月度额度并记录[认证回执](protocol/README_zh.md#icp-执行批准与回执)，仅验签无法证明账户授权。
 
-频道 epoch、来信、网页请求、MCP Events 与近场分享在接收设备具备经认证 PQ 公钥时自动协商混合 X-Wing 封装，过渡期对旧设备回退经典 X25519：
+不同传输协议按各自规则选择 X-Wing 或经典 X25519 封装。
 
 - **频道（`dmsg-channel-client/3`）**：epoch 与历史载荷按设备分别封装，PQ 设备使用 X-Wing（`ChannelPqEnvelope`，`v = 2`，1,120 字节 `enc`），旧设备使用经典 HPKE。实时频道后量子状态（`channel_pq_status`）仅在所有当前成员均满足经认证的 `pq_root_strict == true`、全部活跃 `ContentSign` 设备均已登记 X-Wing 公钥、当前 epoch 全部信封均为 X-Wing 尺寸（`>= 1,120` 字节）且各成员 `pq_since_generation` 在该 epoch 内未中断时，才报告抗先窃后解保护已生效。
 - **来信（`dmsg/inbox-envelope/2`）**：接收方具备认证 PQ 公钥时使用单层二进制 CBOR X-Wing 封装，上下文绑定 `("dmsg/inbox-envelope/2", suite, sender, recipient, order, version)`。
 - **MCP Events（`dmsg/mcp-event/2`）**：已登记 PQ 公钥的设备由中继以 X-Wing 密封（`("dmsg/mcp-event/2", suite, account, device, id, seq)`，否则回退经典 HPKE），设备验签后在 LDK 下封存。
 - **近场分享（`dmsg-nearby-share/2`）**：4 帧临时 X-Wing 握手并兼容 v1 发现回退，见 [nearby_share_zh.md](protocol/nearby_share_zh.md)。
-- **网页请求（[dmsg-connect/1](protocol/connect-v1_zh.md) §6.2–§6.5）**：桥接页把 `COSE_Sign1(ConnectRequest)` 用随机 `cek` 加密，对账户中每台持有 `FormalApprove` 的未撤销设备封装 `cek`（具备认证 PQ 公钥时走 v2 X-Wing，否则回退经典 v1 HPKE Base 模式）。对于携带 `result_secret` 的 v2 请求，应答设备通过 HKDF 从 `result_secret` 派生 AES-256-GCM 密钥封装回复并用设备密钥签名（`application/vnd.dmsg.connect-response+cose;v=2`），实现请求与回复双端后量子保密；v1 回复继续使用 HPKE-Auth 密封给桥接页的临时结果公钥：
+- **网页请求**（[dmsg-connect/1](protocol/connect-v1_zh.md) §6）。桥接页用随机 `cek` 加密请求，再为每台未撤销的 `FormalApprove` 设备封装 `cek`。仅当全部接收设备都有经核验的 X-Wing 公钥时，整次请求才使用 v2，否则全部使用 v1。v2 设备先用 Ed25519 签署回复，再用 `result_secret` 派生的密钥加密。v1 用 HPKE-Auth 将回复密封给桥接页的临时结果公钥。
 
 ```text
 // 请求封装（v1 经典 / v2 混合后量子）
 aad_v1     = ["dmsg/connect-request/v1", account_id, pairing_id, request_id]
 aad_v2     = ["dmsg/connect-request/v2", account_id, pairing_id, request_id]
-ciphertext = AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
+ciphertext = AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad_v1 or aad_v2)
 wrapped_v1 = HPKE.Seal(device.hpke_pub, cek, info = aad = ["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
 wrapped_v2 = XWing/HPKE.Seal(recipient_pub, cek, info = aad = ["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])
 

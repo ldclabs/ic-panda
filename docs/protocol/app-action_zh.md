@@ -16,7 +16,7 @@ dMsg 作为平台不定义应用命令，负责：
 
 ## 签署对象
 
-`typ` 为 `application/vnd.dmsg.app-action+cose;v=1`。保护头严格为 `alg`（1）、`crit`（2）=`[15,16]`、content type（3）=`application/cbor`、`kid`（4）、CWT claims（15）=`{1: issuer}` 和 `typ`（16）。没有可与类型化动作矛盾的独立 `sub` 或声明 `iat`，external AAD 为空。经典设备使用 Ed25519（-19）签署 Tag 18 `COSE_Sign1`；已登记 ML-DSA-65 签名公钥的设备使用 Ed25519（-19）+ ML-DSA-65（-49）双签 Tag 98 混合 `COSE_Sign`（`dmsg-attestation/2`，附带 `pq_cose_key`），与三个文档 profile 一致。`AppAction` 是账户 `SensitivePolicy` 中独立的用途。
+`typ` 为 `application/vnd.dmsg.app-action+cose;v=1`。公共保护头包含 `crit`（2）= `[15,16]`、content type（3）= `application/cbor`、CWT claims（15）= `{1: issuer}` 和 `typ`（16）。无独立 `sub` 或 `iat`，external AAD 为空。经典模式在同一保护头内加上 `alg`（1）和 `kid`（4），以 Ed25519（-19）签署 Tag 18 `COSE_Sign1`。登记 ML-DSA-65 公钥后改用 Tag 98 `COSE_Sign`，Ed25519（-19）与 ML-DSA-65（-49）各自的保护头只含 `alg` 和 `kid`。产物附带 `pq_cose_key`，提交时使用 [v2 设备批准](README_zh.md#icp-执行批准与回执)。`AppAction` 是账户 `SensitivePolicy` 中独立的用途。
 
 payload 是 [integration.cddl](integration.cddl) 中 `AppAction` 的确定性 CBOR。与现有文档 profile 不同，应用 origin、接收者与意图有效期均进入签署内容。完整摘要为 `SHA256(CBOR([1, "dmsg/app-action/v1", action]))`。
 

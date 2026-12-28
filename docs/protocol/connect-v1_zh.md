@@ -311,7 +311,8 @@ ConnectRequest = {
   nonce: bstr .size 32,
   command: { method, appId, operationId, publicKey, payload, resultDigest },
   page_signature: bstr .size 64,
-  result_key: bstr .size 32,     ; X25519 公钥，设备用它密封回复
+  result_key: bstr .size 32,     ; 两代均保留，v1 用于密封回复
+  ? result_secret: bstr .size 32, ; 仅 v2 必需，随机非零
   created_at: uint,
   expires_at: uint
 }
@@ -321,16 +322,16 @@ ConnectRequest = {
 
 ### 6.2 密封
 
-请求只有该账户的设备能读。桥接页从 user home 读取经过认证的设备集合（以及可用的 `pq/<account>` 认证 X-Wing 公钥，同 [cloud_zh](cloud_zh.md)"账户证据"），把所有未撤销且具备 `FormalApprove` 的设备作为接收者：
+桥接页按[账户证据](cloud_zh.md)核验设备与 X-Wing 公钥，选取所有未撤销且具备 `FormalApprove` 的设备。没有接收设备时请求失败。桥接页为整次请求选择同一版本。
 
-- **后量子 v2（`v: 2`）**：接收设备具备经认证 X-Wing 公钥时，桥接页以 AAD `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])` 用 AES-256-GCM 加密 `COSE_Sign1(ConnectRequest)`，并对各设备用 X-Wing HPKE Base 模式封装 `cek`（`info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`；混合设备集合中尚未迁移的旧设备单台回退经典 X25519）。
-- **经典 v1（`v: 1`）**：使用 AAD `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])` 与经典 X25519 HPKE Base 封装（`info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`）：
+- **v2** 仅在全部接收设备都有经核验的 X-Wing 公钥时使用。`suite = "xwing-hkdf-sha256-aes256gcm"`，`enc` 为 1,120 字节。请求 AAD 为 `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])`。每台设备用 X-Wing HPKE Base 封装 `cek`，`info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`。
+- **v1** 用于任一接收设备缺少 X-Wing 公钥的情况。所有接收项省略 `suite`，`enc` 为 32 字节。请求 AAD 为 `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])`。每台设备用 X25519 HPKE Base 封装 `cek`，`info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`。
 
 ```text
 cek      = 32 字节随机数
 envelope = {
   v: 1 | 2,
-  recipients: [{ device_id: bstr .size 32, enc: bstr, wrapped: bstr, ... }],
+  recipients: [{ device_id: bstr .size 32, ? suite: tstr, enc: bstr, wrapped: bstr .size 48 }],
   nonce: bstr .size 12,
   ciphertext: bstr        ; AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
 }
@@ -374,8 +375,10 @@ ConnectResponse = {
 }
 ```
 
-- **后量子 v2 回复**：当请求携带受 X-Wing v2 信封保护的 `result_secret` 时，应答设备先以设备密钥将 `ConnectResponse` 签署为 `COSE_Sign1`（`typ = "application/vnd.dmsg.connect-response+cose;v=2"`，external AAD `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`），再用 HKDF 从 `result_secret` 派生 32 字节 AES-256-GCM 密钥（`info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`）并以 AAD `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])` 密封回复。已登记 ML-DSA-65 签名钥的设备批准 `signDocument` 与 `signAction` 时，结果内承载混合 `COSE_Sign`（Tag 98）、`pq_cose_key` 与 schema 3 执行回执。
+- **v2 回复**为 `CBOR({v: 2, nonce: bstr .size 12, ciphertext: bstr})`。设备先以 Ed25519 将 `ConnectResponse` 签为 `COSE_Sign1`，保护头为 `{1: -8, 3: "application/cbor", 4: device_id, 16: "application/vnd.dmsg.connect-response+cose;v=2"}`，external AAD 为 `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`。用 HKDF-SHA-256 从 `result_secret` 派生 32 字节密钥，盐为 32 字节全零，`info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`。以 AES-256-GCM 加密签名产物，AAD 为 `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])`。
 - **经典 v1 回复**：`sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }`，以 HPKE Auth 模式（X25519 / HKDF-SHA256 / AES-256-GCM）密封 `CBOR(ConnectResponse)`，`skS` 为应答设备 X25519 私钥（`hpke_pub`），`pkR = result_key`，`info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])`。
+
+回复必须匹配请求的封装版本。两种版本均可承载 `signDocument` 与 `signAction` 的混合双签结果（Tag 98 `COSE_Sign`、`pq_cose_key` 与 schema 3 执行回执），由批准设备的签名公钥登记状态决定。
 
 桥接页从中继取得 `device_id`、`sealed` 与 `sealed_version`，在新鲜的认证设备集合中找到该设备（必须存在且未撤销），按 `sealed_version` 解封并验证设备认证，再核对 `request_id`、`version`（等于 `sealed_version` 且大于已见版本）与 `operation_digest`，然后把 `value` 交给页面；任一步失败按 `INTEGRITY_FAILED` 丢弃该回复。`create` 请求收到带 `authorized` 或更后状态的回复后，桥接页记下该 `device_id`，此后只接受同一设备的回复。由于回复经设备认证，中继或任何不持有应答设备私钥的一方都无法伪造。
 

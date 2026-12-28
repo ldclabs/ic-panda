@@ -44,7 +44,7 @@ flowchart TB
 
 | 服务 | 权威数据与职责 | 实例关系 |
 | --- | --- | --- |
-| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey 身份、无状态 v3 挑战签发、Apple App Attest 与 Android 硬件签名者验证、可配有效期的 IC delegation | 固定 issuer；每身份最多 16 个会话 |
+| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey 身份、无状态 v3 挑战签发、WebAuthn 来源校验（含 Android 应用签名证书）、可配有效期的 IC delegation | 固定 issuer；每身份最多 16 个会话 |
 | [dmsg_user](../src/dmsg_user/README.md) | 认证绑定、设备、硬件批准钥匙、后量子密钥与恢复承诺（`pq/<account>`）、根承诺、延迟登录接管、混合认证回执（schema 2 与 3）及月度执行计数 | 每部署 1–256 个 home |
 | [dmsg_cose](../src/dmsg_cose/README.md) | 旧版 `VetKdClassic` 内容根恢复的 vetKD 公钥与派生 | 一个实例可服务多个 home；不签署普通文档 |
 | [dmsg_handle](../src/dmsg_handle/README.md) | 规范名称、系统/品牌保留名、旧名认领、收费、转移、外邮防劫持版本约束与 home 发现 | 部署内共享注册表 |
@@ -62,22 +62,22 @@ flowchart TB
 
 客户端从 `dmsg_handle.get_handle_config()` 获取权威 `user_homes` 和可注册子集 `registration_homes`。登录时并发查询全部 home 的 `my_account`，全部成功后按列表顺序取首个命中；任一查询失败即视为未知，避免误触发重复注册。新账户随机选择一个可注册 home，在配置要求时先获取绑定该 home 与登录 Principal 的准入票据。
 
-账户的 `home_user` 与 `home_cose` 在创建时固定，客户端从所在 home 的 `user_config` 读取 commerce、membership 等服务地址。本机工作区优先借助平台硬件保护设备密钥：Apple 设备在 OS 26+ 使用 Secure Enclave 混合封装 `se-hybrid-v1`（`ML-KEM-768 + P-256`，旧系统回退 `se-p256-v1`），Android 使用硬件级 Keystore `aes-gcm-256-v1`，Windows 使用 Windows Hello + TPM 2.0（未启用生物识别时使用 Argon2id 口令封装）。
+账户的 `home_user` 与 `home_cose` 在创建时固定，客户端从所在 home 的 `user_config` 读取服务地址。设备绑定优先使用平台硬件。Apple 设备在 OS 26+ 且 Secure Enclave 支持 ML-KEM 时使用 `se-hybrid-v1`（ML-KEM-768 + P-256），其余支持的设备使用 `se-p256-v1`。Android 使用 Keystore `aes-gcm-256-v1`。Windows 使用 TPM 2.0 锚点与 Windows Hello，后者也支持 PIN。
 
 ### 4.2 设备、内容根与恢复
 
-账户状态变更需要登录身份及绑定版本、序号、用途与有效期的设备批准。新设备可通过单次审批的复合命令 `EnrollDevice` 原子完成设备公钥、可选 P-256 硬件批准钥匙及可选 X-Wing KEM / ML-DSA-65 签名公钥登记；涉及多签钱包或协签密钥交接的完整换机则走 `AddSuccessor`，只追加的继任记录可在 `AccountInfo.successions` 中查询。
+账户变更需要登录身份与设备批准，绑定版本、序号、用途和期限。`EnrollDevice` 可一次登记设备、可选的 X-Wing 公钥和 P-256 硬件批准钥匙。设备另行通过 `SetDevicePqSigningKey` 提交持有证明并登记 ML-DSA-65 签名公钥。`AddSuccessor` 或 `EnrollDevice` 替换批准设备自身时会启动交接。`AccountInfo.successions` 仅列出进行中的交接。
 
-客户端在本地生成 32 字节内容根，封装为 `RootBundle v4`（`dmsg-root-v4`），使用每台已批准设备经链上认证的混合后量子 `X-Wing`（`ML-KEM-768 + X25519`）公钥封装（在启用 `pq_lock` 前仅为尚未迁移的旧设备保留经典 X25519 HPKE 兼容封装）。
+客户端在本地随机生成 32 字节内容根，为持有 `VaultUnlock` 的活跃设备分别封装。`RootBundle v4` 使用接收设备经认证的 X-Wing 公钥，策略允许时可为未迁移设备保留经典 X25519 信封。
 
-**延迟登录接管与内容恢复彼此解耦：**
+**延迟登录接管与内容恢复可分别设置。**
 
-- **延迟登录接管**：若全部设备丢失，已绑定的登录身份可在链上发起接管请求，经过可配等待期（72 小时至 30 天，默认 72 小时）后替换设备控制权；等待期间原有活跃设备会收到告警并可随时否决。
-- **内容根恢复策略**（写入链上认证叶 `pq/<account>`）：
+- **延迟登录接管**在新账户上默认关闭。只有在丢失设备前已开启，绑定的登录身份才能申请接管。等待期可设 1–7 天，默认 3 天，期间任一活跃设备均可提出争议并取消申请。
+- **内容恢复策略**通过 `SetPqRecoveryPolicy` 设置，账户持有人可用 `get_account_pq` 查看当前模式。
   - `None`（新账户默认）：仅设备持有内容根，链上与云端不保留额外恢复信封。
-  - `OfflinePqKit`：将内容根额外封装到用户自行离线保管的 X-Wing 恢复包（`DMSG-PQK1`，52 位 Base32 离线恢复密钥）。
-  - `VetKdClassic`（旧版兼容）：在未锁定前允许保留经 `dmsg_cose` 派生的 vetKD IBE 恢复信封。
-- **单向 `pq_lock` 与内容纪元重置**：开启 `pq_lock` 后永久禁止经典根封装与旧版 vetKD 派生。若所有设备与离线恢复包均已丢失，用户可在完成登录接管后显式调用 `ResetContentRoot` 开启新的内容加密纪元（历史密文保持不可解）。详见[账户与根](protocol/account_root_zh.md)。
+  - `OfflinePqKit` 将内容根额外封装到离线恢复卡公钥。请保存完整纸卡，包括 `DMSG-PQK1-` 前缀及其后全部 22 组、每组 4 个 Crockford Base32 字符。
+  - `VetKdClassic` 使用 vetKD IBE 恢复信封，要求开启登录接管并关闭 `pq_lock`。
+- **防降级锁** `pq_lock` 开启期间禁止经典根提交与 `VetKdClassic`，管理员可显式批准关闭。完成接管后若无法恢复旧根，可显式调用 `ResetContentRoot` 建立新根。新根无法解开旧历史。详见[账户与根](protocol/account_root_zh.md)。
 
 ### 4.3 正式认证
 
@@ -90,19 +90,19 @@ flowchart TB
 
 ### 4.4 认证读取、加密内容、邮件与分享
 
-`security_snapshot_batch` 每次返回 1–64 个账户的认证安全快照（单次最多 256 KiB），`pq/<account>` 认证各账户的后量子公钥摘要与恢复策略。读取方验证 IC certificate、witness、设备承诺与 60 秒新鲜度，拒绝回滚到更旧纪元。
+`security_snapshot_batch` 每次返回 1–64 个账户的认证安全快照（单次最多 256 KiB），`pq/<account>` 认证设备公钥承诺、`pq_lock`、根状态及可选的离线恢复卡摘要。读取方验证 IC certificate、witness、设备承诺与 60 秒新鲜度，拒绝回滚到更旧纪元。
 
-所有用户内容均在客户端完成加密后再上传：
+加密范围取决于内容类型与投递方式。
 
-- **保险库、文件与直传传输**：由内容根派生的 AES-256-GCM 密钥保护保险库条目、版本化文件与快照。小型新对象支持单请求内联上传（`uploads/inline`）；大文件通过认证接口获取短期预签名存储 URL（`upload-urls`）直传密文分片，读取时通过短期 `GET` URL 直读密文，并由客户端校验 SHA-256 摘要与 AEAD 标签。根包、保险库与纪元信封继续使用设备认证读取。
-- **文件分享、文件征集与近场传输**：分享链接的解密密钥仅留在 URL fragment（`#`）中；文件征集（`dmsg-request/2`）允许无 dMsg 账户的浏览器将文件封装到链接专属的 X-Wing 公钥后上传；[近场传输（Nearby Share）](protocol/nearby_share_zh.md) 通过局域网与 SPAKE2 校验直传文件。
-- **后量子端到端加密邮件与联系人**：站内邮件（`dmsg-email/1`）与跨域开放标准 [PQMail/1](protocol/pqmail-v1_zh.md) 均采用端到端 X-Wing 加密与 Ed25519 + ML-DSA-65 签名；外部入站 SMTP 邮件在邮件边缘按收件人认证 X-Wing 公钥即刻加密封装，陌生发件人先进入 Screener 隔离池；联系人数据由账户内容根端到端加密同步。详见[后量子加密邮件](dmsg_email_zh.md)。
+- 客户端在上传前加密**保险库条目、版本化文件与快照**。小型新对象支持单请求内联上传（`uploads/inline`）；大文件通过认证接口获取短期预签名存储 URL（`upload-urls`）直传密文分片，读取时通过短期 `GET` URL 直读密文，并由客户端校验 SHA-256 摘要与 AEAD 标签。根包、保险库与纪元信封继续使用设备认证读取。
+- **文件分享、文件征集与近场传输**：分享链接的解密密钥仅留在 URL fragment（`#`）中；文件征集（`dmsg-request/2`）允许无 dMsg 账户的浏览器将文件封装到链接专属的 X-Wing 公钥后上传；[近场传输（Nearby Share）](protocol/nearby_share_zh.md) 采用承诺与揭示握手，通过扫码或比对六位数字核验双方，优先直连，也可经盲中继传输。
+- 站内**加密邮件**协议 `dmsg-email/1` 与跨域 [PQMail/1](protocol/pqmail-v1_zh.md) 支持端到端加密。普通 SMTP 邮件的明文对邮件边缘可见，入站时由边缘用收件人的 X-Wing 公钥封装后再存储。**联系人**由账户内容根加密同步。详见[加密邮件](dmsg_email_zh.md)。
 - **端到端加密频道**：共享频道为已启用 PQ 的成员设备使用 `dmsg-channel-client/3`（`ChannelPqEnvelope`，X-Wing）封装纪元与历史密钥，同时为未迁移设备兼容经典 HPKE 信封。详见[频道协议](protocol/channel_migration_zh.md)与[云端合同](protocol/cloud_zh.md)。
 
 ### 4.5 名称与会员
 
 - 名称操作消费账户 home 中的精确授权。系统保留名与品牌保留前缀受注册保护；外部邮件路由强制校验 `HandleRecord.version == 1`，防止名称易主后劫持原收件人的外部邮件。新注册经 PANDA 账本收费，旧名依据冻结权属证据认领。
-- `dmsg_commerce` 统一结算 `Free`、`Plus`、`Pro`、`Max` 套餐与存储扩容，支持 Apple App Store、Google Play、Stripe 订阅、`ckUSDC`、`ckUSDT`、`PANDA` 及授权营销赠予，并发布认证权益。
+- `dmsg_commerce` 发布认证套餐与存储权益。现金结账支持 `ckUSDC` 与 `ckUSDT`。App Store、Google Play、Stripe 与授权赠予各有适用规则。符合条件的 PANDA SNS 神经元承诺可全额抵扣订阅费。
 - `membership` 验证 PANDA SNS 资格与神经元跨产品占用后提交授益决定；资格租约最长 3 天，供日常云端操作复用。
 
 详见[商业合同](protocol/commerce_zh.md)。
@@ -113,11 +113,11 @@ flowchart TB
 
 ### 4.7 多签钱包
 
-hub 核验创建批准与激活付款后部署独立钱包 canister。钱包按成员批准和策略执行：ICP/ICRC 转账由钱包直接在链上执行，BTC/EVM/SOL 交易由客户端独立解码、收集协签、广播并回报。升级与代码锁定须先经管理员提案接受。多签钱包已从会员权益与默认导航移除（计划未来作为可选独立插件提供），已有钱包或历史激活记录的账号仍可通过桌面、CLI 与 canister 完整管理。见[钱包范围](dMsg_wallet_zh.md)与[钱包合同](protocol/wallet_zh.md)。
+hub 核验创建批准与激活付款后部署独立钱包 canister。钱包按成员批准和策略执行：ICP/ICRC 转账由钱包直接在链上执行，BTC/EVM/SOL 交易由客户端独立解码、收集协签、广播并回报。升级与代码锁定须先经管理员提案接受。桌面暂停新建钱包，云端账户解锁后如有钱包或激活款记录，侧边栏会显示钱包入口。hub 仍核验创建资格。见[钱包范围](dMsg_wallet_zh.md)与[钱包合同](protocol/wallet_zh.md)。
 
 ### 4.8 凭据使用与本机数据
 
-本地策略约束 AI / MCP 工具对凭据的受控使用（`secret.use`），Agent 无法直接读取原始明文密钥。进程交付（`dmsg run`）、SSH / Git 签名、原生只读机密文件挂载与秘密快照分享均绑定明确的人工审批范围，对结果不明的外部调用绝不盲目重放。见 [Secrets 合同](protocol/secrets_zh.md)。
+本地策略约束 AI / MCP 工具对凭据的受控使用（`secret.use`），Agent 无法直接读取原始明文密钥。进程交付（macOS 与 Linux 上的 `dmsg run`）、SSH / Git 签名、原生只读机密文件挂载与秘密快照分享均绑定明确的人工审批范围，对结果不明的外部调用绝不盲目重放。见 [Secrets 合同](protocol/secrets_zh.md)。
 
 `.dmsgvault` 备份包使用用户独立设置的至少 12 个字符（按扩展字素簇计数）口令加密，可导入任意已解锁工作区；它只备份选中的保险库条目与附件，不包含账户控制权或设备身份密钥。见[备份格式](protocol/vault_backup.md)。
 

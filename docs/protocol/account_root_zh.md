@@ -6,7 +6,7 @@
 
 ## 账户控制
 
-`dmsg_client::account` 直接使用 `dmsg_types` 的命令类型，签名消息与 canister 用同一个 `dmsg_protocol` 编码为确定性 CBOR：Principal、AccountId 和固定字节字段为 byte string，unit variant 为文本。账户创建使用 `dmsg/create-account/v1`，home 配置了准入公钥时另附云端对 `dmsg/account-admission/v1`（home、caller、期限）签发的票据；账户变更使用 `dmsg/device-approval/v2`、`dmsg/account/v2` 和 `dmsg/account-operation/v2`；文档认证使用 `dmsg/attest/v1`，根派生使用 `dmsg/derive-root/v1`，恢复设备 PoP 使用 `dmsg/recovery-device/v1`，controller 注册 PoP 使用 `dmsg/controller-pop/v1`。签名覆盖实际 home/caller、账户、命令、版本、设备序号、请求 ID 和期限。
+`dmsg_client::account` 直接使用 `dmsg_types` 的命令类型，签名消息与 canister 用同一个 `dmsg_protocol` 编码为确定性 CBOR：Principal、AccountId 和固定字节字段为 byte string，unit variant 为文本。账户创建使用 `dmsg/create-account/v1`，home 配置了准入公钥时另附云端对 `dmsg/account-admission/v1`（home、caller、期限）签发的票据；账户变更使用 `dmsg/device-approval/v2`、`dmsg/account/v2` 和 `dmsg/account-operation/v2`；经典与混合签章分别使用 `dmsg/attest/v1` 与 `dmsg/attest/v2`，根派生使用 `dmsg/derive-root/v1`，恢复设备 PoP 使用 `dmsg/recovery-device/v1`，controller 注册 PoP 使用 `dmsg/controller-pop/v1`。签名覆盖实际 home/caller、账户、命令、版本、设备序号、请求 ID 和期限。
 
 user home 不在客户端配置中固定。客户端读取 `dmsg_handle.get_handle_config()` 的 `user_homes`（权威列表；`config.toml` 的 `user_homes` 只作钉定，必须都在列表中）和 `registration_homes`（当前接收新账户的子集，随机选择一个注册）。登录后并行对列表中的每个 home 调用 `my_account`，全部成功后选取列表中首个命中的账户；任一查询失败视为未知，不落到注册。账户的 `home_user` 随账户固定。
 
@@ -29,7 +29,7 @@ user home 不在客户端配置中固定。客户端读取 `dmsg_handle.get_hand
 
 已满额的账户换设备时不必先让出名额：由被替换的设备为继任设备批准 `AddSuccessor { device, proof }`。继任设备签 `successor_device_message = digest("dmsg/add-successor/v1", (home, account_id, device, expected_version, request_id, predecessor))`，其中 `predecessor` 是批准的设备，所以其他设备无法批准它。批准者需要的权限与 `AddDevice` 相同（持 `RootManage` 的管理员；启用硬件政策时还要它的批准钥匙），继任设备的能力不能超出批准者。继任不受档位的设备上限约束，但账户同时只能有一次继任；设备表 16 条上限与淘汰规则不变，因此降级后超额的账户也能逐台替换。与 `AddDevice` 一样，它递增 `security_epoch`，继任设备持有 `VaultUnlock` 时需要换根。
 
-继任结束前，批准的设备只能批准交接：为继任设备 `SetApprovalKey`、`ReserveRoot` 与 `CommitRoot`（与配对一样，批准后由它换根）、`DisputeRecovery`，以及撤销自己（继任完成）或撤销继任设备（继任取消）的 `RevokeDevice`。它批准的其他账户命令、应用批准、第三方认证与证明一律返回 `Forbidden`。继任设备加入满 7 天后，`unlock_secret` 以 `DeviceNotApproved` 拒绝批准的设备。撤销任一台设备即结束继任，完成登录恢复时清空。只追加的继任历史通过 `AccountInfo.successions` 暴露给客户端展示与审计，不进入 `Device`、`devices_root` 或认证安全叶。
+继任结束前，批准的设备只能批准交接：为继任设备 `SetApprovalKey`、`ReserveRoot` 与 `CommitRoot`（与配对一样，批准后由它换根）、`DisputeRecovery`，以及撤销自己（继任完成）或撤销继任设备（继任取消）的 `RevokeDevice`。它批准的其他账户命令、应用批准、第三方认证与证明一律返回 `Forbidden`。继任设备加入满 7 天后，`unlock_secret` 以 `DeviceNotApproved` 拒绝批准的设备。撤销任一台设备即结束继任，完成登录恢复时清空。可选的 `AccountInfo.successions` 只列出进行中的前任与继任设备映射，不进入 `Device`、`devices_root` 或认证安全叶。
 
 ### 批准钥匙
 
@@ -76,7 +76,7 @@ fastWrapped = E(K_fast, LDK, ["dmsg/local-key/2", "fast:" + name])   // 可选
 - 新工作台在绑定账户前只用一把明文保存的临时随机键封装 LDK；此时本机只有新生成的设备密钥，没有任何内容，写入被拒绝。账户创建或配对批准后，客户端取得 `unlock_secret`，用 LUK 重封 LDK 并删除临时键。
 - 日常解锁：经 II 或 Passkey 登录（[II](login-v1_zh.md) delegation 最长 30 天；[Passkey](passkey-v1_zh.md)委托默认 12 小时，最长 30 天，会话私钥留在客户端核心）→ `unlock_secret` → LUK → LDK → Bundle，全部只在内存。`login_unlocked_at` 记录最近一次登录解锁。
 - 快速解锁：登录解锁后默认开启，人关闭后保持关闭；`secure_storage = "file"` 时没有快速解锁。`K_fast` 只封装 LDK 的第二份副本：macOS 上由 Secure Enclave 的密钥协商恢复，每次解锁要求 Touch ID 或 Mac 登录密码，并恢复以 LDK 封存的 30 天登录；没有硬件在场验证的平台使用存于凭据库的随机 32 字节，没有用户在场验证，也不保存登录。硬件在场验证保护的快速解锁（含 macOS、iOS 和 Android）不受 II 登录期限限制；只有无需在场验证的普通凭据库密钥在距上次登录解锁满 30 天后拒绝。II delegation 仍按自身期限失效，过期的封存登录删除，不阻止本机解锁与读取；快速解锁后一旦联网就核对认证设备表，已撤销则清空本机数据（封存的登录随之删除）。Secure Enclave 报告“暂时不能询问”（无 Touch ID 键盘、锁定等）时保留快速解锁，只有钥匙确定无法重建时才关闭它。
-- 设备绑定（具备系统凭据库与硬件能力时默认）：保留同一个 LDK，只换封装。凭据库中另有独立槽位 `<name>:device-bound`，保存平台硬件钥匙的句柄与封装上下文。Apple（macOS / iOS / iPadOS 26+）通过 Secure Enclave 混合 `se-hybrid-v1`（`ML-KEM-768 + P-256`，旧系统回退 `se-p256-v1`）派生秘密 `S`；Android 通过硬件级 Keystore `aes-gcm-256-v1` 解封（旧版 `rsa-oaep-v1` 槽位保持可读并原地升级）；Windows 通过 TPM 2.0 锚定的 Windows Hello 签名派生 `S`。每次解锁都要求在场：
+- 设备绑定（具备系统凭据库与硬件能力时默认）：保留同一个 LDK，只换封装。凭据库中另有独立槽位 `<name>:device-bound`，保存平台硬件钥匙的句柄与封装上下文。Apple 设备在系统版本为 26+ 且 Secure Enclave 支持 ML-KEM 时通过 Secure Enclave 混合 `se-hybrid-v1`（`ML-KEM-768 + P-256`，其余支持设备回退 `se-p256-v1`）派生秘密 `S`；Android 通过硬件级 Keystore `aes-gcm-256-v1` 解封（旧版 `rsa-oaep-v1` 槽位保持可读并原地升级）；Windows 通过 TPM 2.0 锚定的 Windows Hello 签名派生 `S`。每次解锁都要求在场：
 
   ```text
   slot     = digest("dmsg/device-bound-key/v1", peer)
@@ -96,22 +96,22 @@ fastWrapped = E(K_fast, LDK, ["dmsg/local-key/2", "fast:" + name])   // 可选
 
 ## 不可变 RootBundle v4 与 v3
 
-启用后量子设备公钥的账户使用 **`RootBundle v4`（`dmsg-root-v4`）**，未开启 `pq_lock` 前兼容旧版 `RootBundle v3`（及历史 v2）。
+所有活跃 `VaultUnlock` 设备均有认证 X-Wing 公钥后，管理员设备可在同步时将根升级到 `RootBundle v4`。策略允许时 v4 也支持混合接收者。`pq_lock` 限制新根提交，已提交的 v2、v3 仍可读取。
 
 ### 后量子公钥承诺（`PqSnapshot`）与 `RootBundle v4`
 
 `dmsg_user` 在独立树路径 `b"pq/" || AccountId[12]` 认证账户的后量子状态（`PqSnapshot`，`schema = 1`），保持旧版 `SecuritySnapshot`（schema 4/5）与 `devices_root` 对升级前消费方字节兼容。`PqSnapshot` 承诺：
 
 - `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`：覆盖各活跃设备的 X-Wing KEM 摘要（`digest("dmsg/pq-kem-key/1", (suite, pq_pub))`）及可选 ML-DSA-65 签名公钥摘要（`digest("dmsg/pq-sig-key/1", (suite, sig_pub))`）；
-- `pq_lock`：后量子防降级锁（开启后拒绝经典根提交、`VetKdClassic` 以及向无认证 X-Wing 公钥的设备授予 `VaultUnlock`）；
+- `pq_lock` 开启期间，home 拒绝经典根提交、`VetKdClassic` 及向无认证 X-Wing 公钥的设备授予 `VaultUnlock`。管理员可显式批准关闭该锁。
 - `pq_root_strict` 与 `pq_since_generation`：标识当前根及自 `pq_since_generation` 起的连续链条是否严格全员 X-Wing 且无经典设备/vetKD 信封；
 - `offline_recovery_digest`：启用 `OfflinePqKit` 时承诺 `digest("dmsg/pq-recovery-kit-pub/1", (kit_id, suite, rk_pub))`；
-- `content_root_reset_generation`：由显式 `ResetContentRoot` 递增的单调计数。
+- `content_root_reset_generation` 记录最近一次 `ResetContentRoot` 建立的根代次，首次重置前为空，不表示重置次数。
 
-在 `RootBundle v4`（`suite: "dmsg-root-v4"`）中：
+账户持有人可通过 `get_account_pq` 查询 `content_recovery`。`PqSnapshot` 不包含该枚举，读取方应在同一证书下核对它与 `SecuritySnapshot` 的 `security_epoch`、`content_root_generation` 一致。`ContentRootRef.suite = "dmsg-root-v4"` 对应根包 `body.format = "dmsg-root-bundle/4"`，包内字段使用小驼峰命名。
 
 - 每台 `VaultUnlock` 设备使用混合 X-Wing（`xwing-hkdf-sha256-aes256gcm`，1,120 字节 `enc`）封装 `VRK_g`，上下文为 `["dmsg/device-root/2", suite, environment, AccountId, g, device_id]`（开启 `pq_lock` 前仅为未迁移旧设备保留经典 X25519 兼容封装）。
-- 启用 `OfflinePqKit` 时，附加 `offline_recovery` X-Wing 信封将 `VRK_g` 封装到离线恢复纸卡公钥（`DMSG-PQK1-...` Crockford Base32，种子绝不落盘），上下文为 `["dmsg/offline-recovery/1", "xwing-hkdf-sha256-aes256gcm", environment, AccountId, g, kit_id]`。`OfflinePqKit` 与 `VetKdClassic` 互斥。
+- 启用 `OfflinePqKit` 时，附加 `offlineRecovery` X-Wing 信封将 `VRK_g` 封装到离线恢复纸卡公钥（`DMSG-PQK1-...` Crockford Base32，种子绝不落盘），上下文为 `["dmsg/offline-recovery/1", "xwing-hkdf-sha256-aes256gcm", environment, AccountId, g, kit_id]`。`OfflinePqKit` 与 `VetKdClassic` 互斥。
 - `recipients_digest = digest("dmsg/root-recipients/3", (sorted (device_id, suite, pub_digest), g, has_vetkd_recovery, offline_recovery_digest))`，`signature` 签署 `digest("dmsg/root-bundle/4", body)`。
 
 ### 经典 RootBundle v3（旧版兼容）
@@ -133,7 +133,7 @@ fastWrapped = E(K_fast, LDK, ["dmsg/local-key/2", "fast:" + name])   // 可选
 
 v3 的 `recoveryKey` 与 `recovery` 必须同时存在或同时省略，关闭时省略。`ContentRootRef.recovery_enabled` 必须与账户策略及接收者摘要一致。旧 v2 包仍可读取，未完成的 v2 任务保持原套件和摘要；v2 新提交只允许恢复已开启的账户。签名域与 bundle digest 域保持版本 2，body 内的 format 区分格式。
 
-认证状态仍为 schema 4、缺少 `recovery_enabled` 的账户继续生成 v2，保留原有恢复能力并兼容尚未升级的 home；明确的 schema 5 策略才选择 v3。格式选择依据已验证的账户状态，不通过完整性错误触发降级或放宽校验。旧账户未提交的 v3 草稿在对账账户日志后重建：保留仍有效的预留和候选根，为新的不可变上传字节生成新计划；已经提交的包原样打开。
+在经典封装路径中，认证状态仍为 schema 4、缺少 `recovery_enabled` 的账户继续生成 v2，保留原有恢复能力并兼容尚未升级的 home；明确的 schema 5 策略才选择 v3。格式选择依据已验证的账户状态，不通过完整性错误触发降级或放宽校验。旧账户未提交的 v3 草稿在对账账户日志后重建：保留仍有效的预留和候选根，为新的不可变上传字节生成新计划；已经提交的包原样打开。
 
 设备加入/撤销与换根是两次提交。设备变更成功后，换根失败继续保持可对账，不能要求重复加入。旧版本已标为失败的审批，仅当它已经获批、开始执行且仍保存上述不兼容草稿时恢复执行。新设备等待自己的根信封；登录已失效时需要重新登录。
 
@@ -152,34 +152,34 @@ v3 的 `recoveryKey` 与 `recovery` 必须同时存在或同时省略，关闭�
 ## 初始化与换根顺序
 
 1. 验证账户与设备能力；确定根代次预留槽：首次创建账户时，`create_account` 可附带可选 `root_op_id` 预留第 1 代槽位（15 分钟有效，`dmsg/create-account/v1` 签名域保持不变；未升级的 user home 忽略该字段）。已有账户换根、槽位过期或未预留时，用单独 `op_id` 调用 `ReserveRoot`。丢弃/过期预留可能产生代次间隙。
-2. 本地生成随机 VRK（换根任务连同候选根用 LDK 封存为本机记录 `root-job`，重试复用），按认证设备表封装给每台持有 `VaultUnlock` 的活跃设备，仅在链上恢复开启时查询并核对 COSE 恢复公钥后生成 IBE 恢复信封，生成唯一 bundle 字节。
+2. 本地生成随机 VRK（换根任务连同候选根用 LDK 封存为本机记录 `root-job`，重试复用），按认证设备表封装给每台持有 `VaultUnlock` 的活跃设备，仅 `VetKdClassic` 添加 IBE 恢复信封，`OfflinePqKit` 添加 X-Wing 恢复信封。生成唯一的根包字节。
 3. 上传计划与 `upload_id` 持久化；首次上传小于等于 64 KiB 的 `kind=root` 根包时使用 `POST /v1/accounts/:account/uploads/inline` 单步提交（旧中继返回 404 或重试时自动回退到查询/预留/分块/finalize 三步路径，复用同一计划与密文）。中继在提交前已校验所有块与 manifest 的 SHA-256，客户端无需在 finalize 后重新下载 manifest。
 4. 执行唯一的 user `CommitRoot` CAS。上传成功不能替代链上提交成功。
 5. `CommitRoot` 收到子网共识回执并推进本地版本下界后启用新根（清空提交前的安全缓存，后续中继请求按需刷新为 `Ready` 状态）：首次绑定时工作区才归属账户（此前没有内容）；换根后，旧根经新根包的 `previous` 链读取。
 
-全程没有链上密钥调用。只有根包接收者变化（新增或撤销持有 `VaultUnlock` 的设备，或为设备增减这项能力）、链上恢复开关变化和登录恢复会让 `vault_write_state` 变为 `RekeyRequired`，管理员换根即可；认证绑定和其他能力的变化只递增 security epoch。其他接收者下载当前根包、解开自己的信封即可读取。
+换根无需执行 vetKD 派生。接收设备集合或内容恢复模式改变、对非严格后量子根开启 `pq_lock`、完成登录接管均可使 `vault_write_state` 变为 `RekeyRequired`。管理员换根后，其他接收者下载新根包并打开各自的信封。
 
 ## 全设备丢失恢复
 
-**延迟登录接管**（`recovery_enabled`，经 `SetRecoveryDelay` 配置等待期）与**内容恢复策略**（`SetPqRecoveryPolicy`：`None`、`OfflinePqKit` 或旧版 `VetKdClassic`）解耦配置：
+`SetPqRecoveryPolicy { takeover_enabled, delay_ms, content_recovery, pq_lock }` 分别设置延迟登录接管与内容恢复。账户的 `recovery_enabled` 控制登录接管，v4 的 `ContentRootRef.recovery_enabled` 仅标记是否有 vetKD 信封。
 
-- **新账户**默认关闭延迟登录接管与内容恢复（`None`）。开启或修改策略由管理员设备经 `AccountControl` 批准，客户端随后自动换根。
-- **`OfflinePqKit`（推荐后量子离线恢复）**：延迟登录接管完成（`complete_recovery`）后，新设备提示用户输入离线 `DMSG-PQK1-...` 恢复纸卡，在本地直接以 X-Wing 解封 `offline_recovery`（无需调用 `dmsg_cose` vetKD），沿 `previous` 链读回历史根并换根。
-- **`ResetContentRoot`（密钥不可恢复时重置内容纪元）**：若所有设备丢失且内容恢复为 `None`（或离线纸卡遗失），完成延迟登录接管的设备可显式调用 `ResetContentRoot` 建立全新加密内容根，同时保留 `AccountId` 与账户身份控制权；历史密文保持永久不可恢复。
-- **`VetKdClassic`（开启 `pq_lock` 前的旧版兼容）**：保留给迁移前已启用 vetKD IBE 恢复的存量账户。
+- 新账户默认关闭接管，`content_recovery = None`。只有事先开启接管，绑定的登录身份才能申请恢复。纸卡不能替代登录。
+- 选用 `OfflinePqKit` 时，客户端在 `complete_recovery` 替换设备**之前**核对所提供纸卡的公钥承诺，接管后再用 X-Wing 本地解封 `offlineRecovery`，沿 `previous` 链读取历史根并换根。
+- `ResetContentRoot` 要求由接管设备对符合条件的代次（`post_recovery_reset_generation`）执行。新根不链接旧根，无法读取旧历史，账户 ID 和身份保持不变。
+- `VetKdClassic` 要求开启接管并关闭 `pq_lock`。仅此模式可通过 vetKD 恢复内容。
 
-模式变化会取消待恢复、清除恢复派生资格并使已有根进入 `RekeyRequired`；未结束的已授权派生需先完成（返回 `Pending`）。关闭时 `request_recovery`、`complete_recovery`、`derive_root` 均拒绝。日常 `unlock_secret` 仍是 query；旧根、已交付密钥及已复制内容不可追回。
+通过 `SetPqRecoveryPolicy` 改变接管开关或内容恢复模式会取消待恢复申请并清除派生资格，未结束的派生须先完成（`Pending`）。仅改等待期或接管开关本身无需更换信封。日常 `unlock_secret` 仍是 query，已交付密钥及副本不可追回。
 
 稳定存储中可选的 `recovery_enabled` 在旧账户中缺省，保留原有开启状态及 schema 4 认证叶；新账户或显式设置后为 schema 5 且包含布尔值，`get_account` 与认证叶保持一致。
 
 客户端实现见 `dmsg_client::recovery`：申请封存在新设备工作区，回复丢失时原样重发（不重置等待期）；旧版 `VetKdClassic` 下，派生批准与传输密钥种子按承诺根摘要封存为 `recover-root:<digest>`，`max_cycles` 固定为 700 亿。
 
 1. 新设备用已绑定的登录身份登录，提交 `request_recovery(account_id, RecoveryRequest { op_id, new_auth = caller, device, expires_at }, device_proof)`，设备 PoP 为 `dmsg/recovery-device/v1`。所有绑定登录都丢失时无法走此路径。
-2. 等待 `recovery_delay_ms`（默认 3 天，经 `SetRecoveryDelay` 可调）。等待期间已有设备从认证叶 `pending_recovery_digest` 看到申请，任意有效设备提交 `DisputeRecovery { op_id }` 即可取消；用 `RemoveAuth` 移除发起登录同样作废申请。
-3. 到期后 `complete_recovery(account_id, op_id)`：替换全部设备与登录绑定，退役全部批准钥匙并关闭硬件批准政策，`security_epoch` +1，已有根置 `RekeyRequired`，记录 `recovered_device = (device_id, generation)`。
+2. 等待 `recovery_delay_ms`（默认 3 天，经 `SetRecoveryDelay` 可设为 1–7 天）。等待期间已有设备从认证叶 `pending_recovery_digest` 看到申请，任意有效设备提交 `DisputeRecovery { op_id }` 即可取消；用 `RemoveAuth` 移除发起登录同样作废申请。
+3. 到期后 `complete_recovery(account_id, op_id)`：替换全部设备与登录绑定，退役全部批准钥匙并关闭硬件批准政策，`security_epoch` +1，已有根置 `RekeyRequired`，仅在 `VetKdClassic` 且已有根时记录 `recovered_device = (device_id, generation)`。
 4. 恢复设备取得 `unlock_secret` 完成本机绑定，随后按账户策略恢复内容：
-   - `OfflinePqKit`：本地使用 `DMSG-PQK1-...` 纸卡解封 `offline_recovery` 并换根至新版 `dmsg-root-v4`。
+   - `OfflinePqKit`：本地使用 `DMSG-PQK1-...` 纸卡解封 `offlineRecovery` 并换根至新版 `dmsg-root-v4`。
    - 旧版 `VetKdClassic`：调用 `derive_root(DeriveRootRequest { generation, transport_public_key, max_cycles, approval })`（`dmsg/derive-root/v1`），从 `dmsg_cose` 解密 vetKey 打开 IBE 恢复信封并换根（换根后派生权消失）。
    - `None`（或纸卡遗失）：显式调用 `ResetContentRoot` 开启全新内容纪元。
 
-旧版 `VetKdClassic` 派生与正式认证共用账户政策的每日执行次数（默认 20，`SetPolicy` 最高 64）和 64 条执行保留窗口。开启延迟登录接管时，绑定的登录身份被盗且等待期内所有设备均未争议可能导致账户控制权（以及存在可用恢复信封时的内容）暴露；关闭接管则拒绝该路径。
+旧版 `VetKdClassic` 派生与正式认证共用账户政策的每日执行次数（默认 20，`SetPolicy` 最高 64）和 64 条执行保留窗口。开启延迟登录接管时，绑定的登录身份被盗且等待期内所有设备均未争议可能导致账户控制权被接管。`VetKdClassic` 下旧内容也可被恢复，`OfflinePqKit` 下还需要纸卡；关闭接管则拒绝该路径。

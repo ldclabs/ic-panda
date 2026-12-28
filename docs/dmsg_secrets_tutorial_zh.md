@@ -79,7 +79,7 @@ dmsg files show <file_id> --json |
   jq -r '.file | "dmsg-file://\(.id)/\(.current)"'
 ```
 
-## 3. 使用 `dmsg run` 进行进程交付（无需文件系统挂载）
+## 3. 在 macOS 或 Linux 上使用 `dmsg run` 进行进程交付
 
 ### 3.1 环境变量注入
 
@@ -121,10 +121,10 @@ dmsg run --file "TEST_FILE=$DMSG_TEST_REF" -- python3 -c \
 | 场景 | 行为 |
 | --- | --- |
 | 拒绝审批 | 子进程不会启动 |
-| 等待审批期间修改 `.env.refs` | 原审批计划立即失效，不会启动程序 |
+| 等待审批期间修改 `.env.refs` | 启动前复核发现文件已变更时拒绝执行 |
 | 等待审批期间修改保险库凭据值 | 原请求失效，需重新发起申请 |
 | 等待审批期间锁定 dMsg | 解锁后旧请求不会自动放行 |
-| 获批程序非零退出或收到 Ctrl-C | CLI 原样透传退出码与中断信号 |
+| 获批程序非零退出或收到 Ctrl-C | CLI 返回子进程退出码，因信号终止时返回 128 加信号编号 |
 
 ## 4. 机密文件挂载：按普通路径按需审批读取
 
@@ -132,7 +132,7 @@ dmsg run --file "TEST_FILE=$DMSG_TEST_REF" -- python3 -c \
 
 - **macOS**：使用原生用户态 FSKit 模块（无需 macFUSE），需要系统支持当前 FSKit 卷接口并在系统设置中启用扩展。从源码自行编译并签名扩展的配置方法见 [原生 FSKit 构建与签名](../src/dmsg_desktop/native/fskit/README.md)。系统设置中若同时出现两项扩展，正常使用只需启用 **dMsg secret files**（另一项 `dMsg synthetic filesystem probe` 仅为开发自测探针）。若扩展缺失、未启用或签名不匹配，挂载会明确报错，不会回退为明文文件。
 - **Linux**：使用原生用户态 FUSE（`fusermount3`），按实际打开的文件句柄授权。
-- **Windows**：原生机密文件挂载暂未支持，可使用第 3 节的 `dmsg run` 进程交付。
+- **Windows** 暂不支持原生机密文件挂载和 `dmsg run`。运行第 3、4 节的示例需要 macOS 或 Linux。
 
 ### 4.2 配置映射
 
@@ -295,6 +295,7 @@ pnpm --dir src/dmsg_desktop test
 
 ```sh
 cd src/dmsg_desktop
+pnpm build
 node scripts/references-smoke.mjs
 node scripts/secrets-smoke.mjs
 ```

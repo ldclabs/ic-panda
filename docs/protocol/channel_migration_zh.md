@@ -16,7 +16,16 @@
 
 换代租约绑定 epoch、head、fencing 和完整接收集合摘要。接收项为 `device:<account>:<device>`，只封装给当前有效且有内容权限的设备；最多 600 个设备。账户恢复后的设备经换根重新加入，不再有恢复接收项。
 
-**后量子纪元与历史封装（`dmsg-channel-client/3`）**：对在 `pq/<account>` 具备经认证 X-Wing 公钥的成员设备，纪元与历史信封采用 `ChannelPqEnvelope { v: 2, suite: "xwing-hkdf-sha256-aes256gcm", key_digest, enc (1,120 B), ciphertext }`（X-Wing HPKE Base 模式）；混合频道中尚未迁移的旧设备继续接收经典两字段 `HpkeEnvelope`（X25519 / HKDF-SHA256 / AES-256-GCM，info/AAD 为 `dmsg/channel-epoch-envelope/1`），保证平滑互通。客户端实时计算频道后量子状态（`channel_pq_status`）以防“先窃后解”降级，仅当所有当前成员均满足认证 `pq_root_strict == true`、所有活跃 `ContentSign` 设备均持有认证 X-Wing 公钥、当前纪元所有信封均为 X-Wing 尺寸且各成员的 `pq_since_generation` 在该纪元内未中断时，才报告完整抗量子保护。每次换代保留公开接收集合证明；接收者验证自身信封与 key confirmation 后保存密钥。普通消息、文件、控制和 grant 不增加逐条 ICP update。
+**后量子纪元与历史封装（`dmsg-channel-client/3`）**：对在 `pq/<account>` 具备经认证 X-Wing 公钥的成员设备，纪元与历史信封采用 `ChannelPqEnvelope { v: 2, suite: "xwing-hkdf-sha256-aes256gcm", key_digest, enc (1,120 B), ciphertext }`（X-Wing HPKE Base 模式）；混合频道中尚未迁移的旧设备继续接收经典两字段 `HpkeEnvelope`（X25519 / HKDF-SHA256 / AES-256-GCM），保证平滑互通。客户端实时计算频道后量子状态（`channel_pq_status`）以防“先窃后解”降级，仅当所有当前成员均满足认证 `pq_root_strict == true`、所有活跃 `ContentSign` 设备均持有认证 X-Wing 公钥、当前纪元所有信封均为 X-Wing 尺寸且各成员的 `pq_since_generation` 在该纪元内未中断时，才报告完整抗量子保护。每次换代保留公开接收集合证明；接收者验证自身信封与 key confirmation 后保存密钥。普通消息、文件、控制和 grant 不增加逐条 ICP update。
+
+换代信封封装随机纪元密钥，历史信封封装所选范围的历史密钥。`info = aad` 取下列对应数组的确定性 CBOR，v2 的 `suite` 为 `"xwing-hkdf-sha256-aes256gcm"`。
+
+```text
+epoch_v1   = ["dmsg/channel-epoch-envelope/1", channel, epoch, lease_id, fencing, expected_head, recipients_digest, recipient]
+epoch_v2   = ["dmsg/channel-epoch-envelope/2", suite, channel, epoch, lease_id, fencing, expected_head, recipients_digest, recipient]
+history_v1 = ["dmsg/channel-history-envelope/1", scope, recipient, from, to]
+history_v2 = ["dmsg/channel-history-envelope/2", suite, scope, recipient, from, to]
+```
 
 消息使用独立随机 ID，按 `dmsg/channel-message-key/1` 从 epoch key 派生消息 key；重试保留原密文、ID 和批准。中继未存下、而频道已换代或控制 head 已变的消息，以同一 ID 按当前纪元重新封装。密文正文为 `{text, file?, reply_to?, edit_of?, retract?, agent?, packet?}`：`reply_to`、`edit_of`、`retract` 以 `{seq, digest}` 指名一条消息（`digest` 为其签名命令的 SHA-256），编辑与撤回只对同一作者的消息生效，撤回让各成员设备删去原文与附件引用，但收不回已被取走的副本；`agent` 为经本设备写这条消息的 Agent ID 与名称（账户的声明，随正文由设备签名）；`packet` 为在频道内交付的转移包；计费转移的提议即暂停频道写入，桌面端只把所有权转移包发进频道，计费转移包另行交付。
 

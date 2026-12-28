@@ -37,11 +37,11 @@ The [protocol index](protocol/README.md#protocol-map) also covers cloud sync and
 
 ## Current Platform & Capability Summary
 
-- **Clients & runtime**: Desktop, CLI, and MCP share a local Rust daemon. iOS, iPadOS, and Android reuse the Rust core directly via UniFFI. Android is distributed via Google Play (`gms` flavor) and as a Google-free direct APK / F-Droid build (`none` flavor). Web applications integrate through `dmsg-connect/1` without a browser extension.
-- **Post-quantum cryptography**: Accounts, devices, files, channels, email, file requests, MCP events, and web-bridge traffic use hybrid post-quantum cryptography (`X-Wing` = `ML-KEM-768 + X25519` for encryption and `Ed25519 + ML-DSA-65` for hybrid attestations), backed by on-chain certified key commitments (`pq/<account>`) and optional offline `DMSG-PQK1` recovery kits.
+- **Clients & runtime**: Desktop, CLI, and MCP share a local Rust daemon. iOS, iPadOS, and Android reuse the Rust core directly via UniFFI. Android has a Google Play build (`gms`) and a Google-free build (`none`). Web applications integrate through `dmsg-connect/1` without a browser extension.
+- dMsg supports **post-quantum cryptography** with X-Wing (ML-KEM-768 + X25519) for key wrapping and Ed25519 + ML-DSA-65 for formal attestations. Protection depends on the enrolled keys and transport. See [encryption and compatibility](dmsg_encryption.md) and [offline recovery](protocol/account_root.md).
 - **Encrypted email & contacts**: Native end-to-end encrypted email (`dmsg-email/1`), cross-domain open `PQMail/1`, external SMTP interop (inbound messages sealed to the recipient's certified X-Wing key at the edge), privacy aliases, BYOD custom domains, Screener isolation, and encrypted contacts.
-- **Subscriptions & billing**: Membership plans (`Free`, `Plus`, `Pro`, `Max`) and storage add-ons are settled via Apple App Store, Google Play, Stripe, `ckUSDC`, `ckUSDT`, `PANDA`, and promotional redemption codes.
-- **Multisig wallets**: Removed from membership benefits and default navigation (planned to return as an optional user-installed plugin). Existing wallet holders retain full access across the desktop sidebar, `dmsg://wallet/...`, CLI, and on-chain canisters.
+- **Membership plans** include Free, Plus, Pro and Max. Cash checkout accepts `ckUSDC` and `ckUSDT`. Eligible PANDA SNS commitments can waive the subscription fee. App Store, Google Play, Stripe and promotional grants have [separate rules](protocol/commerce.md).
+- **Multisig wallet creation is paused on desktop.** Unlocked cloud accounts with wallets or activation deposits see the sidebar entry. See [wallet access and eligibility](dMsg_wallet.md).
 - **Security audit & test vectors**: See the [security audit report](../DMSG_SECURITY_AUDIT_REPORT.md), [integration tests](../tests/dmsg_integration/README.md), [client vectors](../tests/vectors/client/README.md), [Agent vectors](../tests/vectors/agent-protocols/README.md), and [PQMail/1 vectors](../tests/vectors/pqmail-v1/).
 
 ## Migration, Verification & Historical Records

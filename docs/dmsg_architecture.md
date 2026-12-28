@@ -44,7 +44,7 @@ flowchart TB
 
 | Service | Authoritative state and responsibility | Instance relationship |
 | --- | --- | --- |
-| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey identities, stateless v3 challenges, Apple App Attest & Android hardware signers, and configurable IC delegation lifetimes | Fixed issuer; at most 16 sessions per identity |
+| [dmsg_auth](../src/dmsg_auth/README.md) | Passkey identities, stateless v3 challenges, WebAuthn origin checks (including Android signing certificates), and configurable IC delegation lifetimes | Fixed issuer; at most 16 sessions per identity |
 | [dmsg_user](../src/dmsg_user/README.md) | Authentication bindings, devices, hardware approval keys, post-quantum key & recovery commitments (`pq/<account>`), root commitments, delayed login takeover, hybrid attestation receipts (schemas 2 & 3), and monthly execution accounting | 1–256 homes per deployment |
 | [dmsg_cose](../src/dmsg_cose/README.md) | Content-root vetKD public key and derivation for legacy `VetKdClassic` recovery | One instance may serve several homes; no ordinary document signing |
 | [dmsg_handle](../src/dmsg_handle/README.md) | Canonical names, reserved system/brand handles, legacy claims, fees, transfers, email anti-hijack versioning, and home discovery | Shared deployment registry |
@@ -62,22 +62,22 @@ Shared libraries: `dmsg_types` defines public data types, `dmsg_protocol` implem
 
 Clients read authoritative `user_homes` and the registration subset `registration_homes` from `dmsg_handle.get_handle_config()`. Sign-in queries every home's `my_account` concurrently and, after all succeed, selects the first match in registry order. Any failed query leaves discovery unknown rather than starting a duplicate registration. New accounts select a registration home randomly and obtain an admission ticket bound to that home and login Principal when required.
 
-An account's `home_user` and `home_cose` are fixed at creation. Clients read commerce, membership, and other service addresses from that home's `user_config`. Local workspaces protect their device keys with platform hardware whenever available: Apple Secure Enclave hybrid `se-hybrid-v1` (`ML-KEM-768 + P-256` on OS 26+, `se-p256-v1` fallback), Android Keystore hardware-backed `aes-gcm-256-v1`, or Windows Hello + TPM 2.0 (with Argon2id passcode wrapping when biometrics are not configured).
+An account's `home_user` and `home_cose` are fixed at creation. Clients read service addresses from the home's `user_config`. Device binding uses hardware where supported. On OS 26+ Apple devices with Secure Enclave ML-KEM support, `se-hybrid-v1` combines ML-KEM-768 and P-256. Other supported Apple devices use `se-p256-v1`. Android uses Keystore `aes-gcm-256-v1`. Windows uses a TPM 2.0 anchor and Windows Hello, which also accepts a PIN.
 
 ### 4.2 Devices, content roots and recovery
 
-Account changes require a login identity and device approval bound to version, sequence, purpose, and expiration. New devices can enroll atomically through single-approval `EnrollDevice` (registering device keys, optional P-256 hardware approval key, and optional X-Wing KEM and ML-DSA-65 signing keys in one step); full device replacement with multisig wallet/cosigner handoff uses `AddSuccessor`, with append-only history exposed in `AccountInfo.successions`.
+Account changes require a login identity and device approval bound to version, sequence, purpose, and expiration. `EnrollDevice` can register a device, its X-Wing public key and a P-256 approval key in one step. The device registers its ML-DSA-65 key separately via `SetDevicePqSigningKey` with proof of possession. `AddSuccessor` or `EnrollDevice` replacing the approving device starts a handover. `AccountInfo.successions` lists only active handovers.
 
-The client generates a 32-byte content root and packages it in `RootBundle v4` (`dmsg-root-v4`), wrapping the root to each approved device's certified hybrid `X-Wing` (`ML-KEM-768 + X25519`) public key (retaining classical X25519 HPKE fallback only for unmigrated devices before `pq_lock`).
+The client generates a random 32-byte content root and wraps it for active `VaultUnlock` devices. `RootBundle v4` uses each recipient’s certified X-Wing key and can include classical X25519 envelopes for unmigrated devices when policy permits.
 
-**Login takeover and content recovery are decoupled:**
+**Login takeover and content recovery are independent settings.**
 
-- **Delayed login takeover**: If every device is lost, a bound login identity can request on-chain takeover after a configurable delay (72 hours to 30 days, default 72 hours), during which any existing active device receives alerts and can veto the takeover.
-- **Content-root recovery policy** (committed in the certified `pq/<account>` leaf):
+- **Delayed login takeover** is off by default for new accounts. If enabled before device loss, a bound login can request takeover. Active devices can dispute the request during the waiting period (1–7 days, default 3 days).
+- `SetPqRecoveryPolicy` configures **content recovery**. The account owner can read the mode via `get_account_pq`.
   - `None` (default for new accounts): device-only; no recovery envelope exists outside approved devices.
-  - `OfflinePqKit`: wraps the content root to an offline X-Wing recovery kit (`DMSG-PQK1`, 52-character Base32 secret printed or stored offline by the user).
-  - `VetKdClassic` (legacy): wraps the content root with a vetKD IBE envelope derived via `dmsg_cose`.
-- **One-way `pq_lock` and fresh epoch reset**: Enabling `pq_lock` permanently disables classical root wrapping and legacy vetKD derivation. If all devices and any offline recovery kit are lost, the user can explicitly call `ResetContentRoot` after login takeover to start a fresh encrypted content epoch (historical ciphertext remains unreadable). See [Accounts and roots](protocol/account_root.md).
+  - `OfflinePqKit` wraps the root to the public key of an offline recovery card. Keep the entire card, including the `DMSG-PQK1-` prefix and all 22 groups of four Crockford Base32 characters.
+  - `VetKdClassic` uses a vetKD IBE envelope. It requires takeover to be enabled and `pq_lock` to be off.
+- **Downgrade protection** blocks classical root commits and `VetKdClassic` while `pq_lock` is on. An administrator can disable it with explicit approval. After takeover, a device that cannot recover the old root can explicitly start a new one with `ResetContentRoot`. The new root cannot open the old history. See [Accounts and roots](protocol/account_root.md).
 
 ### 4.3 Attestation
 
@@ -90,19 +90,19 @@ A bare public-key signature proves only key possession; the certified receipt pr
 
 ### 4.4 Certified reads, encrypted content, email and sharing
 
-`security_snapshot_batch` returns certified security snapshots for 1–64 accounts (at most 256 KiB per response), and `pq/<account>` certifies each account's post-quantum key digests and recovery policy. Consumers verify the IC certificate, witness, device commitment, and freshness (at most 60 seconds from certificate time), rejecting rollbacks to older observed epochs.
+`security_snapshot_batch` returns certified security snapshots for 1–64 accounts (at most 256 KiB per response), and `pq/<account>` certifies the device key commitments, `pq_lock`, root status and optional offline kit digest. Consumers verify the IC certificate, witness, device commitment, and freshness (at most 60 seconds from certificate time), rejecting rollbacks to older observed epochs.
 
-All user content is encrypted client-side before upload:
+The encryption boundary depends on the content and its destination.
 
-- **Vault, files, and transfers**: Derived AES-256-GCM keys protect vault items, versioned files, and snapshots. Small fresh account objects use single-request inline uploads (`uploads/inline`); larger objects request short-lived presigned storage URLs (`upload-urls`) for direct chunk `PUT` uploads and authenticated short-lived `GET` URLs for direct ciphertext reads, always verified by client-side SHA-256 digests and AEAD tags. Root, vault, and epoch envelopes retain device-authenticated reads.
-- **File sharing, file requests, and Nearby Share**: Share links place decryption keys solely in the URL fragment (`#`); file requests (`dmsg-request/2`) let browsers without a dMsg account upload files sealed to a link-specific X-Wing public key; [Nearby Share](protocol/nearby_share.md) transfers files directly over LAN with SPAKE2-verified authentication.
-- **Post-quantum encrypted email & contacts**: Internal messages (`dmsg-email/1`) and cross-domain [PQMail/1](protocol/pqmail-v1.md) messages use end-to-end hybrid X-Wing encryption and Ed25519 + ML-DSA-65 signatures; inbound external SMTP mail is sealed to the recipient's certified X-Wing key at the mail edge and filtered through Screener isolation when from unknown senders; contacts are end-to-end encrypted under the account content root. See [Post-quantum encrypted email](dmsg_email.md).
+- **Vault, files, and transfers**: The client encrypts vault items, versioned files and snapshots before upload. Small fresh account objects use single-request inline uploads (`uploads/inline`); larger objects request short-lived presigned storage URLs (`upload-urls`) for direct chunk `PUT` uploads and authenticated short-lived `GET` URLs for direct ciphertext reads, always verified by client-side SHA-256 digests and AEAD tags. Root, vault, and epoch envelopes retain device-authenticated reads.
+- **File sharing, file requests, and Nearby Share**: Share links place decryption keys solely in the URL fragment (`#`); file requests (`dmsg-request/2`) let browsers without a dMsg account upload files sealed to a link-specific X-Wing public key; [Nearby Share](protocol/nearby_share.md) uses a commitment-and-reveal handshake with QR verification or a six-digit comparison code. It prefers a direct connection and can use a blind relay.
+- **Email and contacts** use separate delivery paths. Native `dmsg-email/1` and cross-domain [PQMail/1](protocol/pqmail-v1.md) support end-to-end encryption. For ordinary SMTP, the mail edge can see plaintext and seals inbound mail to the recipient’s X-Wing key before storage. Contacts sync encrypted under the account content root. See [Encrypted email](dmsg_email.md).
 - **Encrypted channels**: Shared channels distribute epoch and history keys with post-quantum `dmsg-channel-client/3` (`ChannelPqEnvelope`, X-Wing) for PQ-enrolled devices alongside classical HPKE fallback for unmigrated devices. See [Channels](protocol/channel_migration.md) and [Cloud contract](protocol/cloud.md).
 
 ### 4.5 Names and membership
 
 - Name operations consume exact authorizations from the account home. System and brand-reserved handles are protected against unauthorized registration; external email routing enforces `HandleRecord.version == 1` to prevent hijacking reassigned handles. New registrations charge through the PANDA ledger; legacy names claim via frozen ownership evidence.
-- `dmsg_commerce` settles `Free`, `Plus`, `Pro`, `Max` memberships and storage add-ons across Apple App Store, Google Play, Stripe, `ckUSDC`, `ckUSDT`, `PANDA`, and authorized promotional grants, publishing certified entitlements.
+- `dmsg_commerce` publishes certified plan and storage entitlements. Cash checkout uses `ckUSDC` or `ckUSDT`. App Store, Google Play, Stripe and authorized grants have separate terms. Eligible PANDA SNS commitments waive the subscription fee.
 - `membership` verifies PANDA SNS eligibility and neuron commitments before submitting product decisions. Eligibility leases last at most three days and are reused by everyday cloud operations.
 
 See [Commerce](protocol/commerce.md).
@@ -113,11 +113,11 @@ The account home manages `PrincipalDocument` display metadata and controller pub
 
 ### 4.7 Multisig wallets
 
-The hub verifies creation approval and payment before deploying an independent wallet canister. Wallet policy and member approvals govern execution: ICP/ICRC transfers execute directly on chain, while clients independently decode, cosign, broadcast, and report BTC/EVM/SOL plans. Upgrades and code locking require an accepted administrative proposal. Multisig wallets have been removed from membership benefits and default navigation (planned to return as an optional user-installed plugin); accounts with existing wallets or historical activations retain full access across desktop, CLI, and canisters. See [Wallet scope](dMsg_wallet.md) and [Wallet contract](protocol/wallet.md).
+The hub verifies creation approval and payment before deploying an independent wallet canister. Wallet policy and member approvals govern execution: ICP/ICRC transfers execute directly on chain, while clients independently decode, cosign, broadcast, and report BTC/EVM/SOL plans. Upgrades and code locking require an accepted administrative proposal. The desktop app pauses new wallet creation and shows the sidebar entry for unlocked cloud accounts with wallets or activation deposits. The hub still checks creation eligibility. See [Wallet scope](dMsg_wallet.md) and [Wallet contract](protocol/wallet.md).
 
 ### 4.8 Credential use and local data
 
-Local policies govern AI/MCP tool access to credentials (`secret.use`) so agents never read raw secret values. Process delivery (`dmsg run`), SSH/Git signing, native read-only secret file mounts, and secret snapshot sharing each enforce explicit human approval scopes, and uncertain external executions are never blindly replayed. See [Secrets](protocol/secrets.md).
+Local policies govern AI/MCP tool access to credentials (`secret.use`) so agents never read raw secret values. Process delivery (`dmsg run` on macOS and Linux), SSH/Git signing, native read-only secret file mounts, and secret snapshot sharing each enforce explicit human approval scopes, and uncertain external executions are never blindly replayed. See [Secrets](protocol/secrets.md).
 
 A `.dmsgvault` archive is an independently encrypted backup protected by a user-chosen passphrase of at least 12 characters (extended grapheme clusters), importable into any unlocked workspace. It backs up selected vault items and attachments only, not account control or device keys. See [Vault backup format](protocol/vault_backup.md).
 

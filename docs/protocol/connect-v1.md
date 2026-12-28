@@ -311,7 +311,8 @@ ConnectRequest = {
   nonce: bstr .size 32,
   command: { method, appId, operationId, publicKey, payload, resultDigest },
   page_signature: bstr .size 64,
-  result_key: bstr .size 32,     ; X25519 public key for sealing device replies
+  result_key: bstr .size 32,     ; present in both versions, used for v1 replies
+  ? result_secret: bstr .size 32, ; required only in v2, random and nonzero
   created_at: uint,
   expires_at: uint
 }
@@ -321,16 +322,16 @@ Create expires_at uses payload expiry (authentication/action expires_at_ms, sign
 
 ### 6.2 Sealing
 
-Only account devices can read requests. Bridge reads certified devices (and certified `pq/<account>` X-Wing keys when available) from the home as in [account evidence](cloud.md), selecting every unrevoked `FormalApprove` device:
+The bridge verifies [account evidence](cloud.md) and selects every unrevoked `FormalApprove` device. It fails if there are no recipients and chooses a single envelope version for the entire request.
 
-- **Post-quantum v2 (`v: 2`)**: When recipient devices carry certified X-Wing keys, the bridge seals `COSE_Sign1(ConnectRequest)` with AES-256-GCM under AAD `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])` and wraps `cek` per device using X-Wing HPKE Base mode (`info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`, falling back per device to classical X25519 for unmigrated devices in mixed sets).
-- **Classical v1 (`v: 1`)**: Uses AAD `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])` and classical X25519 HPKE Base wrapping (`info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`):
+- **v2** requires verified X-Wing keys for **all** recipients. Each recipient has `suite = "xwing-hkdf-sha256-aes256gcm"` and a 1,120-byte `enc`. Request AAD is `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])`. Wrap `cek` for each device with X-Wing HPKE Base using `info = aad = CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`.
+- **v1** applies to the whole set if any recipient lacks an X-Wing key. Omit `suite` and use a 32-byte `enc` for every recipient. Request AAD is `CBOR(["dmsg/connect-request/v1", account_id, pairing_id, request_id])`. Wrap `cek` for each device with X25519 HPKE Base using `info = aad = CBOR(["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])`.
 
 ```text
 cek      = 32 random bytes
 envelope = {
   v: 1 | 2,
-  recipients: [{ device_id: bstr .size 32, enc: bstr, wrapped: bstr, ... }],
+  recipients: [{ device_id: bstr .size 32, ? suite: tstr, enc: bstr, wrapped: bstr .size 48 }],
   nonce: bstr .size 12,
   ciphertext: bstr        ; AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
 }
@@ -374,8 +375,10 @@ ConnectResponse = {
 }
 ```
 
-- **Post-quantum v2 replies**: When the request carries a `result_secret` (protected inside the X-Wing-wrapped v2 request), the responding device signs `ConnectResponse` as a `COSE_Sign1` (`typ = "application/vnd.dmsg.connect-response+cose;v=2"`, external AAD `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`), derives a 32-byte AES-256-GCM key via HKDF from `result_secret` (`info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`), and seals the signed reply with AAD `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])`. Approved `signDocument` and `signAction` results from PQ-signing devices carry hybrid `COSE_Sign` (Tag 98), `pq_cose_key`, and schema 3 execution receipts.
+- **v2 replies** encode `CBOR({v: 2, nonce: bstr .size 12, ciphertext: bstr})`. First sign `ConnectResponse` with device Ed25519 as `COSE_Sign1` with protected headers `{1: -8, 3: "application/cbor", 4: device_id, 16: "application/vnd.dmsg.connect-response+cose;v=2"}` and external AAD `CBOR(["dmsg/connect-response-sig/v2", account_id, pairing_id, request_id, version, device_id])`. Derive a 32-byte key from `result_secret` with HKDF-SHA-256, 32 zero salt bytes and `info = CBOR(["dmsg/connect-response-key/v2", account_id, pairing_id, request_id, version, device_id])`. Encrypt the signed bytes with AES-256-GCM and AAD `CBOR(["dmsg/connect-response/v2", account_id, pairing_id, request_id, version, device_id])`.
 - **Classical v1 replies**: `sealed = CBOR { enc: bstr .size 32, ciphertext: bstr }` using HPKE Auth (X25519 / HKDF-SHA256 / AES-256-GCM) with `skS` = responding device's X25519 private key (`hpke_pub`), `pkR = result_key`, and `info = aad = CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])`.
+
+Replies must match the request envelope version. Either transport can carry hybrid `signDocument` and `signAction` results (Tag 98 `COSE_Sign`, `pq_cose_key` and a schema 3 execution receipt) according to the approving device’s registered signing key.
 
 Bridge reads `device_id`/`sealed`/`sealed_version`, finds the unrevoked device in fresh certified state, opens and authenticates the reply at `sealed_version`, then matches `request_id`, `version` equal to `sealed_version` and greater than previously seen, and `operation_digest`. Only then deliver `value`; any failure discards with `INTEGRITY_FAILED`. After a create reply reaches `authorized` or later, pin that `device_id` and accept only its replies. Because replies are device-authenticated, neither the relay nor any party lacking the responding device key can forge them.
 
@@ -483,7 +486,7 @@ Desktop registers the dmsg: scheme:
 | dmsg://connect/pair?account=<xid> | Open Connect browser; omit account when unknown, as for authenticate |
 | dmsg://connect/request?account=<xid>&request=<hex> | Open approval center at the request |
 
-Any site can trigger these links, so they only navigate. Devices execute nothing from the link and still read/verify via PoP. After submission, the bridge offers Confirm in dMsg using the second link and notes that users can also use the approval center or `dmsg approvals` (platforms without the scheme, such as CLI-only Linux, can copy or open the app manually). On iOS and Android, universal/app links use `https://connect.dmsg.net/app/pair` and `https://connect.dmsg.net/app/request` with the same query parameters (keeping any sensitive invitation payload strictly in the URL fragment `#`); when the app is not installed or stays in Safari, the landing page offers an explicit `dmsg:` button without redirecting to arbitrary callbacks. Returning to the bridge refreshes the operation, and neither pairing nor request navigation auto-approves anything. This app-switching navigation does not replace the reserved registered redirect-URI mode in section 11.
+Any site can trigger these links, so they only navigate. Devices execute nothing from the link and still read/verify via PoP. After submission, the bridge offers Confirm in dMsg using the second link and notes that users can also use the approval center or `dmsg approvals` (platforms without the scheme, such as CLI-only Linux, can copy or open the app manually). On iOS and Android, universal/app links use `https://connect.dmsg.net/app/pair` and `https://connect.dmsg.net/app/request` with the same query parameters and no invitation secret (only the separate `/v1/pair` page receives a secret in its fragment); when the app is not installed or stays in Safari, the landing page offers an explicit `dmsg:` button without redirecting to arbitrary callbacks. Returning to the bridge refreshes the operation, and neither pairing nor request navigation auto-approves anything. This app-switching navigation does not replace the reserved registered redirect-URI mode in section 11.
 
 ## 9. Compatibility
 

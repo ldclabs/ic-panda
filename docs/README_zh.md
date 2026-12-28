@@ -37,11 +37,11 @@ dMsg 是 ICPanda DAO 推出的后量子端到端加密私密存储与协作平�
 
 ## 当前平台与能力概览
 
-- **多端架构**：桌面应用、CLI 与 MCP 共用本地 Rust daemon；iOS、iPadOS 与 Android 通过 UniFFI 直接复用 Rust 核心。Android 同时提供 Google Play 版（`gms`）与不含 Google 服务的独立 APK / F-Droid 版（`none`）。网页应用通过 `dmsg-connect/1` 接入，无需浏览器扩展。
-- **混合后量子密码**：账户内容根、设备、文件、频道、邮件、文件征集、MCP 事件与网页桥接全面采用混合后量子密码（加密使用 `X-Wing` = `ML-KEM-768 + X25519`，正式签章使用 `Ed25519 + ML-DSA-65` 双签），配合链上认证公钥承诺（`pq/<account>`）与可选的离线恢复包（`DMSG-PQK1`）。
+- **多端架构**：桌面应用、CLI 与 MCP 共用本地 Rust daemon；iOS、iPadOS 与 Android 通过 UniFFI 直接复用 Rust 核心。Android 提供 Google Play 构建（`gms`）和不含 Google 服务的构建（`none`）。网页应用通过 `dmsg-connect/1` 接入，无需浏览器扩展。
+- dMsg 支持**混合后量子密码**，提供 X-Wing（ML-KEM-768 + X25519）密钥封装和 Ed25519 + ML-DSA-65 正式签章。实际保护取决于已登记的密钥和传输协议。详见[加密与兼容性](dmsg_encryption_zh.md)和[离线恢复](protocol/account_root_zh.md)。
 - **加密邮件与联系人**：支持站内后量子端到端加密邮件（`dmsg-email/1`）、跨域开放标准 `PQMail/1`、外部 SMTP 互通（入站外邮在边缘按收件人认证 X-Wing 公钥即刻封装）、隐私别名、自定义域名（BYOD）、陌生发件人筛查隔离池（Screener）以及端到端加密联系人。
-- **会员与计费**：支持 `Free`、`Plus`、`Pro`、`Max` 套餐及独立存储扩容，覆盖 Apple App Store、Google Play、Stripe 银行卡订阅、`ckUSDC`、`ckUSDT`、`PANDA` 以及营销兑换码。
-- **多签钱包**：已从会员权益与默认导航移除（后续计划以用户自选插件形态回归）。已有钱包或历史激活记录的账号仍可通过桌面侧边栏、`dmsg://wallet/...`、CLI 与链上 canister 完整管理。
+- **会员套餐**包括 Free、Plus、Pro 和 Max。现金结账支持 `ckUSDC` 和 `ckUSDT`，符合条件的 PANDA SNS 神经元承诺可全额抵扣订阅费。App Store、Google Play、Stripe 与营销赠予各有[适用规则](protocol/commerce_zh.md)。
+- **桌面端暂停新建多签钱包**。云端账户解锁后，如有钱包或激活款记录，侧边栏会显示钱包入口。详见[钱包使用与创建资格](dMsg_wallet_zh.md)。
 - **安全审计与测试向量**：见[安全审查报告](../DMSG_SECURITY_AUDIT_REPORT.md)、[集成测试指南](../tests/dmsg_integration/README.md)、[客户端向量](../tests/vectors/client/README.md)、[Agent 向量](../tests/vectors/agent-protocols/README.md)与 [PQMail/1 向量](../tests/vectors/pqmail-v1/)。
 
 ## 迁移、验证参考与历史档案

@@ -84,7 +84,7 @@ client-supplied price/time/version fields are never treated as evidence. Each
 ledger retains at most 256 live snapshots; publication removes expired snapshots
 and rejects a full live history instead of evicting still-valid quotes.
 
-1. `quote_checkout` (and read-only previews `prepare_account_subscription_query` / `quote_checkout_query`) verifies the authoritative offer and selected asset.
+1. `quote_checkout` verifies the offer and selected asset. For a read-only preview, `prepare_account_subscription_query` builds an account subscription offer and `quote_checkout_query` quotes it for a ledger and payer. The latter requires this canister to be the product’s `quote_authority`. `open_checkout` rechecks the offer in consensus.
 2. The user's device signs a purpose-separated `ApplicationApproval`; the product
    authorizes the same beneficiary/offer/operator.
 3. `open_checkout` persists `Reserving`, asks the product to reserve the interval,

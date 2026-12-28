@@ -1,8 +1,20 @@
-; Classical document profiles v1 (Tag 18 COSE_Sign1, Ed25519); see README.md.
-; Hybrid post-quantum attestations (dmsg-attestation/2) wrap the same protected
-; headers and payloads in Tag 98 COSE_Sign (Ed25519 -19 + ML-DSA-65 -49).
+; Document profiles v1. Load with integration.cddl for AppAction. See README.md.
+; Tag 18 combines profile and signer headers. Tag 98 protects the profile
+; in the body and puts alg and kid in each signature's protected map.
 ; The media types are experimental, not registered standards.
-signed-statement = text-statement / digest-statement / file-statement / app-action-statement
+signed-statement = classical-statement / hybrid-statement
+classical-statement = text-statement / digest-statement / file-statement / app-action-statement
+hybrid-statement = hybrid-text / hybrid-digest / hybrid-file / hybrid-action
+hybrid-text = #6.98([bstr .cbor ({text-profile}), evidence-headers, bstr .size (1..4096), signatures])
+hybrid-digest = #6.98([bstr .cbor ({digest-profile}), evidence-headers, sha256, signatures])
+hybrid-file = #6.98([bstr .cbor ({file-profile}), evidence-headers, bstr .cbor file-statement-content, signatures])
+hybrid-action = #6.98([bstr .cbor ({action-profile}), evidence-headers, bstr .cbor AppAction, signatures])
+signatures = [
+  [bstr .cbor ({ed25519-signer}), {}, signature-bytes],
+  [bstr .cbor ({1: -49, 4: bstr .size (1..256)}), {}, bstr .size 3309]
+]
+
+; Payload constraints (UTF-8, deterministic CBOR and size limits) apply to both tags.
 text-statement = #6.18([
   protected: bstr .cbor text-headers,
   unprotected: evidence-headers,
@@ -28,61 +40,69 @@ file-statement-content = {
   1: tstr .size (1..4096), ; exact UTF-8 opinion/statement, no normalization
   2: sha256, ; SHA-256 of the exact original file, not of this CBOR payload
   ? 3: tstr .size (1..256), ; original file media type
-  ? 4: uri ; original file location; never automatically fetched
+  ? 4: statement-uri ; original file location; never automatically fetched
 }
-common-headers = (
+ed25519-signer = (
   1: -19, ; fully specified Ed25519
-  4: bstr .size (1..256), ; opaque kid, not an account or a trust anchor
-  15: identity-claims
+  4: bstr .size (1..256) ; opaque kid, not an account or a trust anchor
 )
-text-headers = {
-  common-headers,
+text-headers = {ed25519-signer, text-profile}
+text-profile = (
+  15: identity-claims,
   2: [15, 16], ; crit: consumers must understand these headers
   3: "text/plain;charset=utf-8",
   16: "application/vnd.dmsg.text-statement+cose;v=1"
-}
-file-statement-headers = {
-  common-headers,
+)
+file-statement-headers = {ed25519-signer, file-profile}
+file-profile = (
+  15: identity-claims,
   2: [15, 16],
   3: "application/cbor",
   16: "application/vnd.dmsg.file-statement+cose;v=1"
   ; Hash Envelope headers 258/259/260 are forbidden in this inline profile.
-}
-digest-headers = {
-  common-headers,
+)
+digest-headers = {ed25519-signer, digest-profile}
+digest-profile = (
+  15: identity-claims,
   2: [15, 16, 258],
   16: "application/vnd.dmsg.digest-statement+cose;v=1",
   258: -16, ; SHA-256; header 3 is forbidden by RFC 9995
   ? 259: tstr .size (1..256), ; media type of the original content
-  ? 260: uri ; location of the original content; never automatically fetched
-}
+  ? 260: statement-uri ; location of the original content; never automatically fetched
+)
 identity-claims = {
-  1: uri, ; iss: signer identity, binding verified separately
+  1: statement-uri, ; iss: signer identity, binding verified separately
   ? 2: tstr .size (1..8192), ; sub: subject of the statement, StringOrURI
   ? 6: -9223372036854775808..9223372036854775807 ; claimed iat, Unix SECONDS
 }
 evidence-headers = {
   ? 270: bstr .size (1..131072) ; RFC 9921 DER token; requires independent TSA validation
 }
-uri = tstr .size (1..8192) ; canonical absolute ASCII URI, no credentials/control characters
+statement-uri = tstr .size (1..8192) ; canonical absolute ASCII URI, no credentials/control characters
 sha256 = bstr .size 32
 signature-bytes = bstr .size 64 ; Ed25519 only; not a generic COSE limit
 
 ; Optional packaging DTO. The portable statement itself is signed-statement.
 signed-artifact = {
-  "cose_sign1": bstr .cbor signed-statement,
+  "cose_sign1": bstr .cbor classical-statement,
   "cose_key": bstr .cbor public-key
+} / {
+  "cose_sign1": bstr .cbor hybrid-statement,
+  "cose_key": bstr .cbor public-key,
+  "pq_cose_key": bstr .cbor mldsa65-key
 }
 public-key = ed25519-key
 ed25519-key = { 1: 1, ? 2: bstr, 3: -19, ? 4: [* int], -1: 6, -2: bstr .size 32, * key-label => any }
+mldsa65-key = { 1: 7, ? 2: bstr, 3: -49, ? 4: [* int], -1: bstr .size 1952, * key-label => any }
 key-label = int / tstr
-; Public keys MUST NOT contain -4 (private d). If key_ops exists, it MUST allow
+; Forbid -4 (OKP private d) and -2 (AKP private seed) on their respective keys. If present, key_ops must allow
 ; verify (2). If kid exists, it MUST equal the protected kid. Mathematical
 ; curve/key validation and these semantic constraints are checked by code.
 ; RFC 9679 thumbprints use only required public members.
 ; Header/claim maps are closed; duplicate keys and unknown critical semantics
 ; are errors. crit ordering is emitted as above; validators compare its set.
-; external_aad is empty. The Sig_structure is ["Signature1", protected, h'', payload].
+; Tag 18 signs ["Signature1", protected, h'', payload].
+; Tag 98 signers each sign ["Signature", body_protected, sign_protected, h'', payload].
 
 ; Load together with integration.cddl for AppAction. This profile is implemented
 ; by the protocol library; the document signing endpoint rejects it.
@@ -92,11 +112,10 @@ app-action-statement = #6.18([
   payload: bstr .cbor AppAction, ; at most 49152 bytes, deterministic closed map
   signature: signature-bytes
 ])
-app-action-headers = {
-  1: -19,
+app-action-headers = {ed25519-signer, action-profile}
+action-profile = (
   2: [15, 16],
   3: "application/cbor",
-  4: bstr .size (1..256),
-  15: {1: uri},
+  15: {1: statement-uri},
   16: "application/vnd.dmsg.app-action+cose;v=1"
-}
+)

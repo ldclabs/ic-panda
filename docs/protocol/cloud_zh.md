@@ -135,7 +135,7 @@ vault revision 成功响应增加 `cursor`，表示该 revision 的提交位置�
 
 账户小对象内联上传：`POST /v1/accounts/:account/uploads/inline` 允许将预留、上传块/manifest 与提交合并为一次请求，请求 body 为确定性 CBOR `{cose_sign1, chunks: [bstr], manifest: bstr, evidence?: Evidence}`。内层 `cose_sign1` 仍是标准 `dmsg/upload/reserve/v1` 上传计划（保留与 `content/changes`、`exports` 及旧读端的字节兼容）；上传计划最多支持 128 个块。所有块与 manifest 字节总长不超过 64 KiB，且长度与 SHA-256 须与计划逐项一致；拒绝 `avatar`、`backup` 与 `request_file`。可选 `evidence` 仅允许携带匹配路径 `:account` 的单条认证安全证据，在校验 HTTP PoP 之前先入库核验。同一 `request_id` 或同计划 `upload_id` 重试幂等（并可补全此前停在 staging 状态的同计划上传）。若旧中继返回 `404` / `UNSUPPORTED_PROTOCOL`，客户端自动回退到 `/v1/security/evidence` 与三步上传流程。
 
-预签名分片直传：对于多分片或大对象上传，客户端可通过 `GET /v1/{accounts|channels}/:resource/uploads/:upload/upload-urls`（以及公开文件征集的对应端点）获取短期预签名存储 `PUT` URL，在不携带设备凭据的情况下将不可变密文分片与 manifest 直传至对象存储，随后调用 `uploads/finalize` 提交。未配置或暂不可用（`404`/`503`）时自动回退到经中继上传分片。
+账户与频道上传使用 `GET /v1/{accounts|channels}/:resource/uploads/:upload/upload-urls` 获取预签名上传地址，公开文件征集使用 `POST /public/requests/:account/:request/uploads/:upload/upload-urls`。逐项核对大小与摘要后，按签名要求携带指定请求头，用 `PUT` 直传密文分片与清单，不携带设备凭据。账户与频道通过 `POST .../uploads/finalize` 提交，公开文件征集通过 `POST .../uploads/:upload/finalize` 提交。仅在端点不存在、协议不支持或明确报告缺少 PUT 配置时回退中继上传，普通 503 不代表缺少支持。
 
 公开头像（`kind=avatar`）也是例外，内容不加密：唯一的块是 PNG、JPEG 或 WebP 原图（12 字节至 512 KiB，中继按文件头核对），`root_generation` 为 0，`epoch` 为 0，`control_head` 为 null，`object_id`、`version_id` 是随机 ID；manifest 是明文规范 CBOR `{format:"dmsg-cloud-avatar/1", account_id, upload_id, mime}`，中继只保存不读取。
 
@@ -171,7 +171,7 @@ writer/reader、任务恢复与加密容器往返已在公开客户端实现；�
 
 ## 旧版收件终态管理
 
-新版个人加密邮件使用 `dmsg-email/1` 与 `PQMail/1`（见[后量子加密邮件](../dmsg_email_zh.md)）。`/v1/inbox/...` 接口保留用于历史私信的只读与归档兼容。
+新版个人加密邮件使用 `dmsg-email/1` 与 `PQMail/1`（见[后量子加密邮件](../dmsg_email_zh.md)）。历史私信通过 `GET /v1/inboxes/:account` 读取，通过 `POST /v1/inboxes/:account/mark` 更新已读与归档状态。
 
 收件分页的 `entries[].value` 按 `state` 区分。`visible` 保留原签名、证据和密文；历史 `aborted` 条目仅返回 `order_id/sender/recipient/state/created_at/read/archived/resolved/abort_reason` 管理字段，不含密文、签名包或证据。两类条目共用原 `next_cursor`，客户端按 order_id 投影最新值。未受理/在途条目仍不作为收件内容返回。
 

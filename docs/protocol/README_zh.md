@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-当前合同包含三个文档 profile v1、12 字节 Xid 账户及 `dmsg/attest/v1` 设备签名认证。[应用动作](app-action_zh.md)有独立的封闭 schema 和准入规则，通用文档接口拒绝该类型。声明字节见 [statements.cddl](statements.cddl)，ICP 接口以各 canister 的 `.did` 为准。媒体类型为本项目实验名称，尚未注册为标准。“Statement v3”是[已归档的设计迭代](../../archived/docs/statement-v3-design_zh.md)，不是所有接口共用的线上版本号。
+当前合同包含三个文档 profile v1、12 字节 Xid 账户及 `dmsg/attest/v1` 和 `dmsg/attest/v2` 设备签名认证。[应用动作](app-action_zh.md)有独立的封闭 schema 和准入规则，通用文档接口拒绝该类型。声明字节见 [statements.cddl](statements.cddl)，ICP 接口以各 canister 的 `.did` 为准。媒体类型为本项目实验名称，尚未注册为标准。“Statement v3”是[已归档的设计迭代](../../archived/docs/statement-v3-design_zh.md)，不是所有接口共用的线上版本号。
 
 ## 协议导航
 
@@ -27,8 +27,8 @@
 
 dMsg 在同一套声明载荷之上支持两代认证封装格式：
 
-- **经典模式（`dmsg-attestation/1`）**：RFC 9052 tagged `COSE_Sign1`（`18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`），使用 Ed25519（`-19`）签名，封装为 `SignedArtifact { cose_sign1, cose_key }`，对应 **schema 2** `ExecutionReceipt`。字节规范见 [statements.cddl](statements.cddl)。
-- **混合后量子模式（`dmsg-attestation/2`）**：RFC 9052 tagged `COSE_Sign`（`98([protected_bstr, unprotected_map, payload_bstr, [ed25519_sig, mldsa65_sig]])`），同时携带 Ed25519（`-19`）与 FIPS 204 / RFC 9964 `ML-DSA-65`（`-49`）双签名，封装为 `SignedArtifact { cose_sign1, cose_key, pq_cose_key }`（其中 `cose_sign1` 承载 Tag 98 `COSE_Sign` 字节，`pq_cose_key` 为仅含公钥的 ML-DSA-65 AKP `COSE_Key`），对应 **schema 3** `ExecutionReceipt`。
+- **经典模式（`dmsg-attestation/1`）**：RFC 9052 tagged `COSE_Sign1`（`18([protected_bstr, unprotected_map, payload_bstr, signature_bstr])`），使用 Ed25519（`-19`）签名，封装为 `SignedArtifact { cose_sign1, cose_key }`，对应 **schema 2** `ExecutionReceipt`。见[经典测试向量](../../src/dmsg_types/tests/attestation_vector.json)。
+- **混合后量子模式（`dmsg-attestation/2`）**：RFC 9052 tagged `COSE_Sign`（`98([protected_bstr, unprotected_map, payload_bstr, [ed25519_sig, mldsa65_sig]])`），同时携带 Ed25519（`-19`）与 FIPS 204 / RFC 9964 `ML-DSA-65`（`-49`）双签名，封装为 `SignedArtifact { cose_sign1, cose_key, pq_cose_key }`（其中 `cose_sign1` 承载 Tag 98 `COSE_Sign` 字节，`pq_cose_key` 为仅含公钥的 ML-DSA-65 AKP `COSE_Key`），对应 **schema 3** `ExecutionReceipt`。见[混合测试向量](../../tests/vectors/client/pqc-attestation-v2.json)。
 
 Rust `Statement { issuer, subject, issued_at, content }` 是准备/解析视图，**不是额外的 wire payload 包装**。
 
@@ -42,7 +42,7 @@ Rust `Statement { issuer, subject, issued_at, content }` 是准备/解析视图�
 
 文本与文件摘要共同受签名保护。文本可表达赞成、反对或观察；此 profile 本身不授予发布/验收权限，也不证明签名人已审阅文件。`subject` 可关联项目或事项，SHA-256 字段确定精确文件版本。验证不会自动获取 `location`。需要机器可判定动作、角色或项目权限的业务应另设明确 profile。dmsg-connect/1 的 `signDocument` 请求以 `{kind: "file_statement", text, sha256, contentType?, location?}` 表示，SHA-256 使用小写十六进制；审批界面并列显示文本、摘要与原文件核对状态。
 
-三者均要求保护头 alg（1）、kid（4）、CWT claims（15）和 typ（16）。claims 包含必需 `iss`（1）、可选 `sub`（2）和可选 `iat`（6）。摘要 profile 按 RFC 9995 禁止头 3，文件长度不是必填字段。三种 profile 均没有 request_id、origin、audience 或执行截止时间。
+经典模式将 `alg`（1）与 `kid`（4）放在消息保护头。混合模式的消息保护头只含 profile 字段（含 CWT claims 和 `typ`），两个签名项按 Ed25519、ML-DSA-65 顺序排列，各为 `[bstr .cbor {1: alg, 4: kid}, {}, signature_bstr]`。claims 包含必需 `iss`（1）、可选 `sub`（2）和可选 `iat`（6）。摘要 profile 按 RFC 9995 禁止头 3，文件长度不是必填字段。三种 profile 均没有 request_id、origin、audience 或执行截止时间。
 
 `iss` 表示签署者；`sub` 表示被声明对象，允许省略。`iat` 是 i64 Unix **秒**，是签署者的时间声明，不是可信时间戳。普通文档签名不因执行批准到期而失效。含受众、授权期限或新业务语义的声明需要单独定义 profile，当前入口拒绝未知 typ、claims、保护头或关键语义。
 
@@ -59,7 +59,7 @@ Rust `Statement { issuer, subject, issued_at, content }` 是准备/解析视图�
 
 身份适配器接收明确命名空间：`account_issuer("https://dmsg.example/u/", account)`，或在命名空间后追加规范 Principal 文本构成 Principal issuer，例如 `https://id.example/ic/mainnet/aaaaa-aa`。命名空间为固定 URI 前缀，以 `/` 或 `:` 结束，无 query/fragment，最多 8128 字节。账户迁移不改变身份 URI；不补零、截断或哈希身份来适配长度。
 
-新消息使用 RFC 8949 §4.2.1 core deterministic CBOR：最短编码、按键编码字节排序、无浮点、重复键或尾字节。现有 COSE 验签保留原 protected 字节，不能重排后验签。本地签署入口只接受按 profile 规范准备的输入。待签结构最多 65536 字节，COSE_Key 最多 2048 字节，签名产物最多 196608 字节；TSA token 最多 131072 字节。库解码器设有递归限制，SDK 另外限制 24 层和 50000 个节点。
+新消息使用 RFC 8949 §4.2.1 core deterministic CBOR：最短编码、按键编码字节排序、无浮点、重复键或尾字节。现有 COSE 验签保留原 protected 字节，不能重排后验签。本地签署入口只接受按 profile 规范准备的输入。待签结构最多 65536 字节，COSE_Key 最多 4096 字节，签名产物最多 196608 字节；TSA token 最多 131072 字节。库解码器设有递归限制，SDK 另外限制 24 层和 50000 个节点。
 
 ICP 业务时间、批准期限为 u64 Unix **毫秒**，使用 `now < expires_at`。certificate 和 ICRC `created_at_time` 为纳秒；账本重试保留原值。CBOR u128 超过 u64 时用 tag 2 最短大端 bstr；不能经 JS Number 转换。ICRC Account 是 `{owner: bstr, subaccount: bstr .size 32 / null}`。
 
@@ -74,11 +74,11 @@ ICP 业务时间、批准期限为 u64 Unix **毫秒**，使用 `now < expires_a
 | Ed25519 | -19 | 64 字节，直接签 `Sig_structure` | OKP（`kty=1`），`crv=6`，`x=32` 字节 |
 | ML-DSA-65 | -49 | 3,309 字节 FIPS 204 签名（空上下文），在 `dmsg-attestation/2` 中与 Ed25519 双签 | AKP（`kty=7`），`alg=-49`，`pub=1,952` 字节 |
 
-正式文档签名仅支持 Ed25519（经典 v1）与 Ed25519 + ML-DSA-65（混合 v2），不提供 ES256K、BIP340 或私有算法标签；钱包和硬件批准使用各自协议。失败不会自动降级算法：设备一旦在 `dmsg_user` 登记 ML-DSA-65 签名公钥，单签 Ed25519 提交将被拒绝。public-only `COSE_Key` 禁止携带私钥参数；`alg` 必须匹配，`key_ops` 存在时须允许 `verify`，`kid` 存在时须与保护头匹配。
+正式文档签名仅支持 Ed25519（经典 v1）与 Ed25519 + ML-DSA-65（混合 v2），不提供 ES256K、BIP340 或私有算法标签；钱包和硬件批准使用各自协议。失败不会自动降级算法：设备一旦在 `dmsg_user` 登记 ML-DSA-65 签名公钥，单签 Ed25519 提交将被拒绝。public-only `COSE_Key` 禁止携带私钥参数（OKP 的 `-4`、AKP 的 `-2`）；`alg` 必须匹配，`key_ops` 存在时须允许 `verify`，`kid` 存在时须与保护头匹配。
 
 公钥指纹采用 RFC 9679 / RFC 9964 SHA-256（Ed25519 OKP 编码 `{1: 1, -1: 6, -2: x}`；ML-DSA-65 AKP 编码 `{1: 7, 3: -49, -1: pub}`），排除 `kid` 与 `key_ops`。各签名的 `kid` 即对应设备公钥指纹；设备是否属于账户、签名是否经账户服务授权，由认证执行回执证明，不由公钥本身证明。
 
-vetKD 仅用于开启 `pq_lock` 前的旧版 `VetKdClassic` 内容根恢复信封：context 为 `["dmsg/content-root/v2", environment, 2]`，所有账户共享同一派生公钥；每一代根的 IBE 身份为 `[account_id, generation]`。后量子账户改用离线 `OfflinePqKit`（`DMSG-PQK1`，X-Wing）。vetKD 不是文档签名算法。
+仅 `VetKdClassic` 使用 vetKD 恢复内容根，要求开启登录接管并关闭 `pq_lock`。公钥上下文为 `["dmsg/content-root/v2", environment, 2]`，每代 IBE 身份为 `[account_id, generation]`。`OfflinePqKit` 使用 X-Wing，`None` 不生成恢复信封。
 
 ## ICP 执行批准与回执
 
@@ -88,24 +88,33 @@ vetKD 仅用于开启 `pq_lock` 前的旧版 `VetKdClassic` 内容根恢复信�
 request_id = digest("dmsg/execution-request/v2",
   [account_id, security_epoch, device_id, sequence])
 
-signature = Ed25519(device_key, Sig_structure)          // kid = RFC9679(device_key)
+signature = Ed25519(device_key, ed25519_Sig_structure)
+if hybrid:
+  pq_signature = ML-DSA-65(pq_device_key, mldsa65_Sig_structure)
+  domain = "dmsg/attest/v2"
+  command = [statement, checked_browser_origin, signature, pq_signature]
+else:
+  domain = "dmsg/attest/v1"
+  command = [statement, checked_browser_origin, signature]
 
 digest("dmsg/device-approval/v2", [
-  target_user_principal_bytes, account_id, "dmsg/attest/v1",
+  target_user_principal_bytes, account_id, domain,
   device_id, security_epoch, sequence, request_id, expires_at,
-  digest("dmsg/attest/v1", [statement, checked_browser_origin, signature])
+  digest(domain, command)
 ])
 ```
 
-设备用同一把 Ed25519 密钥先签 Sig_structure，再签此批准摘要；`statement` 为 Rust `Statement` 的 CBOR（Option 为值或 null，无负载枚举为名称字符串，有负载枚举为单项 map）。应用动作用 `AppActionAttestRequest { account_id, issuer, action, signature, approval }`，statement 为 `{issuer, content: {AppAction: action}}`、origin 为 `action.origin`。恢复设备的根派生使用 `dmsg/derive-root/v1`，命令为 `[generation, transport_key (bstr .size 48), max_cycles]`。账户变更使用独立 `dmsg/account/v2` 域，命令为 `[expected_version, AccountCommand]`。
+两种模式均由同一设备的 Ed25519 密钥签署批准摘要。`signature` 与 `pq_signature` 均为原始字节串。声明中缺省的 `subject` 和 `issued_at` 编为 null，内容枚举编码为单项 map。仅存公钥承诺时，混合请求还须提交原始 `pq_signing_pub` 供 home 核对，该字段不进入 `command`。批准使用 Rust `Statement` 的 CBOR 表示。`AppActionAttestRequest` 对应 `{issuer, subject: null, issued_at: null, content: {AppAction: action}}`，来源取 `action.origin`。
 
-签署前冻结完整保护头、payload 与批准上下文。user home 检查 issuer 属于当前账户、设备是账户的未撤销设备且具备 `FormalApprove`、用途在账户政策内、当月额度有余，验签 Sig_structure 与批准，然后在同一消息内扣减额度、保存产物并写入认证回执。浏览器 origin 最多 256 字节，为精确 HTTPS origin（Local 部署还接受精确的环回 HTTP origin）；由 dMsg 客户端核实，设备签名不独立证明浏览器来源。
+恢复设备的根派生使用 `dmsg/derive-root/v1`，命令为 `[generation, transport_key (bstr .size 48), max_cycles]`。账户变更使用独立 `dmsg/account/v2` 域，命令为 `[expected_version, AccountCommand]`。
+
+签署前冻结完整保护头、payload 与批准上下文。user home 检查 issuer 属于当前账户、设备是账户的未撤销设备且具备 `FormalApprove`、用途在账户政策内、当月额度有余，核验各签名与批准，然后在同一消息内扣减额度、保存产物并写入认证回执。浏览器 origin 最多 256 字节，为精确 HTTPS origin（Local 部署还接受精确的环回 HTTP origin）；由 dMsg 客户端核实，设备签名不独立证明浏览器来源。
 
 幂等作用域为 account_id/request_id；同 ID 不同参数拒绝。丢失回复用 `get_attestation(account_id, request_id)` 取回同一产物。严格设备序号和执行水位在结果清理后继续阻止重放，原样重放已清理的请求返回 `ResultExpired`。
 
 `get_execution_receipt(account_id, request_id)` 返回 ICP 认证叶，查询要求账户认证。路径为 `b"execution/" || account_id[12] || request_id[32]`。`ExecutionReceipt` 保存 issuer、设备/epoch、批准时间/期限、origin、经典待签字节 SHA-256、经典设备公钥指纹和 Ed25519 签名原始字节 SHA-256（经典 `COSE_Sign1` 为 **schema 2**），并在混合 `COSE_Sign`（**schema 3**）中额外绑定 ML-DSA-65 的 `pq_to_be_signed_digest`、`pq_public_key_fingerprint` 与 `pq_signature_digest`。它不改变可移植签名产物。认证树保存在稳定内存中，升级只重新发布根；清理结果时删除叶，之后查询返回认证的不存在证明。
 
-验证回执必须先验证指定 user canister 的 IC certificate、witness、路径和值，再匹配 issuer、待签摘要、公钥指纹和签名摘要。SDK `verifyExecutionReceipt` 完成这两步；Rust `match_execution_receipt` 仅做绑定检查，调用者负责认证 certificate。没有回执的 COSE_Sign1 只证明某把设备密钥签过这些字节，不证明 dMsg 授权。回执证明本服务记录的执行授权，不自动证明外部项目权限或当前设备状态。
+验证回执必须先验证指定 user canister 的 IC certificate、witness、路径和值，再匹配 issuer、待签摘要、公钥指纹和签名摘要。SDK `verifyExecutionReceipt` 完成这两步；Rust `match_execution_receipt` 仅做绑定检查，调用者负责认证 certificate。没有回执的 COSE_Sign1 或 COSE_Sign 只证明某把设备密钥签过这些字节，不证明 dMsg 授权。回执证明本服务记录的执行授权，不自动证明外部项目权限或当前设备状态。
 
 ## Xid 发号
 

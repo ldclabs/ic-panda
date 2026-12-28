@@ -27,13 +27,13 @@ application can use it.
 
 ## Signed object
 
-`typ` is `application/vnd.dmsg.app-action+cose;v=1`. Protected headers are exactly
-`alg` (1), `crit` (2) = `[15,16]`, content type (3) = `application/cbor`, `kid` (4),
+`typ` is `application/vnd.dmsg.app-action+cose;v=1`. The common protected fields are
+`crit` (2) = `[15,16]`, content type (3) = `application/cbor`,
 CWT claims (15) = `{1: issuer}`, and `typ` (16). There is no separate `sub` or
 claimed `iat` that could contradict the typed action. External AAD is empty.
-Classical devices sign with Ed25519 (-19) as Tag 18 `COSE_Sign1`; devices with a
+Classical devices include `alg` (1) and `kid` (4) alongside those fields and sign with Ed25519 (-19) as Tag 18 `COSE_Sign1`. Devices with a
 registered ML-DSA-65 signing key dual-sign with Ed25519 (-19) and ML-DSA-65 (-49)
-as Tag 98 hybrid `COSE_Sign` (`dmsg-attestation/2`, carrying `pq_cose_key`),
+as Tag 98 `COSE_Sign`. Each signer has its own protected `alg` and `kid`. The artifact includes `pq_cose_key` and uses [v2 device approval](README.md#icp-execution-approvals-and-receipts),
 matching the three document profiles. `AppAction` is a separate policy purpose in
 the account's `SensitivePolicy`.
 
