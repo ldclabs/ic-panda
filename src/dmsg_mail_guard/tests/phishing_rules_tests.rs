@@ -250,6 +250,32 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
     assert_eq!(v_saas.phishing.level, RiskLevel::None);
     assert!(!v_saas.spam.flagged);
     assert!(v_saas.spam.protected_known_or_transactional);
+
+    // 3. Unit symbols fold into Greek letters under NFKC and are not homographs.
+    let lab_report = GuardMessage {
+        from: "lab@partner.org",
+        subject: "Bench results",
+        text: "p99 latency 50µs, sensor at 4.7kΩ, sample 20µg (Ελληνικά notes attached).",
+        ..GuardMessage::default()
+    };
+    let v_lab = guard.evaluate(&lab_report, &EmptyOracle, None, None);
+    assert_eq!(v_lab.phishing.level, RiskLevel::None);
+
+    // A Cyrillic `а` inside a Latin brand word is still a homograph.
+    let homograph = GuardMessage {
+        from: "lab@partner.org",
+        subject: "Notice",
+        text: "Sign in to your pаypal wallet.",
+        ..GuardMessage::default()
+    };
+    let v_homograph = guard.evaluate(&homograph, &EmptyOracle, None, None);
+    assert!(
+        v_homograph
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::MixedScriptHomograph)
+    );
 }
 
 #[test]

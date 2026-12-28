@@ -71,7 +71,85 @@ impl CorrespondentOracle for WorkspaceCorrespondents {
     }
 }
 
+/// Correspondent index and learner state loaded once for a batch of evaluations.
+pub(super) struct GuardContext {
+    oracle: WorkspaceCorrespondents,
+    state: MailGuardStateV1,
+    salt: [u8; 16],
+    alias_changed: bool,
+}
+
+impl GuardContext {
+    /// Evaluate a received email item (`None` for outgoing `sent` copies).
+    /// Pass `record_passive_alias = true` only on first sync of a new row so re-evaluating on body
+    /// load does not double-count the same message toward a privacy alias profile.
+    pub(super) fn evaluate(
+        &mut self,
+        item: &CachedEmailItem,
+        body: Option<&CachedEmailBody>,
+        record_passive_alias: bool,
+    ) -> Option<GuardVerdict> {
+        let s = &item.summary;
+        if !is_received(s) {
+            return None;
+        }
+        let verdict = evaluate_for_item(&self.state, &self.salt, &self.oracle, item, body);
+
+        // Passively record approved inbox deliveries to dedicated privacy aliases in the local LDK mirror
+        // (zero background cloud upload traffic).
+        if record_passive_alias
+            && s.folder == "inbox"
+            && s.source == "smtp_inbound"
+            && !verdict.has_phishing_warning()
+            && item
+                .auth_results
+                .as_ref()
+                .and_then(|a| {
+                    a["author_pass"]
+                        .as_bool()
+                        .or_else(|| a["dmarc_pass"].as_bool())
+                })
+                .or(s.dmarc_pass)
+                == Some(true)
+            && let Some(rcpt) = s.rcpt_to.as_deref()
+        {
+            let sender = parse_sender(&s.from);
+            if !sender.registrable.is_empty() {
+                let before_profiles = self.state.alias_profiles.clone();
+                self.state
+                    .record_approved_alias_domain(&self.salt, rcpt, &sender.registrable);
+                self.alias_changed |= self.state.alias_profiles != before_profiles;
+            }
+        }
+
+        Some(verdict)
+    }
+}
+
+fn is_received(s: &EmailMessageSummary) -> bool {
+    s.source != "sent" && s.folder != "sent" && s.source != "legacy_letter"
+}
+
 impl Client {
+    /// Load the correspondent index and learner state shared by a batch of evaluations.
+    pub(super) fn guard_context(&self) -> Result<GuardContext> {
+        let oracle = self.build_correspondent_oracle()?;
+        let (state, salt) = self.load_mail_guard_state()?;
+        Ok(GuardContext {
+            oracle,
+            state,
+            salt,
+            alias_changed: false,
+        })
+    }
+
+    /// Keep passive alias observations gathered by `ctx` in the local mirror. Best effort.
+    pub(super) fn save_guard_context(&self, ctx: &mut GuardContext) {
+        if std::mem::take(&mut ctx.alias_changed) {
+            let _ = self.persist_mail_guard_state(&ctx.state, false);
+        }
+    }
+
     fn mail_guard_identity(&self) -> Result<(String, [u8; 16])> {
         let id = self.content_id()?.to_string();
         let salt = derive_guard_salt(id.as_bytes());
@@ -281,53 +359,21 @@ impl Client {
         })
     }
 
-    /// Evaluate `dmsg_mail_guard` on a received email item (`None` for outgoing `sent` copies).
-    /// Pass `record_passive_alias = true` only on first sync of a new row so re-evaluating on body
-    /// load does not double-count the same message toward a privacy alias profile.
+    /// Evaluate `dmsg_mail_guard` on one received email item (`None` for outgoing `sent` copies).
+    /// See [`GuardContext::evaluate`] for `record_passive_alias`.
     pub(super) fn evaluate_item_guard(
         &self,
         item: &CachedEmailItem,
         body: Option<&CachedEmailBody>,
         record_passive_alias: bool,
     ) -> Result<Option<GuardVerdict>> {
-        let s = &item.summary;
-        if s.source == "sent" || s.folder == "sent" || s.source == "legacy_letter" {
+        if !is_received(&item.summary) {
             return Ok(None);
         }
-
-        let oracle = self.build_correspondent_oracle()?;
-        let (mut state, salt) = self.load_mail_guard_state()?;
-        let verdict = evaluate_for_item(&state, &salt, &oracle, item, body);
-
-        // Passively record approved inbox deliveries to dedicated privacy aliases in the local LDK mirror
-        // (zero background cloud upload traffic).
-        if record_passive_alias
-            && s.folder == "inbox"
-            && s.source == "smtp_inbound"
-            && !verdict.has_phishing_warning()
-            && item
-                .auth_results
-                .as_ref()
-                .and_then(|a| {
-                    a["author_pass"]
-                        .as_bool()
-                        .or_else(|| a["dmarc_pass"].as_bool())
-                })
-                .or(s.dmarc_pass)
-                == Some(true)
-            && let Some(rcpt) = s.rcpt_to.as_deref()
-        {
-            let sender = parse_sender(&s.from);
-            if !sender.registrable.is_empty() {
-                let before_profiles = state.alias_profiles.clone();
-                state.record_approved_alias_domain(&salt, rcpt, &sender.registrable);
-                if state.alias_profiles != before_profiles {
-                    let _ = self.persist_mail_guard_state(&state, false);
-                }
-            }
-        }
-
-        Ok(Some(verdict))
+        let mut ctx = self.guard_context()?;
+        let verdict = ctx.evaluate(item, body, record_passive_alias);
+        self.save_guard_context(&mut ctx);
+        Ok(verdict)
     }
 
     /// Return the prose-free [`dmsg_mail_guard::RedactedAgentGuard`] for `email_id`, evaluating
@@ -365,6 +411,15 @@ impl Client {
             _ => return Ok(item.summary.mail_guard.clone()),
         };
         let (mut state, salt) = self.load_mail_guard_state()?;
+        if label == FeedbackLabel::NotSpam {
+            let oracle = self.build_correspondent_oracle()?;
+            let current = evaluate_for_item(&state, &salt, &oracle, item, body);
+            // Allowing the sender is not an explicit "not spam" on a phishing warning: keep the
+            // warning and do not learn the message as ham.
+            if current.has_phishing_warning() {
+                return Ok(Some(current));
+            }
+        }
         let day = (now_ms() / 86_400_000) as u16;
         let changed = apply_feedback_for_item(&mut state, &salt, day, Some(label), item, body);
 
@@ -965,6 +1020,47 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(v_legit_svg.phishing.level, RiskLevel::None);
+    }
+
+    #[test]
+    fn screener_allow_keeps_phishing_warning_and_learns_only_clean_mail() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+
+        let phish_id = "a1".repeat(32);
+        let mut phish = sample_email(&account, &phish_id, "screener", false);
+        phish.summary.source = "smtp_inbound".into();
+        phish.summary.from = "Billing <billing@vendor.org>".into();
+        let phish_body = CachedEmailBody {
+            text: "Verify your account".into(),
+            html: Some(
+                r#"<a href="http://198.51.100.9/login">https://vendor.org/login</a>"#.into(),
+            ),
+            ..CachedEmailBody::default()
+        };
+        let v_phish = c
+            .record_screener_guard_decision(&phish, Some(&phish_body), "allow")
+            .unwrap()
+            .unwrap();
+        assert!(v_phish.has_phishing_warning());
+        assert_eq!(v_phish.user_verdict, None);
+        assert_eq!(c.email_guard_config().unwrap()["learned_ham"], json!(0));
+
+        let clean_id = "a2".repeat(32);
+        let mut clean = sample_email(&account, &clean_id, "screener", false);
+        clean.summary.source = "smtp_inbound".into();
+        clean.summary.from = "Team <team@vendor.org>".into();
+        let clean_body = CachedEmailBody {
+            text: "Minutes from today's call.".into(),
+            ..CachedEmailBody::default()
+        };
+        let v_clean = c
+            .record_screener_guard_decision(&clean, Some(&clean_body), "allow")
+            .unwrap()
+            .unwrap();
+        assert_eq!(v_clean.user_verdict, Some(FeedbackLabel::NotSpam));
+        assert_eq!(c.email_guard_config().unwrap()["learned_ham"], json!(1));
     }
 
     #[test]

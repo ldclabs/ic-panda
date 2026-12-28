@@ -2427,6 +2427,8 @@ async fn apply_incoming_page<H: Hold>(
     cache_generation: u64,
 ) -> Result<usize> {
     let mut applied = 0;
+    // Contacts, Sent correspondents and the learner are read once per page, not per row.
+    let mut guard = None;
     for rows in entries.chunks(PAGE_ROWS) {
         applied += h
             .with(|c| {
@@ -2434,8 +2436,18 @@ async fn apply_incoming_page<H: Hold>(
                     let mut applied = 0;
                     for row in rows {
                         applied += apply_stream_row(c, EMAIL_CURSOR_KEY, || {
-                            apply_incoming_row(c, trust, row, infer_arrivals, cache_generation)
+                            apply_incoming_row(
+                                c,
+                                trust,
+                                row,
+                                infer_arrivals,
+                                cache_generation,
+                                &mut guard,
+                            )
                         })?;
+                    }
+                    if let Some(ctx) = guard.as_mut() {
+                        c.save_guard_context(ctx);
                     }
                     Ok(applied)
                 })
@@ -2453,6 +2465,7 @@ fn apply_incoming_row(
     row: &Json,
     infer_arrivals: bool,
     cache_generation: u64,
+    guard: &mut Option<super::guard::GuardContext>,
 ) -> Result<bool> {
     let me = c.account()?.id.to_string();
     let val = &row["value"];
@@ -2811,8 +2824,11 @@ fn apply_incoming_row(
     {
         item.summary.mail_guard = Some(prev_guard);
     } else {
-        item.summary.mail_guard =
-            c.evaluate_item_guard(&item, body_opt.as_ref(), cached.is_none())?;
+        let ctx = match guard {
+            Some(ctx) => ctx,
+            None => guard.insert(c.guard_context()?),
+        };
+        item.summary.mail_guard = ctx.evaluate(&item, body_opt.as_ref(), cached.is_none());
     }
     if item.body_cached
         && let Some(body) = &body_opt

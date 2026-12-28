@@ -406,6 +406,9 @@ fn count_mixed_script_words(text: &str) -> u16 {
             let code = ch as u32;
             if ch.is_ascii_alphabetic() || (0x00C0..=0x024F).contains(&code) {
                 has_latin = true;
+            } else if matches!(ch, 'μ' | 'ω') {
+                // NFKC folds the micro and ohm signs (`µs`, `kΩ`) into Greek letters.
+                continue;
             } else if (0x0370..=0x03FF).contains(&code) || (0x0400..=0x052F).contains(&code) {
                 has_cyr_or_greek = true;
             }
