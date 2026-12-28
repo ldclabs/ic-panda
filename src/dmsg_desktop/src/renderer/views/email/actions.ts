@@ -121,6 +121,19 @@ export function partitionSuspectedSpam<T extends Pick<EmailRowLike, 'email_id' |
   return { primary, folded }
 }
 
+export function displayedEmailRows<T extends Pick<EmailRowLike, 'email_id' | 'mail_guard'>>(
+  rows: readonly T[],
+  foldEnabled: boolean,
+  spamExpanded: boolean,
+  selectedId: string | null,
+  chosen: ReadonlySet<string>
+): { primary: T[]; folded: T[]; spamOpen: boolean; displayed: T[] } {
+  const { primary, folded } = partitionSuspectedSpam(rows, foldEnabled, selectedId, chosen)
+  const spamOpen = spamExpanded || primary.length === 0
+  const displayed = foldEnabled ? [...primary, ...(spamOpen ? folded : [])] : [...rows]
+  return { primary, folded, spamOpen, displayed }
+}
+
 export function undoFolderFor(folder: EmailFolder): 'inbox' | 'archive' | 'trash' | null {
   switch (folder) {
     case 'inbox':

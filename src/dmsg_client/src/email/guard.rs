@@ -4,7 +4,7 @@
 use super::*;
 use crate::content::record as decode_object_row;
 use dmsg_mail_guard::{
-    AttachmentMeta, CorrespondentOracle, FeedbackLabel, GuardMessage, GuardVerdict,
+    AttachmentMeta, CorrespondentOracle, FeedbackLabel, FeedbackLookup, GuardMessage, GuardVerdict,
     MAIL_GUARD_STATE_FORMAT, MailGuard, MailGuardStateV1, MessageSource, TransportAuth,
     derive_guard_salt, extract_message, extract_online_sketch, is_lookalike_domain,
     links::{parse_sender, registrable_domain},
@@ -77,6 +77,7 @@ pub(super) struct GuardContext {
     state: MailGuardStateV1,
     salt: [u8; 16],
     alias_changed: bool,
+    retracted_allowed_ids: Vec<String>,
 }
 
 impl GuardContext {
@@ -92,7 +93,18 @@ impl GuardContext {
         if !is_received(s) {
             return None;
         }
-        let verdict = evaluate_for_item(&self.state, &self.salt, &self.oracle, item, body);
+        let mut verdict = evaluate_for_item(&self.state, &self.salt, &self.oracle, item, body);
+        // If Screener previously allowed a header-only item before body download, retract its
+        // `Allowed` ham contribution immediately once the full body reveals phishing indicators.
+        if body.is_some()
+            && verdict.has_phishing_warning()
+            && self.state.lookup_feedback(&self.salt, &s.email_id)
+                == FeedbackLookup::Active(FeedbackLabel::Allowed)
+            && apply_feedback_for_item(&mut self.state, &self.salt, 0, None, item, body)
+        {
+            self.retracted_allowed_ids.push(s.email_id.clone());
+            verdict = evaluate_for_item(&self.state, &self.salt, &self.oracle, item, body);
+        }
 
         // Passively record approved inbox deliveries to dedicated privacy aliases in the local LDK mirror
         // (zero background cloud upload traffic).
@@ -145,12 +157,33 @@ impl Client {
             state,
             salt,
             alias_changed: false,
+            retracted_allowed_ids: Vec::new(),
         })
     }
 
-    /// Keep passive alias observations gathered by `ctx` in the local mirror. Best effort.
+    /// Persist retracted Screener `Allowed` votes and passive alias observations gathered by `ctx`.
     pub(super) fn save_guard_context(&self, ctx: &mut GuardContext) {
-        if std::mem::take(&mut ctx.alias_changed) {
+        let retracted = std::mem::take(&mut ctx.retracted_allowed_ids);
+        let alias_changed = std::mem::take(&mut ctx.alias_changed);
+        if !retracted.is_empty() {
+            let (mut latest, salt) = self
+                .load_mail_guard_state()
+                .unwrap_or_else(|_| (ctx.state.clone(), ctx.salt));
+            let empty_sketch = dmsg_mail_guard::SketchFeatures::default();
+            for email_id in &retracted {
+                if latest.lookup_feedback(&salt, email_id)
+                    == FeedbackLookup::Active(FeedbackLabel::Allowed)
+                {
+                    latest.apply_feedback(&salt, email_id, 0, None, &empty_sketch);
+                }
+            }
+            if alias_changed {
+                latest.merge_alias_profiles(&ctx.state.alias_profiles);
+            }
+            let _ = self.persist_mail_guard_state(&latest);
+            return;
+        }
+        if alias_changed {
             // Feedback can change between chunks of the same sync page. Only update the
             // alias profiles in the latest mirror, leaving any pending edits intact.
             let mut mirror = self
@@ -374,7 +407,7 @@ impl Client {
         Ok(verdict)
     }
 
-    /// Upgrade pre-guard and header-only cache entries before any reader uses the body.
+    /// Upgrade pre-guard and header-only cache entries and apply synced `NotSpam`/`Spam`/reset updates.
     pub(super) fn refresh_reader_guard(
         &self,
         item: &mut CachedEmailItem,
@@ -387,12 +420,11 @@ impl Client {
             && existing.body_evaluated
             && existing.engine_rev == dmsg_mail_guard::ENGINE_REV
         {
-            // An explicit dismissal may have been undone or reset on a different device.
-            if existing.user_verdict.is_none() {
-                return Ok(());
-            }
             let (state, salt) = self.load_mail_guard_state()?;
-            if state.user_verdict(&salt, &item.summary.email_id) == existing.user_verdict {
+            if existing.reset_epoch == state.reset_epoch
+                && effective_user_verdict(&state, &salt, &item.summary.email_id, Some(existing))
+                    == existing.user_verdict
+            {
                 return Ok(());
             }
         }
@@ -460,6 +492,11 @@ impl Client {
         let (mut state, salt) = self.load_mail_guard_state()?;
         let day = (now_ms() / 86_400_000) as u16;
         let changed = apply_feedback_for_item(&mut state, &salt, day, label, &item, body.as_ref());
+        if label.is_none()
+            && let Some(prev) = item.summary.mail_guard.as_mut()
+        {
+            prev.user_verdict = None;
+        }
         let oracle = self.build_correspondent_oracle()?;
         let updated = evaluate_for_item(&state, &salt, &oracle, &item, body.as_ref());
         item.summary.mail_guard = Some(updated.clone());
@@ -596,6 +633,24 @@ impl Client {
     }
 }
 
+fn effective_user_verdict(
+    state: &MailGuardStateV1,
+    salt: &[u8; 16],
+    email_id: &str,
+    previous: Option<&GuardVerdict>,
+) -> Option<FeedbackLabel> {
+    match state.lookup_feedback(salt, email_id) {
+        FeedbackLookup::Active(FeedbackLabel::Allowed) | FeedbackLookup::Cleared => None,
+        FeedbackLookup::Active(label @ (FeedbackLabel::Spam | FeedbackLabel::NotSpam)) => {
+            Some(label)
+        }
+        FeedbackLookup::Absent => previous
+            .filter(|prev| prev.reset_epoch == state.reset_epoch)
+            .and_then(|prev| prev.user_verdict)
+            .filter(|label| *label != FeedbackLabel::Allowed),
+    }
+}
+
 fn evaluate_for_item(
     state: &MailGuardStateV1,
     salt: &[u8; 16],
@@ -619,6 +674,39 @@ fn evaluate_for_item(
         verdict.phishing.clone_from(&previous.phishing);
         verdict.body_evaluated = true;
         verdict.engine_rev = previous.engine_rev;
+    }
+    let effective = effective_user_verdict(
+        state,
+        salt,
+        &item.summary.email_id,
+        item.summary.mail_guard.as_ref(),
+    );
+    if verdict.user_verdict != effective {
+        verdict.user_verdict = effective;
+        match effective {
+            Some(FeedbackLabel::NotSpam) => {
+                verdict.spam = dmsg_mail_guard::SpamAssessment {
+                    level: dmsg_mail_guard::RiskLevel::None,
+                    probability_bps: 0,
+                    flagged: false,
+                    protected_known_or_transactional: true,
+                    reasons: Vec::new(),
+                };
+            }
+            Some(FeedbackLabel::Spam) => {
+                verdict.spam = dmsg_mail_guard::SpamAssessment {
+                    level: dmsg_mail_guard::RiskLevel::High,
+                    probability_bps: 10_000,
+                    flagged: true,
+                    protected_known_or_transactional: false,
+                    reasons: vec![dmsg_mail_guard::GuardReason::new(
+                        dmsg_mail_guard::GuardReasonCode::PersonalLearnerSpam,
+                        [] as [&str; 0],
+                    )],
+                };
+            }
+            Some(FeedbackLabel::Allowed) | None => {}
+        }
     }
     verdict
 }
@@ -1119,6 +1207,8 @@ mod tests {
             .unwrap();
         assert!(full.has_phishing_warning());
         assert_eq!(full.redacted_for_agent().phishing_level, RiskLevel::High);
+        // Premature header-only Screener `Allowed` ham count is retracted immediately on body evaluation!
+        assert_eq!(c.email_guard_config().unwrap()["learned_ham"], 0);
         item.summary.mail_guard = Some(full);
         item.body_cached = false;
         c.save_cached_email(&item).unwrap();
@@ -1234,7 +1324,7 @@ mod tests {
     fn full_feedback_ring_fits_the_synced_record_budget() {
         let mut state = MailGuardStateV1::default();
         let salt = [3; 16];
-        for i in 0..270u64 {
+        for i in 0..900u64 {
             let sketch = dmsg_mail_guard::SketchFeatures {
                 weighted_keys: (0..58).map(|k| (u64::MAX - i * 58 - k, 2)).collect(),
                 ..Default::default()
@@ -1247,6 +1337,14 @@ mod tests {
                 &sketch,
             );
         }
+        assert_eq!(
+            state.recent_feedback.len(),
+            dmsg_mail_guard::online::MAX_RECENT_FEEDBACK
+        );
+        assert_eq!(
+            state.archived_tags.len(),
+            dmsg_mail_guard::MAX_ARCHIVED_TAGS
+        );
         for i in 0..64 {
             for j in 0..16 {
                 state.record_approved_alias_domain(
@@ -1257,11 +1355,103 @@ mod tests {
             }
         }
         let encoded = canonical(&state);
-        assert!(encoded.len() <= 64 * 1024);
+        assert!(
+            encoded.len() <= 64 * 1024,
+            "encoded len = {}",
+            encoded.len()
+        );
         assert_eq!(
             decode::<MailGuardStateV1>(&encoded, MAX_RECORD).unwrap(),
             state
         );
+    }
+
+    #[test]
+    fn cross_device_user_verdict_syncs_into_reader_and_survives_ring_eviction() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let id = "ec".repeat(32);
+        c.contact_upsert(
+            None,
+            None,
+            serde_json::from_value(json!({
+                "nickname": "Partner",
+                "external_emails": [{ "address": "team@partner.org", "auto_load_images": true }]
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        // Device B evaluated the message inline upon arrival (`user_verdict: None`, phishing = High).
+        c.test_seed_email_for_guard(
+            &id,
+            "inbox",
+            "team@partner.org",
+            "Portal access",
+            Some(r#"<input type="password"><img src="https://partner.org/logo.png">"#),
+            vec![],
+            vec![],
+        )
+        .unwrap();
+        let initial = c.email_reader_local(&id, false, true).unwrap();
+        assert_eq!(initial["blocked_remote_images"], 1);
+        assert!(initial["summary"]["mail_guard"]["user_verdict"].is_null());
+
+        // Simulate Device A syncing `NotSpam` for `id` in `kind = "mail_guard"` without touching Device B's cached email item.
+        let (mut synced_state, salt) = c.load_mail_guard_state().unwrap();
+        let sketch = dmsg_mail_guard::build_sketch_features(
+            &salt,
+            "team@partner.org",
+            "partner.org",
+            &[],
+            &[],
+        );
+        assert!(synced_state.apply_feedback(
+            &salt,
+            &id,
+            20_800,
+            Some(FeedbackLabel::NotSpam),
+            &sketch
+        ));
+        c.persist_mail_guard_state(&synced_state).unwrap();
+
+        // Opening the message on Device B must pick up the synced `NotSpam` override even though `existing.user_verdict` was `None`!
+        let after_remote_not_spam = c.email_reader_local(&id, false, true).unwrap();
+        assert_eq!(
+            after_remote_not_spam["summary"]["mail_guard"]["user_verdict"],
+            "not_spam"
+        );
+        assert_eq!(after_remote_not_spam["contact_images_allowed"], true);
+        assert_eq!(after_remote_not_spam["blocked_remote_images"], 0);
+
+        // Push 300 subsequent explicit overrides so `id` ages completely out of the 256-entry `recent_feedback` ring.
+        let (mut evicted_state, _) = c.load_mail_guard_state().unwrap();
+        for idx in 0..300u32 {
+            evicted_state.apply_feedback(
+                &salt,
+                &format!("other-explicit-{idx}"),
+                20_801,
+                Some(FeedbackLabel::Spam),
+                &sketch,
+            );
+        }
+        assert_eq!(
+            evicted_state.lookup_feedback(&salt, &id),
+            FeedbackLookup::Absent
+        );
+        c.persist_mail_guard_state(&evicted_state).unwrap();
+
+        // Re-opening `id` must NOT erase the user's `NotSpam` override after ring eviction!
+        let after_eviction = c.email_reader_local(&id, false, true).unwrap();
+        assert_eq!(
+            after_eviction["summary"]["mail_guard"]["user_verdict"],
+            "not_spam"
+        );
+        assert_eq!(after_eviction["contact_images_allowed"], true);
+
+        // Explicit `"clear"` still clears `NotSpam` even after ring eviction, and `reset_learned` clears any remaining overrides.
+        let cleared = c.email_guard_feedback(&id, "clear").unwrap();
+        assert_eq!(cleared.user_verdict, None);
+        assert!(cleared.has_phishing_warning());
     }
 
     #[test]

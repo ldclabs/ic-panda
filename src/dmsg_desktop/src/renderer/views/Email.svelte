@@ -47,6 +47,7 @@
     canMarkRead,
     canStar,
     canTrash,
+    displayedEmailRows,
     hasGuardPhishing,
     hasSecurityWarning,
     isRestoreFolder,
@@ -55,7 +56,6 @@
     isSuspectedSpam,
     MAX_EMAIL_BATCH,
     nextSelectionAfterRemoval,
-    partitionSuspectedSpam,
     selectionRange,
     summarizeSelection,
     undoFolderFor,
@@ -272,13 +272,12 @@
       (folder === 'screener' || folder === 'inbox') &&
       counts.automation?.fold_suspected_spam !== false
   )
-  const partitionedRows = $derived(partitionSuspectedSpam(items, foldSpamActive, selectedId, chosen))
+  const partitionedRows = $derived(
+    displayedEmailRows(items, foldSpamActive, spamExpanded, selectedId, chosen)
+  )
   const primaryItems = $derived(partitionedRows.primary)
   const foldedSpamItems = $derived(partitionedRows.folded)
-  const spamOpen = $derived(spamExpanded || primaryItems.length === 0)
-  const displayedItems = $derived(
-    foldSpamActive ? [...primaryItems, ...(spamOpen ? foldedSpamItems : [])] : items
-  )
+  const displayedItems = $derived(partitionedRows.displayed)
   const focusRow = $derived(
     displayedItems.some(row => row.email_id === selectedId)
       ? selectedId
@@ -289,8 +288,11 @@
     spamExpanded = false
   })
   const selecting = $derived(selectMode || chosen.size > 0)
-  const selectableItems = $derived(items.filter(isSelectable))
-  const allSelectableChosen = $derived(selectableItems.length > 0 && chosen.size === Math.min(MAX_EMAIL_BATCH, selectableItems.length))
+  const selectableItems = $derived(displayedItems.filter(isSelectable))
+  const allSelectableChosen = $derived(
+    selectableItems.length > 0 &&
+      selectableItems.slice(0, MAX_EMAIL_BATCH).every(row => chosen.has(row.email_id))
+  )
   const selection = $derived(summarizeSelection(items, chosen))
   const batchIds = $derived(selection.items.map(row => row.email_id))
   const batchRestore = $derived(selection.canRestore && !selection.canArchive)

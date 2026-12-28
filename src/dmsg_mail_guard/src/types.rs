@@ -312,6 +312,9 @@ pub struct GuardVerdict {
     pub engine_rev: u16,
     /// True if evaluated with full body (`false` when body chunks are not yet downloaded).
     pub body_evaluated: bool,
+    /// Reset epoch of [`crate::online::MailGuardStateV1`] when this verdict was evaluated.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub reset_epoch: u32,
     /// Track 1: Phishing / malware / BEC safety assessment.
     pub phishing: PhishingAssessment,
     /// Track 2: Unwanted / spam assessment.
@@ -327,6 +330,7 @@ impl Default for GuardVerdict {
             v: VERDICT_VERSION,
             engine_rev: ENGINE_REV,
             body_evaluated: false,
+            reset_epoch: 0,
             phishing: PhishingAssessment::default(),
             spam: SpamAssessment::default(),
             user_verdict: None,
@@ -365,10 +369,15 @@ impl GuardVerdict {
 
 impl Zeroize for GuardVerdict {
     fn zeroize(&mut self) {
+        self.reset_epoch = 0;
         self.phishing.zeroize();
         self.spam.zeroize();
         self.user_verdict = None;
     }
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 /// Prose-free security metadata returned inside `dmsg_pqmail_structured_parts`.

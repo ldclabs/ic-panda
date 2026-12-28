@@ -23,8 +23,8 @@ pub mod types;
 pub use format::{Dmg1Image, ModelFormatError, PackedNode, floor_to_f32, pack_sparse_kind};
 pub use model::{DmgModel, ModelPrediction};
 pub use online::{
-    AliasDomainProfile, FeatureCounter, FeedbackRecord, MAIL_GUARD_STATE_FORMAT, MailGuardStateV1,
-    SketchFeatures, build_sketch_features, derive_guard_salt,
+    AliasDomainProfile, FeatureCounter, FeedbackLookup, FeedbackRecord, MAIL_GUARD_STATE_FORMAT,
+    MAX_ARCHIVED_TAGS, MailGuardStateV1, SketchFeatures, build_sketch_features, derive_guard_salt,
 };
 pub use policy::{
     ExtractedMessage, NATIVE_DENSE_DIM, build_native_dense_features, evaluate_with_context,

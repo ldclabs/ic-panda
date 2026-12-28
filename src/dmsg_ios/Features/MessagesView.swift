@@ -60,10 +60,26 @@ struct MessagesView: View {
         }
         return loadedEmailKey == emailListKey && !emailFailed ? emails : []
     }
-    private var selectableEmails: [EmailSummaryData] { visibleEmails.filter(\.selectable) }
+    private var foldSuspectedSpamActive: Bool {
+        !searchingAll
+            && trimmedQuery.isEmpty
+            && (emailFolder == .screener || emailFolder == .inbox)
+            && (model.emailCounts?.automation?.shouldFoldSuspectedSpam ?? true)
+    }
+    private var partitionedEmails: (primary: [EmailSummaryData], folded: [EmailSummaryData], displayed: [EmailSummaryData]) {
+        EmailSummaryData.partitionSuspectedSpam(
+            visibleEmails,
+            foldActive: foldSuspectedSpamActive,
+            expanded: showSuspectedSpam,
+            selectedRoute: model.route.message,
+            chosenIds: emailSelection
+        )
+    }
+    private var selectableEmails: [EmailSummaryData] { partitionedEmails.displayed.filter(\.selectable) }
     private var chosenEmails: [EmailSummaryData] { visibleEmails.filter { emailSelection.contains($0.id) } }
     private var allSelectableEmailsChosen: Bool {
-        !selectableEmails.isEmpty && emailSelection.count == min(200, selectableEmails.count)
+        let target = selectableEmails.prefix(200)
+        return !target.isEmpty && target.allSatisfy { emailSelection.contains($0.id) }
     }
     private var anyChosenUnread: Bool { chosenEmails.contains { $0.canMarkRead && !$0.read } }
     private var anyChosenRead: Bool { chosenEmails.contains { $0.canMarkRead && $0.read } }
@@ -193,7 +209,7 @@ struct MessagesView: View {
         .task(id: emailListKey) { await loadEmails() }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
-        .onChange(of: emailFolder) { _, _ in clearEmailSelection() }
+        .onChange(of: emailFolder) { _, _ in showSuspectedSpam = false; clearEmailSelection() }
         .onChange(of: model.epoch) { _, _ in clearEmailSelection() }
         .onChange(of: model.concealed) { _, hidden in if hidden { clearEmailSelection() } }
         .onChange(of: searchingAll) { _, _ in clearEmailSelection() }
@@ -544,16 +560,9 @@ struct MessagesView: View {
             .listRowSeparator(.hidden)
             .listSectionSeparator(.hidden)
         } else {
-            let foldActive = !searchingAll
-                && trimmedQuery.isEmpty
-                && (emailFolder == .screener || emailFolder == .inbox)
-                && (model.emailCounts?.automation?.shouldFoldSuspectedSpam ?? true)
-            let primaryShown = foldActive
-                ? shown.filter { !$0.isSuspectedSpam || model.route.message == "email:\($0.emailId)" || emailSelection.contains($0.id) }
-                : shown
-            let foldedSpam = foldActive
-                ? shown.filter { $0.isSuspectedSpam && model.route.message != "email:\($0.emailId)" && !emailSelection.contains($0.id) }
-                : []
+            let partitioned = partitionedEmails
+            let primaryShown = partitioned.primary
+            let foldedSpam = partitioned.folded
             ForEach(primaryShown) { item in
                 emailListRow(item)
             }

@@ -229,6 +229,24 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     }
     var replyFrom: String { outgoing ? from : rcptTo ?? "" }
 
+    static func partitionSuspectedSpam(
+        _ items: [EmailSummaryData],
+        foldActive: Bool,
+        expanded: Bool,
+        selectedRoute: String?,
+        chosenIds: Set<String>
+    ) -> (primary: [EmailSummaryData], folded: [EmailSummaryData], displayed: [EmailSummaryData]) {
+        guard foldActive else { return (items, [], items) }
+        let primary = items.filter {
+            !$0.isSuspectedSpam || selectedRoute == "email:\($0.emailId)" || chosenIds.contains($0.id)
+        }
+        let folded = items.filter {
+            $0.isSuspectedSpam && selectedRoute != "email:\($0.emailId)" && !chosenIds.contains($0.id)
+        }
+        let displayed = (expanded || primary.isEmpty) ? (primary + folded) : primary
+        return (primary, folded, displayed)
+    }
+
     var displaySender: String {
         if outgoing {
             let first = to.first ?? ""

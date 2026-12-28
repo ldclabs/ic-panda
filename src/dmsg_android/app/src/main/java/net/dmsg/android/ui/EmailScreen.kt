@@ -104,9 +104,8 @@ fun EmailScreen(
     }
 
     val items = emailsState.valueOrNull().orEmpty()
-    val selectableItems = remember(items) { items.filter { it.selectable } }
+    val allSelectableItems = remember(items) { items.filter { it.selectable } }
     val selectedItems = remember(items, selection) { items.filter { it.emailId in selection } }
-    val allSelectableChosen = selectableItems.isNotEmpty() && selection.size == minOf(200, selectableItems.size)
     val anyUnread = selectedItems.any { it.canMarkRead && !it.read }
     val anyRead = selectedItems.any { it.canMarkRead && it.read }
     val canBatchArchive = selectedItems.any { it.canArchive && it.folder !in setOf("archive", "trash") }
@@ -130,7 +129,7 @@ fun EmailScreen(
 
     LaunchedEffect(items) {
         if (selection.isNotEmpty()) {
-            val present = selectableItems.mapTo(mutableSetOf()) { it.emailId }
+            val present = allSelectableItems.mapTo(mutableSetOf()) { it.emailId }
             val pruned = selection.filterTo(mutableSetOf()) { it in present }
             if (pruned.size != selection.size) selection = pruned
         }
@@ -304,7 +303,7 @@ fun EmailScreen(
                     DropdownMenuItem(
                         text = { Text(str(if (selecting) R.string.text_done_selecting_7faa60b else R.string.email_select_mode)) },
                         leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
-                        enabled = !searchAll && (selecting || selectableItems.isNotEmpty()),
+                        enabled = !searchAll && (selecting || allSelectableItems.isNotEmpty()),
                         onClick = {
                             menuOpen = false
                             if (selecting) clearSelection() else selectMode = true
@@ -325,6 +324,18 @@ fun EmailScreen(
         },
     ) { searching ->
         LaunchedEffect(searching) { if (!searching) searchAll = false }
+        val foldActive = !searching &&
+            (folder == EmailFolderTab.SCREENER || folder == EmailFolderTab.INBOX) &&
+            counts.automation?.foldSuspectedSpam != false
+        val partitioned = remember(items, foldActive, showSuspectedSpam, selectedId, selection) {
+            partitionSuspectedSpam(items, foldActive, showSuspectedSpam, selectedId, selection)
+        }
+        val primaryItems = partitioned.primary
+        val foldedSpamItems = partitioned.folded
+        val expandSpam = partitioned.expandSpam
+        val selectableItems = remember(partitioned.displayed) { partitioned.displayed.filter { it.selectable } }
+        val allSelectableChosen = selectableItems.isNotEmpty() &&
+            selectableItems.take(200).all { it.emailId in selection }
         if (!searching && !shortWindow && selectedId == null && !selecting) {
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
@@ -522,17 +533,6 @@ fun EmailScreen(
                     )
                 }
             } else {
-                val foldActive = !searching &&
-                    (folder == EmailFolderTab.SCREENER || folder == EmailFolderTab.INBOX) &&
-                    counts.automation?.foldSuspectedSpam != false
-                val primaryItems = if (foldActive) {
-                    items.filter { !it.isSuspectedSpam || it.emailId == selectedId || it.emailId in selection }
-                } else items
-                val foldedSpamItems = if (foldActive) {
-                    items.filter { it.isSuspectedSpam && it.emailId != selectedId && it.emailId !in selection }
-                } else emptyList()
-                val expandSpam = showSuspectedSpam || primaryItems.isEmpty()
-
                 val renderEmailRow: @Composable LazyItemScope.(EmailSummary) -> Unit = { item ->
                     val sender = item.authorName?.takeUnless { item.outgoing || item.hasSecurityWarning }
                         ?: (if (item.hasSecurityWarning) item.authorMailbox else null)

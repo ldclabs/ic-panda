@@ -134,7 +134,9 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 .unwrap_or(body.len());
             let tag_name = body[..name_len].to_ascii_lowercase();
             let attrs_raw = &body[name_len..];
-            let self_closing = !is_closing && trimmed.ends_with('/');
+            // Only HTML5 void elements self-close; unquoted attributes ending in `/`
+            // (e.g. `<a hidden href=https://example.org/>`) still open a normal container.
+            let is_void = !is_closing && is_void_element(&tag_name);
 
             if is_block_break_tag(&tag_name) && !facts.visible_text.ends_with('\n') {
                 facts.visible_text.push('\n');
@@ -171,40 +173,30 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 continue;
             }
 
-            // Opening or self-closing tag inspection
+            // Opening or void tag inspection
             match tag_name.as_str() {
                 "script" => {
                     facts.scripts_or_iframes = facts.scripts_or_iframes.saturating_add(1);
-                    if !self_closing {
-                        skip_until_close = Some("script");
-                    }
+                    skip_until_close = Some("script");
                     continue;
                 }
                 "style" => {
-                    if !self_closing {
-                        skip_until_close = Some("style");
-                    }
+                    skip_until_close = Some("style");
                     continue;
                 }
                 "head" => {
-                    if !self_closing {
-                        in_head = true;
-                    }
+                    in_head = true;
                     continue;
                 }
                 "body" => {
                     in_head = false;
                 }
                 "title" => {
-                    if !self_closing {
-                        skip_until_close = Some("title");
-                    }
+                    skip_until_close = Some("title");
                     continue;
                 }
                 "template" => {
-                    if !self_closing {
-                        skip_until_close = Some("template");
-                    }
+                    skip_until_close = Some("template");
                     continue;
                 }
                 "iframe" | "object" | "embed" => {
@@ -213,11 +205,13 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 _ => {}
             }
 
+            close_implicit_open_elements(&tag_name, &mut hidden_stack, &mut hidden_depth);
+
             let is_hidden = has_hidden_styling(attrs_raw);
             if is_hidden {
                 facts.hidden_elements = facts.hidden_elements.saturating_add(1);
             }
-            if !self_closing && is_hideable_container(&tag_name) {
+            if !is_void && is_hideable_container(&tag_name) {
                 if is_hidden {
                     hidden_depth += 1;
                 }
@@ -656,8 +650,67 @@ fn is_block_break_tag(tag: &str) -> bool {
     )
 }
 
+fn is_void_element(tag: &str) -> bool {
+    matches!(
+        tag,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+    )
+}
+
 fn is_hideable_container(tag: &str) -> bool {
-    matches!(tag, "span" | "div" | "p" | "font" | "a" | "td" | "section")
+    !is_void_element(tag)
+        && !matches!(
+            tag,
+            "html" | "head" | "body" | "script" | "style" | "title" | "template"
+        )
+}
+
+fn close_implicit_open_elements(
+    opening_tag: &str,
+    hidden_stack: &mut Vec<(String, bool)>,
+    hidden_depth: &mut usize,
+) {
+    let (targets, scopes): (&[&str], &[&str]) = match opening_tag {
+        "p" | "div" | "table" | "ul" | "ol" | "dl" | "blockquote" | "pre" | "section"
+        | "article" | "header" | "footer" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+            (&["p"], &["td", "th", "table", "section", "article"])
+        }
+        "li" => (&["li"], &["ul", "ol"]),
+        "td" | "th" => (&["td", "th"], &["tr", "table"]),
+        "tr" => (&["td", "th", "tr"], &["thead", "tbody", "tfoot", "table"]),
+        "dt" | "dd" => (&["dt", "dd"], &["dl"]),
+        _ => return,
+    };
+
+    let mut pop_from = None;
+    for (idx, (t, _)) in hidden_stack.iter().enumerate().rev() {
+        if scopes.contains(&t.as_str()) {
+            break;
+        }
+        if targets.contains(&t.as_str()) {
+            pop_from = Some(idx);
+        }
+    }
+    if let Some(pos) = pop_from {
+        for (_, was_hidden) in hidden_stack.drain(pos..) {
+            if was_hidden {
+                *hidden_depth = hidden_depth.saturating_sub(1);
+            }
+        }
+    }
 }
 
 fn matches_tag_name(bytes: &[u8], expected_lower: &[u8]) -> bool {

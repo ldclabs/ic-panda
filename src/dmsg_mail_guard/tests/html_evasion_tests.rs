@@ -139,6 +139,11 @@ fn literal_hosts_are_recognized_in_html_plain_text_and_compact_markdown() {
         ("See https://[2001:db8::1]/", None),
         ("|重置密码|http://192.0.2.7/|", None),
         ("请点击：https://192.0.2.7/。", None),
+        ("请点击[http://198.51.100.7/login]核实", None),
+        ("入口【https://198.51.100.7:8443/verify】", None),
+        ("See [http://198.51.100.7:8080]", None),
+        ("Visit [http://[2001:db8::1]:8080/login]", None),
+        ("立即访问https://198.51.100.7:8080核实账户", None),
     ] {
         let msg = GuardMessage {
             text,
@@ -161,6 +166,52 @@ fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
     let html = r#"<a href=https://other.example/ title="no hidden files">studio.org</a>"#;
     let facts = scan_html(html);
     assert_eq!(facts.anchors[0].label, "studio.org");
+
+    // A hidden unquoted anchor ending in `/` must still enter `hidden_depth` so its inner text
+    // is neither treated as visible body text nor flagged as a visible anchor label mismatch.
+    let hidden_unquoted = concat!(
+        r#"<a hidden href=https://track.vendor.org/>https://other.example/decoy</a>"#,
+        r#"<table style="display:none"><tr><td>table hidden stuffing words here</td></tr></table>"#,
+        r#"<p style="display:none">implicitly closed hidden paragraph<p>Visible warning http://198.51.100.7/login"#,
+    );
+    let hidden_facts = scan_html(hidden_unquoted);
+    assert_eq!(hidden_facts.anchors[0].label, "");
+    assert!(!hidden_facts.visible_text.contains("other.example/decoy"));
+    assert!(!hidden_facts.visible_text.contains("table hidden stuffing"));
+    assert!(
+        !hidden_facts
+            .visible_text
+            .contains("implicitly closed hidden")
+    );
+    assert!(
+        hidden_facts
+            .visible_text
+            .contains("Visible warning http://198.51.100.7/login")
+    );
+
+    // Bracketed external URL in plain text must count as `links_outside_sender` and block false transactional immunity.
+    let guard = MailGuard::new();
+    let bracketed_external = GuardMessage {
+        from: "Billing <billing@compromised-merchant.org>",
+        subject: "电子发票核验",
+        text: "请点击【https://metamask-sync.pages.dev/login】完成验证",
+        auth: dmsg_mail_guard::TransportAuth {
+            source: dmsg_mail_guard::MessageSource::SmtpInbound,
+            dmarc_pass: Some(true),
+            author_pass: Some(true),
+            ..Default::default()
+        },
+        ..GuardMessage::default()
+    };
+    let v = guard.evaluate(&bracketed_external, &EmptyOracle, None, None);
+    assert_eq!(v.phishing.level, RiskLevel::High);
+    assert!(!v.spam.protected_known_or_transactional);
+    assert!(
+        v.phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::LinkFreeHostLogin)
+    );
 }
 
 #[test]

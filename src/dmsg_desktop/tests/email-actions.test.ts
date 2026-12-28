@@ -7,6 +7,7 @@ import {
   canMarkRead,
   canStar,
   canTrash,
+  displayedEmailRows,
   hasGuardPhishing,
   hasSecurityWarning,
   isSelectable,
@@ -202,4 +203,25 @@ test('mail guard helpers honor user not_spam override and fold suspected spam cl
   const selectedOpen = partitionSuspectedSpam([regularInbox, spamRow], true, spamRow.email_id, new Set())
   assert.equal(selectedOpen.folded.length, 0)
   assert.equal(selectedOpen.primary.length, 2)
+
+  // Collapsed suspected spam rows are excluded from `Select all` (`displayed.filter(isSelectable)`).
+  const collapsedView = displayedEmailRows([regularInbox, spamRow, overriddenRow], true, false, null, new Set())
+  assert.equal(collapsedView.spamOpen, false)
+  assert.deepEqual(
+    collapsedView.displayed.filter(isSelectable).map((r) => r.email_id),
+    [regularInbox.email_id, overriddenRow.email_id]
+  )
+
+  // Expanding suspected spam (or having only suspected spam in the folder) exposes them to `Select all`.
+  const expandedView = displayedEmailRows([regularInbox, spamRow], true, true, null, new Set())
+  assert.deepEqual(
+    expandedView.displayed.filter(isSelectable).map((r) => r.email_id),
+    [regularInbox.email_id, spamRow.email_id]
+  )
+  const onlySpamView = displayedEmailRows([spamRow], true, false, null, new Set())
+  assert.equal(onlySpamView.spamOpen, true)
+  assert.deepEqual(
+    onlySpamView.displayed.filter(isSelectable).map((r) => r.email_id),
+    [spamRow.email_id]
+  )
 })

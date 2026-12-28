@@ -19,6 +19,9 @@ pub const MAX_FEATURE_COUNTERS: usize = 4_096;
 /// Maximum recent explicit feedback entries retained for idempotency and exact Undo.
 pub const MAX_RECENT_FEEDBACK: usize = 256;
 
+/// Maximum evicted feedback tags retained so CRDT merges distinguish rolled-off ancestors from concurrent offline votes.
+pub const MAX_ARCHIVED_TAGS: usize = 512;
+
 /// Maximum privacy aliases tracked for unexpected-domain anomaly detection.
 pub const MAX_TRACKED_ALIASES: usize = 64;
 
@@ -132,6 +135,17 @@ pub struct AliasDomainProfile {
     pub domains: Vec<(u64, u16)>,
 }
 
+/// Result of looking up an email in [`MailGuardStateV1::recent_feedback`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FeedbackLookup {
+    /// Email is not currently present in `recent_feedback` (never voted, or evicted).
+    Absent,
+    /// User explicitly cleared/undid prior feedback (`label: None`) while still in the ring.
+    Cleared,
+    /// Explicit or Screener feedback record is present in `recent_feedback`.
+    Active(FeedbackLabel),
+}
+
 /// `VRK_g`-synced per-account online spam learner & privacy-alias behavioral profile.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MailGuardStateV1 {
@@ -152,6 +166,16 @@ pub struct MailGuardStateV1 {
     pub features: Vec<FeatureCounter>,
     /// Ring buffer of recent per-email feedback decisions (length <= [`MAX_RECENT_FEEDBACK`]).
     pub recent_feedback: Vec<FeedbackRecord>,
+    /// Highest passive (`Allowed`) feedback `seq` aged out beyond `archived_tags`.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub archived_passive_floor: u32,
+    /// Highest explicit (`Spam` / `NotSpam` / `None`) feedback `seq` aged out beyond `archived_tags`.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub archived_explicit_floor: u32,
+    /// Recently evicted `(is_explicit, seq, email_tag)` tuples from `recent_feedback`
+    /// (sorted by `(seq, email_tag, is_explicit)`, length <= [`MAX_ARCHIVED_TAGS`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub archived_tags: Vec<(bool, u32, u64)>,
     /// Per-privacy-alias approved sender domain profiles (length <= [`MAX_TRACKED_ALIASES`]).
     pub alias_profiles: Vec<AliasDomainProfile>,
 }
@@ -167,6 +191,9 @@ impl Default for MailGuardStateV1 {
             total_spam: 0,
             features: Vec::new(),
             recent_feedback: Vec::new(),
+            archived_passive_floor: 0,
+            archived_explicit_floor: 0,
+            archived_tags: Vec::new(),
             alias_profiles: Vec::new(),
         }
     }
@@ -180,16 +207,30 @@ impl MailGuardStateV1 {
         self.total_spam = 0;
         self.features.clear();
         self.recent_feedback.clear();
+        self.archived_passive_floor = 0;
+        self.archived_explicit_floor = 0;
+        self.archived_tags.clear();
         self.next_seq = 1;
+    }
+
+    /// Distinguish an absent/evicted email from an explicit undo (`Cleared`) or active label.
+    pub fn lookup_feedback(&self, salt: &[u8; 16], email_id: &str) -> FeedbackLookup {
+        let tag = salted_hash64(salt, "email_id", email_id);
+        match self.recent_feedback.iter().find(|r| r.email_tag == tag) {
+            None => FeedbackLookup::Absent,
+            Some(r) => match r.label {
+                None => FeedbackLookup::Cleared,
+                Some(label) => FeedbackLookup::Active(label),
+            },
+        }
     }
 
     /// Look up an existing explicit user verdict on `email_id`, if still in the recent ring.
     pub fn user_verdict(&self, salt: &[u8; 16], email_id: &str) -> Option<FeedbackLabel> {
-        let tag = salted_hash64(salt, "email_id", email_id);
-        self.recent_feedback
-            .iter()
-            .find(|r| r.email_tag == tag)
-            .and_then(|r| r.label)
+        match self.lookup_feedback(salt, email_id) {
+            FeedbackLookup::Active(label) => Some(label),
+            FeedbackLookup::Absent | FeedbackLookup::Cleared => None,
+        }
     }
 
     /// Apply or undo explicit user feedback (`Some(Spam)`, `Some(NotSpam)`, or `None` to clear).
@@ -207,7 +248,16 @@ impl MailGuardStateV1 {
             .recent_feedback
             .iter()
             .position(|r| r.email_tag == email_tag);
-        if previous.and_then(|i| self.recent_feedback[i].label) == new_label {
+        if let Some(i) = previous {
+            if self.recent_feedback[i].label == new_label {
+                return false;
+            }
+        } else if new_label.is_none()
+            && !self
+                .archived_tags
+                .iter()
+                .any(|&(_, _, tag)| tag == email_tag)
+        {
             return false;
         }
 
@@ -222,9 +272,6 @@ impl MailGuardStateV1 {
         if let Some(label) = new_label {
             self.adjust_counts(label, 1, day, &keys);
         }
-        if self.recent_feedback.len() >= MAX_RECENT_FEEDBACK {
-            self.recent_feedback.remove(0);
-        }
         self.recent_feedback.push(FeedbackRecord {
             email_tag,
             label: new_label,
@@ -232,6 +279,7 @@ impl MailGuardStateV1 {
             keys: new_label.map(|_| keys),
         });
         self.next_seq = self.next_seq.saturating_add(1);
+        self.trim_recent_and_archived();
         self.enforce_feature_budget();
         true
     }
@@ -388,19 +436,22 @@ impl MailGuardStateV1 {
             return;
         }
 
-        // Older entries on a stale replica have already rolled into the other side's
-        // historical counts. Replaying them would count the same messages twice.
-        let floor = [&*self, other]
-            .into_iter()
-            .filter(|state| state.recent_feedback.len() >= MAX_RECENT_FEEDBACK)
-            .filter_map(|state| {
-                state
-                    .recent_feedback
-                    .iter()
-                    .map(|r| (r.seq, r.email_tag))
-                    .min()
-            })
-            .max();
+        // Track exact evicted email tags so concurrent offline branches sharing low local `seq`
+        // numbers are never mistaken for already-archived ancestor votes.
+        let passive_floor = self
+            .archived_passive_floor
+            .max(other.archived_passive_floor);
+        let explicit_floor = self
+            .archived_explicit_floor
+            .max(other.archived_explicit_floor);
+        let mut archived_map: BTreeMap<u64, (u32, bool)> = BTreeMap::new();
+        for &(explicit, seq, tag) in self.archived_tags.iter().chain(&other.archived_tags) {
+            let entry = archived_map.entry(tag).or_insert((seq, explicit));
+            if (seq, explicit) > *entry {
+                *entry = (seq, explicit);
+            }
+        }
+
         let mut right = other.clone();
         let mut latest = BTreeMap::new();
         for side in [&mut *self, &mut right] {
@@ -408,7 +459,16 @@ impl MailGuardStateV1 {
                 if let Some(label) = record.label {
                     side.adjust_counts(label, -1, 0, record.keys.as_deref().unwrap_or_default());
                 }
-                if floor.is_some_and(|limit| (record.seq, record.email_tag) < limit) {
+                let tier_floor = if record.is_explicit() {
+                    explicit_floor
+                } else {
+                    passive_floor
+                };
+                let already_archived = record.seq <= tier_floor
+                    || archived_map
+                        .get(&record.email_tag)
+                        .is_some_and(|&(arch_seq, _)| record.seq <= arch_seq);
+                if already_archived {
                     continue;
                 }
                 let entry = latest
@@ -437,8 +497,14 @@ impl MailGuardStateV1 {
                 self.adjust_counts(label, 1, 0, record.keys.as_deref().unwrap_or_default());
             }
         }
-        recent.drain(..recent.len().saturating_sub(MAX_RECENT_FEEDBACK));
         self.recent_feedback = recent;
+        self.archived_passive_floor = passive_floor;
+        self.archived_explicit_floor = explicit_floor;
+        self.archived_tags = archived_map
+            .into_iter()
+            .map(|(tag, (seq, explicit))| (explicit, seq, tag))
+            .collect();
+        self.trim_recent_and_archived();
         self.merge_alias_profiles(&right.alias_profiles);
         self.enforce_feature_budget();
     }
@@ -520,13 +586,57 @@ impl MailGuardStateV1 {
         }
     }
 
+    fn trim_recent_and_archived(&mut self) {
+        let mut archived_map: BTreeMap<u64, (u32, bool)> = BTreeMap::new();
+        for &(explicit, seq, tag) in &self.archived_tags {
+            let entry = archived_map.entry(tag).or_insert((seq, explicit));
+            if (seq, explicit) > *entry {
+                *entry = (seq, explicit);
+            }
+        }
+        if self.recent_feedback.len() > MAX_RECENT_FEEDBACK {
+            // Evict passive Screener `Allowed` entries before explicit user `Spam`/`NotSpam`/undo records.
+            self.recent_feedback
+                .sort_by_key(|r| (r.is_explicit(), r.seq, r.email_tag));
+            let overflow = self.recent_feedback.len() - MAX_RECENT_FEEDBACK;
+            for evicted in self.recent_feedback.drain(..overflow) {
+                let explicit = evicted.is_explicit();
+                let entry = archived_map
+                    .entry(evicted.email_tag)
+                    .or_insert((evicted.seq, explicit));
+                if (evicted.seq, explicit) > *entry {
+                    *entry = (evicted.seq, explicit);
+                }
+            }
+        }
+        self.recent_feedback.sort_by_key(|r| (r.seq, r.email_tag));
+
+        let mut archived_vec: Vec<(bool, u32, u64)> = archived_map
+            .into_iter()
+            .map(|(tag, (seq, explicit))| (explicit, seq, tag))
+            .collect();
+        archived_vec.sort_by_key(|&(explicit, seq, tag)| (seq, tag, explicit));
+        if archived_vec.len() > MAX_ARCHIVED_TAGS {
+            let drop_count = archived_vec.len() - MAX_ARCHIVED_TAGS;
+            for (explicit, seq, _) in archived_vec.drain(..drop_count) {
+                if explicit {
+                    self.archived_explicit_floor = self.archived_explicit_floor.max(seq);
+                } else {
+                    self.archived_passive_floor = self.archived_passive_floor.max(seq);
+                }
+            }
+        }
+        self.archived_tags = archived_vec;
+    }
+
     fn enforce_feature_budget(&mut self) {
         self.features.retain(|f| f.ham > 0 || f.spam > 0);
-        // Conservative canonical CBOR costs, including the undo keys. Reserve space for
-        // all alias profiles so passive deliveries never need to prune the learner.
+        // Conservative canonical CBOR costs, including the undo keys and archived tag history.
+        // Reserve space for all alias profiles so passive deliveries never need to prune the learner.
         const AVAILABLE: usize =
-            64 * 1024 - 256 - MAX_TRACKED_ALIASES * (32 + 13 * MAX_DOMAINS_PER_ALIAS);
-        let budget = AVAILABLE.saturating_sub(60 * self.recent_feedback.len());
+            64 * 1024 - 512 - MAX_TRACKED_ALIASES * (32 + 13 * MAX_DOMAINS_PER_ALIAS);
+        let budget = AVAILABLE
+            .saturating_sub(60 * self.recent_feedback.len() + 18 * self.archived_tags.len());
         let keys = self
             .recent_feedback
             .iter()
@@ -566,6 +676,10 @@ impl MailGuardStateV1 {
 }
 
 impl FeedbackRecord {
+    fn is_explicit(&self) -> bool {
+        self.label != Some(FeedbackLabel::Allowed)
+    }
+
     fn order(&self) -> (u32, u8, &Option<Vec<u64>>) {
         let rank = match self.label {
             None => 0,
@@ -575,6 +689,10 @@ impl FeedbackRecord {
         };
         (self.seq, rank, &self.keys)
     }
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 /// dMsg privacy aliases are 7..=32 chars `[a-z0-9._-]` containing `-` or `.` under `@dmsg.net`.

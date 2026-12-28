@@ -170,6 +170,106 @@ fn merging_an_old_replica_does_not_replay_votes_outside_the_ring() {
     let mut merged = state.clone();
     merged.merge_crdt(&old);
     assert_eq!(merged, state);
+
+    // Even after > 800 events (overflowing both `recent_feedback` and `archived_tags`),
+    // merging an ancient stale replica never double-counts its rolled-off votes.
+    for i in 256..850 {
+        state.apply_feedback(
+            &salt,
+            &i.to_string(),
+            3,
+            Some(FeedbackLabel::Allowed),
+            &sketch,
+        );
+    }
+    let mut merged_ancient = state.clone();
+    merged_ancient.merge_crdt(&old);
+    assert_eq!(merged_ancient, state);
+}
+
+#[test]
+fn offline_low_seq_votes_and_explicit_overrides_survive_high_volume_screener_merge() {
+    let salt = derive_guard_salt(b"offline-branch-floor-regression");
+    let mut base = MailGuardStateV1::default();
+    let base_sketch =
+        dmsg_mail_guard::build_sketch_features(&salt, "init@base.org", "base.org", &[], &[]);
+    for i in 0..10 {
+        base.apply_feedback(
+            &salt,
+            &format!("base-{i}"),
+            100,
+            Some(FeedbackLabel::Allowed),
+            &base_sketch,
+        );
+    }
+
+    // Device A and Device B diverge from `base` (`next_seq == 11`).
+    let mut dev_a = base.clone();
+    let mut dev_b = base.clone();
+
+    // Device A processes 270 Screener `allow` decisions (`seq 11..=280`), overflowing the 256-entry ring.
+    let screener_sketch =
+        dmsg_mail_guard::build_sketch_features(&salt, "news@list.org", "list.org", &[], &[]);
+    for i in 0..270 {
+        dev_a.apply_feedback(
+            &salt,
+            &format!("dev-a-screener-{i}"),
+            101,
+            Some(FeedbackLabel::Allowed),
+            &screener_sketch,
+        );
+    }
+
+    // Offline Device B records 2 explicit Spam votes and 2 explicit NotSpam overrides (`seq 11..=14`).
+    let spam_sketch =
+        dmsg_mail_guard::build_sketch_features(&salt, "bad@spammer.biz", "spammer.biz", &[], &[]);
+    let vip_sketch =
+        dmsg_mail_guard::build_sketch_features(&salt, "vip@partner.org", "partner.org", &[], &[]);
+    for i in 0..2 {
+        dev_b.apply_feedback(
+            &salt,
+            &format!("dev-b-spam-{i}"),
+            101,
+            Some(FeedbackLabel::Spam),
+            &spam_sketch,
+        );
+        dev_b.apply_feedback(
+            &salt,
+            &format!("dev-b-not-spam-{i}"),
+            101,
+            Some(FeedbackLabel::NotSpam),
+            &vip_sketch,
+        );
+    }
+
+    let mut ab = dev_a.clone();
+    ab.merge_crdt(&dev_b);
+
+    let mut ba = dev_b.clone();
+    ba.merge_crdt(&dev_a);
+
+    // Commutative & idempotent across ring overflow!
+    assert_eq!(ab, ba);
+    let mut aba = ab.clone();
+    aba.merge_crdt(&dev_a);
+    assert_eq!(aba, ab);
+    let mut abb = ab.clone();
+    abb.merge_crdt(&dev_b);
+    assert_eq!(abb, ab);
+
+    // None of Device B's offline low-seq votes were dropped, and base's 10 votes were counted once!
+    assert_eq!(ab.total_spam, 2);
+    assert_eq!(ab.total_ham, 10 + 270 + 2);
+    for i in 0..2 {
+        assert_eq!(
+            ab.user_verdict(&salt, &format!("dev-b-spam-{i}")),
+            Some(FeedbackLabel::Spam)
+        );
+        assert_eq!(
+            ab.user_verdict(&salt, &format!("dev-b-not-spam-{i}")),
+            Some(FeedbackLabel::NotSpam)
+        );
+    }
 }
 
 #[test]

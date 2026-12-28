@@ -158,6 +158,45 @@ final class EmailAndContactsModelsTests: XCTestCase {
         """
         let counts = try decoder.decode(EmailCountsData.self, from: Data(countsJson.utf8))
         XCTAssertEqual(counts.automation?.shouldFoldSuspectedSpam, false)
+
+        let spamJson = """
+        {
+          "email_id": "4444444444444444444444444444444444444444444444444444444444444444",
+          "folder": "screener",
+          "source": "smtp_inbound",
+          "from": "promo@spammer.biz",
+          "mail_guard": {
+            "phishing": {"level": "none", "score": 0, "reasons": []},
+            "spam": {"level": "high", "flagged": true, "probability_bps": 9500}
+          }
+        }
+        """
+        let spam = try decoder.decode(EmailSummaryData.self, from: Data(spamJson.utf8))
+        XCTAssertTrue(spam.isSuspectedSpam)
+        let collapsed = EmailSummaryData.partitionSuspectedSpam(
+            [phish, spam, overridden],
+            foldActive: true,
+            expanded: false,
+            selectedRoute: nil,
+            chosenIds: []
+        )
+        XCTAssertEqual(collapsed.displayed.filter(\.selectable).map(\.emailId), [phish.emailId, overridden.emailId])
+        let expanded = EmailSummaryData.partitionSuspectedSpam(
+            [phish, spam],
+            foldActive: true,
+            expanded: true,
+            selectedRoute: nil,
+            chosenIds: []
+        )
+        XCTAssertEqual(expanded.displayed.filter(\.selectable).map(\.emailId), [phish.emailId, spam.emailId])
+        let spamOnly = EmailSummaryData.partitionSuspectedSpam(
+            [spam],
+            foldActive: true,
+            expanded: false,
+            selectedRoute: nil,
+            chosenIds: []
+        )
+        XCTAssertEqual(spamOnly.displayed.filter(\.selectable).map(\.emailId), [spam.emailId])
     }
 
     func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {

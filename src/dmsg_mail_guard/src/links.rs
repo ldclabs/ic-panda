@@ -568,7 +568,27 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
 /// Extract a domain-like target shown inside anchor visible text (e.g. `https://paypal.com/login` or `www.mybank.com`).
 pub fn extract_claimed_domain_in_label(label: &str) -> Option<String> {
     for raw_token in label.split(|c: char| {
-        c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'' | '(' | ')' | '[' | ']')
+        c.is_whitespace()
+            || matches!(
+                c,
+                '<' | '>'
+                    | '"'
+                    | '\''
+                    | '('
+                    | ')'
+                    | '['
+                    | ']'
+                    | '【'
+                    | '】'
+                    | '（'
+                    | '）'
+                    | '《'
+                    | '》'
+                    | '「'
+                    | '」'
+                    | '『'
+                    | '』'
+            )
     }) {
         let tok = raw_token.trim_matches(['.', ',', ';', ':', '!', '?']);
         if tok.len() < 4 {

@@ -36,6 +36,30 @@ data class EmailMailGuard(
         get() = userVerdict != "not_spam" && (userVerdict == "spam" || spamFlagged)
 }
 
+data class PartitionedEmails(
+    val primary: List<EmailSummary>,
+    val folded: List<EmailSummary>,
+    val expandSpam: Boolean,
+    val displayed: List<EmailSummary>,
+)
+
+fun partitionSuspectedSpam(
+    items: List<EmailSummary>,
+    foldActive: Boolean,
+    showSuspectedSpam: Boolean,
+    selectedId: String?,
+    selection: Set<String>,
+): PartitionedEmails {
+    if (!foldActive) {
+        return PartitionedEmails(primary = items, folded = emptyList(), expandSpam = false, displayed = items)
+    }
+    val primary = items.filter { !it.isSuspectedSpam || it.emailId == selectedId || it.emailId in selection }
+    val folded = items.filter { it.isSuspectedSpam && it.emailId != selectedId && it.emailId !in selection }
+    val expandSpam = showSuspectedSpam || primary.isEmpty()
+    val displayed = if (expandSpam) primary + folded else primary
+    return PartitionedEmails(primary = primary, folded = folded, expandSpam = expandSpam, displayed = displayed)
+}
+
 data class EmailAiAttribution(
     val subjectKind: String,
     val delegationRefHex: String? = null,

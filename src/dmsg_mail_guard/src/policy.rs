@@ -82,11 +82,13 @@ pub fn evaluate_with_context(
     email_id: Option<&str>,
     pretrained_model: Option<&DmgModel>,
 ) -> GuardVerdict {
+    let reset_epoch = online_state.map_or(0, |(state, _)| state.reset_epoch);
     if msg.auth.source == MessageSource::LegacyLetter {
         return GuardVerdict {
             v: VERDICT_VERSION,
             engine_rev: ENGINE_REV,
             body_evaluated: msg.body_present,
+            reset_epoch,
             phishing: PhishingAssessment::default(),
             spam: SpamAssessment::default(),
             user_verdict: None,
@@ -132,6 +134,7 @@ pub fn evaluate_with_context(
         v: VERDICT_VERSION,
         engine_rev: ENGINE_REV,
         body_evaluated: msg.body_present,
+        reset_epoch,
         phishing,
         spam,
         user_verdict: user_verdict.filter(|label| *label != FeedbackLabel::Allowed),

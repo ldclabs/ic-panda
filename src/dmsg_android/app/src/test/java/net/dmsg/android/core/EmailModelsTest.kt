@@ -480,5 +480,29 @@ class EmailModelsTest {
             ),
         )
         assertEquals(false, counts.automation?.foldSuspectedSpam)
+
+        val spam = parseEmailSummary(
+            Json.parseToJsonElement(
+                """
+                {
+                  "email_id": "4444444444444444444444444444444444444444444444444444444444444444",
+                  "folder": "screener",
+                  "source": "smtp_inbound",
+                  "from": "promo@spammer.biz",
+                  "mail_guard": {
+                    "phishing": {"level": "none", "score": 0, "reasons": []},
+                    "spam": {"level": "high", "flagged": true, "probability_bps": 9500}
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(spam.isSuspectedSpam)
+        val collapsed = partitionSuspectedSpam(listOf(phish, spam, overridden), foldActive = true, showSuspectedSpam = false, selectedId = null, selection = emptySet())
+        assertEquals(listOf(phish.emailId, overridden.emailId), collapsed.displayed.filter { it.selectable }.map { it.emailId })
+        val expanded = partitionSuspectedSpam(listOf(phish, spam), foldActive = true, showSuspectedSpam = true, selectedId = null, selection = emptySet())
+        assertEquals(listOf(phish.emailId, spam.emailId), expanded.displayed.filter { it.selectable }.map { it.emailId })
+        val spamOnly = partitionSuspectedSpam(listOf(spam), foldActive = true, showSuspectedSpam = false, selectedId = null, selection = emptySet())
+        assertEquals(listOf(spam.emailId), spamOnly.displayed.filter { it.selectable }.map { it.emailId })
     }
 }

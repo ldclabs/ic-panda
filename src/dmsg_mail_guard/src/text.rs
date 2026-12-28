@@ -352,36 +352,105 @@ fn push_slot(slots: &mut Vec<u32>, prefix: &str, token: &str) {
 }
 
 fn extract_urls_from_text(text: &str, out: &mut Vec<String>) {
-    for token in text.split(|c: char| {
-        c.is_whitespace()
-            || matches!(
-                c,
-                '<' | '>'
-                    | '"'
-                    | '\''
-                    | '('
-                    | ')'
-                    | '{'
-                    | '}'
-                    | '|'
-                    | '：'
-                    | '，'
-                    | '。'
-                    | '（'
-                    | '）'
-            )
-    }) {
-        if out.len() >= MAX_URLS {
-            return;
+    let bytes = text.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() && out.len() < MAX_URLS {
+        let rest = &text[i..];
+        let prev_byte = (i > 0).then(|| bytes[i - 1]);
+        let prefix_len = if (starts_ignore_case(rest, "https://")
+            || starts_ignore_case(rest, "http://"))
+            && !prev_byte.is_some_and(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            if starts_ignore_case(rest, "https://") {
+                8
+            } else {
+                7
+            }
+        } else if starts_ignore_case(rest, "www.")
+            && !prev_byte.is_some_and(|b| {
+                b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'/' | b'@')
+            })
+        {
+            4
+        } else {
+            i += rest.chars().next().map_or(1, char::len_utf8);
+            continue;
+        };
+
+        let after_prefix = i + prefix_len;
+        let mut in_ipv6 = prefix_len >= 7 && bytes.get(after_prefix) == Some(&b'[');
+        let non_cjk_host = text[after_prefix..]
+            .chars()
+            .next()
+            .is_some_and(|c| !is_cjk_char(c));
+        let mut end = after_prefix;
+        for (rel, ch) in text[after_prefix..].char_indices() {
+            let pos = after_prefix + rel;
+            if rel == 0 && in_ipv6 && ch == '[' {
+                end = pos + 1;
+                continue;
+            }
+            if in_ipv6 && ch == ']' {
+                in_ipv6 = false;
+                end = pos + 1;
+                continue;
+            }
+            if is_url_delimiter(ch) || (non_cjk_host && is_cjk_char(ch)) {
+                break;
+            }
+            end = pos + ch.len_utf8();
         }
-        // Keep brackets within the authority of an IPv6 URL.
-        let trimmed = token
-            .trim_start_matches('[')
-            .trim_end_matches(['.', ',', ';', ':', '!', '?']);
-        if is_url_token(trimmed) && !out.iter().any(|u| u == trimmed) {
-            out.push(trimmed.to_owned());
+
+        let candidate = text[i..end].trim_end_matches(['.', ',', ';', ':', '!', '?']);
+        if is_url_token(candidate) && !out.iter().any(|u| u == candidate) {
+            out.push(candidate.to_owned());
         }
+        i = end.max(after_prefix);
     }
+}
+
+fn is_url_delimiter(ch: char) -> bool {
+    ch.is_whitespace()
+        || ch.is_control()
+        || matches!(
+            ch,
+            '<' | '>'
+                | '"'
+                | '\''
+                | '('
+                | ')'
+                | '['
+                | ']'
+                | '{'
+                | '}'
+                | '|'
+                | '`'
+                | '【'
+                | '】'
+                | '（'
+                | '）'
+                | '《'
+                | '》'
+                | '「'
+                | '」'
+                | '『'
+                | '』'
+                | '〈'
+                | '〉'
+                | '〔'
+                | '〕'
+                | '“'
+                | '”'
+                | '‘'
+                | '’'
+                | '，'
+                | '。'
+                | '：'
+                | '；'
+                | '！'
+                | '？'
+                | '、'
+        )
 }
 
 fn is_url_token(s: &str) -> bool {
