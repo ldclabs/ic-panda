@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Hiện mã QR của điện thoại này",
   "join_signin_to_show_qr": "Đăng nhập trước, sau đó hiển thị mã QR của điện thoại này để thiết bị đã ủy quyền quét.",
   "qr_torch_on": "Bật đèn pin",
-  "qr_torch_off": "Tắt đèn pin"
+  "qr_torch_off": "Tắt đèn pin",
+  "email_guard_link_mismatch": "Liên kết hiển thị %1$s nhưng thực tế dẫn đến %2$s.",
+  "email_guard_lookalike_contact": "Tên miền người gửi %1$s rất giống tên miền liên hệ %2$s của bạn (nghi giả mạo).",
+  "email_guard_brand_impersonation": "Người gửi tự nhận là %1$s từ tên miền không liên quan %2$s.",
+  "email_guard_risky_attachment": "Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %1$s.",
+  "email_guard_alias_unexpected": "Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn.",
+  "email_guard_known_name": "Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác.",
+  "email_guard_mail_provider": "Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %1$s."
 }

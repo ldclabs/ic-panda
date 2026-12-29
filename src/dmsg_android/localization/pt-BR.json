@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Mostrar QR deste telefone",
   "join_signin_to_show_qr": "Entre primeiro e depois mostre o QR code deste telefone para escaneá-lo em um dispositivo autorizado.",
   "qr_torch_on": "Ligar lanterna",
-  "qr_torch_off": "Desligar lanterna"
+  "qr_torch_off": "Desligar lanterna",
+  "email_guard_link_mismatch": "Um link exibe %1$s, mas na verdade leva a %2$s.",
+  "email_guard_lookalike_contact": "O domínio remetente %1$s é muito parecido com o domínio de contato %2$s (possível falsificação).",
+  "email_guard_brand_impersonation": "O remetente afirma ser %1$s a partir do domínio não relacionado %2$s.",
+  "email_guard_risky_attachment": "Anexo perigoso ou disfarçado detectado: %1$s.",
+  "email_guard_alias_unexpected": "O domínio inesperado %2$s enviou e-mail para seu alias dedicado %1$s.",
+  "email_guard_known_name": "O remetente usa o nome de alguém que você conhece e que escreve de %1$s. Confirme com essa pessoa por outro meio.",
+  "email_guard_mail_provider": "O remetente afirma administrar sua caixa de correio, mas escreve de %1$s."
 }

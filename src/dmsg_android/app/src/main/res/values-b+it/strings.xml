@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"Elenco numerato"</string>
     <string name="email_format_quote" formatted="false">"Citazione"</string>
     <string name="email_format_strike" formatted="false">"Barrato"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Il dominio inatteso %2$s ha inviato un’email al tuo alias dedicato %1$s."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Il mittente dichiara di essere %1$s dal dominio non correlato %2$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Un link mostra %1$s ma conduce in realtà a %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Il dominio mittente %1$s somiglia molto al dominio del contatto %2$s (possibile impersonificazione)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s."</string>
+    <string name="email_guard_mark_spam" formatted="false">"Segna come spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"Non è spam"</string>
+    <string name="email_guard_password_form" formatted="false">"Questo messaggio incorpora un modulo per password o credenziali."</string>
+    <string name="email_guard_payment" formatted="false">"Il messaggio chiede denaro, carte regalo o un cambio di coordinate bancarie. Verifica di persona o per telefono prima di pagare."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Rilevati link, moduli o allegati sospetti. Non inserire password e non aprire file non attendibili."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Rilevato allegato rischioso o camuffato: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Sospetto spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"Apri uno spazio di lavoro privato"</string>
     <string name="widget_title" formatted="false">"Area di lavoro dMsg"</string>
     <string name="without_backup" formatted="false">"Senza backup nel cloud"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"Rilevati link, moduli o allegati sospetti. Non inserire password e non aprire file non attendibili."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"Un link mostra %1$s ma conduce in realtà a %2$s."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"Il dominio mittente %1$s somiglia molto al dominio del contatto %2$s (possibile impersonificazione)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"Il mittente dichiara di essere %1$s dal dominio non correlato %2$s."</string>
-    <string name="email_guard_password_form" formatted="false">"Questo messaggio incorpora un modulo per password o credenziali."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"Rilevato allegato rischioso o camuffato: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"Il dominio inatteso %2$s ha inviato un’email al tuo alias dedicato %1$s."</string>
-    <string name="email_guard_known_name" formatted="true">"Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo."</string>
-    <string name="email_guard_mail_provider" formatted="true">"Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s."</string>
-    <string name="email_guard_payment" formatted="false">"Il messaggio chiede denaro, carte regalo o un cambio di coordinate bancarie. Verifica di persona o per telefono prima di pagare."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"Sospetto spam"</string>
-    <string name="email_guard_mark_spam" formatted="false">"Segna come spam"</string>
-    <string name="email_guard_not_spam" formatted="false">"Non è spam"</string>
     <plurals name="create_links">
         <item quantity="other">"Crea %1$s link"</item>
         <item quantity="one">"Crea %1$s link"</item>

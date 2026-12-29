@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"Нумерованный список"</string>
     <string name="email_format_quote" formatted="false">"Цитата"</string>
     <string name="email_format_strike" formatted="false">"Зачёркнутый"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Неожиданный домен %2$s отправил письмо на ваш выделенный псевдоним %1$s."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Отправитель выдает себя за %1$s с постороннего домена %2$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Отправитель использует имя вашего знакомого, который пишет с адреса %1$s. Уточните у него другим способом."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Ссылка отображает %1$s, но фактически ведет на %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Домен отправителя %1$s очень похож на домен вашего контакта %2$s (возможна подмена)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Отправитель утверждает, что управляет вашим почтовым ящиком, но пишет с домена %1$s."</string>
+    <string name="email_guard_mark_spam" formatted="false">"В спам"</string>
+    <string name="email_guard_not_spam" formatted="false">"Не спам"</string>
+    <string name="email_guard_password_form" formatted="false">"Это письмо содержит встроенную форму ввода пароля или учетных данных."</string>
+    <string name="email_guard_payment" formatted="false">"В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Обнаружены подозрительные ссылки, формы или вложения. Не вводите пароли и не открывайте ненадежные файлы."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Обнаружено опасное или замаскированное вложение: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Подозрение на спам"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"Открыть личное рабочее пространство"</string>
     <string name="widget_title" formatted="false">"Рабочее пространство dMsg"</string>
     <string name="without_backup" formatted="false">"Без облачной копии"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"Обнаружены подозрительные ссылки, формы или вложения. Не вводите пароли и не открывайте ненадежные файлы."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"Ссылка отображает %1$s, но фактически ведет на %2$s."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"Домен отправителя %1$s очень похож на домен вашего контакта %2$s (возможна подмена)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"Отправитель выдает себя за %1$s с постороннего домена %2$s."</string>
-    <string name="email_guard_password_form" formatted="false">"Это письмо содержит встроенную форму ввода пароля или учетных данных."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"Обнаружено опасное или замаскированное вложение: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"Неожиданный домен %2$s отправил письмо на ваш выделенный псевдоним %1$s."</string>
-    <string name="email_guard_known_name" formatted="true">"Отправитель использует имя вашего знакомого, который пишет с адреса %1$s. Уточните у него другим способом."</string>
-    <string name="email_guard_mail_provider" formatted="true">"Отправитель утверждает, что управляет вашим почтовым ящиком, но пишет с домена %1$s."</string>
-    <string name="email_guard_payment" formatted="false">"В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"Подозрение на спам"</string>
-    <string name="email_guard_mark_spam" formatted="false">"В спам"</string>
-    <string name="email_guard_not_spam" formatted="false">"Не спам"</string>
     <plurals name="create_links">
         <item quantity="one">"Создать %1$s ссылку"</item>
         <item quantity="few">"Создать %1$s ссылки"</item>

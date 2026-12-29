@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "このスマートフォンの QR を表示",
   "join_signin_to_show_qr": "先にサインインしてから、認証済みデバイスでスキャンするためのスマートフォンの QR コードを表示してください。",
   "qr_torch_on": "ライトをオンにする",
-  "qr_torch_off": "ライトをオフにする"
+  "qr_torch_off": "ライトをオフにする",
+  "email_guard_link_mismatch": "リンクの表示は %1$s ですが、実際の遷移先は %2$s です。",
+  "email_guard_lookalike_contact": "送信元ドメイン %1$s が連絡先ドメイン %2$s に酷似しています（なりすましの疑い）。",
+  "email_guard_brand_impersonation": "送信者は %1$s を名乗っていますが、無関係なドメイン %2$s から送信されています。",
+  "email_guard_risky_attachment": "危険または偽装された添付ファイルが検出されました: %1$s。",
+  "email_guard_alias_unexpected": "想定外のドメイン %2$s から専用エイリアス %1$s 宛てにメールが届きました。",
+  "email_guard_known_name": "送信者はあなたの知人の名前を使っていますが、その人のアドレスは %1$s です。別の方法で本人に確認してください。",
+  "email_guard_mail_provider": "送信者はあなたのメールボックスの管理者を名乗っていますが、%1$s から送信されています。"
 }

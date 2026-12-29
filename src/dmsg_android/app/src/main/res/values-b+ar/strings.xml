@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"قائمة مرقمة"</string>
     <string name="email_format_quote" formatted="false">"اقتباس"</string>
     <string name="email_format_strike" formatted="false">"يتوسطه خط"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s."</string>
+    <string name="email_guard_known_name" formatted="true">"يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %1$s."</string>
+    <string name="email_guard_mark_spam" formatted="false">"تصنيف كبريد مزعج"</string>
+    <string name="email_guard_not_spam" formatted="false">"ليس بريدًا مزعجًا"</string>
+    <string name="email_guard_password_form" formatted="false">"تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد."</string>
+    <string name="email_guard_payment" formatted="false">"تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
     <string name="email_inbound_only" formatted="false">"للاستلام فقط"</string>
     <string name="email_key_hint" formatted="false">"مفتاح البريد المقاوم للحوسبة الكمّية (X-Wing + ML-DSA-65) مستقل عن تحديث مفاتيح الجلسة، لذا يمكنك مواصلة قراءة البريد المشفّر السابق."</string>
     <string name="email_legacy_letter" formatted="false">"خطاب قديم"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"فتح مساحة العمل الخاصة"</string>
     <string name="widget_title" formatted="false">"مساحة عمل dMsg"</string>
     <string name="without_backup" formatted="false">"بلا نسخة سحابية"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s."</string>
-    <string name="email_guard_password_form" formatted="false">"تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
-    <string name="email_guard_known_name" formatted="true">"يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى."</string>
-    <string name="email_guard_mail_provider" formatted="true">"يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %1$s."</string>
-    <string name="email_guard_payment" formatted="false">"تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
-    <string name="email_guard_mark_spam" formatted="false">"تصنيف كبريد مزعج"</string>
-    <string name="email_guard_not_spam" formatted="false">"ليس بريدًا مزعجًا"</string>
     <plurals name="create_links">
         <item quantity="zero">"إنشاء %1$s رابط"</item>
         <item quantity="one">"إنشاء %1$s رابط"</item>

@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"সংখ্যার তালিকা"</string>
     <string name="email_format_quote" formatted="false">"উদ্ধৃতি"</string>
     <string name="email_format_strike" formatted="false">"স্ট্রাইকথ্রু"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"অপ্রত্যাশিত ডোমেইন %2$s আপনার নির্দিষ্ট অ্যালিয়াস %1$s-এ মেইল পাঠিয়েছে।"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"প্রেরক অসম্পর্কিত ডোমেইন %2$s থেকে নিজেকে %1$s বলে দাবি করছে।"</string>
+    <string name="email_guard_known_name" formatted="true">"এই প্রেরক আপনার পরিচিত একজনের নাম ব্যবহার করছে, যিনি %1$s থেকে লেখেন। অন্য উপায়ে তাঁর কাছ থেকে নিশ্চিত হোন।"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"একটি লিঙ্ক %1$s দেখায় কিন্তু প্রকৃতপক্ষে %2$s-এ নিয়ে যায়।"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"প্রেরকের ডোমেইন %1$s আপনার পরিচিত ডোমেইন %2$s-এর সাথে খুবই মিল (সম্ভাব্য ছদ্মবেশ)।"</string>
+    <string name="email_guard_mail_provider" formatted="true">"প্রেরক আপনার মেইলবক্স পরিচালনার দাবি করছে, কিন্তু লিখছে %1$s থেকে।"</string>
+    <string name="email_guard_mark_spam" formatted="false">"স্প্যাম হিসেবে চিহ্নিত করুন"</string>
+    <string name="email_guard_not_spam" formatted="false">"স্প্যাম নয়"</string>
+    <string name="email_guard_password_form" formatted="false">"এই বার্তায় একটি পাসওয়ার্ড বা লগইন ফর্ম যুক্ত রয়েছে।"</string>
+    <string name="email_guard_payment" formatted="false">"বার্তাটি টাকা, গিফট কার্ড বা নতুন ব্যাংক তথ্য চাইছে। টাকা পাঠানোর আগে সরাসরি বা ফোনে নিশ্চিত হোন।"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"সন্দেহজনক লিঙ্ক, ফর্ম বা সংযুক্তি শনাক্ত হয়েছে। পাসওয়ার্ড লিখবেন না বা অবিশ্বস্ত ফাইল খুলবেন না।"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"ঝুঁকিপূর্ণ বা ছদ্মবেশী সংযুক্তি শনাক্ত হয়েছে: %1$s।"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"সন্দেহভাজন স্প্যাম"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"ব্যক্তিগত কর্মক্ষেত্র খুলুন"</string>
     <string name="widget_title" formatted="false">"dMsg ওয়ার্কস্পেস"</string>
     <string name="without_backup" formatted="false">"ক্লাউড ব্যাকআপ ছাড়া"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"সন্দেহজনক লিঙ্ক, ফর্ম বা সংযুক্তি শনাক্ত হয়েছে। পাসওয়ার্ড লিখবেন না বা অবিশ্বস্ত ফাইল খুলবেন না।"</string>
-    <string name="email_guard_link_mismatch" formatted="true">"একটি লিঙ্ক %1$s দেখায় কিন্তু প্রকৃতপক্ষে %2$s-এ নিয়ে যায়।"</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"প্রেরকের ডোমেইন %1$s আপনার পরিচিত ডোমেইন %2$s-এর সাথে খুবই মিল (সম্ভাব্য ছদ্মবেশ)।"</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"প্রেরক অসম্পর্কিত ডোমেইন %2$s থেকে নিজেকে %1$s বলে দাবি করছে।"</string>
-    <string name="email_guard_password_form" formatted="false">"এই বার্তায় একটি পাসওয়ার্ড বা লগইন ফর্ম যুক্ত রয়েছে।"</string>
-    <string name="email_guard_risky_attachment" formatted="true">"ঝুঁকিপূর্ণ বা ছদ্মবেশী সংযুক্তি শনাক্ত হয়েছে: %1$s।"</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"অপ্রত্যাশিত ডোমেইন %2$s আপনার নির্দিষ্ট অ্যালিয়াস %1$s-এ মেইল পাঠিয়েছে।"</string>
-    <string name="email_guard_known_name" formatted="true">"এই প্রেরক আপনার পরিচিত একজনের নাম ব্যবহার করছে, যিনি %1$s থেকে লেখেন। অন্য উপায়ে তাঁর কাছ থেকে নিশ্চিত হোন।"</string>
-    <string name="email_guard_mail_provider" formatted="true">"প্রেরক আপনার মেইলবক্স পরিচালনার দাবি করছে, কিন্তু লিখছে %1$s থেকে।"</string>
-    <string name="email_guard_payment" formatted="false">"বার্তাটি টাকা, গিফট কার্ড বা নতুন ব্যাংক তথ্য চাইছে। টাকা পাঠানোর আগে সরাসরি বা ফোনে নিশ্চিত হোন।"</string>
-    <string name="email_guard_suspected_spam" formatted="false">"সন্দেহভাজন স্প্যাম"</string>
-    <string name="email_guard_mark_spam" formatted="false">"স্প্যাম হিসেবে চিহ্নিত করুন"</string>
-    <string name="email_guard_not_spam" formatted="false">"স্প্যাম নয়"</string>
     <plurals name="create_links">
         <item quantity="other">"%1$sটি লিংক তৈরি করুন"</item>
         <item quantity="one">"%1$sটি লিংক তৈরি করুন"</item>

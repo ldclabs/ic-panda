@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Tampilkan QR ponsel ini",
   "join_signin_to_show_qr": "Masuk terlebih dahulu, lalu tampilkan kode QR ponsel ini untuk dipindai oleh perangkat resmi.",
   "qr_torch_on": "Nyalakan senter",
-  "qr_torch_off": "Matikan senter"
+  "qr_torch_off": "Matikan senter",
+  "email_guard_link_mismatch": "Tautan menampilkan %1$s tetapi sebenarnya mengarah ke %2$s.",
+  "email_guard_lookalike_contact": "Domain pengirim %1$s sangat mirip dengan domain kontak Anda %2$s (kemungkinan penyamaran).",
+  "email_guard_brand_impersonation": "Pengirim mengaku sebagai %1$s dari domain tidak terkait %2$s.",
+  "email_guard_risky_attachment": "Lampiran berisiko atau tersamar terdeteksi: %1$s.",
+  "email_guard_alias_unexpected": "Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s.",
+  "email_guard_known_name": "Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain.",
+  "email_guard_mail_provider": "Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s."
 }

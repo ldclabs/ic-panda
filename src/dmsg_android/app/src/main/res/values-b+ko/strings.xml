@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"번호 매기기 목록"</string>
     <string name="email_format_quote" formatted="false">"인용"</string>
     <string name="email_format_strike" formatted="false">"취소선"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"예상치 못한 도메인 %2$s에서 전용 별칭 %1$s(으)로 메일을 보냈습니다."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"발신자가 %1$s(으)로 사칭하지만 무관한 도메인 %2$s에서 발송되었습니다."</string>
+    <string name="email_guard_known_name" formatted="true">"발신자가 아는 사람의 이름을 사용하지만, 그 사람의 주소는 %1$s입니다. 다른 방법으로 본인에게 확인하세요."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"링크에 %1$s(으)로 표시되지만 실제로는 %2$s(으)로 연결됩니다."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"발신 도메인 %1$s이(가) 연락처 도메인 %2$s와(과) 매우 유사합니다(사칭 의심)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"발신자가 메일함 관리자를 자처하지만 %1$s에서 발송되었습니다."</string>
+    <string name="email_guard_mark_spam" formatted="false">"스팸으로 표시"</string>
+    <string name="email_guard_not_spam" formatted="false">"스팸 아님"</string>
+    <string name="email_guard_password_form" formatted="false">"이 메일에는 비밀번호 또는 자격 증명 입력 양식이 포함되어 있습니다."</string>
+    <string name="email_guard_payment" formatted="false">"이 메일은 송금, 기프트 카드 또는 계좌 변경을 요구합니다. 돈을 보내기 전에 직접 만나거나 전화로 확인하세요."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"의심스러운 링크, 양식 또는 위험한 첨부 파일이 감지되었습니다. 비밀번호를 입력하거나 신뢰할 수 없는 파일을 열지 마세요."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"위험하거나 위장된 첨부 파일이 감지됨: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"스팸 의심"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"개인 작업 공간 열기"</string>
     <string name="widget_title" formatted="false">"dMsg 작업 공간"</string>
     <string name="without_backup" formatted="false">"클라우드 백업 없음"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"의심스러운 링크, 양식 또는 위험한 첨부 파일이 감지되었습니다. 비밀번호를 입력하거나 신뢰할 수 없는 파일을 열지 마세요."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"링크에 %1$s(으)로 표시되지만 실제로는 %2$s(으)로 연결됩니다."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"발신 도메인 %1$s이(가) 연락처 도메인 %2$s와(과) 매우 유사합니다(사칭 의심)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"발신자가 %1$s(으)로 사칭하지만 무관한 도메인 %2$s에서 발송되었습니다."</string>
-    <string name="email_guard_password_form" formatted="false">"이 메일에는 비밀번호 또는 자격 증명 입력 양식이 포함되어 있습니다."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"위험하거나 위장된 첨부 파일이 감지됨: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"예상치 못한 도메인 %2$s에서 전용 별칭 %1$s(으)로 메일을 보냈습니다."</string>
-    <string name="email_guard_known_name" formatted="true">"발신자가 아는 사람의 이름을 사용하지만, 그 사람의 주소는 %1$s입니다. 다른 방법으로 본인에게 확인하세요."</string>
-    <string name="email_guard_mail_provider" formatted="true">"발신자가 메일함 관리자를 자처하지만 %1$s에서 발송되었습니다."</string>
-    <string name="email_guard_payment" formatted="false">"이 메일은 송금, 기프트 카드 또는 계좌 변경을 요구합니다. 돈을 보내기 전에 직접 만나거나 전화로 확인하세요."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"스팸 의심"</string>
-    <string name="email_guard_mark_spam" formatted="false">"스팸으로 표시"</string>
-    <string name="email_guard_not_spam" formatted="false">"스팸 아님"</string>
     <plurals name="create_links">
         <item quantity="other">"링크 %1$s개 만들기"</item>
     </plurals>

@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"Genummerde lijst"</string>
     <string name="email_format_quote" formatted="false">"Citaat"</string>
     <string name="email_format_strike" formatted="false">"Doorhalen"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Afzender beweert %1$s te zijn vanaf het niet-gerelateerde domein %2$s."</string>
+    <string name="email_guard_known_name" formatted="true">"De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Een link toont %1$s maar verwijst daadwerkelijk naar %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Afzenderdomein %1$s lijkt sterk op uw contactdomein %2$s (mogelijke imitatie)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s."</string>
+    <string name="email_guard_mark_spam" formatted="false">"Markeren als spam"</string>
+    <string name="email_guard_not_spam" formatted="false">"Geen spam"</string>
+    <string name="email_guard_password_form" formatted="false">"Dit bericht bevat een ingesloten wachtwoord- of inlogformulier."</string>
+    <string name="email_guard_payment" formatted="false">"Het bericht vraagt om geld, cadeaubonnen of nieuwe bankgegevens. Controleer dit persoonlijk of telefonisch voordat u betaalt."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Verdachte links, formulieren of bijlagen gedetecteerd. Voer geen wachtwoorden in en open geen onvertrouwde bestanden."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Risicovolle of vermomde bijlage gedetecteerd: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Vermoedelijke spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"Open privéwerkruimte"</string>
     <string name="widget_title" formatted="false">"dMsg-werkruimte"</string>
     <string name="without_backup" formatted="false">"Zonder cloudback-up"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"Verdachte links, formulieren of bijlagen gedetecteerd. Voer geen wachtwoorden in en open geen onvertrouwde bestanden."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"Een link toont %1$s maar verwijst daadwerkelijk naar %2$s."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"Afzenderdomein %1$s lijkt sterk op uw contactdomein %2$s (mogelijke imitatie)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"Afzender beweert %1$s te zijn vanaf het niet-gerelateerde domein %2$s."</string>
-    <string name="email_guard_password_form" formatted="false">"Dit bericht bevat een ingesloten wachtwoord- of inlogformulier."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"Risicovolle of vermomde bijlage gedetecteerd: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s."</string>
-    <string name="email_guard_known_name" formatted="true">"De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon."</string>
-    <string name="email_guard_mail_provider" formatted="true">"De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s."</string>
-    <string name="email_guard_payment" formatted="false">"Het bericht vraagt om geld, cadeaubonnen of nieuwe bankgegevens. Controleer dit persoonlijk of telefonisch voordat u betaalt."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"Vermoedelijke spam"</string>
-    <string name="email_guard_mark_spam" formatted="false">"Markeren als spam"</string>
-    <string name="email_guard_not_spam" formatted="false">"Geen spam"</string>
     <plurals name="create_links">
         <item quantity="one">"%1$s link maken"</item>
         <item quantity="other">"%1$s links maken"</item>

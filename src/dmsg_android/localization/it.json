@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Mostra QR di questo telefono",
   "join_signin_to_show_qr": "Accedi prima, poi mostra il codice QR di questo telefono per scansionarlo da un dispositivo autorizzato.",
   "qr_torch_on": "Accendi torcia",
-  "qr_torch_off": "Spegni torcia"
+  "qr_torch_off": "Spegni torcia",
+  "email_guard_link_mismatch": "Un link mostra %1$s ma conduce in realtà a %2$s.",
+  "email_guard_lookalike_contact": "Il dominio mittente %1$s somiglia molto al dominio del contatto %2$s (possibile impersonificazione).",
+  "email_guard_brand_impersonation": "Il mittente dichiara di essere %1$s dal dominio non correlato %2$s.",
+  "email_guard_risky_attachment": "Rilevato allegato rischioso o camuffato: %1$s.",
+  "email_guard_alias_unexpected": "Il dominio inatteso %2$s ha inviato un’email al tuo alias dedicato %1$s.",
+  "email_guard_known_name": "Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo.",
+  "email_guard_mail_provider": "Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s."
 }

@@ -1185,5 +1185,12 @@
   "join_show_phone_qr": "إظهار رمز QR لهذا الهاتف",
   "join_signin_to_show_qr": "سجّل الدخول أولاً، ثم اعرض رمز QR لهذا الهاتف ليمسحه جهاز مصرح له.",
   "qr_torch_on": "تشغيل المصباح",
-  "qr_torch_off": "إيقاف المصباح"
+  "qr_torch_off": "إيقاف المصباح",
+  "email_guard_link_mismatch": "يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s.",
+  "email_guard_lookalike_contact": "يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل).",
+  "email_guard_brand_impersonation": "يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s.",
+  "email_guard_risky_attachment": "تم اكتشاف مرفق خطير أو مموّه: %1$s.",
+  "email_guard_alias_unexpected": "أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s.",
+  "email_guard_known_name": "يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى.",
+  "email_guard_mail_provider": "يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %1$s."
 }

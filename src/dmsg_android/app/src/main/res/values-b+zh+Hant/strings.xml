@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"編號清單"</string>
     <string name="email_format_quote" formatted="false">"引用"</string>
     <string name="email_format_strike" formatted="false">"刪除線"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"未知網域 %2$s 向你的專用隱私別名 %1$s 寄送了可疑郵件。"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"寄件者聲稱為 %1$s，但實際來自無關網域 %2$s。"</string>
+    <string name="email_guard_known_name" formatted="true">"寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"連結表面顯示為 %1$s，實際指向 %2$s。"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"寄件網域 %1$s 與你的往來聯絡人網域 %2$s 高度相似（疑似仿冒詐騙）。"</string>
+    <string name="email_guard_mail_provider" formatted="true">"寄件者自稱管理你的信箱，但郵件來自 %1$s。"</string>
+    <string name="email_guard_mark_spam" formatted="false">"標示為垃圾郵件"</string>
+    <string name="email_guard_not_spam" formatted="false">"非垃圾郵件"</string>
+    <string name="email_guard_password_form" formatted="false">"此郵件內嵌了密碼或憑證擷取表單。"</string>
+    <string name="email_guard_payment" formatted="false">"郵件要求付款、購買禮物卡或更換收款帳戶。付款前請當面或以電話確認。"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"偵測到可疑連結、表單或高風險附件。請勿輸入密碼或開啟不受信任的檔案。"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"偵測到高風險或偽裝副檔名附件：%1$s。"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾郵件"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>
     <string name="email_key_hint" formatted="false">"您的後量子信箱金鑰（X-Wing + ML-DSA-65）獨立於工作階段金鑰輪換，歷史加密郵件始終保持可讀。"</string>
     <string name="email_legacy_letter" formatted="false">"旧版信件"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"開啟私密工作區"</string>
     <string name="widget_title" formatted="false">"dMsg 工作區"</string>
     <string name="without_backup" formatted="false">"沒有雲端備份"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"偵測到可疑連結、表單或高風險附件。請勿輸入密碼或開啟不受信任的檔案。"</string>
-    <string name="email_guard_link_mismatch" formatted="true">"連結表面顯示為 %1$s，實際指向 %2$s。"</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"寄件網域 %1$s 與你的往來聯絡人網域 %2$s 高度相似（疑似仿冒詐騙）。"</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"寄件者聲稱為 %1$s，但實際來自無關網域 %2$s。"</string>
-    <string name="email_guard_password_form" formatted="false">"此郵件內嵌了密碼或憑證擷取表單。"</string>
-    <string name="email_guard_risky_attachment" formatted="true">"偵測到高風險或偽裝副檔名附件：%1$s。"</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"未知網域 %2$s 向你的專用隱私別名 %1$s 寄送了可疑郵件。"</string>
-    <string name="email_guard_known_name" formatted="true">"寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。"</string>
-    <string name="email_guard_mail_provider" formatted="true">"寄件者自稱管理你的信箱，但郵件來自 %1$s。"</string>
-    <string name="email_guard_payment" formatted="false">"郵件要求付款、購買禮物卡或更換收款帳戶。付款前請當面或以電話確認。"</string>
-    <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾郵件"</string>
-    <string name="email_guard_mark_spam" formatted="false">"標示為垃圾郵件"</string>
-    <string name="email_guard_not_spam" formatted="false">"非垃圾郵件"</string>
     <plurals name="create_links">
         <item quantity="other">"建立 %1$s 個連結"</item>
     </plurals>

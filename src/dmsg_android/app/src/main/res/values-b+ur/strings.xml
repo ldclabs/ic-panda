@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"نمبر والی فہرست"</string>
     <string name="email_format_quote" formatted="false">"اقتباس"</string>
     <string name="email_format_strike" formatted="false">"درمیان سے کٹا ہوا"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"غیر متوقع ڈومین %2$s نے آپ کے مخصوص عرفی پتے %1$s پر ای میل بھیجی۔"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"مرسل غیر متعلقہ ڈومین %2$s سے %1$s ہونے کا دعویٰ کر رہا ہے۔"</string>
+    <string name="email_guard_known_name" formatted="true">"یہ مرسل آپ کے کسی جاننے والے کا نام استعمال کر رہا ہے، جو %1$s سے لکھتے ہیں۔ کسی اور ذریعے سے ان سے تصدیق کریں۔"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"ایک لنک %1$s دکھاتا ہے لیکن درحقیقت %2$s پر لے جاتا ہے۔"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"مرسل کا ڈومین %1$s آپ کے رابطے کے ڈومین %2$s سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔"</string>
+    <string name="email_guard_mail_provider" formatted="true">"مرسل آپ کا میل باکس چلانے کا دعویٰ کرتا ہے، لیکن %1$s سے لکھ رہا ہے۔"</string>
+    <string name="email_guard_mark_spam" formatted="false">"اسپام کے طور پر نشان زد کریں"</string>
+    <string name="email_guard_not_spam" formatted="false">"اسپام نہیں"</string>
+    <string name="email_guard_password_form" formatted="false">"اس پیغام میں پاس ورڈ یا اسناد کا فارم شامل ہے۔"</string>
+    <string name="email_guard_payment" formatted="false">"پیغام میں رقم، گفٹ کارڈ یا نئی بینک تفصیلات مانگی گئی ہیں۔ ادائیگی سے پہلے مل کر یا فون پر تصدیق کریں۔"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"مشکوک لنکس، فارم یا منسلکات کا پتہ چلا ہے۔ پاس ورڈ درج نہ کریں اور غیر معتبر فائلیں نہ کھولیں۔"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"خطرناک یا بھیس بدلی منسلکہ فائل ملی: %1$s۔"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"مشتبہ اسپام"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"نجی کام کی جگہ کھولیں"</string>
     <string name="widget_title" formatted="false">"dMsg ورک اسپیس"</string>
     <string name="without_backup" formatted="false">"کلاؤڈ بیک اپ کے بغیر"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"مشکوک لنکس، فارم یا منسلکات کا پتہ چلا ہے۔ پاس ورڈ درج نہ کریں اور غیر معتبر فائلیں نہ کھولیں۔"</string>
-    <string name="email_guard_link_mismatch" formatted="true">"ایک لنک %1$s دکھاتا ہے لیکن درحقیقت %2$s پر لے جاتا ہے۔"</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"مرسل کا ڈومین %1$s آپ کے رابطے کے ڈومین %2$s سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔"</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"مرسل غیر متعلقہ ڈومین %2$s سے %1$s ہونے کا دعویٰ کر رہا ہے۔"</string>
-    <string name="email_guard_password_form" formatted="false">"اس پیغام میں پاس ورڈ یا اسناد کا فارم شامل ہے۔"</string>
-    <string name="email_guard_risky_attachment" formatted="true">"خطرناک یا بھیس بدلی منسلکہ فائل ملی: %1$s۔"</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"غیر متوقع ڈومین %2$s نے آپ کے مخصوص عرفی پتے %1$s پر ای میل بھیجی۔"</string>
-    <string name="email_guard_known_name" formatted="true">"یہ مرسل آپ کے کسی جاننے والے کا نام استعمال کر رہا ہے، جو %1$s سے لکھتے ہیں۔ کسی اور ذریعے سے ان سے تصدیق کریں۔"</string>
-    <string name="email_guard_mail_provider" formatted="true">"مرسل آپ کا میل باکس چلانے کا دعویٰ کرتا ہے، لیکن %1$s سے لکھ رہا ہے۔"</string>
-    <string name="email_guard_payment" formatted="false">"پیغام میں رقم، گفٹ کارڈ یا نئی بینک تفصیلات مانگی گئی ہیں۔ ادائیگی سے پہلے مل کر یا فون پر تصدیق کریں۔"</string>
-    <string name="email_guard_suspected_spam" formatted="false">"مشتبہ اسپام"</string>
-    <string name="email_guard_mark_spam" formatted="false">"اسپام کے طور پر نشان زد کریں"</string>
-    <string name="email_guard_not_spam" formatted="false">"اسپام نہیں"</string>
     <plurals name="create_links">
         <item quantity="other">"%1$s لنک بنائیں"</item>
         <item quantity="one">"%1$s لنک بنائیں"</item>

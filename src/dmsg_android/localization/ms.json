@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Tunjukkan QR telefon ini",
   "join_signin_to_show_qr": "Log masuk dahulu, kemudian tunjukkan kod QR telefon ini untuk diimbas oleh peranti yang dibenarkan.",
   "qr_torch_on": "Hidupkan lampu suluh",
-  "qr_torch_off": "Matikan lampu suluh"
+  "qr_torch_off": "Matikan lampu suluh",
+  "email_guard_link_mismatch": "Pautan memaparkan %1$s tetapi sebenarnya menghala ke %2$s.",
+  "email_guard_lookalike_contact": "Domain penghantar %1$s sangat menyerupai domain kenalan anda %2$s (kemungkinan penyamaran).",
+  "email_guard_brand_impersonation": "Penghantar mendakwa sebagai %1$s daripada domain tidak berkaitan %2$s.",
+  "email_guard_risky_attachment": "Lampiran berisiko atau menyamar dikesan: %1$s.",
+  "email_guard_alias_unexpected": "Domain tidak dijangka %2$s menghantar e-mel ke alias khusus anda %1$s.",
+  "email_guard_known_name": "Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %1$s. Sahkan dengannya melalui cara lain.",
+  "email_guard_mail_provider": "Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s."
 }

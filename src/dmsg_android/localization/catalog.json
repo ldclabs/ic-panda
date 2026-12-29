@@ -11351,5 +11351,57 @@
   "qr_torch_off": {
     "en": "Turn off flashlight",
     "zh-Hans": "关闭手电筒"
+  },
+  "email_guard_phishing_banner": {
+    "en": "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.",
+    "ios": "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files."
+  },
+  "email_guard_link_mismatch": {
+    "en": "A link displays %1$s but actually leads to %2$s.",
+    "zh-Hans": "链接表面显示为 %1$s，实际指向 %2$s。"
+  },
+  "email_guard_lookalike_contact": {
+    "en": "Sender domain %1$s closely resembles your contact domain %2$s (possible impersonation).",
+    "zh-Hans": "发件域名 %1$s 与你的往来联系人域名 %2$s 高度相似（疑似仿冒诈骗）。"
+  },
+  "email_guard_brand_impersonation": {
+    "en": "Sender claims to be %1$s from unrelated domain %2$s.",
+    "zh-Hans": "发件人声称为 %1$s，但实际来自无关域名 %2$s。"
+  },
+  "email_guard_password_form": {
+    "en": "This message embeds a password or credential form.",
+    "ios": "This message embeds a password or credential form."
+  },
+  "email_guard_risky_attachment": {
+    "en": "Risky or disguised attachment detected: %1$s.",
+    "zh-Hans": "检测到高危或伪装后缀附件：%1$s。"
+  },
+  "email_guard_alias_unexpected": {
+    "en": "Unexpected domain %2$s sent mail to your dedicated alias %1$s.",
+    "zh-Hans": "未知域名 %2$s 向你的专用隐私别名 %1$s 发送了可疑邮件。"
+  },
+  "email_guard_known_name": {
+    "en": "This sender uses the name of someone you know, who writes from %1$s. Check with them another way.",
+    "zh-Hans": "发件人使用了你认识的人的名字，但那个人的地址是 %1$s。请用其他方式向本人核实。"
+  },
+  "email_guard_mail_provider": {
+    "en": "The sender claims to manage your mailbox, but writes from %1$s.",
+    "zh-Hans": "发件人自称管理你的邮箱，但邮件来自 %1$s。"
+  },
+  "email_guard_payment": {
+    "en": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.",
+    "ios": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay."
+  },
+  "email_guard_suspected_spam": {
+    "en": "Suspected spam",
+    "ios": "Suspected spam"
+  },
+  "email_guard_mark_spam": {
+    "en": "Mark as spam",
+    "ios": "Mark as spam"
+  },
+  "email_guard_not_spam": {
+    "en": "Not spam",
+    "ios": "Not spam"
   }
 }

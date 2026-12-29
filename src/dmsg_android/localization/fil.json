@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Ipakita ang QR ng teleponong ito",
   "join_signin_to_show_qr": "Mag-sign in muna, pagkatapos ay ipakita ang QR code ng teleponong ito para ma-scan ng awtorisadong device.",
   "qr_torch_on": "I-on ang flashlight",
-  "qr_torch_off": "I-off ang flashlight"
+  "qr_torch_off": "I-off ang flashlight",
+  "email_guard_link_mismatch": "Ipinapakita ng link ang %1$s ngunit aktwal na pumupunta sa %2$s.",
+  "email_guard_lookalike_contact": "Ang domain ng nagpadala na %1$s ay kahawig ng domain ng iyong contact na %2$s (posibleng panggagaya).",
+  "email_guard_brand_impersonation": "Nagpapanggap ang nagpadala bilang %1$s mula sa walang kaugnayang domain na %2$s.",
+  "email_guard_risky_attachment": "May nakitang mapanganib o nakatagong attachment: %1$s.",
+  "email_guard_alias_unexpected": "Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s.",
+  "email_guard_known_name": "Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan.",
+  "email_guard_mail_provider": "Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s."
 }

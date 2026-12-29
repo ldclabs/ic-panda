@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"Nummerierte Liste"</string>
     <string name="email_format_quote" formatted="false">"Zitat"</string>
     <string name="email_format_strike" formatted="false">"Durchgestrichen"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"Unerwartete Domain %2$s hat an Ihren dedizierten Alias %1$s gesendet."</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"Der Absender gibt sich als %1$s aus, nutzt aber die fremde Domain %2$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach."</string>
+    <string name="email_guard_link_mismatch" formatted="true">"Ein Link zeigt %1$s an, führt aber tatsächlich zu %2$s."</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"Die Absenderdomain %1$s ähnelt stark Ihrer Kontaktdomain %2$s (mögliche Täuschung)."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s."</string>
+    <string name="email_guard_mark_spam" formatted="false">"Als Spam markieren"</string>
+    <string name="email_guard_not_spam" formatted="false">"Kein Spam"</string>
+    <string name="email_guard_password_form" formatted="false">"Diese Nachricht enthält ein eingebettetes Passwort- oder Anmeldeformular."</string>
+    <string name="email_guard_payment" formatted="false">"Die Nachricht verlangt Geld, Geschenkkarten oder nennt eine neue Bankverbindung. Klären Sie das vor der Zahlung persönlich oder am Telefon."</string>
+    <string name="email_guard_phishing_banner" formatted="false">"Verdächtige Links, Formulare oder Anhänge erkannt. Geben Sie keine Passwörter ein und öffnen Sie keine unbekannten Dateien."</string>
+    <string name="email_guard_risky_attachment" formatted="true">"Riskanter oder getarnter Anhang erkannt: %1$s."</string>
+    <string name="email_guard_suspected_spam" formatted="false">"Spam-Verdacht"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"Öffnen Sie den privaten Arbeitsbereich"</string>
     <string name="widget_title" formatted="false">"dMsg-Arbeitsbereich"</string>
     <string name="without_backup" formatted="false">"Ohne Cloud-Sicherung"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"Verdächtige Links, Formulare oder Anhänge erkannt. Geben Sie keine Passwörter ein und öffnen Sie keine unbekannten Dateien."</string>
-    <string name="email_guard_link_mismatch" formatted="true">"Ein Link zeigt %1$s an, führt aber tatsächlich zu %2$s."</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"Die Absenderdomain %1$s ähnelt stark Ihrer Kontaktdomain %2$s (mögliche Täuschung)."</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"Der Absender gibt sich als %1$s aus, nutzt aber die fremde Domain %2$s."</string>
-    <string name="email_guard_password_form" formatted="false">"Diese Nachricht enthält ein eingebettetes Passwort- oder Anmeldeformular."</string>
-    <string name="email_guard_risky_attachment" formatted="true">"Riskanter oder getarnter Anhang erkannt: %1$s."</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"Unerwartete Domain %2$s hat an Ihren dedizierten Alias %1$s gesendet."</string>
-    <string name="email_guard_known_name" formatted="true">"Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach."</string>
-    <string name="email_guard_mail_provider" formatted="true">"Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s."</string>
-    <string name="email_guard_payment" formatted="false">"Die Nachricht verlangt Geld, Geschenkkarten oder nennt eine neue Bankverbindung. Klären Sie das vor der Zahlung persönlich oder am Telefon."</string>
-    <string name="email_guard_suspected_spam" formatted="false">"Spam-Verdacht"</string>
-    <string name="email_guard_mark_spam" formatted="false">"Als Spam markieren"</string>
-    <string name="email_guard_not_spam" formatted="false">"Kein Spam"</string>
     <plurals name="create_links">
         <item quantity="one">"%1$s Link erstellen"</item>
         <item quantity="other">"%1$s Links erstellen"</item>

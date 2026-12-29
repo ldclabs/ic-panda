@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "QR van deze telefoon tonen",
   "join_signin_to_show_qr": "Log eerst in en toon daarna de QR-code van deze telefoon om te scannen met een geautoriseerd apparaat.",
   "qr_torch_on": "Zaklamp inschakelen",
-  "qr_torch_off": "Zaklamp uitschakelen"
+  "qr_torch_off": "Zaklamp uitschakelen",
+  "email_guard_link_mismatch": "Een link toont %1$s maar verwijst daadwerkelijk naar %2$s.",
+  "email_guard_lookalike_contact": "Afzenderdomein %1$s lijkt sterk op uw contactdomein %2$s (mogelijke imitatie).",
+  "email_guard_brand_impersonation": "Afzender beweert %1$s te zijn vanaf het niet-gerelateerde domein %2$s.",
+  "email_guard_risky_attachment": "Risicovolle of vermomde bijlage gedetecteerd: %1$s.",
+  "email_guard_alias_unexpected": "Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s.",
+  "email_guard_known_name": "De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon.",
+  "email_guard_mail_provider": "De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s."
 }

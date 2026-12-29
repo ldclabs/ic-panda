@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "이 휴대폰 QR 표시",
   "join_signin_to_show_qr": "먼저 로그인한 뒤 승인된 기기에서 스캔할 수 있도록 이 휴대폰의 QR 코드를 표시하세요.",
   "qr_torch_on": "손전등 켜기",
-  "qr_torch_off": "손전등 끄기"
+  "qr_torch_off": "손전등 끄기",
+  "email_guard_link_mismatch": "링크에 %1$s(으)로 표시되지만 실제로는 %2$s(으)로 연결됩니다.",
+  "email_guard_lookalike_contact": "발신 도메인 %1$s이(가) 연락처 도메인 %2$s와(과) 매우 유사합니다(사칭 의심).",
+  "email_guard_brand_impersonation": "발신자가 %1$s(으)로 사칭하지만 무관한 도메인 %2$s에서 발송되었습니다.",
+  "email_guard_risky_attachment": "위험하거나 위장된 첨부 파일이 감지됨: %1$s.",
+  "email_guard_alias_unexpected": "예상치 못한 도메인 %2$s에서 전용 별칭 %1$s(으)로 메일을 보냈습니다.",
+  "email_guard_known_name": "발신자가 아는 사람의 이름을 사용하지만, 그 사람의 주소는 %1$s입니다. 다른 방법으로 본인에게 확인하세요.",
+  "email_guard_mail_provider": "발신자가 메일함 관리자를 자처하지만 %1$s에서 발송되었습니다."
 }

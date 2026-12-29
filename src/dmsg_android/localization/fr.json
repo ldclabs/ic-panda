@@ -1180,5 +1180,12 @@
   "join_show_phone_qr": "Afficher le QR de ce téléphone",
   "join_signin_to_show_qr": "Connectez-vous d’abord, puis affichez le code QR de ce téléphone pour le scanner avec un appareil autorisé.",
   "qr_torch_on": "Allumer la lampe torche",
-  "qr_torch_off": "Éteindre la lampe torche"
+  "qr_torch_off": "Éteindre la lampe torche",
+  "email_guard_link_mismatch": "Un lien affiche %1$s mais mène en réalité vers %2$s.",
+  "email_guard_lookalike_contact": "Le domaine expéditeur %1$s ressemble fortement au domaine connu %2$s (usurpation possible).",
+  "email_guard_brand_impersonation": "L’expéditeur prétend être %1$s depuis le domaine non affilié %2$s.",
+  "email_guard_risky_attachment": "Pièce jointe risquée ou déguisée détectée : %1$s.",
+  "email_guard_alias_unexpected": "Le domaine inattendu %2$s a écrit à votre alias dédié %1$s.",
+  "email_guard_known_name": "L’expéditeur utilise le nom d’une personne que vous connaissez et qui écrit depuis %1$s. Vérifiez auprès d’elle par un autre moyen.",
+  "email_guard_mail_provider": "L’expéditeur prétend gérer votre boîte mail, mais écrit depuis %1$s."
 }

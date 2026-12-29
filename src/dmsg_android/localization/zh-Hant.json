@@ -1181,5 +1181,12 @@
   "join_show_phone_qr": "出示本機 QR 碼",
   "join_signin_to_show_qr": "請先完成登入驗證，再產生此手機的 QR 碼供已授權裝置掃描。",
   "qr_torch_on": "開啟手電筒",
-  "qr_torch_off": "關閉手電筒"
+  "qr_torch_off": "關閉手電筒",
+  "email_guard_link_mismatch": "連結表面顯示為 %1$s，實際指向 %2$s。",
+  "email_guard_lookalike_contact": "寄件網域 %1$s 與你的往來聯絡人網域 %2$s 高度相似（疑似仿冒詐騙）。",
+  "email_guard_brand_impersonation": "寄件者聲稱為 %1$s，但實際來自無關網域 %2$s。",
+  "email_guard_risky_attachment": "偵測到高風險或偽裝副檔名附件：%1$s。",
+  "email_guard_alias_unexpected": "未知網域 %2$s 向你的專用隱私別名 %1$s 寄送了可疑郵件。",
+  "email_guard_known_name": "寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。",
+  "email_guard_mail_provider": "寄件者自稱管理你的信箱，但郵件來自 %1$s。"
 }

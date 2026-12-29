@@ -199,6 +199,19 @@
     <string name="email_format_numbered_list" formatted="false">"รายการแบบตัวเลข"</string>
     <string name="email_format_quote" formatted="false">"อ้างอิง"</string>
     <string name="email_format_strike" formatted="false">"ขีดฆ่า"</string>
+    <string name="email_guard_alias_unexpected" formatted="true">"โดเมนที่ไม่คาดคิด %2$s ส่งอีเมลมายังนามแฝงเฉพาะ %1$s ของคุณ"</string>
+    <string name="email_guard_brand_impersonation" formatted="true">"ผู้ส่งอ้างว่าเป็น %1$s จากโดเมนที่ไม่เกี่ยวข้อง %2$s"</string>
+    <string name="email_guard_known_name" formatted="true">"ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %1$s โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น"</string>
+    <string name="email_guard_link_mismatch" formatted="true">"ลิงก์แสดงเป็น %1$s แต่ความจริงนำไปสู่ %2$s"</string>
+    <string name="email_guard_lookalike_contact" formatted="true">"โดเมนผู้ส่ง %1$s คล้ายกับโดเมนผู้ติดต่อ %2$s ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)"</string>
+    <string name="email_guard_mail_provider" formatted="true">"ผู้ส่งอ้างว่าเป็นผู้ดูแลกล่องจดหมายของคุณ แต่ส่งมาจาก %1$s"</string>
+    <string name="email_guard_mark_spam" formatted="false">"ทำเครื่องหมายว่าเป็นสแปม"</string>
+    <string name="email_guard_not_spam" formatted="false">"ไม่ใช่สแปม"</string>
+    <string name="email_guard_password_form" formatted="false">"ข้อความนี้ฝังแบบฟอร์มรหัสผ่านหรือข้อมูลรับรอง"</string>
+    <string name="email_guard_payment" formatted="false">"ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน"</string>
+    <string name="email_guard_phishing_banner" formatted="false">"ตรวจพบลิงก์ แบบฟอร์ม หรือไฟล์แนบที่น่าสงสัย โปรดอย่ากรอกรหัสผ่านหรือเปิดไฟล์ที่ไม่น่าเชื่อถือ"</string>
+    <string name="email_guard_risky_attachment" formatted="true">"ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %1$s"</string>
+    <string name="email_guard_suspected_spam" formatted="false">"สงสัยว่าเป็นสแปม"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
     <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
@@ -2527,19 +2540,6 @@
     <string name="widget_open" formatted="false">"เปิดพื้นที่ทำงานส่วนตัว"</string>
     <string name="widget_title" formatted="false">"พื้นที่ทำงาน dMsg"</string>
     <string name="without_backup" formatted="false">"ไม่มีข้อมูลสำรองบนคลาวด์"</string>
-    <string name="email_guard_phishing_banner" formatted="false">"ตรวจพบลิงก์ แบบฟอร์ม หรือไฟล์แนบที่น่าสงสัย โปรดอย่ากรอกรหัสผ่านหรือเปิดไฟล์ที่ไม่น่าเชื่อถือ"</string>
-    <string name="email_guard_link_mismatch" formatted="true">"ลิงก์แสดงเป็น %1$s แต่ความจริงนำไปสู่ %2$s"</string>
-    <string name="email_guard_lookalike_contact" formatted="true">"โดเมนผู้ส่ง %1$s คล้ายกับโดเมนผู้ติดต่อ %2$s ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)"</string>
-    <string name="email_guard_brand_impersonation" formatted="true">"ผู้ส่งอ้างว่าเป็น %1$s จากโดเมนที่ไม่เกี่ยวข้อง %2$s"</string>
-    <string name="email_guard_password_form" formatted="false">"ข้อความนี้ฝังแบบฟอร์มรหัสผ่านหรือข้อมูลรับรอง"</string>
-    <string name="email_guard_risky_attachment" formatted="true">"ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %1$s"</string>
-    <string name="email_guard_alias_unexpected" formatted="true">"โดเมนที่ไม่คาดคิด %2$s ส่งอีเมลมายังนามแฝงเฉพาะ %1$s ของคุณ"</string>
-    <string name="email_guard_known_name" formatted="true">"ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %1$s โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น"</string>
-    <string name="email_guard_mail_provider" formatted="true">"ผู้ส่งอ้างว่าเป็นผู้ดูแลกล่องจดหมายของคุณ แต่ส่งมาจาก %1$s"</string>
-    <string name="email_guard_payment" formatted="false">"ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน"</string>
-    <string name="email_guard_suspected_spam" formatted="false">"สงสัยว่าเป็นสแปม"</string>
-    <string name="email_guard_mark_spam" formatted="false">"ทำเครื่องหมายว่าเป็นสแปม"</string>
-    <string name="email_guard_not_spam" formatted="false">"ไม่ใช่สแปม"</string>
     <plurals name="create_links">
         <item quantity="other">"สร้างลิงก์ %1$s รายการ"</item>
     </plurals>

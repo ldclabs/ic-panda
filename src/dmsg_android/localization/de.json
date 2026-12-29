@@ -1183,5 +1183,12 @@
   "join_show_phone_qr": "QR dieses Telefons zeigen",
   "join_signin_to_show_qr": "Melden Sie sich zuerst an und zeigen Sie dann den QR-Code dieses Telefons zum Scannen an.",
   "qr_torch_on": "Taschenlampe einschalten",
-  "qr_torch_off": "Taschenlampe ausschalten"
+  "qr_torch_off": "Taschenlampe ausschalten",
+  "email_guard_link_mismatch": "Ein Link zeigt %1$s an, führt aber tatsächlich zu %2$s.",
+  "email_guard_lookalike_contact": "Die Absenderdomain %1$s ähnelt stark Ihrer Kontaktdomain %2$s (mögliche Täuschung).",
+  "email_guard_brand_impersonation": "Der Absender gibt sich als %1$s aus, nutzt aber die fremde Domain %2$s.",
+  "email_guard_risky_attachment": "Riskanter oder getarnter Anhang erkannt: %1$s.",
+  "email_guard_alias_unexpected": "Unerwartete Domain %2$s hat an Ihren dedizierten Alias %1$s gesendet.",
+  "email_guard_known_name": "Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach.",
+  "email_guard_mail_provider": "Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s."
 }
