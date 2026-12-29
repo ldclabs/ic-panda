@@ -3497,23 +3497,16 @@ async fn decide_screener_inner<H: Hold>(
             };
             if decision == "allow" {
                 if let Some(mut item) = c.load_cached_email(email_id)? {
-                    let body = c
-                        .load_cached_email_body_selective(email_id, Some(false))?
-                        .map(|(b, _)| b);
                     item.summary.folder = "inbox".into();
                     item.summary.expires_at = None;
-                    item.summary.mail_guard =
-                        c.record_screener_guard_decision(&item, body.as_ref(), "allow")?;
+                    item.summary.mail_guard = c.learn_screener_decision(&item, "allow");
                     c.save_cached_email(&item)?;
                 }
             } else {
                 if decision == "block"
-                    && let Some(item) = c.load_cached_email(email_id)?
+                    && let Ok(Some(item)) = c.load_cached_email(email_id)
                 {
-                    let body = c
-                        .load_cached_email_body_selective(email_id, Some(false))?
-                        .map(|(b, _)| b);
-                    let _ = c.record_screener_guard_decision(&item, body.as_ref(), "block");
+                    c.learn_screener_decision(&item, "block");
                 }
                 c.delete_cached_email(email_id)?;
             }

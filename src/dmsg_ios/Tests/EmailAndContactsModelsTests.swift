@@ -173,30 +173,27 @@ final class EmailAndContactsModelsTests: XCTestCase {
         """
         let spam = try decoder.decode(EmailSummaryData.self, from: Data(spamJson.utf8))
         XCTAssertTrue(spam.isSuspectedSpam)
-        let collapsed = EmailSummaryData.partitionSuspectedSpam(
-            [phish, spam, overridden],
-            foldActive: true,
-            expanded: false,
-            selectedRoute: nil,
-            chosenIds: []
+        let spam2 = try decoder.decode(
+            EmailSummaryData.self,
+            from: Data(spamJson.replacingOccurrences(of: spam.emailId, with: String(repeating: "5", count: 64)).utf8)
         )
-        XCTAssertEqual(collapsed.displayed.filter(\.selectable).map(\.emailId), [phish.emailId, overridden.emailId])
-        let expanded = EmailSummaryData.partitionSuspectedSpam(
-            [phish, spam],
-            foldActive: true,
-            expanded: true,
-            selectedRoute: nil,
-            chosenIds: []
-        )
-        XCTAssertEqual(expanded.displayed.filter(\.selectable).map(\.emailId), [phish.emailId, spam.emailId])
-        let spamOnly = EmailSummaryData.partitionSuspectedSpam(
-            [spam],
-            foldActive: true,
-            expanded: false,
-            selectedRoute: nil,
-            chosenIds: []
-        )
-        XCTAssertEqual(spamOnly.displayed.filter(\.selectable).map(\.emailId), [spam.emailId])
+        func shown(
+            _ items: [EmailSummaryData], expanded: Bool, selected: String? = nil, chosen: Set<String> = []
+        ) -> [String] {
+            EmailSummaryData.partitionSuspectedSpam(
+                items, foldActive: true, expanded: expanded, selectedRoute: selected.map { "email:\($0)" }, chosenIds: chosen
+            ).displayed.map(\.emailId)
+        }
+        // Collapsed, only the open message and the chosen rows stay in view.
+        let mixed = [phish, spam, overridden]
+        XCTAssertEqual(shown(mixed, expanded: false), [phish.emailId, overridden.emailId])
+        XCTAssertEqual(shown(mixed, expanded: false, selected: spam.emailId), mixed.map(\.emailId))
+        XCTAssertEqual(shown(mixed, expanded: false, chosen: [spam.id]), mixed.map(\.emailId))
+        // Once open, and in a folder of nothing but suspected spam, no row moves.
+        let open = [phish.emailId, overridden.emailId, spam.emailId]
+        XCTAssertEqual(shown(mixed, expanded: true), open)
+        XCTAssertEqual(shown(mixed, expanded: true, selected: spam.emailId, chosen: [spam.id]), open)
+        XCTAssertEqual(shown([spam, spam2], expanded: false, selected: spam2.emailId), [spam.emailId, spam2.emailId])
     }
 
     func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {

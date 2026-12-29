@@ -13,7 +13,6 @@ import {
   isSelectable,
   isSuspectedSpam,
   nextSelectionAfterRemoval,
-  partitionSuspectedSpam,
   selectionRange,
   summarizeSelection,
   undoFolderFor,
@@ -188,40 +187,56 @@ test('mail guard helpers honor user not_spam override and fold suspected spam cl
   assert.equal(canGuardFeedback(screenerItem), true)
   assert.equal(canGuardFeedback(legacyReceived), false)
   assert.equal(canGuardFeedback(sentRow), false)
+})
 
-  const folded = partitionSuspectedSpam([regularInbox, spamRow, overriddenRow], true, null, new Set())
+test('suspected spam folds below ordinary mail and its rows stay put while the group is open', () => {
+  const guard = { phishing: { level: 'none' as const }, spam: { flagged: true } }
+  const spam = (n: number): EmailRowLike => ({ ...regularInbox, email_id: `${n}`.repeat(64), mail_guard: guard })
+  const [s1, s2, s3] = [spam(6), spam(7), spam(8)]
+  const none = new Set<string>()
+  const ids = (rows: readonly EmailRowLike[]) => rows.map((row) => row.email_id)
+  const shown = (
+    rows: readonly EmailRowLike[],
+    expanded: boolean,
+    selected: string | null = null,
+    chosen: ReadonlySet<string> = none
+  ) => displayedEmailRows(rows, true, expanded, selected, chosen)
+  const mixed = [s1, regularInbox, s2, regularRead]
+
+  // Collapsed spam is out of sight, and so out of reach of `Select all`.
+  const collapsed = shown(mixed, false)
+  assert.deepEqual(ids(collapsed.primary), ids([regularInbox, regularRead]))
+  assert.deepEqual(ids(collapsed.folded), ids([s1, s2]))
+  assert.deepEqual(ids(collapsed.displayed), ids([regularInbox, regularRead]))
+
+  // The open message and the chosen rows stay in view.
+  assert.deepEqual(ids(shown(mixed, false, s2.email_id).displayed), ids([regularInbox, s2, regularRead]))
   assert.deepEqual(
-    folded.primary.map((r) => r.email_id),
-    [regularInbox.email_id, overriddenRow.email_id]
-  )
-  assert.deepEqual(
-    folded.folded.map((r) => r.email_id),
-    [spamRow.email_id]
+    ids(shown(mixed, false, null, new Set([s1.email_id])).displayed),
+    ids([s1, regularInbox, regularRead])
   )
 
-  // Selected or batch-chosen spam row stays directly visible in primary list.
-  const selectedOpen = partitionSuspectedSpam([regularInbox, spamRow], true, spamRow.email_id, new Set())
-  assert.equal(selectedOpen.folded.length, 0)
-  assert.equal(selectedOpen.primary.length, 2)
+  // An open group shows all rows, and opening or choosing one leaves the order alone.
+  const open = shown(mixed, true)
+  assert.deepEqual(ids(open.displayed), ids([regularInbox, regularRead, s1, s2]))
+  assert.deepEqual(shown(mixed, true, s2.email_id, new Set([s1.email_id])), open)
 
-  // Collapsed suspected spam rows are excluded from `Select all` (`displayed.filter(isSelectable)`).
-  const collapsedView = displayedEmailRows([regularInbox, spamRow, overriddenRow], true, false, null, new Set())
-  assert.equal(collapsedView.spamOpen, false)
-  assert.deepEqual(
-    collapsedView.displayed.filter(isSelectable).map((r) => r.email_id),
-    [regularInbox.email_id, overriddenRow.email_id]
-  )
+  // A folder of nothing but suspected spam is never collapsed.
+  const only = shown([s1, s2, s3], false)
+  assert.deepEqual(ids(only.primary), [])
+  assert.deepEqual(ids(only.displayed), ids([s1, s2, s3]))
+  assert.deepEqual(shown([s1, s2, s3], false, s2.email_id, new Set([s3.email_id])), only)
 
-  // Expanding suspected spam (or having only suspected spam in the folder) exposes them to `Select all`.
-  const expandedView = displayedEmailRows([regularInbox, spamRow], true, true, null, new Set())
-  assert.deepEqual(
-    expandedView.displayed.filter(isSelectable).map((r) => r.email_id),
-    [regularInbox.email_id, spamRow.email_id]
-  )
-  const onlySpamView = displayedEmailRows([spamRow], true, false, null, new Set())
-  assert.equal(onlySpamView.spamOpen, true)
-  assert.deepEqual(
-    onlySpamView.displayed.filter(isSelectable).map((r) => r.email_id),
-    [spamRow.email_id]
+  assert.deepEqual(ids(displayedEmailRows(mixed, false, false, null, none).displayed), ids(mixed))
+
+  // Filing a message opens the next one in view, not a folded one.
+  const inbox = [regularInbox, s1, regularRead]
+  assert.equal(
+    nextSelectionAfterRemoval(
+      shown(inbox, false, regularInbox.email_id).displayed,
+      new Set([regularInbox.email_id]),
+      regularInbox.email_id
+    ),
+    regularRead.email_id
   )
 })

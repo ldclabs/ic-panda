@@ -488,7 +488,7 @@
       if (currentRow && detail) detail = { ...detail, summary: currentRow }
       if (!openingLink && selectedId === selected && !rows.some(row => row.email_id === selectedId)) {
         resetThread()
-        selectedId = rows[0]?.email_id ?? null
+        selectedId = displayedItems[0]?.email_id ?? null
         reading = false
         explicitRead = null
         allowRemoteImages = false
@@ -767,7 +767,7 @@
     if (patch.read !== undefined) explicitRead = null
     const previousFolder = undoFolderFor(item.folder)
     const movingOut = patch.folder !== undefined && patch.folder !== item.folder
-    const nextFocus = movingOut ? nextSelectionAfterRemoval(items, new Set([id]), selectedId) : selectedId
+    const nextFocus = movingOut ? nextSelectionAfterRemoval(displayedItems, new Set([id]), selectedId) : selectedId
     try {
       await call('email/mark', { email_id: id, ...patch })
       if (!alive) return
@@ -811,7 +811,7 @@
     const changedReadIds = patch.read !== undefined
       ? snapshotItems.filter(row => canMarkRead(row) && row.read !== patch.read).map(row => row.email_id)
       : []
-    const nextFocus = movingOut ? nextSelectionAfterRemoval(items, targetSet, selectedId) : selectedId
+    const nextFocus = movingOut ? nextSelectionAfterRemoval(displayedItems, targetSet, selectedId) : selectedId
     batchBusy = true
     try {
       const report = await call<EmailBatchReport>('email/mark_batch', { email_ids: ids, ...patch })
@@ -867,7 +867,7 @@
     if (!ids.length || anyWorking) return
     const box = folder, term = query
     const targetSet = new Set(ids)
-    const nextFocus = nextSelectionAfterRemoval(items, targetSet, selectedId)
+    const nextFocus = nextSelectionAfterRemoval(displayedItems, targetSet, selectedId)
     batchBusy = true
     try {
       const report = await call<EmailBatchReport>('email/screener_decide_batch', {

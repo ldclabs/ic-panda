@@ -302,6 +302,26 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-guard-not-spam').press('Enter')
   await id('email-guard-warning').waitFor({ state: 'detached' })
   assert.equal(screened.mail_guard.user_verdict, 'not_spam')
+  // Archiving a message opens the next one in view, not a folded one. Suspected spam opened from the
+  // group stays in its place there.
+  const [project, spam, later] = ['project', 'notes', 'archive'].map(email_id => methods['email/get']({ email_id }).summary)
+  spam.mail_guard = { spam: { flagged: true } }
+  later.folder = 'inbox'
+  const reads = text => id('email-text-body').getByText(text).waitFor()
+  await id('email-folder-inbox').click()
+  await id('email-row-project').click()
+  await reads('I have attached the agenda.')
+  await id('email-archive-btn').click()
+  await reads('The final schedule is ready.')
+  const group = id('email-suspected-spam-group')
+  assert.ok(!(await group.getByTestId('email-row-notes').isVisible()))
+  await group.getByRole('button').first().click()
+  await group.getByTestId('email-row-notes').click()
+  await reads('Thank you for sharing your notes.')
+  await capture('mail-guard-spam-group', group.getByTestId('email-row-notes'))
+  delete spam.mail_guard
+  later.folder = 'archive'
+  project.folder = 'inbox'
   await id('email-folder-inbox').click()
   await id('email-row-project').click()
   await capture('01-inbox', id('email-text-body'))

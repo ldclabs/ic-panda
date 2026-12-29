@@ -1,19 +1,21 @@
 //! Track 1 deterministic phishing, malware attachment, link mismatch, HTML form harvesting,
 //! brand/correspondent BEC lookalike, and privacy-alias unexpected-domain rule engine.
 
-use crate::html::HtmlFacts;
+use crate::html::{HtmlAnchor, HtmlFacts};
 use crate::links::{
-    MAX_URLS, ParsedSender, ParsedUrl, extract_claimed_domain_in_label, is_freemail_domain,
-    parse_sender, parse_url, registrable_domain,
+    MAX_URLS, ParsedSender, ParsedUrl, is_freemail_domain, is_opaque_redirector, is_private_ip,
+    parse_bare_url, parse_link, parse_sender, parse_url, registrable_domain,
 };
 use crate::skeleton::{
-    PROTECTED_BRANDS, detect_brand_impersonation, detect_link_brand_lookalike, is_lookalike_domain,
+    DomainLook, PROTECTED_BRANDS, detect_brand_impersonation, is_brand_domain, is_invisible_char,
+    passes_for_latin,
 };
-use crate::text::TextFacts;
+use crate::text::{TextFacts, extract_urls, is_cjk_char, is_url_delimiter};
 use crate::types::{
-    AttachmentMeta, CorrespondentOracle, GuardMessage, GuardReason, GuardReasonCode, MessageSource,
+    AttachmentMeta, CorrespondentOracle, GuardMessage, GuardReason, GuardReasonCode,
     PhishingAssessment, RiskLevel,
 };
+use std::collections::HashSet;
 
 const EXECUTABLE_OR_MACRO_EXTS: &[&str] = &[
     "apk", "app", "bat", "cab", "cmd", "com", "cpl", "dll", "dmg", "docm", "dotm", "exe", "hta",
@@ -29,24 +31,36 @@ const DECOY_INNER_EXTS: &[&str] = &[
 
 const HTML_ATTACHMENT_EXTS: &[&str] = &["htm", "html", "shtml", "svg", "xhtml"];
 
+/// Domains that lead to one another, besides those of the protected brands.
+const SAME_OWNER: &[&[&str]] = &[
+    &["discord.com", "discord.gg"],
+    &["facebook.com", "fb.com", "fb.me"],
+    &["linkedin.com", "lnkd.in"],
+    &["notion.com", "notion.so"],
+    &["t.me", "telegram.me", "telegram.org"],
+    &["twitter.com", "x.com"],
+    &["wa.me", "whatsapp.com"],
+    &["zoom.com", "zoom.us"],
+];
+
 /// Aggregated URL & domain facts across HTML anchors, form actions, meta refreshes, and text URLs.
 #[derive(Clone, Debug, Default)]
 pub struct LinkSummary {
-    /// Deduplicated parsed URLs (up to [`MAX_URLS`]).
+    /// Deduplicated parsed URLs (the first [`MAX_URLS`]; the facts below cover all).
     pub urls: Vec<ParsedUrl>,
     /// Unique registrable target domains across all URLs.
     pub unique_domains: Vec<String>,
     /// First anchor `(claimed_domain, actual_registrable)` mismatch detected.
     pub first_mismatch: Option<(String, String)>,
-    /// First bare IP URL host.
+    /// First bare public IP URL host.
     pub first_ip_host: Option<String>,
-    /// First Punycode URL host.
+    /// First Punycode URL host that can be taken for a Latin one.
     pub first_punycode_host: Option<String>,
     /// Whether any URL used `user@host` userinfo spoofing.
     pub has_userinfo: bool,
     /// First URL shortener host.
     pub first_shortener: Option<String>,
-    /// First free cloud host on a login/verify path.
+    /// First free cloud host, other than the sender's own, on a login/verify path.
     pub first_free_login_host: Option<String>,
     /// First external link visually mimicking the sender domain or a protected brand.
     pub first_lookalike_link: Option<(String, String)>,
@@ -56,104 +70,141 @@ pub struct LinkSummary {
     pub links_outside_sender: usize,
 }
 
-/// Collect and cross-check all hyperlinks in a message against the sender identity.
+/// Collect and cross-check all hyperlinks in a message against the sender identity. `shown` is the copy
+/// the reader displays; `raw` adds what sanitizing removed.
 pub fn summarize_links(
     sender: &ParsedSender,
-    html: Option<&HtmlFacts>,
+    shown: Option<&HtmlFacts>,
+    raw: Option<&HtmlFacts>,
     text: &TextFacts,
 ) -> LinkSummary {
-    let mut out = LinkSummary::default();
-    let mut seen_raw: Vec<String> = Vec::new();
+    let views = [shown, raw];
+    let anchors = views.iter().flatten().flat_map(|html| &html.anchors);
+    let mut out = LinkSummary {
+        first_mismatch: anchors.clone().find_map(broken_claim),
+        ..LinkSummary::default()
+    };
 
-    if let Some(h) = html {
-        for anchor in &h.anchors {
-            if let Some(target) = parse_url(&anchor.href) {
-                if out.first_mismatch.is_none()
-                    && let Some(claimed) = extract_claimed_domain_in_label(&anchor.label)
-                    && !same_brand_or_registrable(&claimed, &target.registrable)
-                {
-                    out.first_mismatch = Some((claimed, target.registrable.clone()));
-                }
-                record_parsed_url(&mut out, &mut seen_raw, &anchor.href, target, sender);
-            }
+    let submitted = raw
+        .into_iter()
+        .flat_map(|html| html.form_actions.iter().chain(&html.meta_refresh_urls));
+    let mut seen = HashSet::new();
+    let mut domains = HashSet::new();
+    let sender_look = DomainLook::new(&sender.registrable);
+    for url in anchors
+        .map(|anchor| &anchor.href)
+        .chain(submitted)
+        .chain(&text.text_urls)
+    {
+        if !seen.insert(url.as_str()) {
+            continue;
         }
-        for url in h.form_actions.iter().chain(&h.meta_refresh_urls) {
-            if let Some(target) = parse_url(url) {
-                record_parsed_url(&mut out, &mut seen_raw, url, target, sender);
+        let Some(link) = parse_link(url) else {
+            continue;
+        };
+        let own = same_owner(&link.registrable, &sender.registrable);
+        if link.is_ip && !is_private_ip(&link.host) {
+            out.first_ip_host.get_or_insert_with(|| link.host.clone());
+        }
+        if link.is_punycode && out.first_punycode_host.is_none() && passes_for_latin(&link.host) {
+            out.first_punycode_host = Some(link.host.clone());
+        }
+        if link.is_shortener {
+            out.first_shortener.get_or_insert_with(|| link.host.clone());
+        }
+        if link.is_free_host && link.has_login_path && !own {
+            out.first_free_login_host
+                .get_or_insert_with(|| link.registrable.clone());
+        }
+        out.has_userinfo |= link.has_userinfo;
+        if own {
+            out.links_to_sender += 1;
+        } else if !sender.registrable.is_empty() {
+            out.links_outside_sender += 1;
+        }
+        // Comparing names is the slow part, and most links of a message share a few domains.
+        if domains.insert(link.registrable.clone()) {
+            if out.first_lookalike_link.is_none() {
+                let look = DomainLook::new(&link.registrable);
+                let imitated = if look.imitates(&sender_look) {
+                    Some(sender.registrable.as_str())
+                } else {
+                    look.imitated_brand()
+                };
+                out.first_lookalike_link =
+                    imitated.map(|name| (link.registrable.clone(), name.to_owned()));
             }
+            out.unique_domains.push(link.registrable.clone());
+        }
+        if out.urls.len() < MAX_URLS {
+            out.urls.push(link);
         }
     }
-
-    for url in &text.text_urls {
-        if let Some(target) = parse_url(url) {
-            record_parsed_url(&mut out, &mut seen_raw, url, target, sender);
-        }
-    }
-
     out
 }
 
-fn record_parsed_url(
-    out: &mut LinkSummary,
-    seen_raw: &mut Vec<String>,
-    raw: &str,
-    parsed: ParsedUrl,
-    sender: &ParsedSender,
-) {
-    if out.urls.len() >= MAX_URLS || seen_raw.iter().any(|s| s == raw) {
-        return;
+/// The domain that a link's text promises and the one the link leads to, where they differ.
+fn broken_claim(anchor: &HtmlAnchor) -> Option<(String, String)> {
+    let claims = claimed_addresses(&anchor.label);
+    if claims.is_empty() {
+        return None;
     }
-    seen_raw.push(raw.to_owned());
-
-    if parsed.is_ip && out.first_ip_host.is_none() {
-        out.first_ip_host = Some(parsed.host.clone());
-    }
-    if parsed.is_punycode && out.first_punycode_host.is_none() {
-        out.first_punycode_host = Some(parsed.host.clone());
-    }
-    if parsed.has_userinfo {
-        out.has_userinfo = true;
-    }
-    if parsed.is_shortener && out.first_shortener.is_none() {
-        out.first_shortener = Some(parsed.host.clone());
-    }
-    if parsed.is_free_host && parsed.has_login_path && out.first_free_login_host.is_none() {
-        out.first_free_login_host = Some(parsed.registrable.clone());
-    }
-
-    if !sender.registrable.is_empty() {
-        if same_brand_or_registrable(&parsed.registrable, &sender.registrable) {
-            out.links_to_sender += 1;
-        } else {
-            out.links_outside_sender += 1;
-            if out.first_lookalike_link.is_none()
-                && is_lookalike_domain(&parsed.registrable, &sender.registrable)
-            {
-                out.first_lookalike_link =
-                    Some((parsed.registrable.clone(), sender.registrable.clone()));
-            }
-        }
-    }
-
-    if out.first_lookalike_link.is_none()
-        && let Some(brand) = detect_link_brand_lookalike(&parsed.registrable)
-    {
-        out.first_lookalike_link = Some((parsed.registrable.clone(), brand.to_owned()));
-    }
-
-    if !out.unique_domains.contains(&parsed.registrable) {
-        out.unique_domains.push(parsed.registrable.clone());
-    }
-    out.urls.push(parsed);
+    let target = parse_link(&anchor.href)?.registrable;
+    // Mailing services and mail filters put their own domain in place of any link, even one written out
+    // in full (`https://github.com/a/b`). There only a brand's front page or sign-in page is worth a warning.
+    let counted = is_opaque_redirector(&target);
+    let claim = claims.into_iter().find(|claim| {
+        !same_owner(&claim.registrable, &target)
+            // A short link names no destination.
+            && !claim.is_shortener
+            && (!counted
+                || ((claim.is_front_page || claim.has_login_path)
+                    && is_brand_domain(&claim.registrable)))
+    })?;
+    Some((claim.registrable, target))
 }
 
-fn same_brand_or_registrable(a: &str, b: &str) -> bool {
-    if a.eq_ignore_ascii_case(b) {
-        return true;
-    }
-    PROTECTED_BRANDS
+/// The addresses a link's text promises: those written out in it, else the bare domains among its words.
+/// Within a sentence, or with a capital letter, such a word can be a company's name (`Fly.io`), so it has
+/// to belong to a protected brand. With both it never counts (`Amazon.com shares fall`).
+fn claimed_addresses(label: &str) -> Vec<ParsedUrl> {
+    let label: String = label.chars().filter(|c| !is_invisible_char(*c)).collect();
+    let written: Vec<ParsedUrl> = extract_urls(&label)
         .iter()
-        .any(|brand| brand.domains.contains(&a) && brand.domains.contains(&b))
+        .filter_map(|url| parse_link(url))
+        .collect();
+    if !written.is_empty() {
+        return written;
+    }
+    let words = || {
+        label
+            .split(|c: char| is_url_delimiter(c) || is_cjk_char(c))
+            .filter(|word| word.chars().any(char::is_alphanumeric))
+    };
+    let sentence =
+        label.chars().any(is_cjk_char) || words().any(|word| parse_bare_url(word).is_none());
+    words()
+        .filter_map(|word| {
+            let address = parse_bare_url(word)?;
+            let claimed = match (sentence, word.chars().any(char::is_uppercase)) {
+                (false, false) => true,
+                (true, true) => false,
+                _ => is_brand_domain(&address.registrable),
+            };
+            claimed.then_some(address)
+        })
+        .collect()
+}
+
+/// True if both domains are the same or have the same known owner.
+fn same_owner(a: &str, b: &str) -> bool {
+    a == b
+        || PROTECTED_BRANDS
+            .iter()
+            .any(|brand| brand.owns(a) && brand.owns(b))
+        || SAME_OWNER
+            .iter()
+            .any(|domains| domains.contains(&a) && domains.contains(&b))
 }
 
 /// Evaluate Track 1 deterministic phishing, malware attachment, and BEC impersonation rules.
@@ -166,22 +217,14 @@ pub fn evaluate_phishing_rules(
     oracle: &dyn CorrespondentOracle,
     alias_unexpected_domain: bool,
 ) -> PhishingAssessment {
-    let mut score: u16 = 0;
+    let mut score: u32 = 0;
     let mut reasons: Vec<(u8, GuardReason)> = Vec::new();
-    let is_known_sender = !sender.address.is_empty()
+    // A proven correspondent imitates nobody. What the message holds is still checked, since accounts
+    // get stolen.
+    let known_sender = !sender.address.is_empty()
+        && msg.auth.proves_author()
         && (oracle.is_trusted_contact(&sender.address)
             || oracle.is_previous_correspondent(&sender.address));
-    let sender_authenticated = match msg.auth.source {
-        MessageSource::DmsgInternal | MessageSource::PqmailExternal => {
-            msg.auth.crypto_signature_verified
-                && !msg.auth.outer_from_mismatch
-                && !msg.auth.resealed_forward
-        }
-        MessageSource::SmtpInbound => {
-            msg.auth.author_pass == Some(true) && msg.auth.dmarc_pass != Some(false)
-        }
-        MessageSource::LegacyLetter => true,
-    };
 
     // 1. Attachment checks (executables & double extensions ALWAYS fire; HTML/SVG exempts inline `cid:` parts).
     check_attachments(msg.attachments, &mut score, &mut reasons);
@@ -223,7 +266,7 @@ pub fn evaluate_phishing_rules(
             let external_action = h.form_actions.iter().any(|act| {
                 parse_url(act).is_some_and(|u| {
                     sender.registrable.is_empty()
-                        || !same_brand_or_registrable(&u.registrable, &sender.registrable)
+                        || !same_owner(&u.registrable, &sender.registrable)
                 })
             });
             if external_action || h.form_actions.is_empty() {
@@ -241,8 +284,10 @@ pub fn evaluate_phishing_rules(
                 GuardReason::new(GuardReasonCode::HtmlMetaRefresh, [] as [&str; 0]),
             ));
         }
+        // Newsletters hide a preview line and the variants for other screens. Hiding more than is shown
+        // has another purpose.
         if h.hidden_elements >= 3
-            && h.hidden_text_bytes >= 64
+            && h.hidden_text_bytes >= h.visible_text.len().max(64)
             && (links.links_outside_sender > 0 || text.credential_hits > 0)
         {
             score += 25;
@@ -254,7 +299,7 @@ pub fn evaluate_phishing_rules(
     }
 
     // 5. Personal correspondent lookalike domain (BEC cousin/homograph attack).
-    if !(is_known_sender && sender_authenticated)
+    if !known_sender
         && !sender.registrable.is_empty()
         && let Some(known_domain) = oracle.find_lookalike_correspondent_domain(&sender.registrable)
     {
@@ -269,7 +314,7 @@ pub fn evaluate_phishing_rules(
     }
 
     // 6. Protected brand impersonation (display name or sender domain lookalike).
-    if let Some((brand_label, actual_dom)) = detect_brand_impersonation(sender) {
+    if !known_sender && let Some((brand_label, actual_dom)) = detect_brand_impersonation(sender) {
         score += 50;
         reasons.push((
             90,
@@ -293,7 +338,7 @@ pub fn evaluate_phishing_rules(
     }
 
     // 8. Display name embeds a different email address than actual sender.
-    if display_name_embeds_other_email(&sender.display_name, &sender.address) {
+    if display_name_embeds_other_email(sender) {
         score += 40;
         reasons.push((
             82,
@@ -319,7 +364,7 @@ pub fn evaluate_phishing_rules(
 
     // 10. Free cloud host login page or URL shortener paired with credential/urgency lures.
     let has_lure = text.credential_hits > 0 || text.urgency_hits > 0;
-    if !(is_known_sender && sender_authenticated) {
+    if !known_sender {
         if let Some(free_host) = &links.first_free_login_host {
             score += if has_lure { 45 } else { 30 };
             reasons.push((
@@ -338,18 +383,16 @@ pub fn evaluate_phishing_rules(
         }
     }
 
-    // 11. Reply-To diverting corporate/non-freemail sender to an unrelated freemail account.
-    if !(is_known_sender && sender_authenticated)
-        && !sender.registrable.is_empty()
-        && !is_freemail_domain(&sender.registrable)
-    {
+    // 11. Reply-To diverting corporate/non-freemail sender to an unrelated freemail account. Invitations
+    // and contact forms do so too, so it takes a lure to warn.
+    if !known_sender && !sender.registrable.is_empty() && !is_freemail_domain(&sender.registrable) {
         for rt in msg.reply_to {
             let parsed_rt = parse_sender(rt);
             if !parsed_rt.registrable.is_empty()
                 && parsed_rt.registrable != sender.registrable
                 && is_freemail_domain(&parsed_rt.registrable)
             {
-                score += if has_lure { 35 } else { 25 };
+                score += if has_lure { 35 } else { 15 };
                 reasons.push((
                     70,
                     GuardReason::new(
@@ -364,6 +407,7 @@ pub fn evaluate_phishing_rules(
 
     // 12. Privacy alias unexpected new domain + external link, attachment, or credential lure.
     if alias_unexpected_domain
+        && !known_sender
         && (!links.urls.is_empty() || !msg.attachments.is_empty() || has_lure)
     {
         let alias_label = msg.rcpt_to.unwrap_or("");
@@ -386,7 +430,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
     if msg.auth.mx_dnsbl_hits > 0 {
-        score += u16::from(msg.auth.mx_dnsbl_hits.min(3)) * 20;
+        score += u32::from(msg.auth.mx_dnsbl_hits.min(3)) * 20;
         reasons.push((
             72,
             GuardReason::new(GuardReasonCode::MxBlocklistHit, [] as [&str; 0]),
@@ -427,7 +471,7 @@ pub fn evaluate_phishing_rules(
 
 fn check_attachments(
     attachments: &[AttachmentMeta<'_>],
-    score: &mut u16,
+    score: &mut u32,
     reasons: &mut Vec<(u8, GuardReason)>,
 ) {
     for att in attachments {
@@ -489,17 +533,21 @@ fn check_attachments(
     }
 }
 
-fn display_name_embeds_other_email(display_name: &str, actual_address: &str) -> bool {
-    if display_name.is_empty() || !display_name.contains('@') {
-        return false;
-    }
-    display_name
-        .split(|c: char| c.is_whitespace() || "<>()[]\",;:'".contains(c))
-        .any(|tok| {
-            let clean = tok.trim_matches(['.', '@']).to_ascii_lowercase();
-            clean.contains('@')
-                && registrable_domain(clean.rsplit_once('@').map_or("", |(_, d)| d)).contains('.')
-                && clean != actual_address
+/// True if the display name shows an address at another domain than the sender's, or of another person
+/// at the same public mail service.
+fn display_name_embeds_other_email(sender: &ParsedSender) -> bool {
+    sender
+        .display_name
+        .split(|c: char| is_url_delimiter(c) || is_cjk_char(c) || matches!(c, ',' | ';' | ':'))
+        .any(|token| {
+            let shown = token.trim_matches(['.', '@']).to_ascii_lowercase();
+            let Some((_, domain)) = shown.rsplit_once('@') else {
+                return false;
+            };
+            let domain = registrable_domain(domain);
+            domain.contains('.')
+                && shown != sender.address
+                && (domain != sender.registrable || is_freemail_domain(&domain))
         })
 }
 

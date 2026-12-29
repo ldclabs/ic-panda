@@ -1,8 +1,7 @@
 //! Full-text NFKC scanner, URL extraction, anti-truncation Markdown-safe tokenization,
 //! mixed-script confusable detection, and multilingual lure counters.
 
-use crate::links::MAX_URLS;
-use crate::skeleton::is_invisible_char;
+use crate::skeleton::{is_invisible_char, is_latin_twin};
 use icu_normalizer::ComposingNormalizerBorrowed;
 
 /// Maximum subject bytes scanned.
@@ -100,7 +99,7 @@ pub struct TextFacts {
     pub text_urls: Vec<String>,
     /// Invisible / zero-width characters counted across subject and body.
     pub invisible_chars: u16,
-    /// Words mixing Latin with Cyrillic or Greek characters in the same word.
+    /// Latin words with Cyrillic or Greek lookalikes among their letters.
     pub mixed_script_words: u16,
     /// Mathematical / fullwidth styled lookalike letters (`U+1D400..=U+1D7FF`, `U+FF21..=U+FF5A`).
     pub styled_letters: u16,
@@ -120,12 +119,15 @@ pub struct TextFacts {
 
 /// Analyze subject and visible body text in full (immune to `-- ` line truncation and `|` Markdown table stripping).
 pub fn analyze_text(subject: &str, body: &str) -> TextFacts {
+    let mut facts = TextFacts {
+        // A link below the scanned part is still there to follow.
+        text_urls: extract_urls(subject),
+        ..TextFacts::default()
+    };
+    facts.text_urls.extend(extract_urls(body));
+
     let subj = truncate_utf8(subject, MAX_SUBJECT_BYTES);
     let body = truncate_utf8(body, MAX_BODY_BYTES);
-
-    let mut facts = TextFacts::default();
-    extract_urls_from_text(subj, &mut facts.text_urls);
-    extract_urls_from_text(body, &mut facts.text_urls);
 
     let mut letters = 0u32;
     let mut upper = 0u32;
@@ -154,14 +156,16 @@ pub fn analyze_text(subject: &str, body: &str) -> TextFacts {
         0.0
     };
 
-    let normalizer = ComposingNormalizerBorrowed::new_nfkc();
-    let norm_subj = strip_invisible(&normalizer.normalize(subj)).to_lowercase();
-    let norm_body = strip_invisible(&normalizer.normalize(body)).to_lowercase();
+    let clean_subj = normalize(subj);
+    let clean_body = normalize(body);
+    facts.mixed_script_words =
+        count_homograph_words(&clean_subj).saturating_add(count_homograph_words(&clean_body));
+    let norm_subj = clean_subj.to_lowercase();
+    let norm_body = clean_body.to_lowercase();
 
     let combined_norm = format!("{norm_subj}\n{norm_body}");
     facts.urgency_hits = count_phrase_hits(&combined_norm, URGENCY_PHRASES);
     facts.credential_hits = count_phrase_hits(&combined_norm, CREDENTIAL_PHRASES);
-    facts.mixed_script_words = count_mixed_script_words(&combined_norm);
 
     let mut dmg_slots = Vec::with_capacity(256);
     let mut online_tokens = Vec::with_capacity(64);
@@ -351,10 +355,16 @@ fn push_slot(slots: &mut Vec<u32>, prefix: &str, token: &str) {
     slots.push(fnv32_mix(&buf) & ((DMG_SLOTS as u32) - 1));
 }
 
-fn extract_urls_from_text(text: &str, out: &mut Vec<String>) {
+/// Every HTTP(S) and `www.` address written out in `text`, in order.
+pub(crate) fn extract_urls(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
+    let mut out = Vec::new();
     let mut i = 0usize;
-    while i < bytes.len() && out.len() < MAX_URLS {
+    while let Some(skip) = bytes[i..]
+        .iter()
+        .position(|b| matches!(b, b'h' | b'H' | b'w' | b'W'))
+    {
+        i += skip;
         let rest = &text[i..];
         let prev_byte = (i > 0).then(|| bytes[i - 1]);
         let prefix_len = if (starts_ignore_case(rest, "https://")
@@ -373,7 +383,7 @@ fn extract_urls_from_text(text: &str, out: &mut Vec<String>) {
         {
             4
         } else {
-            i += rest.chars().next().map_or(1, char::len_utf8);
+            i += 1;
             continue;
         };
 
@@ -402,14 +412,15 @@ fn extract_urls_from_text(text: &str, out: &mut Vec<String>) {
         }
 
         let candidate = text[i..end].trim_end_matches(['.', ',', ';', ':', '!', '?']);
-        if is_url_token(candidate) && !out.iter().any(|u| u == candidate) {
+        if is_url_token(candidate) {
             out.push(candidate.to_owned());
         }
         i = end.max(after_prefix);
     }
+    out
 }
 
-fn is_url_delimiter(ch: char) -> bool {
+pub(crate) fn is_url_delimiter(ch: char) -> bool {
     ch.is_whitespace()
         || ch.is_control()
         || matches!(
@@ -468,44 +479,51 @@ fn is_email_token(s: &str) -> bool {
     }
 }
 
+/// How many of `phrases` occur, each starting a word: `locked` is not in `unlocked`.
 fn count_phrase_hits(haystack_lower: &str, phrases: &[&str]) -> u16 {
-    let mut hits = 0u16;
-    for &p in phrases {
-        if haystack_lower.contains(p) {
-            hits = hits.saturating_add(1);
-        }
-    }
-    hits
+    let occurs = |phrase: &str| {
+        haystack_lower.match_indices(phrase).any(|(at, _)| {
+            !phrase.as_bytes()[0].is_ascii_alphabetic()
+                || at == 0
+                || !haystack_lower.as_bytes()[at - 1].is_ascii_alphabetic()
+        })
+    };
+    phrases.iter().filter(|phrase| occurs(phrase)).count() as u16
 }
 
-fn count_mixed_script_words(text: &str) -> u16 {
-    let mut mixed = 0u16;
-    for word in text.split(|c: char| !c.is_alphabetic()) {
-        if word.len() < 3 {
-            continue;
-        }
-        let mut has_latin = false;
-        let mut has_cyr_or_greek = false;
-        for ch in word.chars() {
-            let code = ch as u32;
-            if ch.is_ascii_alphabetic() || (0x00C0..=0x024F).contains(&code) {
-                has_latin = true;
-            } else if matches!(ch, 'μ' | 'ω') {
-                // NFKC folds the micro and ohm signs (`µs`, `kΩ`) into Greek letters.
-                continue;
-            } else if (0x0370..=0x03FF).contains(&code) || (0x0400..=0x052F).contains(&code) {
-                has_cyr_or_greek = true;
-            }
-            if has_latin && has_cyr_or_greek {
-                mixed = mixed.saturating_add(1);
-                break;
-            }
-        }
-    }
-    mixed
+/// Count the Latin words of `text`, as [`normalize`] leaves it, in which Cyrillic or Greek letters pose
+/// as Latin ones (`pаypal`). A Latin stem with a Cyrillic ending (`PDFку`), a compound (`СмартTV`) and a
+/// Greek symbol (`TNFα`) are ordinary writing.
+pub(crate) fn count_homograph_words(text: &str) -> u16 {
+    text.split(|c: char| !c.is_alphabetic())
+        .filter(|word| !word.is_ascii() && is_homograph(word))
+        .count()
+        .try_into()
+        .unwrap_or(u16::MAX)
 }
 
-fn is_cjk_char(ch: char) -> bool {
+/// True if a run of twins stands between Latin letters, or opens the word before a lowercase one.
+fn is_homograph(word: &str) -> bool {
+    let mut previous: Option<char> = None;
+    // The letter before the run of twins being read, if any.
+    let mut run: Option<Option<char>> = None;
+    for ch in word.chars() {
+        if is_latin_twin(ch) {
+            run.get_or_insert(previous);
+        } else if let Some(before) = run.take()
+            && match before {
+                Some(before) => before.is_ascii_alphabetic() && ch.is_ascii_alphabetic(),
+                None => ch.is_ascii_lowercase(),
+            }
+        {
+            return true;
+        }
+        previous = Some(ch);
+    }
+    false
+}
+
+pub(crate) fn is_cjk_char(ch: char) -> bool {
     matches!(
         ch as u32,
         0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF
@@ -516,8 +534,13 @@ fn is_styled_lookalike_letter(ch: char) -> bool {
     matches!(ch as u32, 0x1D400..=0x1D7FF | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A)
 }
 
-fn strip_invisible(s: &str) -> String {
-    s.chars().filter(|c| !is_invisible_char(*c)).collect()
+/// `text` in NFKC without invisible characters.
+pub(crate) fn normalize(text: &str) -> String {
+    ComposingNormalizerBorrowed::new_nfkc()
+        .normalize(text)
+        .chars()
+        .filter(|c| !is_invisible_char(*c))
+        .collect()
 }
 
 fn starts_ignore_case(s: &str, prefix: &str) -> bool {

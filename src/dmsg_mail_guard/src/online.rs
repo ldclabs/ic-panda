@@ -4,6 +4,7 @@
 //! All sender addresses, domains, aliases, and tokens are hashed with an account-specific
 //! 128-bit salt. The encrypted state contains no plaintext addresses or words.
 
+use crate::links::is_freemail_domain;
 use crate::text::salted_hash64;
 use crate::types::FeedbackLabel;
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,13 @@ pub const MAX_DOMAINS_PER_ALIAS: usize = 16;
 /// Laplace/Dirichlet virtual prior smoothing constant preventing single-sample log-odds spikes.
 const PRIOR_ALPHA: f64 = 1.5;
 
+/// Votes of each kind it takes before content alone may flag a message. After one spam vote every
+/// ordinary word of that message looks like spam, so until then only senders the user marked count.
+const MIN_VOTES_TO_JUDGE_CONTENT: u32 = 5;
+
+/// Features seen in several spam votes and rarely elsewhere that content alone needs to flag a message.
+const MIN_TELLING_FEATURES: usize = 3;
+
 /// Derive a 128-bit domain-separated hash salt from an account secret or `AccountId` seed.
 pub fn derive_guard_salt(secret_seed: &[u8]) -> [u8; 16] {
     let mut hasher = Sha256::new();
@@ -49,11 +57,12 @@ pub struct SketchFeatures {
     pub weighted_keys: Vec<(u64, u8)>,
     /// Salted hash of exact sender address, if non-empty.
     pub sender_addr_key: Option<u64>,
-    /// Salted hash of sender registrable domain, if non-empty.
+    /// Salted hash of sender registrable domain, unless empty or a public mail service.
     pub sender_domain_key: Option<u64>,
 }
 
 /// Build salted feature keys from normalized sender, external link domains, and message tokens.
+/// A public mail service says nothing about its users, so only their full address counts.
 pub fn build_sketch_features(
     salt: &[u8; 16],
     sender_address: &str,
@@ -75,11 +84,12 @@ pub fn build_sketch_features(
         push_unique(k, 6);
         k
     });
-    let sender_domain_key = (!sender_registrable.is_empty()).then(|| {
-        let k = salted_hash64(salt, "from_dom", sender_registrable);
-        push_unique(k, 4);
-        k
-    });
+    let sender_domain_key =
+        (!sender_registrable.is_empty() && !is_freemail_domain(sender_registrable)).then(|| {
+            let k = salted_hash64(salt, "from_dom", sender_registrable);
+            push_unique(k, 4);
+            k
+        });
 
     for dom in link_domains.iter().take(8) {
         if !dom.is_empty() {
@@ -304,6 +314,7 @@ impl MailGuardStateV1 {
         let mut weighted_llr = 0.0f64;
         let mut weight_sum = 0.0f64;
         let mut matched_features = 0usize;
+        let mut telling_features = 0usize;
         let mut direct_sender_spam = false;
         let mut direct_sender_ham = false;
 
@@ -335,6 +346,9 @@ impl MailGuardStateV1 {
             weighted_llr += wf * llr;
             weight_sum += wf;
             matched_features += 1;
+            if fc.spam >= 2 && p_raw >= 0.8 {
+                telling_features += 1;
+            }
         }
 
         if matched_features == 0
@@ -350,10 +364,11 @@ impl MailGuardStateV1 {
         let prob = 1.0 / (1.0 + (-logit).exp());
         let bps = (prob * 10_000.0).round().clamp(0.0, 10_000.0) as u16;
 
+        let content_tells = !protected
+            && self.total_spam.min(self.total_ham) >= MIN_VOTES_TO_JUDGE_CONTENT
+            && telling_features >= MIN_TELLING_FEATURES;
         let flagged = !direct_sender_ham
-            && self.total_spam > 0
-            && (!protected || direct_sender_spam)
-            && ((direct_sender_spam && bps >= 7_200) || (matched_features >= 3 && bps >= 8_400));
+            && ((direct_sender_spam && bps >= 7_200) || (content_tells && bps >= 8_400));
         Some((bps, flagged))
     }
 

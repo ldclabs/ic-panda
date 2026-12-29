@@ -43,6 +43,11 @@ data class PartitionedEmails(
     val displayed: List<EmailSummary>,
 )
 
+/**
+ * Rows in the order shown: ordinary mail first, then suspected spam in a group of its own. While that
+ * group is collapsed, its open and chosen rows stay in view among the others. Once it is open every row
+ * keeps its place, so choosing one does not move it away from the finger.
+ */
 fun partitionSuspectedSpam(
     items: List<EmailSummary>,
     foldActive: Boolean,
@@ -53,9 +58,10 @@ fun partitionSuspectedSpam(
     if (!foldActive) {
         return PartitionedEmails(primary = items, folded = emptyList(), expandSpam = false, displayed = items)
     }
-    val primary = items.filter { !it.isSuspectedSpam || it.emailId == selectedId || it.emailId in selection }
-    val folded = items.filter { it.isSuspectedSpam && it.emailId != selectedId && it.emailId !in selection }
-    val expandSpam = showSuspectedSpam || primary.isEmpty()
+    val expandSpam = showSuspectedSpam || items.all { it.isSuspectedSpam }
+    val (folded, primary) = items.partition {
+        it.isSuspectedSpam && (expandSpam || (it.emailId != selectedId && it.emailId !in selection))
+    }
     val displayed = if (expandSpam) primary + folded else primary
     return PartitionedEmails(primary = primary, folded = folded, expandSpam = expandSpam, displayed = displayed)
 }

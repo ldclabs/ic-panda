@@ -26,6 +26,7 @@ use operations::outbox;
 pub mod pqmail;
 mod thread;
 
+pub(crate) use guard::MAIL_GUARD_STAGED;
 pub use guard::{MAIL_GUARD_KIND, mail_guard_object};
 pub use lanes::{MailPass, run_mail};
 pub use mime::{

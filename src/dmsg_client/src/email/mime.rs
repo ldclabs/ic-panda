@@ -1220,7 +1220,7 @@ pub fn detect_spoof_warnings(
         // The real address beside another one does not make the other one true.
         let names_another = display
             .to_ascii_lowercase()
-            .split(|c: char| c.is_whitespace() || "<>()[]\",;:'".contains(c))
+            .split(|c: char| c.is_whitespace() || "<>()[]\",;:'（）【】《》，；：、".contains(c))
             .any(|word| word.contains('@') && word.trim_matches(['.', '@']) != parsed_addr);
         if names_another {
             warnings.push(EmailSpoofWarning::DisplayNameMismatch {
@@ -1386,6 +1386,7 @@ mod tests {
         assert!(warned("ceo@bank.example <eve@evil.example>"));
         assert!(!warned("eve@evil.example <eve@evil.example>"));
         assert!(!warned("Eve <eve@evil.example>"));
+        assert!(!warned("张三（eve@evil.example） <eve@evil.example>"));
     }
 
     #[test]

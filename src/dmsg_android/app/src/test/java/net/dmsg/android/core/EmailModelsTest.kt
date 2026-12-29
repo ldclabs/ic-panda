@@ -498,11 +498,19 @@ class EmailModelsTest {
             ),
         )
         assertTrue(spam.isSuspectedSpam)
-        val collapsed = partitionSuspectedSpam(listOf(phish, spam, overridden), foldActive = true, showSuspectedSpam = false, selectedId = null, selection = emptySet())
-        assertEquals(listOf(phish.emailId, overridden.emailId), collapsed.displayed.filter { it.selectable }.map { it.emailId })
-        val expanded = partitionSuspectedSpam(listOf(phish, spam), foldActive = true, showSuspectedSpam = true, selectedId = null, selection = emptySet())
-        assertEquals(listOf(phish.emailId, spam.emailId), expanded.displayed.filter { it.selectable }.map { it.emailId })
-        val spamOnly = partitionSuspectedSpam(listOf(spam), foldActive = true, showSuspectedSpam = false, selectedId = null, selection = emptySet())
-        assertEquals(listOf(spam.emailId), spamOnly.displayed.filter { it.selectable }.map { it.emailId })
+        val spam2 = spam.copy(emailId = "5".repeat(64))
+        fun shown(items: List<EmailSummary>, expanded: Boolean, selected: String? = null, chosen: Set<String> = emptySet()) =
+            partitionSuspectedSpam(items, foldActive = true, expanded, selected, chosen).displayed.map { it.emailId }
+
+        // Collapsed, only the open message and the chosen rows stay in view.
+        val mixed = listOf(phish, spam, overridden)
+        assertEquals(listOf(phish.emailId, overridden.emailId), shown(mixed, expanded = false))
+        assertEquals(mixed.map { it.emailId }, shown(mixed, expanded = false, selected = spam.emailId))
+        assertEquals(mixed.map { it.emailId }, shown(mixed, expanded = false, chosen = setOf(spam.emailId)))
+        // Once open, and in a folder of nothing but suspected spam, no row moves.
+        val open = listOf(phish.emailId, overridden.emailId, spam.emailId)
+        assertEquals(open, shown(mixed, expanded = true))
+        assertEquals(open, shown(mixed, expanded = true, selected = spam.emailId, chosen = setOf(spam.emailId)))
+        assertEquals(listOf(spam.emailId, spam2.emailId), shown(listOf(spam, spam2), expanded = false, selected = spam2.emailId))
     }
 }

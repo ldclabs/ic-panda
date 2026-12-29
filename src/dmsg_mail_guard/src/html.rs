@@ -1,14 +1,19 @@
 //! Stateful single-pass O(n) HTML scanner immune to 400-char nested-tag truncation,
 //! `<img alt>` anchor spoofing, entity/control-char scheme obfuscation, and white-on-white hiding.
 
+use crate::skeleton::is_invisible_char;
+
 /// Maximum raw HTML bytes scanned per message.
 pub const MAX_HTML_BYTES: usize = 200_000;
 
 /// Maximum HTML tags inspected per message.
 pub const MAX_HTML_TAGS: usize = 5_000;
 
-/// Maximum anchor links extracted from HTML.
+/// Maximum anchor links extracted from raw HTML.
 pub const MAX_ANCHORS: usize = 200;
+
+/// Maximum open elements whose styling is tracked at once.
+const MAX_OPEN_ELEMENTS: usize = 256;
 
 /// One extracted HTML hyperlink (`<a href>` or `<area href>`) and its accumulated visible label.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,17 +49,76 @@ pub struct HtmlFacts {
     pub remote_images: u16,
     /// Total 0x0 or 1x1 tracking pixels.
     pub tracking_pixels: u16,
-    /// Elements hidden via `hidden`, `display:none`, `visibility:hidden`, `opacity:0`, zero font/line-height, or white-on-white CSS.
+    /// Passages of readable text hidden via `hidden`, `display:none`, `visibility:hidden`, `opacity:0`,
+    /// zero font/line-height, or white-on-white CSS.
     pub hidden_elements: u16,
-    /// Approximate hidden character count inside hidden inline/block elements.
+    /// Bytes of readable text in those passages.
     pub hidden_text_bytes: usize,
     /// Total HTML comment blocks (`<!-- ... -->`).
     pub comments: u16,
 }
 
+/// How much of a document one scan takes in.
+struct Limits {
+    bytes: usize,
+    tags: usize,
+    anchors: usize,
+    label_bytes: usize,
+}
+
+/// An open element and what its styling does to the text inside.
+struct OpenElement {
+    tag: String,
+    look: Look,
+    /// Position of the element at which the hidden passage around this one begins.
+    hidden_since: Option<usize>,
+    /// Whether the hidden passage that begins here was already counted.
+    counted: bool,
+}
+
+/// The styling that can hide text. An element takes it over from the one around it.
+#[derive(Clone, Copy, Default)]
+struct Look {
+    /// Not displayed at all. Nothing inside can undo it.
+    removed: bool,
+    /// Too small to see. Templates do this to a wrapper to drop the gaps between its columns, and
+    /// give the text inside its own size.
+    tiny: bool,
+    /// In lines without height.
+    flat: bool,
+    /// In the color of the background.
+    faded: bool,
+}
+
 /// Scan raw unsanitized HTML in linear `O(n)` time without regex backtracking.
 pub fn scan_html(raw_html: &str) -> HtmlFacts {
-    let slice = truncate_utf8(raw_html, MAX_HTML_BYTES);
+    scan(
+        raw_html,
+        &Limits {
+            bytes: MAX_HTML_BYTES,
+            tags: MAX_HTML_TAGS,
+            anchors: MAX_ANCHORS,
+            label_bytes: 512,
+        },
+    )
+}
+
+/// Scan the sanitized copy of a message, which is what its reader shows. It is read to the end, since a
+/// link placed after any limit would still be there to click.
+pub fn scan_shown_html(shown_html: &str) -> HtmlFacts {
+    scan(
+        shown_html,
+        &Limits {
+            bytes: usize::MAX,
+            tags: usize::MAX,
+            anchors: usize::MAX,
+            label_bytes: usize::MAX,
+        },
+    )
+}
+
+fn scan(html: &str, limits: &Limits) -> HtmlFacts {
+    let slice = truncate_utf8(html, limits.bytes);
     let bytes = slice.as_bytes();
     let mut facts = HtmlFacts {
         visible_text: String::with_capacity(slice.len().min(16_384)),
@@ -67,22 +131,11 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
     let mut in_head = false;
     let mut active_anchor_href: Option<String> = None;
     let mut active_anchor_label = String::new();
-    let mut hidden_depth = 0usize;
-    let mut hidden_stack: Vec<(String, bool)> = Vec::new();
+    let mut open: Vec<OpenElement> = Vec::new();
 
     while i < bytes.len() {
-        // 1. HTML comments `<!-- ... -->`
-        if bytes[i..].starts_with(b"<!--") {
-            facts.comments = facts.comments.saturating_add(1);
-            if let Some(rel_end) = find_subslice(&bytes[i + 4..], b"-->") {
-                i += 4 + rel_end + 3;
-            } else {
-                break;
-            }
-            continue;
-        }
-
-        // 2. If currently skipping `<script>`, `<style>`, `<head>`, `<title>`, `<template>`, or `<noscript>`
+        // 1. If currently skipping `<script>`, `<style>`, `<title>`, or `<template>`. A `<!--` inside
+        // these is ordinary text and does not hide the closing tag.
         if let Some(closing_tag) = skip_until_close {
             if bytes[i] == b'<'
                 && i + 2 < bytes.len()
@@ -98,6 +151,17 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 continue;
             }
             i += 1;
+            continue;
+        }
+
+        // 2. HTML comments `<!-- ... -->`
+        if bytes[i..].starts_with(b"<!--") {
+            facts.comments = facts.comments.saturating_add(1);
+            if let Some(rel_end) = find_subslice(&bytes[i + 4..], b"-->") {
+                i += 4 + rel_end + 3;
+            } else {
+                break;
+            }
             continue;
         }
 
@@ -118,7 +182,7 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 continue;
             }
             tags += 1;
-            if tags > MAX_HTML_TAGS {
+            if tags > limits.tags {
                 break;
             }
 
@@ -134,9 +198,6 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 .unwrap_or(body.len());
             let tag_name = body[..name_len].to_ascii_lowercase();
             let attrs_raw = &body[name_len..];
-            // Only HTML5 void elements self-close; unquoted attributes ending in `/`
-            // (e.g. `<a hidden href=https://example.org/>`) still open a normal container.
-            let is_void = !is_closing && is_void_element(&tag_name);
 
             if is_block_break_tag(&tag_name) && !facts.visible_text.ends_with('\n') {
                 facts.visible_text.push('\n');
@@ -153,7 +214,7 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 if tag_name == "a"
                     && let Some(href) = active_anchor_href.take()
                 {
-                    if facts.anchors.len() < MAX_ANCHORS {
+                    if facts.anchors.len() < limits.anchors {
                         facts.anchors.push(HtmlAnchor {
                             href,
                             label: collapse_whitespace(&active_anchor_label),
@@ -161,14 +222,8 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     }
                     active_anchor_label.clear();
                 }
-                if is_hideable_container(&tag_name)
-                    && let Some(pos) = hidden_stack.iter().rposition(|(t, _)| t == &tag_name)
-                {
-                    for (_, was_hidden) in hidden_stack.drain(pos..) {
-                        if was_hidden {
-                            hidden_depth = hidden_depth.saturating_sub(1);
-                        }
-                    }
+                if let Some(pos) = open.iter().rposition(|element| element.tag == tag_name) {
+                    open.truncate(pos);
                 }
                 continue;
             }
@@ -205,29 +260,26 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 _ => {}
             }
 
-            close_implicit_open_elements(&tag_name, &mut hidden_stack, &mut hidden_depth);
-
-            let is_hidden = has_hidden_styling(attrs_raw);
-            if is_hidden {
-                facts.hidden_elements = facts.hidden_elements.saturating_add(1);
-            }
-            if !is_void && is_hideable_container(&tag_name) {
-                if is_hidden {
-                    hidden_depth += 1;
-                }
-                if hidden_stack.len() < 256 {
-                    hidden_stack.push((tag_name.clone(), is_hidden));
-                } else if is_hidden {
-                    // Depth cap reached; do not leave hidden_depth permanently stuck open.
-                    hidden_depth = hidden_depth.saturating_sub(1);
-                }
+            close_implicit_open_elements(&tag_name, &mut open);
+            if is_hideable_container(&tag_name) && open.len() < MAX_OPEN_ELEMENTS {
+                let (outer, since) = open
+                    .last()
+                    .map(|element| (element.look, element.hidden_since))
+                    .unwrap_or_default();
+                let look = outer.inside(attrs_raw);
+                open.push(OpenElement {
+                    tag: tag_name.clone(),
+                    look,
+                    hidden_since: look.hides_text().then(|| since.unwrap_or(open.len())),
+                    counted: false,
+                });
             }
 
             match tag_name.as_str() {
                 "a" | "area" => {
                     // Flush any unclosed prior `<a>` before starting the new one.
                     if let Some(prev_href) = active_anchor_href.take()
-                        && facts.anchors.len() < MAX_ANCHORS
+                        && facts.anchors.len() < limits.anchors
                     {
                         facts.anchors.push(HtmlAnchor {
                             href: prev_href,
@@ -237,14 +289,14 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     active_anchor_label.clear();
 
                     if let Some(raw_href) = extract_attr(attrs_raw, "href") {
-                        let href = strip_controls(&decode_html_entities(&raw_href));
+                        let href = strip_controls(&decode_html_entities(raw_href));
                         if !href.is_empty() {
                             // An unquoted href often ends in '/'. HTML anchors are not void elements.
                             if tag_name == "area" {
                                 let alt = extract_attr(attrs_raw, "alt")
-                                    .map(|v| decode_html_entities(&v))
+                                    .map(decode_html_entities)
                                     .unwrap_or_default();
-                                if facts.anchors.len() < MAX_ANCHORS {
+                                if facts.anchors.len() < limits.anchors {
                                     facts.anchors.push(HtmlAnchor { href, label: alt });
                                 }
                             } else {
@@ -256,7 +308,7 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 "img" => {
                     facts.images = facts.images.saturating_add(1);
                     if let Some(src) = extract_attr(attrs_raw, "src") {
-                        let decoded_src = strip_controls(&decode_html_entities(&src));
+                        let decoded_src = strip_controls(&decode_html_entities(src));
                         let trimmed_src = decoded_src.trim_start();
                         if starts_ignore_case(trimmed_src, "http://")
                             || starts_ignore_case(trimmed_src, "https://")
@@ -266,23 +318,28 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                     }
                     let w = extract_attr(attrs_raw, "width").unwrap_or_default();
                     let h = extract_attr(attrs_raw, "height").unwrap_or_default();
-                    if is_pixel_dim(&w) || is_pixel_dim(&h) {
+                    if is_pixel_dim(w) || is_pixel_dim(h) {
                         facts.tracking_pixels = facts.tracking_pixels.saturating_add(1);
                     }
                     // Capture `<img alt="..." title="...">` inside visible `<a>...</a>` so image-spoofed URLs are caught.
-                    if hidden_depth == 0
+                    let hidden = open.last().is_some_and(|e| e.hidden_since.is_some());
+                    if !hidden
                         && !in_head
                         && active_anchor_href.is_some()
-                        && active_anchor_label.len() < 512
+                        && active_anchor_label.len() < limits.label_bytes
                     {
                         for attr_name in ["alt", "title"] {
                             if let Some(val) = extract_attr(attrs_raw, attr_name) {
-                                let dec = decode_html_entities(&val);
+                                let dec = decode_html_entities(val);
                                 if !dec.trim().is_empty() {
                                     if !active_anchor_label.is_empty() {
                                         active_anchor_label.push(' ');
                                     }
-                                    push_bounded(&mut active_anchor_label, dec.trim(), 512);
+                                    push_bounded(
+                                        &mut active_anchor_label,
+                                        dec.trim(),
+                                        limits.label_bytes,
+                                    );
                                 }
                             }
                         }
@@ -291,7 +348,7 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 "form" => {
                     facts.forms = facts.forms.saturating_add(1);
                     if let Some(action) = extract_attr(attrs_raw, "action") {
-                        let dec = strip_controls(&decode_html_entities(&action));
+                        let dec = strip_controls(&decode_html_entities(action));
                         if !dec.trim().is_empty() && facts.form_actions.len() < 32 {
                             facts.form_actions.push(dec.trim().to_owned());
                         }
@@ -299,7 +356,7 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 }
                 "input" => {
                     if let Some(ty) = extract_attr(attrs_raw, "type")
-                        && decode_html_entities(&ty)
+                        && decode_html_entities(ty)
                             .trim()
                             .eq_ignore_ascii_case("password")
                     {
@@ -308,13 +365,13 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
                 }
                 "meta" => {
                     if let Some(equiv) = extract_attr(attrs_raw, "http-equiv")
-                        && decode_html_entities(&equiv)
+                        && decode_html_entities(equiv)
                             .trim()
                             .eq_ignore_ascii_case("refresh")
                     {
                         facts.meta_refreshes = facts.meta_refreshes.saturating_add(1);
                         if let Some(content) = extract_attr(attrs_raw, "content") {
-                            let dec = strip_controls(&decode_html_entities(&content));
+                            let dec = strip_controls(&decode_html_entities(content));
                             if let Some(url) = extract_meta_refresh_url(&dec)
                                 && facts.meta_refresh_urls.len() < 16
                             {
@@ -340,19 +397,24 @@ pub fn scan_html(raw_html: &str) -> HtmlFacts {
             continue;
         }
         let decoded = decode_html_entities(raw_text);
-        if hidden_depth > 0 {
-            facts.hidden_text_bytes = facts.hidden_text_bytes.saturating_add(decoded.trim().len());
+        if let Some(since) = open.last().and_then(|element| element.hidden_since) {
+            let readable: String = decoded.chars().filter(|c| !is_invisible_char(*c)).collect();
+            let readable = collapse_whitespace(&readable);
+            facts.hidden_text_bytes = facts.hidden_text_bytes.saturating_add(readable.len());
+            if !readable.is_empty() && !std::mem::replace(&mut open[since].counted, true) {
+                facts.hidden_elements = facts.hidden_elements.saturating_add(1);
+            }
         } else {
             facts.visible_text.push_str(&decoded);
-            if active_anchor_href.is_some() && active_anchor_label.len() < 512 {
-                push_bounded(&mut active_anchor_label, &decoded, 512);
+            if active_anchor_href.is_some() && active_anchor_label.len() < limits.label_bytes {
+                push_bounded(&mut active_anchor_label, &decoded, limits.label_bytes);
             }
         }
     }
 
     // Flush trailing unclosed `<a href>` if attacker omitted `</a>`.
     if let Some(href) = active_anchor_href.take()
-        && facts.anchors.len() < MAX_ANCHORS
+        && facts.anchors.len() < limits.anchors
     {
         facts.anchors.push(HtmlAnchor {
             href,
@@ -416,7 +478,7 @@ pub fn decode_html_entities(input: &str) -> String {
                     continue;
                 }
             }
-        } else if let Some(semi) = rest.bytes().take(12).position(|b| b == b';') {
+        } else if let Some(semi) = rest.bytes().take(16).position(|b| b == b';') {
             let name = &rest[..semi];
             if let Some(repl) = named_entity(name) {
                 out.push_str(repl);
@@ -456,16 +518,22 @@ fn named_entity(name: &str) -> Option<&'static str> {
         "rdquo" => "”",
         "zwj" => "\u{200D}",
         "zwnj" => "\u{200C}",
+        "lrm" => "\u{200E}",
+        "rlm" => "\u{200F}",
         "shy" => "\u{00AD}",
+        "ZeroWidthSpace" => "\u{200B}",
+        "NoBreak" => "\u{2060}",
+        "af" | "ApplyFunction" => "\u{2061}",
+        "it" | "InvisibleTimes" => "\u{2062}",
+        "ic" | "InvisibleComma" => "\u{2063}",
         _ => return None,
     })
 }
 
-fn find_tag_end(bytes: &[u8], mut idx: usize) -> usize {
-    let limit = (idx + 8192).min(bytes.len());
+/// The `>` that ends a tag, or the end of the input. A quoted value may hold any other.
+fn find_tag_end(bytes: &[u8], start: usize) -> usize {
     let mut quote: u8 = 0;
-    while idx < limit {
-        let b = bytes[idx];
+    for (idx, &b) in bytes.iter().enumerate().skip(start) {
         if quote != 0 {
             if b == quote {
                 quote = 0;
@@ -475,15 +543,11 @@ fn find_tag_end(bytes: &[u8], mut idx: usize) -> usize {
         } else if b == b'>' {
             return idx;
         }
-        idx += 1;
     }
-    bytes[idx..]
-        .iter()
-        .position(|&b| b == b'>')
-        .map_or(bytes.len(), |p| idx + p)
+    bytes.len()
 }
 
-fn extract_attr(attrs: &str, target_name: &str) -> Option<String> {
+fn extract_attr<'a>(attrs: &'a str, target_name: &str) -> Option<&'a str> {
     let bytes = attrs.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -536,49 +600,54 @@ fn extract_attr(attrs: &str, target_name: &str) -> Option<String> {
             ""
         };
         if name.eq_ignore_ascii_case(target_name) {
-            return Some(value.to_owned());
+            return Some(value);
         }
     }
     None
 }
 
-fn has_hidden_styling(attrs: &str) -> bool {
-    // Standalone `hidden` boolean attribute
-    if extract_attr(attrs, "hidden").is_some() {
-        return true;
+impl Look {
+    fn hides_text(self) -> bool {
+        self.removed || self.tiny || self.flat || self.faded
     }
-    let Some(raw_style) = extract_attr(attrs, "style") else {
-        return false;
-    };
-    let style: String = decode_html_entities(&raw_style)
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    if matches!(extract_css_prop(&style, "display"), Some("none"))
-        || matches!(extract_css_prop(&style, "visibility"), Some("hidden"))
-        || extract_css_prop(&style, "opacity").is_some_and(is_css_zero)
-        || extract_css_prop(&style, "font-size").is_some_and(is_css_zero_or_1px)
-        || extract_css_prop(&style, "line-height").is_some_and(is_css_zero)
-        || extract_css_prop(&style, "max-height").is_some_and(is_css_zero)
-    {
-        return true;
-    }
-    // White-on-white / identical foreground and background text hiding
-    let fg = extract_css_prop(&style, "color");
-    let bg = extract_css_prop(&style, "background-color")
-        .or_else(|| extract_css_prop(&style, "background"));
-    if let Some(fg_val) = fg {
-        if fg_val == "transparent" || fg_val == "rgba(0,0,0,0)" {
-            return true;
+
+    /// The look inside an element with these attributes, given the look around it.
+    fn inside(mut self, attrs: &str) -> Self {
+        self.removed |= extract_attr(attrs, "hidden").is_some();
+        if self.faded && extract_attr(attrs, "bgcolor").is_some() {
+            self.faded = false;
         }
-        if let Some(bg_val) = bg
-            && normalize_color(fg_val) == normalize_color(bg_val)
-        {
-            return true;
+        let Some(style) = extract_attr(attrs, "style") else {
+            return self;
+        };
+        let style: String = decode_html_entities(style)
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        let (mut ink, mut paper) = (None, None);
+        for declaration in style.split(';') {
+            let Some((property, value)) = declaration.split_once(':') else {
+                continue;
+            };
+            let value = value.trim_end_matches("!important");
+            match property {
+                "display" => self.removed |= value == "none",
+                "visibility" => self.removed |= value == "hidden",
+                "opacity" | "max-height" => self.removed |= is_css_zero(value),
+                "font-size" => self.tiny = is_css_zero_or_1px(value),
+                "line-height" => self.flat = is_css_zero(value),
+                "color" => ink = Some(value),
+                "background" | "background-color" => paper = Some(value),
+                _ => {}
+            }
         }
+        if ink.is_some() || paper.is_some() {
+            self.faded = matches!(ink, Some("transparent" | "rgba(0,0,0,0)"))
+                || (ink.is_some() && ink.map(normalize_color) == paper.map(normalize_color));
+        }
+        self
     }
-    false
 }
 
 fn is_css_zero(val: &str) -> bool {
@@ -590,17 +659,6 @@ fn is_css_zero(val: &str) -> bool {
 
 fn is_css_zero_or_1px(val: &str) -> bool {
     is_css_zero(val) || matches!(val, "1px" | "0.5px")
-}
-
-fn extract_css_prop<'a>(compact_style: &'a str, prop: &str) -> Option<&'a str> {
-    for decl in compact_style.split(';') {
-        if let Some((k, v)) = decl.split_once(':')
-            && k == prop
-        {
-            return Some(v.trim_end_matches("!important"));
-        }
-    }
-    None
 }
 
 fn normalize_color(c: &str) -> &str {
@@ -678,38 +736,47 @@ fn is_hideable_container(tag: &str) -> bool {
         )
 }
 
-fn close_implicit_open_elements(
-    opening_tag: &str,
-    hidden_stack: &mut Vec<(String, bool)>,
-    hidden_depth: &mut usize,
-) {
+fn close_implicit_open_elements(opening_tag: &str, open: &mut Vec<OpenElement>) {
+    // Opening any of these ends a paragraph, so none has an open one above it.
+    const BLOCKS: &[&str] = &[
+        "div",
+        "table",
+        "td",
+        "th",
+        "ul",
+        "ol",
+        "dl",
+        "blockquote",
+        "pre",
+        "section",
+        "article",
+        "header",
+        "footer",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+    ];
     let (targets, scopes): (&[&str], &[&str]) = match opening_tag {
-        "p" | "div" | "table" | "ul" | "ol" | "dl" | "blockquote" | "pre" | "section"
-        | "article" | "header" | "footer" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
-            (&["p"], &["td", "th", "table", "section", "article"])
-        }
         "li" => (&["li"], &["ul", "ol"]),
         "td" | "th" => (&["td", "th"], &["tr", "table"]),
         "tr" => (&["td", "th", "tr"], &["thead", "tbody", "tfoot", "table"]),
         "dt" | "dd" => (&["dt", "dd"], &["dl"]),
+        tag if tag == "p" || BLOCKS.contains(&tag) => (&["p"], BLOCKS),
         _ => return,
     };
 
-    let mut pop_from = None;
-    for (idx, (t, _)) in hidden_stack.iter().enumerate().rev() {
-        if scopes.contains(&t.as_str()) {
-            break;
-        }
-        if targets.contains(&t.as_str()) {
-            pop_from = Some(idx);
-        }
-    }
-    if let Some(pos) = pop_from {
-        for (_, was_hidden) in hidden_stack.drain(pos..) {
-            if was_hidden {
-                *hidden_depth = hidden_depth.saturating_sub(1);
-            }
-        }
+    let end = open
+        .iter()
+        .rposition(|element| scopes.contains(&element.tag.as_str()))
+        .map_or(0, |scope| scope + 1);
+    if let Some(first) = open[end..]
+        .iter()
+        .position(|element| targets.contains(&element.tag.as_str()))
+    {
+        open.truncate(end + first);
     }
 }
 

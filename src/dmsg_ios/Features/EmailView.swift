@@ -229,6 +229,9 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     }
     var replyFrom: String { outgoing ? from : rcptTo ?? "" }
 
+    /// Rows in the order shown: ordinary mail first, then suspected spam in a group of its own. While
+    /// that group is collapsed, its open and chosen rows stay in view among the others. Once it is open
+    /// every row keeps its place, so choosing one does not move it away from the finger.
     static func partitionSuspectedSpam(
         _ items: [EmailSummaryData],
         foldActive: Bool,
@@ -237,14 +240,14 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         chosenIds: Set<String>
     ) -> (primary: [EmailSummaryData], folded: [EmailSummaryData], displayed: [EmailSummaryData]) {
         guard foldActive else { return (items, [], items) }
-        let primary = items.filter {
-            !$0.isSuspectedSpam || selectedRoute == "email:\($0.emailId)" || chosenIds.contains($0.id)
+        let open = expanded || items.allSatisfy(\.isSuspectedSpam)
+        func folds(_ item: EmailSummaryData) -> Bool {
+            item.isSuspectedSpam
+                && (open || (selectedRoute != "email:\(item.emailId)" && !chosenIds.contains(item.id)))
         }
-        let folded = items.filter {
-            $0.isSuspectedSpam && selectedRoute != "email:\($0.emailId)" && !chosenIds.contains($0.id)
-        }
-        let displayed = (expanded || primary.isEmpty) ? (primary + folded) : primary
-        return (primary, folded, displayed)
+        let primary = items.filter { !folds($0) }
+        let folded = items.filter(folds)
+        return (primary, folded, open ? primary + folded : primary)
     }
 
     var displaySender: String {

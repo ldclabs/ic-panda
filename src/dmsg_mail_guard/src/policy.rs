@@ -1,7 +1,7 @@
 //! Policy fusion engine combining Track 1 deterministic phishing rules, the Domain-Self-Consistent
 //! Transactional Guardrail, Correspondent trust, CRDT online learning, and optional `DMG1` priors.
 
-use crate::html::{HtmlFacts, scan_html};
+use crate::html::{HtmlFacts, scan_html, scan_shown_html};
 use crate::links::{
     ParsedSender, is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, parse_sender,
 };
@@ -9,7 +9,7 @@ use crate::model::DmgModel;
 use crate::online::{MailGuardStateV1, SketchFeatures, build_sketch_features};
 use crate::rules::{LinkSummary, evaluate_phishing_rules, summarize_links};
 use crate::skeleton::is_bait_domain;
-use crate::text::{TextFacts, analyze_text};
+use crate::text::{TextFacts, analyze_text, count_homograph_words, normalize};
 use crate::types::{
     CorrespondentOracle, ENGINE_REV, FeedbackLabel, GuardMessage, GuardReason, GuardReasonCode,
     GuardVerdict, MessageSource, PhishingAssessment, RiskLevel, SpamAssessment, VERDICT_VERSION,
@@ -41,19 +41,25 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
     };
 
     let html = inferred_html.map(scan_html);
-    let visible_body = match &html {
-        Some(h) if !h.visible_text.is_empty() => {
-            if msg.text.trim().is_empty() || inferred_html == Some(msg.text) {
-                std::borrow::Cow::Borrowed(h.visible_text.as_str())
-            } else {
-                std::borrow::Cow::Owned(format!("{}\n{}", h.visible_text, msg.text))
-            }
-        }
-        _ => std::borrow::Cow::Borrowed(msg.text),
+    let shown = msg.shown_html.map(scan_shown_html);
+    // The reader drops the sender's styles, so its copy decides what is visible.
+    let visible = shown
+        .as_ref()
+        .or(html.as_ref())
+        .map_or("", |facts| facts.visible_text.as_str());
+    let visible_body = if visible.is_empty() {
+        std::borrow::Cow::Borrowed(msg.text)
+    } else if msg.text.trim().is_empty() || inferred_html == Some(msg.text) {
+        std::borrow::Cow::Borrowed(visible)
+    } else {
+        std::borrow::Cow::Owned(format!("{visible}\n{}", msg.text))
     };
 
-    let text = analyze_text(msg.subject, &visible_body);
-    let links = summarize_links(&sender, html.as_ref(), &text);
+    let mut text = analyze_text(msg.subject, &visible_body);
+    text.mixed_script_words = text
+        .mixed_script_words
+        .saturating_add(count_homograph_words(&normalize(&sender.display_name)));
+    let links = summarize_links(&sender, shown.as_ref(), html.as_ref(), &text);
 
     ExtractedMessage {
         sender,
@@ -178,17 +184,7 @@ fn evaluate_spam_track(
     }
 
     let sender = &extracted.sender;
-    let sender_authenticated = match msg.auth.source {
-        MessageSource::DmsgInternal | MessageSource::PqmailExternal => {
-            msg.auth.crypto_signature_verified
-                && !msg.auth.outer_from_mismatch
-                && !msg.auth.resealed_forward
-        }
-        MessageSource::SmtpInbound => {
-            msg.auth.author_pass == Some(true) && msg.auth.dmarc_pass != Some(false)
-        }
-        MessageSource::LegacyLetter => true,
-    };
+    let sender_authenticated = msg.auth.proves_author();
 
     // 2. Trusted contact or previous SentMeta correspondent (when authenticated): exempt from spam flagging!
     let is_known_peer = !sender.address.is_empty()

@@ -1,7 +1,7 @@
 use dmsg_mail_guard::{
     AttachmentMeta, CorrespondentOracle, EmptyOracle, GuardMessage, GuardReasonCode, MailGuard,
     MailGuardStateV1, MessageSource, RiskLevel, TransportAuth, derive_guard_salt,
-    is_lookalike_domain,
+    is_lookalike_domain, text::analyze_text,
 };
 
 struct SampleContacts {
@@ -422,4 +422,307 @@ fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
             .iter()
             .any(|r| r.code == GuardReasonCode::HtmlAttachment)
     );
+}
+
+fn proven() -> TransportAuth {
+    TransportAuth {
+        source: MessageSource::SmtpInbound,
+        dmarc_pass: Some(true),
+        author_pass: Some(true),
+        ..TransportAuth::default()
+    }
+}
+
+/// The parameters of the reason `code`, if the message gives it.
+fn reason(
+    msg: &GuardMessage<'_>,
+    oracle: &dyn CorrespondentOracle,
+    code: GuardReasonCode,
+) -> Option<Vec<String>> {
+    MailGuard::new()
+        .evaluate(msg, oracle, None, None)
+        .phishing
+        .reasons
+        .into_iter()
+        .find(|r| r.code == code)
+        .map(|r| r.params)
+}
+
+/// The domain that a link to `target` wrongly promises with its text.
+fn false_claim(label: &str, target: &str) -> Option<String> {
+    let html = format!(r#"<a href="{target}">{label}</a>"#);
+    let msg = GuardMessage {
+        from: "news@letter.org",
+        raw_html: Some(&html),
+        ..GuardMessage::default()
+    };
+    reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).map(|p| p[0].clone())
+}
+
+#[test]
+fn link_text_promises_a_destination_only_as_an_address() {
+    let target = "https://click.letter.org/c/1";
+    for label in [
+        "Monday.com launches AI agents (3 minute read)",
+        "ASP.NET Core 9 released",
+        "How we moved from Heroku.com to Fly.io",
+        "Amazon.com shares fall after earnings",
+        "Fly.io",
+        "Visit mybank.com",
+        "jane@acme.com",
+        "https://letter.org，立即查看",
+        "letter.org。",
+    ] {
+        assert_eq!(false_claim(label, target), None, "{label}");
+    }
+    for (label, claimed) in [
+        ("https://mybank.com/login", "mybank.com"),
+        ("mybank.com", "mybank.com"),
+        ("→ mybank.com/login", "mybank.com"),
+        ("https://paypal.com，立即登录", "paypal.com"),
+        ("请访问https://paypal.com登录", "paypal.com"),
+        ("https://pay\u{200b}pal.com", "paypal.com"),
+        ("PayPal.com", "paypal.com"),
+        ("Log in at paypal.com", "paypal.com"),
+    ] {
+        assert_eq!(
+            false_claim(label, target).as_deref(),
+            Some(claimed),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn rewritten_and_tracked_links_are_judged_by_where_they_lead() {
+    let tracked = "https://u123.ct.sendgrid.net/ls/click?upn=u001.abc";
+    for target in [
+        "https://www.google.com/url?q=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;sa=D&amp;source=calendar",
+        "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;data=05",
+        "https://urldefense.com/v3/__https://app.newstartup.io/verify__;!!abc$",
+        "https://x1.r.us-east-1.awstrack.me/L0/https:%2F%2Fapp.newstartup.io%2Fverify/1/0100",
+        "https://l.facebook.com/l.php?u=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;h=AT0",
+        "https://t.co/abc",
+        tracked,
+    ] {
+        assert_eq!(
+            false_claim("https://app.newstartup.io/verify", target),
+            None,
+            "{target}"
+        );
+    }
+    // An address written out in full is replaced like any other link.
+    let filtered = "https://urldefense.proofpoint.com/v2/url?u=https-3A__github.com_foo&amp;d=Dw";
+    for label in [
+        "https://www.youtube.com/watch?v=abc",
+        "https://github.com/foo/bar",
+        "github.com/foo/bar",
+    ] {
+        assert_eq!(false_claim(label, tracked), None, "{label}");
+        assert_eq!(false_claim(label, filtered), None, "{label}");
+    }
+    // What a brand's customers publish on its servers is not the brand's own.
+    for (label, target) in [
+        (
+            "https://accounts.google.com/signin",
+            "https://sites.google.com/view/x",
+        ),
+        (
+            "https://login.microsoftonline.com",
+            "https://x-my.sharepoint.com/personal/x",
+        ),
+        (
+            "https://portal.azure.com",
+            "https://x.eastus.cloudapp.azure.com/",
+        ),
+    ] {
+        assert!(false_claim(label, target).is_some(), "{target}");
+    }
+    // In a quoted reply the rewritten address itself is the text of the link.
+    let quoted = "https://urldefense.com/v3/__https://app.newstartup.io/verify__;!!abc$";
+    assert_eq!(false_claim(quoted, quoted), None);
+    // None of the others covers for a false promise, nor do pages that merely mention the address.
+    for target in [
+        "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fevil.org%2F",
+        "https://www.google.com/url?q=https%3A%2F%2Fevil.org%2F&amp;x=https%3A%2F%2Fpaypal.com",
+        "https://www.google.com/amp/s/evil.org/?x=https://paypal.com",
+        "https://sites.google.com/view/evil?x=https://paypal.com",
+        "https://evil.org/url?q=https://paypal.com",
+        "https://t.co/abc",
+        tracked,
+        filtered,
+    ] {
+        for label in ["https://paypal.com", "https://www.paypal.com/signin"] {
+            assert_eq!(
+                false_claim(label, target).as_deref(),
+                Some("paypal.com"),
+                "{target}"
+            );
+        }
+    }
+}
+
+#[test]
+fn brands_are_matched_by_whole_names_and_never_on_their_own_sites() {
+    let imitates = |from: &str, oracle: &dyn CorrespondentOracle| {
+        let msg = GuardMessage {
+            from,
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        reason(&msg, oracle, GuardReasonCode::BrandImpersonation).is_some()
+    };
+    for from in [
+        "Amazon.es <auto-confirm@amazon.es>",
+        "PayPal <servicio@paypal.es>",
+        "DHL Express <noreply@dhl.it>",
+        "HSBC <alerts@hsbc.co.in>",
+        "Microsoft <no-reply@sharepointonline.com>",
+        "Pineapple Labs <hi@pineapple.dev>",
+        "Applebee's <news@applebees.com>",
+    ] {
+        assert!(!imitates(from, &EmptyOracle), "{from}");
+    }
+    for from in [
+        "Amazon.es <pedido@amazon-es.top>",
+        "PayPal-Service <help@mailer.org>",
+        "Office 365 <it@mailer.org>",
+        "Microsoft365 <it@mailer.org>",
+        "MyApple <id@mailer.org>",
+        "Apple安全中心 <id@mailer.org>",
+        "【微信 支付】通知 <pay@mailer.org>",
+        "Apple Chen <apple.chen@studio.org>",
+    ] {
+        assert!(imitates(from, &EmptyOracle), "{from}");
+    }
+    let friends = SampleContacts {
+        trusted: vec!["apple.chen@studio.org".into()],
+        sent: vec![],
+        domains: vec!["studio.org".into()],
+    };
+    assert!(!imitates("Apple Chen <apple.chen@studio.org>", &friends));
+}
+
+#[test]
+fn an_address_in_the_display_name_belongs_to_the_sender() {
+    let another = |from: &str| {
+        let msg = GuardMessage {
+            from,
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::AddressInDisplayName).is_some()
+    };
+    for from in [
+        "张三（zhangsan@corp.com） <zhangsan@corp.com>",
+        "客服help@corp.com <no-reply@corp.com>",
+        "alice@gmail.com <alice@gmail.com>",
+    ] {
+        assert!(!another(from), "{from}");
+    }
+    for from in [
+        "ceo@corp.com <ceo@mailer.org>",
+        "总经理（ceo@corp.com） <ceo@mailer.org>",
+        "alice@gmail.com <bob@gmail.com>",
+    ] {
+        assert!(another(from), "{from}");
+    }
+}
+
+#[test]
+fn similar_names_of_other_companies_are_not_lookalikes() {
+    for (sender, known) in [
+        ("mail.ru", "gmail.com"),
+        ("outlook.fr", "outlook.com"),
+        ("ucloud.cn", "icloud.com"),
+        ("strike.me", "stripe.com"),
+        ("openapi.com", "openai.com"),
+        ("phase.dev", "chase.com"),
+    ] {
+        assert!(!is_lookalike_domain(sender, known), "{sender}");
+    }
+    for (sender, known) in [
+        ("paypa1.com", "paypal.com"),
+        ("payapl.com", "paypal.com"),
+        ("gooogle.com", "google.com"),
+        ("acrne.com", "acme.com"),
+        ("acme-billing.com", "acme.com"),
+        ("nordicfrelght.io", "nordicfreight.io"),
+        ("nordicfreigt.io", "nordicfreight.io"),
+    ] {
+        assert!(is_lookalike_domain(sender, known), "{sender}");
+    }
+}
+
+#[test]
+fn only_letters_posing_as_latin_ones_are_homographs() {
+    for text in [
+        "Отправил PDFку и SMSки",
+        "в Excelе и VPNом",
+        "СмартTV",
+        "TNFα, αvβ3 and ΔG",
+        "50µs at 4.7kΩ",
+    ] {
+        assert_eq!(analyze_text(text, "").mixed_script_words, 0, "{text}");
+    }
+    for text in ["sign in to pаypal", "gооgle", "Аpple"] {
+        assert_eq!(analyze_text(text, "").mixed_script_words, 1, "{text}");
+    }
+    let msg = GuardMessage {
+        from: "Pаypal <help@mailer.org>",
+        ..GuardMessage::default()
+    };
+    assert!(reason(&msg, &EmptyOracle, GuardReasonCode::MixedScriptHomograph).is_some());
+
+    // An internationalized domain is suspect only if it can be taken for a Latin one.
+    let link = |url: &str| {
+        let msg = GuardMessage {
+            from: "info@bücher.de",
+            text: url,
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::LinkPunycode).is_some()
+    };
+    assert!(!link("https://bücher.de/neu"));
+    assert!(!link("https://пример.рф/"));
+    assert!(link("https://pаypal.com/"));
+    assert!(link("https://аррӏе.com/"));
+}
+
+#[test]
+fn a_reply_address_elsewhere_warns_only_together_with_a_lure() {
+    let level = |text: &str| {
+        MailGuard::new()
+            .evaluate(
+                &GuardMessage {
+                    from: "Google Calendar <calendar-notification@google.com>",
+                    reply_to: &["alice@gmail.com"],
+                    text,
+                    auth: proven(),
+                    ..GuardMessage::default()
+                },
+                &EmptyOracle,
+                None,
+                None,
+            )
+            .phishing
+            .level
+    };
+    assert_eq!(level("Alice has invited you to Lunch"), RiskLevel::Low);
+    assert_eq!(level("Verify your password now"), RiskLevel::Medium);
+}
+
+#[test]
+fn addresses_on_the_readers_own_network_are_no_threat() {
+    let ip = |text: &str| {
+        let msg = GuardMessage {
+            from: "dev@studio.org",
+            text,
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::LinkIpAddress).is_some()
+    };
+    assert!(!ip(
+        "Open http://127.0.0.1:3000 or http://192.168.1.10/admin"
+    ));
+    assert!(ip("Open http://198.51.100.7/admin"));
 }

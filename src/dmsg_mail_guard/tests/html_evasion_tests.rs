@@ -1,7 +1,10 @@
 use dmsg_mail_guard::{
     EmptyOracle, GuardMessage, GuardReasonCode, MailGuard, RiskLevel,
     html::{decode_html_entities, scan_html},
-    links::{is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, registrable_domain},
+    links::{
+        is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, parse_url,
+        registrable_domain,
+    },
     text::analyze_text,
 };
 
@@ -359,4 +362,99 @@ fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hi
     assert_eq!(verdict.phishing.level, RiskLevel::None);
     assert!(!verdict.spam.flagged);
     assert!(verdict.spam.protected_known_or_transactional);
+}
+
+#[test]
+fn the_copy_the_reader_shows_is_judged_to_its_end() {
+    let mismatch = |raw: &str, shown: Option<&str>| {
+        MailGuard::new()
+            .evaluate(
+                &GuardMessage {
+                    from: "notice@mailer.org",
+                    raw_html: Some(raw),
+                    shown_html: shown,
+                    ..GuardMessage::default()
+                },
+                &EmptyOracle,
+                None,
+                None,
+            )
+            .phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::LinkTextMismatch)
+    };
+
+    // The reader drops the styles, so the text they hide is on screen.
+    let raw = r#"<a href="https://evil.org/x"><i style="font-size:0">https://paypal.com</i></a>"#;
+    let shown = r#"<a href="https://evil.org/x"><i>https://paypal.com</i></a>"#;
+    assert!(!mismatch(raw, None));
+    assert!(mismatch(raw, Some(shown)));
+
+    // Neither decoy links nor sheer length push a link out of sight.
+    for lead in [
+        r#"<a href="https://studio.org/a">more</a>"#.repeat(300),
+        "<p>padding</p>".repeat(20_000),
+    ] {
+        let html = format!(r#"{lead}<a href="https://evil.org/x">https://paypal.com</a>"#);
+        assert!(mismatch(&html, Some(&html)));
+    }
+}
+
+#[test]
+fn template_wrappers_and_preview_lines_are_not_hidden_text() {
+    // Templates set `font-size:0` on a cell to drop the gaps in it and size the text again inside.
+    let cell = |text: &str| {
+        format!(
+            r#"<tr><td style="font-size:0px;padding:10px 25px"><div style="font-size:13px;line-height:1.5;color:#000">{text}</div></td></tr>"#
+        )
+    };
+    let html = format!(
+        r##"<div style="display:none;font-size:1px;color:#fff;max-height:0;opacity:0">Your weekly digest</div><table>{}{}{}</table><div style="display:none">&zwnj;&nbsp;&zwnj;</div><div style="line-height:0;font-size:0"><img src="https://twitter.com/open.gif" width="1" height="1"></div>"##,
+        cell("Here is what happened in your workspace this week."),
+        cell("Three new projects were created by your team."),
+        cell(r#"<a href="https://twitter.com/startup">Follow us</a>"#),
+    );
+    let facts = scan_html(&html);
+    assert_eq!(facts.hidden_elements, 1);
+    assert_eq!(facts.hidden_text_bytes, "Your weekly digest".len());
+    assert!(facts.visible_text.contains("Three new projects"));
+    let verdict = MailGuard::new().evaluate(
+        &GuardMessage {
+            from: "digest@startup.io",
+            raw_html: Some(&html),
+            ..GuardMessage::default()
+        },
+        &EmptyOracle,
+        None,
+        None,
+    );
+    assert_eq!(verdict.phishing.level, RiskLevel::None);
+}
+
+#[test]
+fn addresses_resolve_as_a_browser_resolves_them() {
+    for (url, registrable) in [
+        ("https:///evil.org/login", "evil.org"),
+        ("https://evil%2Eorg/x", "evil.org"),
+        ("https://evil。org/x", "evil.org"),
+        ("https://ｅｖｉｌ.org/x", "evil.org"),
+        ("https://pay\u{ad}pal.com/", "paypal.com"),
+        ("https://пример.рф/", "xn--e1afmkfd.xn--p1ai"),
+    ] {
+        assert_eq!(parse_url(url).unwrap().registrable, registrable, "{url}");
+    }
+    let padded = format!("https://{}@evil.org/x", "paypal.com".repeat(200));
+    let parsed = parse_url(&padded).unwrap();
+    assert!(parsed.has_userinfo);
+    assert_eq!(parsed.registrable, "evil.org");
+    for ip in [
+        "http://192.519/",
+        "http://%31%39%32.0.2.7/",
+        "http://0xc0000207/",
+        "http://3221225991/",
+    ] {
+        assert!(parse_url(ip).unwrap().is_ip, "{ip}");
+    }
+    assert!(!parse_url("https://4chan.org/").unwrap().is_ip);
 }

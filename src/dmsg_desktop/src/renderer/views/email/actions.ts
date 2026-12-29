@@ -102,36 +102,26 @@ export const isSuspectedSpam = (item: Pick<EmailRowLike, 'mail_guard'> | null | 
 export const canGuardFeedback = (item: Pick<EmailRowLike, 'email_id' | 'folder' | 'source'>): boolean =>
   !isOutgoing(item) && !isLegacyAny(item)
 
-export function partitionSuspectedSpam<T extends Pick<EmailRowLike, 'email_id' | 'mail_guard'>>(
-  rows: readonly T[],
-  foldEnabled: boolean,
-  selectedId: string | null,
-  chosen: ReadonlySet<string>
-): { primary: T[]; folded: T[] } {
-  if (!foldEnabled) return { primary: [...rows], folded: [] }
-  const primary: T[] = []
-  const folded: T[] = []
-  for (const row of rows) {
-    if (isSuspectedSpam(row) && row.email_id !== selectedId && !chosen.has(row.email_id)) {
-      folded.push(row)
-    } else {
-      primary.push(row)
-    }
-  }
-  return { primary, folded }
-}
-
+/**
+ * Rows in the order shown: ordinary mail first, then suspected spam in a group of its own. While that
+ * group is collapsed, its selected and chosen rows stay in view among the others. Once it is open every
+ * row keeps its place, so choosing one does not move it away from the pointer.
+ */
 export function displayedEmailRows<T extends Pick<EmailRowLike, 'email_id' | 'mail_guard'>>(
   rows: readonly T[],
   foldEnabled: boolean,
   spamExpanded: boolean,
   selectedId: string | null,
   chosen: ReadonlySet<string>
-): { primary: T[]; folded: T[]; spamOpen: boolean; displayed: T[] } {
-  const { primary, folded } = partitionSuspectedSpam(rows, foldEnabled, selectedId, chosen)
-  const spamOpen = spamExpanded || primary.length === 0
-  const displayed = foldEnabled ? [...primary, ...(spamOpen ? folded : [])] : [...rows]
-  return { primary, folded, spamOpen, displayed }
+): { primary: T[]; folded: T[]; displayed: T[] } {
+  const spamOpen = spamExpanded || rows.every((row) => isSuspectedSpam(row))
+  const folds = (row: T) =>
+    foldEnabled &&
+    isSuspectedSpam(row) &&
+    (spamOpen || (row.email_id !== selectedId && !chosen.has(row.email_id)))
+  const primary = rows.filter((row) => !folds(row))
+  const folded = rows.filter(folds)
+  return { primary, folded, displayed: spamOpen ? [...primary, ...folded] : primary }
 }
 
 export function undoFolderFor(folder: EmailFolder): 'inbox' | 'archive' | 'trash' | null {

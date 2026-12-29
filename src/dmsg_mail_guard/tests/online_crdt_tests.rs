@@ -401,3 +401,98 @@ fn class_imbalance_never_inverts_ham_or_spam_predictions() {
         "blocked spammer must still be flagged when total_spam >> total_ham: {v_repeat:?}"
     );
 }
+
+fn learn(
+    state: &mut MailGuardStateV1,
+    salt: &[u8; 16],
+    id: &str,
+    label: FeedbackLabel,
+    msg: &GuardMessage<'_>,
+) {
+    let sketch = extract_online_sketch(salt, &extract_message(msg));
+    assert!(state.apply_feedback(salt, id, 1, Some(label), &sketch));
+}
+
+#[test]
+fn one_spam_vote_says_nothing_about_other_strangers() {
+    let salt = [7; 16];
+    let mut state = MailGuardStateV1::default();
+    let mail = |from, text| GuardMessage {
+        from,
+        text,
+        ..GuardMessage::default()
+    };
+    let spam = mail(
+        "promo123@gmail.com",
+        "Hello, please claim your prize today. Best regards",
+    );
+    learn(&mut state, &salt, "m1", FeedbackLabel::Spam, &spam);
+    let flagged = |msg: &GuardMessage<'_>| {
+        MailGuard::new()
+            .evaluate(msg, &EmptyOracle, Some((&state, &salt)), None)
+            .spam
+            .flagged
+    };
+    assert!(flagged(&mail("promo123@gmail.com", "One more prize")));
+    // Another user of the same mail service, and a stranger with the same everyday words.
+    assert!(!flagged(&mail(
+        "alice@gmail.com",
+        "Are we still on for noon?"
+    )));
+    assert!(!flagged(&mail(
+        "carol@partner.org",
+        "Hello, please find the quote you asked for. Best regards, Carol",
+    )));
+}
+
+#[test]
+fn content_alone_flags_a_stranger_once_enough_votes_agree() {
+    let salt = [8; 16];
+    let mut state = MailGuardStateV1::default();
+    let casino = "Play slots and claim your casino bonus tokens now";
+    for n in 0..5 {
+        let from = format!("offer@casino-{n}.biz");
+        let spam = GuardMessage {
+            from: &from,
+            text: casino,
+            ..GuardMessage::default()
+        };
+        learn(
+            &mut state,
+            &salt,
+            &format!("s{n}"),
+            FeedbackLabel::Spam,
+            &spam,
+        );
+        let from = format!("team@studio-{n}.org");
+        let ham = GuardMessage {
+            from: &from,
+            text: "Here are the notes from the design review, see you now and then",
+            ..GuardMessage::default()
+        };
+        learn(
+            &mut state,
+            &salt,
+            &format!("h{n}"),
+            FeedbackLabel::Allowed,
+            &ham,
+        );
+    }
+    let flagged = |text| {
+        MailGuard::new()
+            .evaluate(
+                &GuardMessage {
+                    from: "hello@unseen.biz",
+                    text,
+                    ..GuardMessage::default()
+                },
+                &EmptyOracle,
+                Some((&state, &salt)),
+                None,
+            )
+            .spam
+            .flagged
+    };
+    assert!(flagged("Claim the casino bonus and play slots"));
+    assert!(!flagged("The notes from our review are ready"));
+}

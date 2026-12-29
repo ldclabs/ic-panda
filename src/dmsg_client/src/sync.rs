@@ -671,11 +671,14 @@ impl Client {
     /// Pending content's local write watermark for host sync scheduling.
     pub fn local_change(&self) -> Result<u64> {
         let store = &self.workspace.store;
-        Ok(store.local_change()?.wrapping_add(
-            store
-                .meta::<u64>(crate::contacts::PROJECTION_CHANGE)?
-                .unwrap_or_default(),
-        ))
+        let mut change = store.local_change()?;
+        for key in [
+            crate::contacts::PROJECTION_CHANGE,
+            crate::email::MAIL_GUARD_STAGED,
+        ] {
+            change = change.wrapping_add(store.meta::<u64>(key)?.unwrap_or_default());
+        }
+        Ok(change)
     }
 
     /// What [`flush`] submits, by job: the presigned revisions whose

@@ -43,6 +43,23 @@ pub struct TransportAuth {
     pub mx_dnsbl_hits: u8,
 }
 
+impl TransportAuth {
+    /// True if the visible author is proven, not only claimed.
+    pub fn proves_author(&self) -> bool {
+        match self.source {
+            MessageSource::DmsgInternal | MessageSource::PqmailExternal => {
+                self.crypto_signature_verified
+                    && !self.outer_from_mismatch
+                    && !self.resealed_forward
+            }
+            MessageSource::SmtpInbound => {
+                self.author_pass == Some(true) && self.dmarc_pass != Some(false)
+            }
+            MessageSource::LegacyLetter => true,
+        }
+    }
+}
+
 /// Borrowed metadata for one attachment (never inspects raw attachment content bytes).
 #[derive(Clone, Copy, Debug)]
 pub struct AttachmentMeta<'a> {
@@ -75,6 +92,9 @@ pub struct GuardMessage<'a> {
     pub text: &'a str,
     /// Raw HTML body prior to `sanitize_email_html` (`None` if plain-text only or body not cached).
     pub raw_html: Option<&'a str>,
+    /// The sanitized copy of `raw_html` that the reader shows. Its text and links are what the owner can
+    /// see and follow, whatever the raw markup claims to hide.
+    pub shown_html: Option<&'a str>,
     /// Whether the full body was present during this evaluation (`false` for header-only pass).
     pub body_present: bool,
     /// Attachment metadata list.
@@ -97,6 +117,7 @@ impl<'a> Default for GuardMessage<'a> {
             rcpt_to: None,
             text: "",
             raw_html: None,
+            shown_html: None,
             body_present: true,
             attachments: &[],
             has_list_headers: false,
@@ -108,7 +129,7 @@ impl<'a> Default for GuardMessage<'a> {
 
 /// Read-only O(1) lookup against the unlocked account's encrypted contacts and `SentMeta` graph.
 pub trait CorrespondentOracle {
-    /// True if `normalized_addr` is in encrypted contacts with `trust_screener` or `inbox_allow`.
+    /// True if `normalized_addr` is in the encrypted contacts or allowed straight into the inbox.
     fn is_trusted_contact(&self, normalized_addr: &str) -> bool;
 
     /// True if this account has previously sent or replied to `normalized_addr`.

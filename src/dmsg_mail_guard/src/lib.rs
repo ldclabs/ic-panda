@@ -30,7 +30,7 @@ pub use policy::{
     ExtractedMessage, NATIVE_DENSE_DIM, build_native_dense_features, evaluate_with_context,
     extract_message, extract_online_sketch, is_domain_self_consistent_transactional,
 };
-pub use skeleton::{is_lookalike_domain, primary_domain_label, visual_skeleton};
+pub use skeleton::{DomainLook, is_lookalike_domain, primary_domain_label, visual_skeleton};
 pub use types::{
     AttachmentMeta, CorrespondentOracle, ENGINE_REV, EmptyOracle, FeedbackLabel, GuardMessage,
     GuardReason, GuardReasonCode, GuardVerdict, MessageSource, PhishingAssessment,

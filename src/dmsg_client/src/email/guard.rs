@@ -4,9 +4,9 @@
 use super::*;
 use crate::content::record as decode_object_row;
 use dmsg_mail_guard::{
-    AttachmentMeta, CorrespondentOracle, FeedbackLabel, FeedbackLookup, GuardMessage, GuardVerdict,
-    MAIL_GUARD_STATE_FORMAT, MailGuard, MailGuardStateV1, MessageSource, TransportAuth,
-    derive_guard_salt, extract_message, extract_online_sketch, is_lookalike_domain,
+    AttachmentMeta, CorrespondentOracle, DomainLook, FeedbackLabel, FeedbackLookup, GuardMessage,
+    GuardVerdict, MAIL_GUARD_STATE_FORMAT, MailGuard, MailGuardStateV1, MessageSource,
+    TransportAuth, derive_guard_salt, extract_message, extract_online_sketch,
     links::{parse_sender, registrable_domain},
 };
 use serde_json::{Value, json};
@@ -16,6 +16,9 @@ pub const MAIL_GUARD_KIND: &str = "mail_guard";
 
 /// Local LDK mirror key keeping passive alias observations and offline edits even during rekey windows.
 const LOCAL_GUARD_MIRROR_KEY: &str = "mail-guard-local-v1";
+
+/// When votes were last learned that no sync pass has uploaded yet. It makes one start soon.
+pub(crate) const MAIL_GUARD_STAGED: &str = "mail-guard-staged";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct LocalGuardMirror {
@@ -34,7 +37,7 @@ pub fn mail_guard_object(account: &str) -> String {
 struct WorkspaceCorrespondents {
     trusted_contacts: BTreeSet<String>,
     sent_recipients: BTreeSet<String>,
-    known_domains: BTreeSet<String>,
+    known_domains: Vec<DomainLook>,
 }
 
 impl Drop for WorkspaceCorrespondents {
@@ -43,9 +46,6 @@ impl Drop for WorkspaceCorrespondents {
             zeroize::Zeroize::zeroize(&mut s);
         }
         for mut s in std::mem::take(&mut self.sent_recipients) {
-            zeroize::Zeroize::zeroize(&mut s);
-        }
-        for mut s in std::mem::take(&mut self.known_domains) {
             zeroize::Zeroize::zeroize(&mut s);
         }
     }
@@ -61,13 +61,13 @@ impl CorrespondentOracle for WorkspaceCorrespondents {
     }
 
     fn find_lookalike_correspondent_domain(&self, sender_reg_domain: &str) -> Option<String> {
-        if sender_reg_domain.is_empty() || self.known_domains.contains(sender_reg_domain) {
+        let sender = DomainLook::new(sender_reg_domain);
+        let known = &self.known_domains;
+        if known.iter().any(|known| known.domain() == sender.domain()) {
             return None;
         }
-        self.known_domains
-            .iter()
-            .find(|known| is_lookalike_domain(sender_reg_domain, known))
-            .cloned()
+        let imitated = known.iter().find(|known| sender.imitates(known))?;
+        Some(imitated.domain().to_owned())
     }
 }
 
@@ -124,15 +124,10 @@ impl GuardContext {
                 })
                 .or(s.dmarc_pass)
                 == Some(true)
-            && let Some(rcpt) = s.rcpt_to.as_deref()
         {
-            let sender = parse_sender(&s.from);
-            if !sender.registrable.is_empty() {
-                let before_profiles = self.state.alias_profiles.clone();
-                self.state
-                    .record_approved_alias_domain(&self.salt, rcpt, &sender.registrable);
-                self.alias_changed |= self.state.alias_profiles != before_profiles;
-            }
+            let before_profiles = self.state.alias_profiles.clone();
+            approve_alias_sender(&mut self.state, &self.salt, s);
+            self.alias_changed |= self.state.alias_profiles != before_profiles;
         }
 
         Some(verdict)
@@ -141,6 +136,13 @@ impl GuardContext {
 
 fn is_received(s: &EmailMessageSummary) -> bool {
     s.source != "sent" && s.folder != "sent" && s.source != "legacy_letter"
+}
+
+/// Expect the sender's domain from now on at the privacy alias this approved message went to.
+fn approve_alias_sender(state: &mut MailGuardStateV1, salt: &[u8; 16], s: &EmailMessageSummary) {
+    if let Some(alias) = s.rcpt_to.as_deref() {
+        state.record_approved_alias_domain(salt, alias, &parse_sender(&s.from).registrable);
+    }
 }
 
 impl Client {
@@ -279,61 +281,75 @@ impl Client {
         Ok((state, salt))
     }
 
-    /// Retry edits staged without a root and consolidate offline branches before the next upload.
+    /// Write what was learned since the last pass as one revision, and consolidate offline branches.
     pub(crate) fn flush_pending_mail_guard(&self) -> Result<()> {
-        if self.workspace.store.count_conflicts(MAIL_GUARD_KIND)? == 0
-            && !self
-                .load_local_guard_mirror()
-                .is_some_and(|m| m.pending_sync)
+        let store = &self.workspace.store;
+        let pending = self
+            .load_local_guard_mirror()
+            .is_some_and(|mirror| mirror.pending_sync);
+        if self.is_local()
+            || self.roots().is_err()
+            || (!pending && store.count_conflicts(MAIL_GUARD_KIND)? == 0)
         {
             return Ok(());
         }
         let (state, _) = self.load_mail_guard_state()?;
-        self.persist_mail_guard_state(&state)
+        let id = mail_guard_object(&self.content_id()?.to_string());
+        store.atomic(|store| {
+            let head = store.head_object(&id, MAIL_GUARD_KIND)?;
+            // A peer may already have written this merge. Acknowledge identical branches
+            // without creating a redundant revision on every newly synced device.
+            let same = head
+                .as_ref()
+                .map(|row| self.open_guard_state(row))
+                .transpose()?
+                .as_ref()
+                == Some(&state);
+            let mut base_rev = head.map(|row| row.revision);
+            if !same {
+                let payload = Zeroizing::new(canonical(&state));
+                let (record, _) =
+                    self.write(MAIL_GUARD_KIND, id.clone(), base_rev, false, &payload, None)?;
+                base_rev = Some(record.revision);
+            }
+            for row in store.conflicts(MAIL_GUARD_KIND)? {
+                if row.item == id {
+                    store.set_resolved(&row.key)?;
+                }
+            }
+            let mirror = LocalGuardMirror {
+                state,
+                pending_sync: false,
+                base_rev,
+            };
+            self.workspace
+                .put_private(self.keys()?, LOCAL_GUARD_MIRROR_KEY, &mirror)?;
+            store.delete_meta(MAIL_GUARD_STAGED)
+        })
     }
 
+    /// Keep `state` on this device until the next sync pass uploads it. The account's history retains
+    /// every uploaded revision, and clearing out the Screener takes hundreds of decisions.
     fn persist_mail_guard_state(&self, state: &MailGuardStateV1) -> Result<()> {
-        let keys = self.keys()?;
         let id = mail_guard_object(&self.content_id()?.to_string());
         self.workspace.store.atomic(|store| {
-            let mut mirror = LocalGuardMirror {
+            let mirror = LocalGuardMirror {
                 state: state.clone(),
                 pending_sync: !self.is_local(),
-                base_rev: None,
+                // Without a root, `state` could not take in a newer synced revision.
+                base_rev: if self.roots().is_ok() {
+                    store.head(&id)?
+                } else {
+                    self.load_local_guard_mirror().and_then(|m| m.base_rev)
+                },
             };
-            if mirror.pending_sync && self.roots().is_err() {
-                mirror.base_rev = self.load_local_guard_mirror().and_then(|m| m.base_rev);
-            } else if mirror.pending_sync {
-                mirror.base_rev = store.head(&id)?;
-                // A peer may already have written this merge. Acknowledge identical branches
-                // without creating a redundant revision on every newly synced device.
-                let same = store
-                    .head_object(&id, MAIL_GUARD_KIND)?
-                    .map(|row| self.open_guard_state(&row))
-                    .transpose()?
-                    .as_ref()
-                    == Some(state);
-                if !same {
-                    let payload = Zeroizing::new(canonical(state));
-                    let (record, _) = self.write(
-                        MAIL_GUARD_KIND,
-                        id.clone(),
-                        mirror.base_rev.take(),
-                        false,
-                        &payload,
-                        None,
-                    )?;
-                    mirror.base_rev = Some(record.revision);
-                }
-                for row in store.conflicts(MAIL_GUARD_KIND)? {
-                    if row.item == id {
-                        store.set_resolved(&row.key)?;
-                    }
-                }
-                mirror.pending_sync = false;
-            }
             self.workspace
-                .put_private(keys, LOCAL_GUARD_MIRROR_KEY, &mirror)
+                .put_private(self.keys()?, LOCAL_GUARD_MIRROR_KEY, &mirror)?;
+            if mirror.pending_sync {
+                let last = store.meta::<u64>(MAIL_GUARD_STAGED)?.unwrap_or_default();
+                store.set_meta(MAIL_GUARD_STAGED, &now_ms().max(last + 1))?;
+            }
+            Ok(())
         })
     }
 
@@ -370,15 +386,13 @@ impl Client {
                     if addr.is_empty() {
                         continue;
                     }
-                    if ext.trust_screener {
-                        trusted_contacts.insert(addr.clone());
-                    }
                     if let Some((_, dom)) = addr.rsplit_once('@') {
                         let reg = registrable_domain(dom);
                         if !reg.is_empty() {
                             known_domains.insert(reg);
                         }
                     }
+                    trusted_contacts.insert(addr);
                 }
             }
         }
@@ -386,7 +400,10 @@ impl Client {
         Ok(WorkspaceCorrespondents {
             trusted_contacts,
             sent_recipients,
-            known_domains,
+            known_domains: known_domains
+                .into_iter()
+                .map(|domain| DomainLook::new(&Zeroizing::new(domain)))
+                .collect(),
         })
     }
 
@@ -420,7 +437,10 @@ impl Client {
             && existing.body_evaluated
             && existing.engine_rev == dmsg_mail_guard::ENGINE_REV
         {
-            let (state, salt) = self.load_mail_guard_state()?;
+            // The stored verdict stands while the learner cannot be read. That must not keep mail closed.
+            let Ok((state, salt)) = self.load_mail_guard_state() else {
+                return Ok(());
+            };
             if existing.reset_epoch == state.reset_epoch
                 && effective_user_verdict(&state, &salt, &item.summary.email_id, Some(existing))
                     == existing.user_verdict
@@ -432,8 +452,23 @@ impl Client {
         self.save_cached_email(item)
     }
 
+    /// Learn from a Screener decision that the relay has already carried out, and return the verdict to
+    /// keep. A learner or body that cannot be read costs the lesson, not the decision.
+    pub(super) fn learn_screener_decision(
+        &self,
+        item: &CachedEmailItem,
+        decision: &str,
+    ) -> Option<GuardVerdict> {
+        let body = self
+            .load_cached_email_body_selective(&item.summary.email_id, Some(false))
+            .unwrap_or_default()
+            .map(|(body, _)| body);
+        self.record_screener_guard_decision(item, body.as_ref(), decision)
+            .unwrap_or_else(|_| item.summary.mail_guard.clone())
+    }
+
     /// Record explicit online-learning feedback when the user decides `"allow"` or `"block"` in Screener.
-    pub(super) fn record_screener_guard_decision(
+    fn record_screener_guard_decision(
         &self,
         item: &CachedEmailItem,
         body: Option<&CachedEmailBody>,
@@ -459,12 +494,8 @@ impl Client {
         };
         let day = (now_ms() / 86_400_000) as u16;
         if apply_feedback_for_item(&mut state, &salt, day, Some(label), item, body) {
-            if label == FeedbackLabel::Allowed
-                && body.is_some()
-                && let Some(rcpt) = item.summary.rcpt_to.as_deref()
-            {
-                let sender = parse_sender(&item.summary.from);
-                state.record_approved_alias_domain(&salt, rcpt, &sender.registrable);
+            if label == FeedbackLabel::Allowed && body.is_some() {
+                approve_alias_sender(&mut state, &salt, &item.summary);
             }
             self.persist_mail_guard_state(&state)?;
         }
@@ -492,6 +523,9 @@ impl Client {
         let (mut state, salt) = self.load_mail_guard_state()?;
         let day = (now_ms() / 86_400_000) as u16;
         let changed = apply_feedback_for_item(&mut state, &salt, day, label, &item, body.as_ref());
+        if changed && label == Some(FeedbackLabel::NotSpam) {
+            approve_alias_sender(&mut state, &salt, &item.summary);
+        }
         if label.is_none()
             && let Some(prev) = item.summary.mail_guard.as_mut()
         {
@@ -839,6 +873,9 @@ fn with_guard_message<R>(
         .and_then(|b| b.ai_attribution.as_ref())
         .is_some_and(|ai| ai.subject_kind != "human");
 
+    let raw_html = body.and_then(|b| b.html.as_deref());
+    let shown_html = raw_html.map(|html| sanitize_email_html(html, true).html);
+
     let msg = GuardMessage {
         subject: &s.subject,
         from: &s.from,
@@ -846,7 +883,8 @@ fn with_guard_message<R>(
         mail_from: s.mail_from.as_deref(),
         rcpt_to: s.rcpt_to.as_deref(),
         text: body.map_or(s.snippet.as_str(), |b| b.text.as_str()),
-        raw_html: body.and_then(|b| b.html.as_deref()),
+        raw_html,
+        shown_html: shown_html.as_deref(),
         body_present: body.is_some(),
         attachments: &attachments,
         has_list_headers: body.is_some_and(|b| b.has_list_headers),
@@ -1078,13 +1116,22 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(v_alias.phishing.level, RiskLevel::High);
-        assert!(
-            v_alias
-                .phishing
-                .reasons
-                .iter()
-                .any(|r| r.code == GuardReasonCode::AliasUnexpectedDomain)
-        );
+        let unexpected = |v: &GuardVerdict| {
+            let mut reasons = v.phishing.reasons.iter();
+            reasons.any(|r| r.code == GuardReasonCode::AliasUnexpectedDomain)
+        };
+        assert!(unexpected(&v_alias));
+
+        // Once the owner clears the warning, the alias expects that domain too.
+        c.save_cached_email_body(&phish_id, &phish_body).unwrap();
+        c.save_cached_email(&phish).unwrap();
+        c.email_guard_feedback(&phish_id, "not_spam").unwrap();
+        phish.summary.email_id = "98".repeat(32);
+        let v_next = c
+            .evaluate_item_guard(&phish, Some(&phish_body), true)
+            .unwrap()
+            .unwrap();
+        assert!(!unexpected(&v_next));
 
         // Spoofed `login.html` carrying a dummy unreferenced `Content-ID` must STILL trigger HtmlAttachment!
         let fake_cid_body = CachedEmailBody {
@@ -1267,6 +1314,164 @@ mod tests {
         assert_eq!(read()["contact_images_allowed"], true);
         c.update_email_guard_config(None, true).unwrap();
         assert_eq!(read()["blocked_remote_images"], 1);
+    }
+
+    /// The sanitizer and the guard read the same markup with different parsers, so whatever the first
+    /// leaves on screen has to reach the second.
+    #[test]
+    fn every_link_the_reader_shows_is_judged() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let link = r#"<a href="https://evil.org/x">https://paypal.com</a>"#;
+        let styled = |style: &str| {
+            format!(r#"<a href="https://evil.org/x"><i style="{style}">https://paypal.com</i></a>"#)
+        };
+        for html in [
+            link.into(),
+            styled("font-size:0"),
+            styled("opacity:0"),
+            styled("max-height:0"),
+            styled("color:#fff;background:#fff"),
+            format!("<style><!--</style>{link}"),
+            format!("<style>x</ style>{link}"),
+            format!("<textarea><style></textarea>{link}"),
+            format!("<svg><title/></svg>{link}"),
+            format!(
+                r#"<p title="{}><style>">intro</p>{link}"#,
+                "a".repeat(9_000)
+            ),
+            format!("<style>{}</style>{link}", "a{b:c}".repeat(40_000)),
+            format!("<p hidden><hr>{link}"),
+            format!(
+                "{}{link}",
+                r#"<a href="https://studio.org/"></a>"#.repeat(200)
+            ),
+            r#"<a href="https://evil.org/x"><area>https://paypal.com</a>"#.into(),
+            link.replace("paypal", "pay&ZeroWidthSpace;pal"),
+        ] {
+            let shown = sanitize_email_html(&html, true).html;
+            let start: String = html.chars().take(80).collect();
+            assert!(
+                shown.contains("https://evil.org/x") && shown.contains("https://pay"),
+                "{start}"
+            );
+            let item = sample_email(&account, &"e1".repeat(32), "inbox", false);
+            let body = CachedEmailBody {
+                html: Some(html),
+                ..CachedEmailBody::default()
+            };
+            let verdict = c
+                .evaluate_item_guard(&item, Some(&body), false)
+                .unwrap()
+                .unwrap();
+            let mut reasons = verdict.phishing.reasons.iter();
+            assert!(
+                reasons.any(|r| r.code == GuardReasonCode::LinkTextMismatch),
+                "{start}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_saved_contact_is_not_taken_for_an_impostor() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let seed = |c: &Client, id: &str| {
+            c.test_seed_email_for_guard(
+                &id.repeat(32),
+                "inbox",
+                "Apple Chen <apple.chen@studio.org>",
+                "See you at noon",
+                None,
+                vec![],
+                vec![],
+            )
+            .unwrap()
+            .phishing
+            .level
+        };
+        assert_eq!(seed(&c, "f1"), RiskLevel::High);
+        c.contact_upsert(
+            None,
+            None,
+            serde_json::from_value(json!({
+                "nickname": "Apple Chen",
+                "external_emails": [{ "address": "apple.chen@studio.org" }]
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(seed(&c, "f2"), RiskLevel::None);
+    }
+
+    #[test]
+    fn mail_opens_and_moves_while_the_learner_cannot_be_read() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let id = "ed".repeat(32);
+        c.test_seed_email_for_guard(
+            &id,
+            "screener",
+            "team@vendor.org",
+            "Hello",
+            None,
+            vec![],
+            vec![],
+        )
+        .unwrap();
+        // Another device runs a newer version with a format this one does not know.
+        c.write(
+            MAIL_GUARD_KIND,
+            mail_guard_object(&c.mail_guard_identity().unwrap().0),
+            None,
+            false,
+            &canonical(&json!({"format": "dmsg-mail-guard/2"})),
+            None,
+        )
+        .unwrap();
+        assert!(c.load_mail_guard_state().is_err());
+
+        let item = c.load_cached_email(&id).unwrap().unwrap();
+        let reader = c.email_reader_local(&id, false, true).unwrap();
+        assert_eq!(reader["text"], "Hello");
+        assert_eq!(
+            c.learn_screener_decision(&item, "allow"),
+            item.summary.mail_guard
+        );
+    }
+
+    #[test]
+    fn votes_between_two_sync_passes_make_one_revision() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let object = mail_guard_object(&c.mail_guard_identity().unwrap().0);
+        let revisions = || c.workspace.store.versions(&object).unwrap().len();
+        let mut staged = c.local_change().unwrap();
+        for n in 1..=5 {
+            let id = format!("d{n}").repeat(32);
+            let from = format!("team@studio-{n}.org");
+            c.test_seed_email_for_guard(&id, "screener", &from, "Hello", None, vec![], vec![])
+                .unwrap();
+            let item = c.load_cached_email(&id).unwrap().unwrap();
+            c.learn_screener_decision(&item, "allow");
+            // Each vote makes a pass start soon.
+            let change = c.local_change().unwrap();
+            assert!(change > staged);
+            staged = change;
+        }
+        assert_eq!(c.email_guard_config().unwrap()["learned_ham"], 5);
+        assert_eq!(revisions(), 0);
+        for _ in 0..2 {
+            c.flush_pending_mail_guard().unwrap();
+            assert_eq!(revisions(), 1);
+        }
+        let head = c.current(&object).unwrap().0;
+        assert_eq!(c.open_guard_state(&head).unwrap().total_ham, 5);
+        assert_eq!(
+            c.workspace.store.meta::<u64>(MAIL_GUARD_STAGED).unwrap(),
+            None
+        );
     }
 
     #[test]
@@ -1473,6 +1678,7 @@ mod tests {
 
         // Step 1: Mark spam (writes synced vault rev 1 + mirror with total_spam = 1).
         let _ = c.email_guard_feedback(&id, "spam").unwrap();
+        c.flush_pending_mail_guard().unwrap();
         assert_eq!(c.load_mail_guard_state().unwrap().0.total_spam, 1);
         let stale_mirror = c.load_local_guard_mirror().unwrap();
         assert_eq!(stale_mirror.state.total_spam, 1);
@@ -1480,6 +1686,7 @@ mod tests {
 
         // Step 2: Undo via `clear` (writes synced vault rev 2 with total_spam = 0).
         let _ = c.email_guard_feedback(&id, "clear").unwrap();
+        c.flush_pending_mail_guard().unwrap();
         assert_eq!(c.load_mail_guard_state().unwrap().0.total_spam, 0);
 
         // Step 3: Simulate another device whose local mirror was still stuck at rev 1 (pending_sync = false)
