@@ -8,8 +8,7 @@ use super::guard::{WorkspaceCorrespondents, evaluate_for_item, external_item};
 use super::mime::parse_mime_email;
 use super::{CachedEmailBody, make_snippet};
 use dmsg_mail_guard::{
-    GuardReason, GuardReasonCode, GuardVerdict, MailGuardStateV1, RiskLevel,
-    links::{parse_sender, registrable_domain},
+    GuardReason, GuardReasonCode, GuardVerdict, MailGuardStateV1, RiskLevel, links::parse_sender,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -100,20 +99,25 @@ pub struct GuardEval {
 impl GuardEval {
     /// Take the correspondents from the `sent` messages.
     pub fn new(sent: &[PathBuf], auth: AssumedAuth) -> io::Result<Self> {
-        let mut addresses = BTreeSet::new();
+        let (mut addresses, mut domains) = (BTreeSet::new(), BTreeSet::new());
+        let mut names = Vec::new();
         for path in sent {
             each_message(path, &mut |_, raw| {
                 let mail = parse_mime_email(raw);
-                addresses.extend(
-                    mail.to
-                        .iter()
-                        .chain(&mail.cc)
-                        .map(|to| parse_sender(to).address),
-                );
+                for to in mail.to.iter().chain(&mail.cc).map(|to| parse_sender(to)) {
+                    names.push((to.display_name, to.address.clone()));
+                    addresses.insert(to.address);
+                    domains.insert(to.registrable);
+                }
             })?;
         }
         Ok(Self {
-            correspondents: WorkspaceCorrespondents::from_sent(addresses),
+            correspondents: WorkspaceCorrespondents::new(
+                BTreeSet::new(),
+                addresses,
+                domains,
+                names,
+            ),
             state: MailGuardStateV1::default(),
             auth,
         })
@@ -288,17 +292,6 @@ pub fn changes<'a>(
             (before != verdict).then_some((before, verdict))
         })
         .collect()
-}
-
-impl WorkspaceCorrespondents {
-    fn from_sent(addresses: BTreeSet<String>) -> Self {
-        let domains: BTreeSet<String> = addresses
-            .iter()
-            .filter_map(|address| Some(registrable_domain(address.rsplit_once('@')?.1)))
-            .filter(|domain| !domain.is_empty())
-            .collect();
-        Self::new(BTreeSet::new(), addresses, domains)
-    }
 }
 
 #[cfg(test)]

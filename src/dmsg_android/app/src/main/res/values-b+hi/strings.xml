@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"इस संदेश में पासवर्ड या क्रेडेंशियल फ़ॉर्म एम्बेड किया गया है।"</string>
     <string name="email_guard_risky_attachment" formatted="true">"जोखिम भरा या छद्म अटैचमेंट मिला: %1$s।"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"अनपेक्षित डोमेन %2$s ने आपके समर्पित उपनाम %1$s पर मेल भेजा है।"</string>
+    <string name="email_guard_known_name" formatted="true">"यह प्रेषक आपके किसी परिचित का नाम इस्तेमाल कर रहा है, जो %1$s से लिखते हैं। किसी और तरीके से उनसे पुष्टि करें।"</string>
+    <string name="email_guard_mail_provider" formatted="true">"प्रेषक आपके मेलबॉक्स का प्रबंधक होने का दावा करता है, लेकिन %1$s से लिख रहा है।"</string>
+    <string name="email_guard_payment" formatted="false">"संदेश में पैसे, गिफ़्ट कार्ड या नए बैंक विवरण मांगे गए हैं। भुगतान से पहले मिलकर या फ़ोन पर पुष्टि करें।"</string>
     <string name="email_guard_suspected_spam" formatted="false">"संदिग्ध स्पैम"</string>
     <string name="email_guard_mark_spam" formatted="false">"स्पैम के रूप में चिह्नित करें"</string>
     <string name="email_guard_not_spam" formatted="false">"स्पैम नहीं है"</string>

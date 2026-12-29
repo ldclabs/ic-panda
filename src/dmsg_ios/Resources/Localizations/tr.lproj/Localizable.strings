@@ -3712,6 +3712,8 @@
 	<string>Yerel bağlama anahtarı kullanılamıyor. Bu çalışma alanını koruyun ve kilitlemeden önce kurtarma seçeneklerinizi gözden geçirin.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Ücret tavanı tahminin altındadır.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>İletide para, hediye kartı veya yeni banka bilgileri isteniyor. Ödeme yapmadan önce yüz yüze ya da telefonla doğrulayın.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>İleti zaten teslim edilmiş olabilir. Buradan kaldırmak onu geri çekmez.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Seçilen resim siz yayınlayana kadar bu cihazda kalır. Yayınlanan avatarlar herkese açıktır ve kopyaları dMsg dışında kalabilir.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Seçilen öğeler hazırlanamadı. dMsg'yi açın ve oradan içe aktarmayı deneyin.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Gönderen, posta kutunuzu yönettiğini iddia ediyor ancak %@ alan adından yazıyor.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Kaynak kopya kesildi. Atın ve kaynağı tekrar seçin.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Bu istek, desteklenen bir masaüstü istemcisi gerektirir.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Bu, gelecekteki geri alma işlemlerinin sona erdirilmesini talep eder. Zaten kaydedilmiş kopyalar kullanılabilir durumda kalır. Belirsiz bir yayının yine de uzlaştırılması gerekir.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Gönderen, %@ adresinden yazan bir tanıdığınızın adını kullanıyor. Kendisine başka bir yoldan sorun.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Gönderenin alan adı DMARC yayımlamıyor; bu yüzden dMsg bu iletiyi kimin gönderdiğini doğrulayamıyor. Yanıtlamadan veya bağlantılara tıklamadan önce doğrulayın.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

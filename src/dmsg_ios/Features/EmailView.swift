@@ -1193,6 +1193,12 @@ private struct EmailDetailView: View {
             return String(format: NSLocalizedString("Risky or disguised attachment detected: %@.", comment: ""), p0)
         case "alias_unexpected_domain":
             return String(format: NSLocalizedString("Unexpected domain %2$@ sent mail to your dedicated alias %1$@.", comment: ""), p0, p1)
+        case "known_name_other_address":
+            return String(format: NSLocalizedString("This sender uses the name of someone you know, who writes from %@. Check with them another way.", comment: ""), p0)
+        case "poses_as_mail_provider":
+            return String(format: NSLocalizedString("The sender claims to manage your mailbox, but writes from %@.", comment: ""), p0)
+        case "payment_request":
+            return String(localized: "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.")
         default:
             return String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.")
         }

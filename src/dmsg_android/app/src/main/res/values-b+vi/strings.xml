@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Email này nhúng biểu mẫu thu thập mật khẩu hoặc thông tin đăng nhập."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn."</string>
+    <string name="email_guard_known_name" formatted="true">"Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Thư yêu cầu tiền, thẻ quà tặng hoặc thay đổi tài khoản ngân hàng. Hãy xác nhận trực tiếp hoặc qua điện thoại trước khi trả tiền."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Nghi là thư rác"</string>
     <string name="email_guard_mark_spam" formatted="false">"Đánh dấu là thư rác"</string>
     <string name="email_guard_not_spam" formatted="false">"Không phải thư rác"</string>

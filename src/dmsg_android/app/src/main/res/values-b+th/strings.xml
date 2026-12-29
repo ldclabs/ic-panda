@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"ข้อความนี้ฝังแบบฟอร์มรหัสผ่านหรือข้อมูลรับรอง"</string>
     <string name="email_guard_risky_attachment" formatted="true">"ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %1$s"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"โดเมนที่ไม่คาดคิด %2$s ส่งอีเมลมายังนามแฝงเฉพาะ %1$s ของคุณ"</string>
+    <string name="email_guard_known_name" formatted="true">"ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %1$s โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น"</string>
+    <string name="email_guard_mail_provider" formatted="true">"ผู้ส่งอ้างว่าเป็นผู้ดูแลกล่องจดหมายของคุณ แต่ส่งมาจาก %1$s"</string>
+    <string name="email_guard_payment" formatted="false">"ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน"</string>
     <string name="email_guard_suspected_spam" formatted="false">"สงสัยว่าเป็นสแปม"</string>
     <string name="email_guard_mark_spam" formatted="false">"ทำเครื่องหมายว่าเป็นสแปม"</string>
     <string name="email_guard_not_spam" formatted="false">"ไม่ใช่สแปม"</string>

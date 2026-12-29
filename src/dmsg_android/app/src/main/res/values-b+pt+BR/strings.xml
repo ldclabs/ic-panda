@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Esta mensagem contém um formulário de senha ou credenciais."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Anexo perigoso ou disfarçado detectado: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"O domínio inesperado %2$s enviou e-mail para seu alias dedicado %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"O remetente usa o nome de alguém que você conhece e que escreve de %1$s. Confirme com essa pessoa por outro meio."</string>
+    <string name="email_guard_mail_provider" formatted="true">"O remetente afirma administrar sua caixa de correio, mas escreve de %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"A mensagem pede dinheiro, cartões-presente ou uma mudança de dados bancários. Confirme pessoalmente ou por telefone antes de pagar."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Suspeita de spam"</string>
     <string name="email_guard_mark_spam" formatted="false">"Marcar como spam"</string>
     <string name="email_guard_not_spam" formatted="false">"Não é spam"</string>

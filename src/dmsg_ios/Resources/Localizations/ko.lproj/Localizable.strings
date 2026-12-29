@@ -3712,6 +3712,8 @@
 	<string>로컬 바인딩 키를 사용할 수 없습니다. 이 작업 공간을 유지하고 잠그기 전에 복구 옵션을 검토하세요.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>수수료 상한선은 예상 금액보다 낮습니다.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>이 메일은 송금, 기프트 카드 또는 계좌 변경을 요구합니다. 돈을 보내기 전에 직접 만나거나 전화로 확인하세요.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>메일이 이미 전달되었을 수 있습니다. 여기서 제거해도 회수되지 않습니다.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>선택한 이미지는 게시할 때까지 이 기기에 유지됩니다. 게시된 아바타는 공개되며 사본은 dMsg 외부에 남아 있을 수 있습니다.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>선택한 항목을 준비할 수 없습니다. dMsg를 열고 거기로 가져와 보십시오.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>발신자가 메일함 관리자를 자처하지만 %@에서 발송되었습니다.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>소스 복사가 중단되었습니다. 이를 폐기하고 소스를 다시 선택하십시오.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>이 요청에는 지원되는 데스크톱 클라이언트가 필요합니다.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>향후 조회 중단을 요청합니다. 이미 저장된 사본은 계속 사용할 수 있습니다. 상태가 불확실한 게시는 여전히 조정이 필요합니다.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>발신자가 아는 사람의 이름을 사용하지만, 그 사람의 주소는 %@입니다. 다른 방법으로 본인에게 확인하세요.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>발신자의 도메인이 DMARC를 게시하지 않아 dMsg가 이 메일을 보낸 사람을 확인할 수 없습니다. 답장하거나 링크를 누르기 전에 확인하세요.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

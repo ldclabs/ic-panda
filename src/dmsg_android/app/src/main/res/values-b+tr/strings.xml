@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Bu ileti yerleşik bir parola veya kimlik bilgisi formu içeriyor."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Riskli veya gizlenmiş ek algılandı: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Beklenmeyen %2$s alan adı, özel takma adınız %1$s adresine e-posta gönderdi."</string>
+    <string name="email_guard_known_name" formatted="true">"Gönderen, %1$s adresinden yazan bir tanıdığınızın adını kullanıyor. Kendisine başka bir yoldan sorun."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Gönderen, posta kutunuzu yönettiğini iddia ediyor ancak %1$s alan adından yazıyor."</string>
+    <string name="email_guard_payment" formatted="false">"İletide para, hediye kartı veya yeni banka bilgileri isteniyor. Ödeme yapmadan önce yüz yüze ya da telefonla doğrulayın."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Şüpheli spam"</string>
     <string name="email_guard_mark_spam" formatted="false">"Spam olarak işaretle"</string>
     <string name="email_guard_not_spam" formatted="false">"Spam değil"</string>

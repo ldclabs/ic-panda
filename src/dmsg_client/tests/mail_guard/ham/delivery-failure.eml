@@ -1,0 +1,17 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>
+To: Bob Lin <bob@corp.example>
+Subject: Delivery Status Notification (Failure)
+Date: Mon, 28 Dec 2026 09:09:00 +0000
+Message-ID: <delivery-failure@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Message not delivered
+There was a problem delivering your message to old.friend@gmail.com. The recipient's mailbox is full.
+https://support.google.com/mail/?p=OverQuotaPerm
+
+From: Bob Lin <bob@corp.example>
+Subject: Re: photos

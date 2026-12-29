@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"此邮件内嵌了密码或凭据采集表单。"</string>
     <string name="email_guard_risky_attachment" formatted="true">"检测到高危或伪装后缀附件：%1$s。"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"未知域名 %2$s 向你的专用隐私别名 %1$s 发送了可疑邮件。"</string>
+    <string name="email_guard_known_name" formatted="true">"发件人使用了你认识的人的名字，但那个人的地址是 %1$s。请用其他方式向本人核实。"</string>
+    <string name="email_guard_mail_provider" formatted="true">"发件人自称管理你的邮箱，但邮件来自 %1$s。"</string>
+    <string name="email_guard_payment" formatted="false">"邮件要求付款、购买礼品卡或更换收款账户。付款前请当面或电话核实。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾邮件"</string>
     <string name="email_guard_mark_spam" formatted="false">"标记为垃圾邮件"</string>
     <string name="email_guard_not_spam" formatted="false">"非垃圾邮件"</string>

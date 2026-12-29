@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 云笔记 <service@yunbiji.example>
+To: Bob Lin <bob@corp.example>
+Subject: 验证您的邮箱
+Date: Mon, 28 Dec 2026 09:08:00 +0000
+Message-ID: <zh-verify-address@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>您正在验证邮箱 bob@corp.example，请在 30 分钟内点击下方链接完成验证。</p><p><a href="https://yunbiji.example/v/8821">验证邮箱</a></p>

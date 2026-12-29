@@ -3712,6 +3712,8 @@
 	<string>Khóa liên kết cục bộ không có sẵn. Giữ không gian làm việc này và xem xét các tùy chọn khôi phục của bạn trước khi khóa nó.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Mức phí trần thấp hơn mức ước tính.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Thư yêu cầu tiền, thẻ quà tặng hoặc thay đổi tài khoản ngân hàng. Hãy xác nhận trực tiếp hoặc qua điện thoại trước khi trả tiền.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Thư có thể đã được gửi đến nơi. Gỡ bỏ ở đây không thu hồi thư.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Hình ảnh đã chọn vẫn ở trên thiết bị này cho đến khi bạn xuất bản. Hình đại diện đã xuất bản là công khai và các bản sao có thể vẫn nằm ngoài dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Không thể chuẩn bị các mục đã chọn. Hãy mở dMsg và thử nhập tại đó.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Bản sao nguồn bị gián đoạn. Loại bỏ nó và chọn lại nguồn.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Yêu cầu này yêu cầu một máy khách để bàn được hỗ trợ.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Yêu cầu này dừng việc truy xuất trong tương lai. Các bản sao đã lưu vẫn có thể sử dụng được. Bản phát hành chưa xác định trạng thái vẫn phải được đối chiếu.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Người gửi dùng tên của một người bạn quen, người đó viết từ %@. Hãy xác nhận với họ bằng cách khác.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Tên miền của người gửi không công bố DMARC nên dMsg không thể xác nhận ai đã gửi thư này. Hãy kiểm tra trước khi trả lời hoặc nhấp vào liên kết.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

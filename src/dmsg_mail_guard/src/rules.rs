@@ -2,9 +2,11 @@
 //! brand/correspondent BEC lookalike, and privacy-alias unexpected-domain rule engine.
 
 use crate::html::{HtmlAnchor, HtmlFacts};
+use crate::identity::{borrowed_name, names_domain};
 use crate::links::{
-    MAX_URLS, ParsedSender, ParsedUrl, is_freemail_domain, is_opaque_redirector, is_private_ip,
-    parse_bare_url, parse_link, parse_sender, parse_url, registrable_domain,
+    MAX_URLS, ParsedSender, ParsedUrl, is_builtin_dmarc_trusted, is_exact_freemail_domain,
+    is_freemail_domain, is_opaque_redirector, is_private_ip, parse_bare_url, parse_link,
+    parse_sender, parse_url, percent_decode, registrable_domain,
 };
 use crate::skeleton::{
     DomainLook, PROTECTED_BRANDS, detect_brand_impersonation, is_brand_domain, is_invisible_char,
@@ -64,6 +66,8 @@ pub struct LinkSummary {
     pub first_free_login_host: Option<String>,
     /// First external link visually mimicking the sender domain or a protected brand.
     pub first_lookalike_link: Option<(String, String)>,
+    /// First host given the reader's address in a link's fragment.
+    pub first_addressed_host: Option<String>,
     /// Count of links pointing to the sender's own registrable domain.
     pub links_to_sender: usize,
     /// Count of links pointing outside the sender's registrable domain.
@@ -71,9 +75,10 @@ pub struct LinkSummary {
 }
 
 /// Collect and cross-check all hyperlinks in a message against the sender identity. `shown` is the copy
-/// the reader displays; `raw` adds what sanitizing removed.
+/// the reader displays; `raw` adds what sanitizing removed. `own_address` is the reader's, or empty.
 pub fn summarize_links(
     sender: &ParsedSender,
+    own_address: &str,
     shown: Option<&HtmlFacts>,
     raw: Option<&HtmlFacts>,
     text: &TextFacts,
@@ -116,6 +121,10 @@ pub fn summarize_links(
             out.first_free_login_host
                 .get_or_insert_with(|| link.registrable.clone());
         }
+        if carries_address(url, own_address) {
+            out.first_addressed_host
+                .get_or_insert_with(|| link.registrable.clone());
+        }
         out.has_userinfo |= link.has_userinfo;
         if own {
             out.links_to_sender += 1;
@@ -141,6 +150,17 @@ pub fn summarize_links(
         }
     }
     out
+}
+
+/// True if the fragment of `url` is `address`. A server never sees that part, so it serves a page that
+/// greets each reader by name while its links all look the same.
+fn carries_address(url: &str, address: &str) -> bool {
+    !address.is_empty()
+        && url.split_once('#').is_some_and(|(_, fragment)| {
+            percent_decode(fragment)
+                .trim_matches('/')
+                .eq_ignore_ascii_case(address)
+        })
 }
 
 /// The domain that a link's text promises and the one the link leads to, where they differ.
@@ -225,6 +245,8 @@ pub fn evaluate_phishing_rules(
         && msg.auth.proves_author()
         && (oracle.is_trusted_contact(&sender.address)
             || oracle.is_previous_correspondent(&sender.address));
+    // Whether the message poses as someone else, which makes a request for money a warning sign.
+    let mut doubtful = false;
 
     // 1. Attachment checks (executables & double extensions ALWAYS fire; HTML/SVG exempts inline `cid:` parts).
     check_attachments(msg.attachments, &mut score, &mut reasons);
@@ -303,6 +325,7 @@ pub fn evaluate_phishing_rules(
         && !sender.registrable.is_empty()
         && let Some(known_domain) = oracle.find_lookalike_correspondent_domain(&sender.registrable)
     {
+        doubtful = true;
         score += 60;
         reasons.push((
             94,
@@ -325,7 +348,54 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 7. External link visually mimicking a brand or the sender's domain (e.g. `metamask-sync.pages.dev`).
+    // 7. Name of a known person on another address. Mail that someone sends through a service looks the same,
+    // so that alone gets no warning.
+    if !known_sender && let Some(name) = borrowed_name(msg, sender, oracle) {
+        doubtful = true;
+        score += if name.personal { 30 } else { 15 };
+        reasons.push((
+            93,
+            GuardReason::new(
+                GuardReasonCode::KnownNameOtherAddress,
+                [&name.known_address],
+            ),
+        ));
+    }
+
+    // 8. Claims to run the reader's mailbox or domain. The real provider writes from its own domain, and
+    // big services write about the mailboxes they connect to.
+    let own_domain = msg
+        .rcpt_to
+        .map_or_else(String::new, |own| parse_sender(own).registrable);
+    let provider = msg.auth.proves_author()
+        && (sender.registrable == own_domain
+            || is_builtin_dmarc_trusted(&sender.address)
+            || (is_brand_domain(&sender.registrable) && !is_exact_freemail_domain(&sender.domain)));
+    let has_lure = text.credential_hits > 0 || text.urgency_hits > 0;
+    if !known_sender && !provider && !sender.registrable.is_empty() {
+        let in_name = names_domain(&sender.display_name, &own_domain);
+        let in_text = text.about_own_mailbox
+            && (!links.urls.is_empty()
+                || !msg.attachments.is_empty()
+                || html.is_some_and(|html| html.forms > 0));
+        if in_name || in_text {
+            doubtful = true;
+            score += if has_lure { 45 } else { 30 };
+            reasons.push((
+                87,
+                GuardReason::new(GuardReasonCode::PosesAsMailProvider, [&sender.registrable]),
+            ));
+        }
+        if let Some(host) = &links.first_addressed_host {
+            score += if has_lure { 45 } else { 30 };
+            reasons.push((
+                79,
+                GuardReason::new(GuardReasonCode::LinkCarriesReaderAddress, [host]),
+            ));
+        }
+    }
+
+    // 9. External link visually mimicking a brand or the sender's domain (e.g. `metamask-sync.pages.dev`).
     if let Some((fake_link_dom, target_name)) = &links.first_lookalike_link {
         score += 50;
         reasons.push((
@@ -337,7 +407,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 8. Display name embeds a different email address than actual sender.
+    // 10. Display name embeds a different email address than actual sender.
     if display_name_embeds_other_email(sender) {
         score += 40;
         reasons.push((
@@ -346,7 +416,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 9. Punycode links & mixed-script homographs.
+    // 11. Punycode links & mixed-script homographs.
     if let Some(puny_host) = &links.first_punycode_host {
         score += 35;
         reasons.push((
@@ -362,8 +432,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 10. Free cloud host login page or URL shortener paired with credential/urgency lures.
-    let has_lure = text.credential_hits > 0 || text.urgency_hits > 0;
+    // 12. Free cloud host login page or URL shortener paired with credential/urgency lures.
     if !known_sender {
         if let Some(free_host) = &links.first_free_login_host {
             score += if has_lure { 45 } else { 30 };
@@ -383,7 +452,7 @@ pub fn evaluate_phishing_rules(
         }
     }
 
-    // 11. Reply-To diverting corporate/non-freemail sender to an unrelated freemail account. Invitations
+    // 13. Reply-To diverting corporate/non-freemail sender to an unrelated freemail account. Invitations
     // and contact forms do so too, and people write "as soon as possible" there. Asking for an account
     // on top of it is worth a warning.
     if !known_sender && !sender.registrable.is_empty() && !is_freemail_domain(&sender.registrable) {
@@ -405,8 +474,15 @@ pub fn evaluate_phishing_rules(
             }
         }
     }
+    if doubtful && text.payment_hits > 0 {
+        score += 15;
+        reasons.push((
+            87,
+            GuardReason::new(GuardReasonCode::PaymentRequest, [] as [&str; 0]),
+        ));
+    }
 
-    // 12. Privacy alias unexpected new domain + external link, attachment, or credential lure.
+    // 14. Privacy alias unexpected new domain + external link, attachment, or credential lure.
     if alias_unexpected_domain
         && !known_sender
         && (!links.urls.is_empty() || !msg.attachments.is_empty() || has_lure)
@@ -422,7 +498,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 13. Amplify when inbound DMARC explicitly failed or MX reported DNSBL hits alongside risk signals.
+    // 15. Amplify when inbound DMARC explicitly failed or MX reported DNSBL hits alongside risk signals.
     if msg.auth.dmarc_pass == Some(false) && (score > 0 || has_lure) {
         score += 30;
         reasons.push((

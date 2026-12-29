@@ -3,7 +3,8 @@
 
 use crate::html::{HtmlFacts, scan_html, scan_shown_html};
 use crate::links::{
-    ParsedSender, is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, parse_sender,
+    ParsedSender, is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld,
+    normalize_email_address, parse_sender,
 };
 use crate::model::DmgModel;
 use crate::online::{MailGuardStateV1, SketchFeatures, build_sketch_features};
@@ -55,11 +56,15 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
         std::borrow::Cow::Owned(format!("{visible}\n{}", msg.text))
     };
 
-    let mut text = analyze_text(msg.subject, &visible_body);
+    let own_address = msg
+        .rcpt_to
+        .and_then(normalize_email_address)
+        .unwrap_or_default();
+    let mut text = analyze_text(msg.subject, &visible_body, &own_address);
     text.mixed_script_words = text
         .mixed_script_words
         .saturating_add(count_homograph_words(&normalize(&sender.display_name)));
-    let links = summarize_links(&sender, shown.as_ref(), html.as_ref(), &text);
+    let links = summarize_links(&sender, &own_address, shown.as_ref(), html.as_ref(), &text);
 
     ExtractedMessage {
         sender,

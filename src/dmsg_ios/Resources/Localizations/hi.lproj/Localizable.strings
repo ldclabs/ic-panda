@@ -3712,6 +3712,8 @@
 	<string>स्थानीय बाइंडिंग कुंजी अनुपलब्ध है. इस कार्यक्षेत्र को रखें और इसे लॉक करने से पहले अपने पुनर्प्राप्ति विकल्पों की समीक्षा करें।</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>शुल्क सीमा अनुमान से कम है.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>संदेश में पैसे, गिफ़्ट कार्ड या नए बैंक विवरण मांगे गए हैं। भुगतान से पहले मिलकर या फ़ोन पर पुष्टि करें।</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>संदेश शायद पहले ही पहुँच चुका है। यहाँ से हटाने पर वह वापस नहीं आएगा।</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>चयनित छवि आपके प्रकाशित होने तक इस डिवाइस पर रहती है। प्रकाशित अवतार सार्वजनिक हैं और प्रतियां dMsg के बाहर रह सकती हैं।</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>चयनित आइटम तैयार नहीं किए जा सके। dMsg खोलें और वहाँ उन्हें आयात करने का प्रयास करें।</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>प्रेषक आपके मेलबॉक्स का प्रबंधक होने का दावा करता है, लेकिन %@ से लिख रहा है।</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>स्रोत प्रतिलिपि बाधित हो गई थी. इसे त्यागें और फिर से स्रोत का चयन करें।</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>इस अनुरोध के लिए एक समर्थित डेस्कटॉप क्लाइंट की आवश्यकता है।</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>यह भविष्य की पुनर्प्राप्ति को समाप्त करने का अनुरोध करता है। पहले से सहेजी गई प्रतियाँ उपयोग योग्य रहती हैं। एक अनिश्चित प्रकाशन को अभी भी सुलझाया जाना चाहिए।</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>यह प्रेषक आपके किसी परिचित का नाम इस्तेमाल कर रहा है, जो %@ से लिखते हैं। किसी और तरीके से उनसे पुष्टि करें।</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>भेजने वाले का डोमेन DMARC प्रकाशित नहीं करता, इसलिए dMsg पुष्टि नहीं कर सकता कि यह संदेश किसने भेजा। जवाब देने या लिंक खोलने से पहले जाँच लें।</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

@@ -3440,6 +3440,9 @@ const messages = {
     "emailGuardPasswordForm": "This message embeds a password or credential form.",
     "emailGuardRiskyAttachment": "Risky or disguised attachment detected: {filename}.",
     "emailGuardAliasUnexpected": "Unexpected domain {domain} sent mail to your dedicated alias {alias}.",
+    "emailGuardKnownName": "This sender uses the name of someone you know, who writes from {known}. Check with them another way.",
+    "emailGuardMailProvider": "The sender claims to manage your mailbox, but writes from {domain}.",
+    "emailGuardPayment": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.",
     "emailGuardSuspectedSpam": "Suspected spam",
     "emailGuardMarkSpam": "Mark as spam",
     "emailGuardNotSpam": "Not spam"

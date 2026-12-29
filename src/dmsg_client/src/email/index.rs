@@ -278,6 +278,39 @@ impl Client {
         })?
     }
 
+    /// The names that these correspondents go by in the open headers, each with its address.
+    pub(super) fn names_used_by(
+        &self,
+        contacts: &BTreeSet<String>,
+        recipients: &BTreeSet<String>,
+    ) -> Result<Vec<(String, String)>> {
+        self.with_rows(|rows| {
+            let mut seen = BTreeSet::new();
+            let mut names = Vec::new();
+            for summary in rows.by_id.values().map(|header| &header.summary) {
+                let sent = summary.source == "sent";
+                let written = sent.then_some(&summary.to).into_iter().flatten();
+                for header in written.chain((!sent).then_some(&summary.from)) {
+                    // Most mail is from strangers, so look the address up before anything else.
+                    let Some((_, address)) = header.rsplit_once('<') else {
+                        continue;
+                    };
+                    let address = address
+                        .trim_end()
+                        .trim_end_matches('>')
+                        .to_ascii_lowercase();
+                    if (contacts.contains(&address) || recipients.contains(&address))
+                        && seen.insert(header.as_str())
+                    {
+                        let name = dmsg_mail_guard::links::parse_sender(header).display_name;
+                        names.push((name, address));
+                    }
+                }
+            }
+            names
+        })
+    }
+
     fn with_rows<T>(&self, read: impl FnOnce(&mut Rows) -> T) -> Result<T> {
         self.migrate_email_cache()?;
         self.keys()?;

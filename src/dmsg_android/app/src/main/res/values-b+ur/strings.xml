@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"اس پیغام میں پاس ورڈ یا اسناد کا فارم شامل ہے۔"</string>
     <string name="email_guard_risky_attachment" formatted="true">"خطرناک یا بھیس بدلی منسلکہ فائل ملی: %1$s۔"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"غیر متوقع ڈومین %2$s نے آپ کے مخصوص عرفی پتے %1$s پر ای میل بھیجی۔"</string>
+    <string name="email_guard_known_name" formatted="true">"یہ مرسل آپ کے کسی جاننے والے کا نام استعمال کر رہا ہے، جو %1$s سے لکھتے ہیں۔ کسی اور ذریعے سے ان سے تصدیق کریں۔"</string>
+    <string name="email_guard_mail_provider" formatted="true">"مرسل آپ کا میل باکس چلانے کا دعویٰ کرتا ہے، لیکن %1$s سے لکھ رہا ہے۔"</string>
+    <string name="email_guard_payment" formatted="false">"پیغام میں رقم، گفٹ کارڈ یا نئی بینک تفصیلات مانگی گئی ہیں۔ ادائیگی سے پہلے مل کر یا فون پر تصدیق کریں۔"</string>
     <string name="email_guard_suspected_spam" formatted="false">"مشتبہ اسپام"</string>
     <string name="email_guard_mark_spam" formatted="false">"اسپام کے طور پر نشان زد کریں"</string>
     <string name="email_guard_not_spam" formatted="false">"اسپام نہیں"</string>

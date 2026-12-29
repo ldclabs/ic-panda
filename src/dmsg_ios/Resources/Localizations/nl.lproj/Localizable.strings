@@ -3712,6 +3712,8 @@
 	<string>De lokale bindingssleutel is niet beschikbaar. Bewaar deze werkruimte en bekijk je herstelopties voordat je deze vergrendelt.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Het honorariumplafond ligt onder de schatting.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Het bericht vraagt om geld, cadeaubonnen of nieuwe bankgegevens. Controleer dit persoonlijk of telefonisch voordat u betaalt.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Het bericht is mogelijk al bezorgd. Als je het hier verwijdert, wordt het niet ingetrokken.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>De geselecteerde afbeelding blijft op dit apparaat staan totdat je deze publiceert. Gepubliceerde avatars zijn openbaar en kopieën kunnen buiten dMsg blijven.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>De geselecteerde items konden niet worden voorbereid. Open dMsg en probeer ze daar te importeren.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>De afzender zegt uw mailbox te beheren, maar schrijft vanaf %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>De bronkopie werd onderbroken. Gooi het weg en selecteer de bron opnieuw.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Voor dit verzoek is een ondersteunde desktopclient vereist.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Dit vraagt om een einde aan het toekomstige ophalen. Reeds opgeslagen kopieën blijven bruikbaar. Een onzekere publicatie moet nog verzoend worden.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %@. Controleer het op een andere manier bij die persoon.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Het domein van de afzender publiceert geen DMARC, dus dMsg kan niet bevestigen wie dit bericht heeft verstuurd. Controleer dit voordat je antwoordt of links opent.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

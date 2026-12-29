@@ -3712,6 +3712,8 @@
 	<string>مفتاح الربط المحلي غير متاح. احتفظ بمساحة العمل وراجع خيارات الاسترداد قبل قفلها.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>حد الرسوم أقل من التقدير.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>ربما وصلت الرسالة بالفعل. إزالتها هنا لا تسحبها.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>تبقى الصورة المختارة على هذا الجهاز حتى نشرها. الصور المنشورة عامة وقد تبقى نسخ منها خارج dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>تعذّر تجهيز العناصر المختارة. افتح dMsg وحاول استيرادها من هناك.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>توقف نسخ المصدر. تجاهل النسخة واختر المصدر مجددًا.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>يتطلب هذا الطلب عميل سطح مكتب يدعمه.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>يطلب هذا إيقاف عمليات الاسترجاع اللاحقة. تبقى النسخ المحفوظة قابلة للاستخدام، ويظل من الضروري التحقق من نتيجة أي نشر غير مؤكد.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %@. تحقق منه بطريقة أخرى.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>لا ينشر نطاق المرسل سجل DMARC، لذلك لا يستطيع dMsg تأكيد من أرسل هذه الرسالة. تحقّق قبل الرد أو فتح الروابط.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

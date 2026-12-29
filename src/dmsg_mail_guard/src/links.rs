@@ -379,7 +379,7 @@ fn clean_host(raw: &str) -> Option<String> {
     .then(|| host.to_owned())
 }
 
-fn percent_decode(raw: &str) -> std::borrow::Cow<'_, str> {
+pub(crate) fn percent_decode(raw: &str) -> std::borrow::Cow<'_, str> {
     if !raw.contains('%') {
         return raw.into();
     }

@@ -3712,6 +3712,8 @@
 	<string>Der lokale Bindungsschlüssel ist nicht verfügbar. Behalten Sie diesen Arbeitsbereich und überprüfen Sie Ihre Wiederherstellungsoptionen, bevor Sie ihn sperren.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Die Gebührenobergrenze liegt unter der Schätzung.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Die Nachricht verlangt Geld, Geschenkkarten oder nennt eine neue Bankverbindung. Klären Sie das vor der Zahlung persönlich oder am Telefon.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Die Nachricht wurde möglicherweise schon zugestellt. Das Entfernen hier ruft sie nicht zurück.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Das ausgewählte Bild bleibt auf diesem Gerät, bis Sie es veröffentlichen. Veröffentlichte Avatare sind öffentlich und Kopien können außerhalb von dMsg verbleiben.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Die ausgewählten Elemente konnten nicht bereitgestellt werden. Öffnen Sie dMsg und versuchen Sie, sie dort zu importieren.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Die Quellkopie wurde unterbrochen. Verwerfen Sie es und wählen Sie die Quelle erneut aus.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Für diese Anfrage ist ein unterstützter Desktop-Client erforderlich.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Dies fordert ein Ende des zukünftigen Abrufs. Bereits gespeicherte Kopien bleiben nutzbar. Eine unsichere Veröffentlichung muss noch abgeglichen werden.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Der Absender verwendet den Namen einer Person, die Sie kennen und die von %@ schreibt. Fragen Sie auf anderem Weg nach.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Die Domain des Absenders veröffentlicht kein DMARC. dMsg kann daher nicht bestätigen, wer diese Nachricht gesendet hat. Prüfe das, bevor du antwortest oder Links öffnest.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

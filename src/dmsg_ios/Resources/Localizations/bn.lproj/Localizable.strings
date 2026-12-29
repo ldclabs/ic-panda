@@ -3712,6 +3712,8 @@
 	<string>স্থানীয় বাইন্ডিং কী অনুপলব্ধ৷ এই কর্মক্ষেত্রটি রাখুন এবং এটি লক করার আগে আপনার পুনরুদ্ধারের বিকল্পগুলি পর্যালোচনা করুন৷</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>ফি সিলিং অনুমানের নিচে।</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>বার্তাটি টাকা, গিফট কার্ড বা নতুন ব্যাংক তথ্য চাইছে। টাকা পাঠানোর আগে সরাসরি বা ফোনে নিশ্চিত হোন।</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>বার্তাটি হয়তো ইতিমধ্যে পৌঁছে গেছে। এখান থেকে সরালে তা ফেরত আসে না।</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>আপনি প্রকাশ না করা পর্যন্ত নির্বাচিত ছবিটি এই ডিভাইসে থাকবে। প্রকাশিত অবতারগুলি সর্বজনীন এবং অনুলিপিগুলি dMsg এর বাইরে থাকতে পারে৷</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>নির্বাচিত আইটেমগুলো প্রস্তুত করা যায়নি। dMsg খুলুন এবং সেখানে ইমপোর্ট করার চেষ্টা করুন।</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>প্রেরক আপনার মেইলবক্স পরিচালনার দাবি করছে, কিন্তু লিখছে %@ থেকে।</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>সোর্স কপি বাধাপ্রাপ্ত হয়. এটি বাতিল করুন এবং আবার উৎস নির্বাচন করুন।</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>এই অনুরোধের জন্য একটি সমর্থিত ডেস্কটপ ক্লায়েন্ট প্রয়োজন।</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>এটি ভবিষ্যতে পুনরুদ্ধার শেষ করার অনুরোধ করে। ইতিমধ্যে সংরক্ষিত কপি ব্যবহারযোগ্য থেকে যায়. একটি অনিশ্চিত প্রকাশনা এখনও পুনর্মিলন করা আবশ্যক.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>এই প্রেরক আপনার পরিচিত একজনের নাম ব্যবহার করছে, যিনি %@ থেকে লেখেন। অন্য উপায়ে তাঁর কাছ থেকে নিশ্চিত হোন।</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>প্রেরকের ডোমেন DMARC প্রকাশ করে না, তাই এই বার্তা কে পাঠিয়েছে dMsg তা নিশ্চিত করতে পারে না। উত্তর দেওয়া বা লিঙ্কে ক্লিক করার আগে যাচাই করুন।</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

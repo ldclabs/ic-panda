@@ -380,6 +380,12 @@
         return t('emailGuardRiskyAttachment', { filename: p0 })
       case 'alias_unexpected_domain':
         return t('emailGuardAliasUnexpected', { alias: p0, domain: p1 })
+      case 'known_name_other_address':
+        return t('emailGuardKnownName', { known: p0 })
+      case 'poses_as_mail_provider':
+        return t('emailGuardMailProvider', { domain: p0 })
+      case 'payment_request':
+        return t('emailGuardPayment')
       default:
         return t('emailGuardPhishingBanner')
     }

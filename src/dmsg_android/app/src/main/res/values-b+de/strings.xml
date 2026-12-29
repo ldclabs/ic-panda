@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Diese Nachricht enthält ein eingebettetes Passwort- oder Anmeldeformular."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Riskanter oder getarnter Anhang erkannt: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Unerwartete Domain %2$s hat an Ihren dedizierten Alias %1$s gesendet."</string>
+    <string name="email_guard_known_name" formatted="true">"Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Die Nachricht verlangt Geld, Geschenkkarten oder nennt eine neue Bankverbindung. Klären Sie das vor der Zahlung persönlich oder am Telefon."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Spam-Verdacht"</string>
     <string name="email_guard_mark_spam" formatted="false">"Als Spam markieren"</string>
     <string name="email_guard_not_spam" formatted="false">"Kein Spam"</string>

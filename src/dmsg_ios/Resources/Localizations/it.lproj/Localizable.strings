@@ -3712,6 +3712,8 @@
 	<string>La chiave di associazione locale non è disponibile. Conserva questa area di lavoro e rivedi le opzioni di ripristino prima di bloccarla.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Il tetto tariffario è inferiore alla stima.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Il messaggio chiede denaro, carte regalo o un cambio di coordinate bancarie. Verifica di persona o per telefono prima di pagare.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Il messaggio potrebbe essere già stato consegnato. Rimuoverlo qui non lo ritira.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>L'immagine selezionata rimane su questo dispositivo fino alla pubblicazione. Gli avatar pubblicati sono pubblici e le copie possono rimanere all'esterno di dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Impossibile organizzare gli elementi selezionati. Apri dMsg e prova a importarli lì.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Il mittente dichiara di gestire la tua casella di posta, ma scrive da %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>La copia di origine è stata interrotta. Scartarlo e selezionare nuovamente la fonte.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Questa richiesta richiede un client desktop supportato.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Ciò richiede la fine del recupero futuro. Le copie già salvate rimangono utilizzabili. Una pubblicazione incerta deve ancora essere conciliata.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Il mittente usa il nome di una persona che conosci e che scrive da %@. Verifica con lei in un altro modo.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Il dominio del mittente non pubblica DMARC, quindi dMsg non può confermare chi ha inviato questo messaggio. Verifica prima di rispondere o aprire link.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

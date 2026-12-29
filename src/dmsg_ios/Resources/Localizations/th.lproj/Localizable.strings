@@ -3712,6 +3712,8 @@
 	<string>คีย์การเชื่อมโยงในเครื่องไม่พร้อมใช้งาน เก็บพื้นที่ทำงานนี้ไว้และตรวจสอบตัวเลือกการกู้คืนของคุณก่อนที่จะล็อค</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>เพดานค่าธรรมเนียมต่ำกว่าประมาณการ</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>อีเมลนี้อาจส่งถึงแล้ว การนำออกที่นี่ไม่ได้เรียกคืนอีเมล</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>รูปภาพที่เลือกจะยังคงอยู่ในอุปกรณ์นี้จนกว่าคุณจะเผยแพร่ อวตารที่เผยแพร่เป็นแบบสาธารณะ และสำเนาอาจยังคงอยู่นอก dMsg</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>ไม่สามารถเตรียมรายการที่เลือกได้ โปรดเปิด dMsg แล้วลองนำเข้าที่นั่น</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>ผู้ส่งอ้างว่าเป็นผู้ดูแลกล่องจดหมายของคุณ แต่ส่งมาจาก %@</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>สำเนาต้นฉบับถูกขัดจังหวะ ทิ้งและเลือกแหล่งที่มาอีกครั้ง</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>คำขอนี้ต้องการไคลเอ็นต์เดสก์ท็อปที่รองรับ</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>คำขอนี้จะยุติการดึงข้อมูลในอนาคต สำเนาที่บันทึกไว้แล้วยังคงใช้งานได้ การเผยแพร่ที่ยังไม่แน่นอนยังต้องได้รับการตรวจสอบให้ตรงกัน</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %@ โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>โดเมนของผู้ส่งไม่ได้เผยแพร่ DMARC dMsg จึงยืนยันไม่ได้ว่าใครส่งข้อความนี้ โปรดตรวจสอบก่อนตอบกลับหรือคลิกลิงก์</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

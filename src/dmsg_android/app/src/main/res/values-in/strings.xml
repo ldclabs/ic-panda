@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Pesan ini menyematkan formulir kata sandi atau kredensial."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Lampiran berisiko atau tersamar terdeteksi: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Pesan ini meminta uang, kartu hadiah, atau perubahan rekening bank. Pastikan secara langsung atau lewat telepon sebelum membayar."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Diduga spam"</string>
     <string name="email_guard_mark_spam" formatted="false">"Tandai sebagai spam"</string>
     <string name="email_guard_not_spam" formatted="false">"Bukan spam"</string>

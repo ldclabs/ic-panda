@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Alice Chen <alicechen@letters.example>
+To: Bob Lin <bob@corp.example>
+Subject: How we moved to four-day weeks
+Date: Mon, 28 Dec 2026 09:10:00 +0000
+Message-ID: <newsletter-of-a-contact@sample.example>
+List-Unsubscribe: <https://news.example/u?email=bob@corp.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Last year our team tried a four-day week. Here is what changed.</p><p><a href="https://alicechen.letters.example/p/four-days">Read on</a></p>

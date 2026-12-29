@@ -3712,6 +3712,8 @@
 	<string>The local binding key is unavailable. Keep this workspace and review your recovery options before locking it.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>The maximum fee is below the estimate.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>The message may already have been delivered. Removing it here does not recall it.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>The selected image stays on this device until you publish. Published avatars are public and copies may remain outside dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>The selected items could not be staged. Open dMsg and try importing them there.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>The sender claims to manage your mailbox, but writes from %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>The source copy was interrupted. Discard it and select the source again.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>This request requires a supported desktop client.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>This sender uses the name of someone you know, who writes from %@. Check with them another way.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"このメールにはパスワードまたは認証情報の入力フォームが埋め込まれています。"</string>
     <string name="email_guard_risky_attachment" formatted="true">"危険または偽装された添付ファイルが検出されました: %1$s。"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"想定外のドメイン %2$s から専用エイリアス %1$s 宛てにメールが届きました。"</string>
+    <string name="email_guard_known_name" formatted="true">"送信者はあなたの知人の名前を使っていますが、その人のアドレスは %1$s です。別の方法で本人に確認してください。"</string>
+    <string name="email_guard_mail_provider" formatted="true">"送信者はあなたのメールボックスの管理者を名乗っていますが、%1$s から送信されています。"</string>
+    <string name="email_guard_payment" formatted="false">"このメールは送金、ギフトカード、または振込先の変更を求めています。支払う前に、対面か電話で確認してください。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"迷惑メールの疑い"</string>
     <string name="email_guard_mark_spam" formatted="false">"迷惑メールとして報告"</string>
     <string name="email_guard_not_spam" formatted="false">"迷惑メールではない"</string>

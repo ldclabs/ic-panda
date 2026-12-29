@@ -3712,6 +3712,8 @@
 	<string>Kunci pengikat tempatan tidak tersedia. Simpan ruang kerja ini dan semak pilihan pemulihan anda sebelum menguncinya.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Siling yuran adalah di bawah anggaran.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Mesej ini meminta wang, kad hadiah atau butiran bank baharu. Sahkan secara bersemuka atau melalui telefon sebelum membayar.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Mesej mungkin sudah dihantar. Membuangnya di sini tidak menariknya balik.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Imej yang dipilih kekal pada peranti ini sehingga anda menerbitkan. Avatar yang diterbitkan adalah awam dan salinan mungkin kekal di luar dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Item yang dipilih tidak dapat disediakan. Buka dMsg dan cuba importnya di sana.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Salinan sumber terganggu. Buang dan pilih sumber semula.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Permintaan ini memerlukan klien desktop yang disokong.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Ini meminta penamatan untuk mendapatkan semula masa hadapan. Salinan yang telah disimpan masih boleh digunakan. Penerbitan yang tidak pasti masih perlu diselaraskan.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %@. Sahkan dengannya melalui cara lain.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Domain pengirim tidak menerbitkan DMARC, jadi dMsg tidak dapat mengesahkan siapa yang menghantar mesej ini. Semak dahulu sebelum membalas atau mengklik pautan.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

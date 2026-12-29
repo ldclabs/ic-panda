@@ -3712,6 +3712,8 @@
 	<string>Lokalny klucz powiązania jest niedostępny. Zachowaj ten obszar roboczy i przejrzyj opcje odzyskiwania przed jego zablokowaniem.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Pułap opłat jest niższy od szacunkowego.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Wiadomość zawiera prośbę o pieniądze, karty podarunkowe lub zmianę danych bankowych. Przed zapłatą potwierdź to osobiście lub telefonicznie.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Wiadomość mogła już zostać dostarczona. Usunięcie jej tutaj jej nie wycofa.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Wybrany obraz pozostanie na tym urządzeniu do czasu opublikowania. Opublikowane awatary są publiczne i kopie mogą pozostać poza dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Nie udało się przygotować wybranych elementów. Otwórz dMsg i spróbuj zaimportować je tam.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Nadawca twierdzi, że zarządza Twoją skrzynką, ale pisze z domeny %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Kopia źródłowa została przerwana. Odrzuć go i ponownie wybierz źródło.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>To żądanie wymaga obsługiwanego klienta stacjonarnego.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Wymaga to zaprzestania przyszłego pobierania. Już zapisane kopie pozostają użyteczne. Niepewną publikację trzeba jeszcze pogodzić.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Nadawca używa nazwiska osoby, którą znasz i która pisze z adresu %@. Potwierdź to z nią w inny sposób.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Domena nadawcy nie publikuje DMARC, więc dMsg nie może potwierdzić, kto wysłał tę wiadomość. Sprawdź to, zanim odpowiesz lub otworzysz linki.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

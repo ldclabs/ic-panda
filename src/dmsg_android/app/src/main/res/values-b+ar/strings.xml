@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد."</string>
     <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى."</string>
+    <string name="email_guard_mail_provider" formatted="true">"يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع."</string>
     <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
     <string name="email_guard_mark_spam" formatted="false">"تصنيف كبريد مزعج"</string>
     <string name="email_guard_not_spam" formatted="false">"ليس بريدًا مزعجًا"</string>

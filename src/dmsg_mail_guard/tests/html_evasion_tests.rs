@@ -27,7 +27,7 @@ fn line_two_signature_separator_does_not_truncate_phishing_body() {
             .iter()
             .any(|r| r.code == GuardReasonCode::LinkIpAddress)
     );
-    let tf = analyze_text(msg.subject, msg.text);
+    let tf = analyze_text(msg.subject, msg.text, "");
     assert!(tf.urgency_hits >= 1);
     assert!(tf.credential_hits >= 1);
 }
@@ -123,11 +123,11 @@ fn entity_encoded_and_control_padded_href_schemes_are_decoded() {
 #[test]
 fn markdown_tables_and_url_placeholders_are_preserved_cleanly() {
     let md = "| 项目 | 链接 |\n|---|---|\n| 重置密码 | http://192.0.2.7/reset |";
-    let tf = analyze_text("账单", md);
+    let tf = analyze_text("账单", md, "");
     assert_eq!(tf.text_urls, vec!["http://192.0.2.7/reset"]);
     assert!(tf.credential_hits >= 1);
     // URLs and emails must never pollute token list with literal English words `"url"` or `"email"`.
-    let tf2 = analyze_text("Check https://dmsg.net", "Contact support@dmsg.net");
+    let tf2 = analyze_text("Check https://dmsg.net", "Contact support@dmsg.net", "");
     assert!(!tf2.online_tokens.iter().any(|t| t == "url" || t == "email"));
 }
 

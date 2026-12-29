@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Ta wiadomość zawiera formularz hasła lub danych logowania."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Wykryto niebezpieczny lub zamaskowany załącznik: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Nieoczekiwana domena %2$s wysłała wiadomość na Twój dedykowany alias %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Nadawca używa nazwiska osoby, którą znasz i która pisze z adresu %1$s. Potwierdź to z nią w inny sposób."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Nadawca twierdzi, że zarządza Twoją skrzynką, ale pisze z domeny %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Wiadomość zawiera prośbę o pieniądze, karty podarunkowe lub zmianę danych bankowych. Przed zapłatą potwierdź to osobiście lub telefonicznie."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Podejrzenie spamu"</string>
     <string name="email_guard_mark_spam" formatted="false">"Oznacz jako spam"</string>
     <string name="email_guard_not_spam" formatted="false">"To nie spam"</string>

@@ -138,6 +138,11 @@ pub trait CorrespondentOracle {
     /// If `sender_reg_domain` visually or structurally mimics a known contact/correspondent domain
     /// (without being equal to any known contact/correspondent domain), returns the mimicked domain.
     fn find_lookalike_correspondent_domain(&self, sender_reg_domain: &str) -> Option<String>;
+
+    /// The addresses that known people of this name write from, given its [`crate::person_key`].
+    fn addresses_of_person(&self, _person_key: &str) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// Empty oracle used when no contacts or sent history exist.
@@ -200,6 +205,14 @@ pub enum GuardReasonCode {
     BrandImpersonation,
     /// Display name embeds a different email address than the actual sender address.
     AddressInDisplayName,
+    /// The sender uses the name of a known person who writes from another address.
+    KnownNameOtherAddress,
+    /// A stranger claims to run the reader's mailbox or domain.
+    PosesAsMailProvider,
+    /// A sender whose identity is in doubt asks for money, gift cards or new bank details.
+    PaymentRequest,
+    /// A link carries the reader's address in its fragment, which only the page's own script can read.
+    LinkCarriesReaderAddress,
     /// `Reply-To` diverts replies to an unrelated free mailbox domain.
     ReplyToUnrelatedFreemail,
     /// Raw HTML contains an `<input type="password">` credential harvesting field.

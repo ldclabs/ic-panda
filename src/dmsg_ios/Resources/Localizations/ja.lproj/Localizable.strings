@@ -3712,6 +3712,8 @@
 	<string>ローカル バインディング キーは使用できません。このワークスペースを保持し、ロックする前に回復オプションを確認してください。</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>料金の上限が見積もりを下回っています。</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>このメールは送金、ギフトカード、または振込先の変更を求めています。支払う前に、対面か電話で確認してください。</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>このメールはすでに届いている可能性があります。ここで削除しても取り消されません。</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>選択した画像は、公開するまでこのデバイス上に残ります。公開されたアバターは公開されており、コピーが dMsg の外に残る可能性があります。</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>選択した項目をステージングできませんでした。 dMsg を開いて、そこにインポートしてみてください。</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>送信者はあなたのメールボックスの管理者を名乗っていますが、%@ から送信されています。</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>ソースコピーが中断されました。それを破棄し、ソースを再度選択します。</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>このリクエストには、サポートされているデスクトップ クライアントが必要です。</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>今後の取得を停止するよう要求します。すでに保存されているコピーは引き続き使用できます。状態が確定していない公開は引き続き照合が必要です。</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>送信者はあなたの知人の名前を使っていますが、その人のアドレスは %@ です。別の方法で本人に確認してください。</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>送信者のドメインは DMARC を公開していないため、dMsg はこのメールの送信者を確認できません。返信やリンクを開く前に確認してください。</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

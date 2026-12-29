@@ -3712,6 +3712,8 @@
 	<string>Ключ локальной привязки недоступен. Сохраните рабочую область и проверьте способы восстановления перед блокировкой.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Лимит ниже оценки.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Письмо могло уже дойти. Удаление здесь его не отзовёт.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Выбранное изображение остаётся на устройстве до публикации. Опубликованные аватары публичны, и их копии могут сохраняться вне dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Не удалось подготовить элементы. Попробуйте импортировать их из dMsg.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Отправитель утверждает, что управляет вашим почтовым ящиком, но пишет с домена %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Копирование прервано. Удалите копию и выберите источник заново.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Этот запрос требует поддерживаемого настольного клиента.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Будет запрошено прекращение дальнейшего получения данных. Уже сохранённые копии останутся доступны. Неизвестный результат публикации всё равно нужно проверить.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Отправитель использует имя вашего знакомого, который пишет с адреса %@. Уточните у него другим способом.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Домен отправителя не публикует DMARC, поэтому dMsg не может подтвердить, кто отправил это письмо. Проверьте это, прежде чем отвечать или открывать ссылки.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

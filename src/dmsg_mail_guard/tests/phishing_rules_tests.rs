@@ -1,13 +1,16 @@
 use dmsg_mail_guard::{
     AttachmentMeta, CorrespondentOracle, EmptyOracle, GuardMessage, GuardReasonCode, MailGuard,
     MailGuardStateV1, MessageSource, RiskLevel, TransportAuth, derive_guard_salt,
-    is_lookalike_domain, text::analyze_text,
+    is_lookalike_domain, person_key, text::analyze_text,
 };
 
+#[derive(Default)]
 struct SampleContacts {
     trusted: Vec<String>,
     sent: Vec<String>,
     domains: Vec<String>,
+    /// Name and address.
+    people: Vec<(&'static str, &'static str)>,
 }
 
 impl CorrespondentOracle for SampleContacts {
@@ -27,6 +30,14 @@ impl CorrespondentOracle for SampleContacts {
             .iter()
             .find(|known| is_lookalike_domain(sender_reg_domain, known))
             .cloned()
+    }
+
+    fn addresses_of_person(&self, key: &str) -> Vec<String> {
+        self.people
+            .iter()
+            .filter(|(name, _)| person_key(name).as_deref() == Some(key))
+            .map(|(_, address)| (*address).to_owned())
+            .collect()
     }
 }
 
@@ -174,6 +185,7 @@ fn bec_lookalike_of_known_correspondent_domain_is_caught() {
         trusted: vec!["ap@acme-logistics.com".into()],
         sent: vec!["cfo@nordicfreight.io".into()],
         domains: vec!["acme-logistics.com".into(), "nordicfreight.io".into()],
+        ..SampleContacts::default()
     };
 
     // Attacker registers `acmelogistics-billing.com` or visual homograph `nordicfrelght.io` / `acrne-logistics.com` with valid DMARC!
@@ -599,6 +611,7 @@ fn brands_are_matched_by_whole_names_and_never_on_their_own_sites() {
         trusted: vec!["apple.chen@studio.org".into()],
         sent: vec![],
         domains: vec!["studio.org".into()],
+        ..SampleContacts::default()
     };
     assert!(!imitates("Apple Chen <apple.chen@studio.org>", &friends));
 }
@@ -662,10 +675,10 @@ fn only_letters_posing_as_latin_ones_are_homographs() {
         "TNFα, αvβ3 and ΔG",
         "50µs at 4.7kΩ",
     ] {
-        assert_eq!(analyze_text(text, "").mixed_script_words, 0, "{text}");
+        assert_eq!(analyze_text(text, "", "").mixed_script_words, 0, "{text}");
     }
     for text in ["sign in to pаypal", "gооgle", "Аpple"] {
-        assert_eq!(analyze_text(text, "").mixed_script_words, 1, "{text}");
+        assert_eq!(analyze_text(text, "", "").mixed_script_words, 1, "{text}");
     }
     let msg = GuardMessage {
         from: "Pаypal <help@mailer.org>",
@@ -725,4 +738,183 @@ fn addresses_on_the_readers_own_network_are_no_threat() {
         "Open http://127.0.0.1:3000 or http://192.168.1.10/admin"
     ));
     assert!(ip("Open http://198.51.100.7/admin"));
+}
+
+#[test]
+fn a_known_persons_name_belongs_to_their_addresses() {
+    let friends = SampleContacts {
+        sent: vec!["alice.chen@acme.com".into()],
+        people: vec![
+            ("Alice Chen", "alice.chen@acme.com"),
+            ("王伟", "wang.wei@huaxing.cn"),
+        ],
+        ..SampleContacts::default()
+    };
+    let judge = |from: &str, text: &str, has_list_headers: bool| {
+        MailGuard::new()
+            .evaluate(
+                &GuardMessage {
+                    from,
+                    text,
+                    has_list_headers,
+                    auth: proven(),
+                    ..GuardMessage::default()
+                },
+                &friends,
+                None,
+                None,
+            )
+            .phishing
+    };
+    let codes = |from: &str, text: &str| -> Vec<GuardReasonCode> {
+        let reasons = judge(from, text, false).reasons;
+        reasons.iter().map(|reason| reason.code).collect()
+    };
+    let hello = "Are you at your desk?";
+
+    // Anyone can open a public mailbox, or one in that name at another domain.
+    for from in [
+        "Alice Chen <ceo.desk2207@gmail.com>",
+        "CHEN, Alice <office@outlook.com>",
+        "Alice Chen <alice.chen@acme-partners.net>",
+        "王伟 <wangwei8821@163.com>",
+    ] {
+        let verdict = judge(from, hello, false);
+        assert_eq!(verdict.level, RiskLevel::Medium, "{from}");
+        assert_eq!(
+            verdict.reasons[0].code,
+            GuardReasonCode::KnownNameOtherAddress
+        );
+    }
+    assert_eq!(
+        judge("Alice Chen <a@gmail.com>", hello, false).reasons[0].params,
+        ["alice.chen@acme.com"]
+    );
+
+    // A request for money makes it worse, and says nothing without the borrowed name.
+    let money = "Please pay to our new bank account.";
+    assert_eq!(
+        judge("Alice Chen <a@gmail.com>", money, false).level,
+        RiskLevel::High
+    );
+    assert_eq!(
+        codes("Alice Chen <a@gmail.com>", money),
+        [
+            GuardReasonCode::KnownNameOtherAddress,
+            GuardReasonCode::PaymentRequest
+        ]
+    );
+    assert!(codes("Lena Vogt <lena@vogt.de>", money).is_empty());
+
+    // Services write on behalf of people, and people publish.
+    for (from, list) in [
+        ("Alice Chen <notifications@github.com>", false),
+        ("Alice Chen <alicechen@letters.org>", true),
+    ] {
+        assert_eq!(judge(from, hello, list).level, RiskLevel::Low, "{from}");
+    }
+
+    for from in [
+        "Alice Chen <alice.chen@acme.com>",
+        "Alice Chen <a.chen@acme.com>",
+        "Alice <alice.moreau@gmail.com>",
+        "Alice Chen (via Google Docs) <drive-shares-noreply@google.com>",
+    ] {
+        assert!(codes(from, money).is_empty(), "{from}");
+    }
+}
+
+#[test]
+fn only_the_mail_provider_speaks_for_the_mailbox() {
+    let judge = |from: &str, text: &str, auth: TransportAuth| {
+        MailGuard::new()
+            .evaluate(
+                &GuardMessage {
+                    from,
+                    text,
+                    rcpt_to: Some("bob@corp.org"),
+                    auth,
+                    ..GuardMessage::default()
+                },
+                &EmptyOracle,
+                None,
+                None,
+            )
+            .phishing
+    };
+    let poses = |from: &str, text: &str| {
+        judge(from, text, proven())
+            .reasons
+            .iter()
+            .any(|reason| reason.code == GuardReasonCode::PosesAsMailProvider)
+    };
+    let full = "Your mailbox bob@corp.org is full.\nhttps://quick-panel.net/u/1";
+    assert!(poses("Mail Admin <admin@quick-panel.net>", full));
+    assert!(poses("Admin <mail.admin@gmail.com>", full));
+    assert!(poses(
+        "系统管理员 <a@quick-panel.net>",
+        "您的邮箱 bob@corp.org 容量已满。\nhttps://quick-panel.net/cn"
+    ));
+    for name in [
+        "corp.org IT Support",
+        "IT (corp.org)",
+        "mail.corp.org",
+        "bob@corp.org",
+    ] {
+        assert!(
+            poses(&format!("{name} <it@quick-panel.net>"), "Hello"),
+            "{name}"
+        );
+    }
+
+    // The provider itself, big services, and mail about other mailboxes or none.
+    assert!(!poses("IT Desk <it@corp.org>", full));
+    assert!(!poses("Google <no-reply@accounts.google.com>", full));
+    let sender = "Harbor <alerts@harborhosting.net>";
+    for text in [
+        "The mailbox info@bobs-shop.org is full.\nhttps://harborhosting.net/mail",
+        "This mailbox is not monitored. This message was sent to bob@corp.org.\nhttps://harborhosting.net",
+        "您正在验证邮箱 bob@corp.org。\nhttps://harborhosting.net/v",
+        "Harbor GmbH, Postfach 1203, Kiel. Gesendet an bob@corp.org.\nhttps://harborhosting.net",
+        "Your mailbox bob@corp.org is full.",
+    ] {
+        assert!(!poses(sender, text), "{text}");
+    }
+    let forged = TransportAuth {
+        dmarc_pass: Some(false),
+        author_pass: Some(false),
+        ..proven()
+    };
+    assert_eq!(
+        judge("IT Desk <it@corp.org>", full, forged).level,
+        RiskLevel::High
+    );
+}
+
+#[test]
+fn a_link_that_carries_the_readers_address_in_its_fragment_is_a_phishing_kit() {
+    let carries = |url: &str| {
+        let msg = GuardMessage {
+            from: "Document Center <share@paperflow.net>",
+            text: url,
+            rcpt_to: Some("Bob@corp.org"),
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        reason(
+            &msg,
+            &EmptyOracle,
+            GuardReasonCode::LinkCarriesReaderAddress,
+        )
+        .is_some()
+    };
+    assert!(carries("https://paperflow.net/v/#bob@corp.org"));
+    assert!(carries("https://paperflow.net/v#BOB%40corp.org"));
+    for url in [
+        "https://paperflow.net/unsubscribe?email=bob@corp.org",
+        "https://paperflow.net/app#/invite?email=bob@corp.org",
+        "https://paperflow.net/docs#section-2",
+    ] {
+        assert!(!carries(url), "{url}");
+    }
 }

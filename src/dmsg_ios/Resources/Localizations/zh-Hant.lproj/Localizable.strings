@@ -3712,6 +3712,8 @@
 	<string>本機綁定鑰匙不可用。請保留此工作區，並在鎖定前檢查恢復方式。</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>手續費上限低於估算值。</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>郵件要求付款、購買禮物卡或更換收款帳戶。付款前請當面或以電話確認。</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>這封郵件可能已經送達。在這裡移除不會收回它。</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>所選圖片在發布前僅保留在此裝置。發布的頭像是公開內容，副本可能保留在 dMsg 之外。</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>無法暫存所選內容，請開啟 dMsg 後嘗試匯入。</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>寄件者自稱管理你的信箱，但郵件來自 %@。</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>原始檔複製已中斷，請丟棄此副本並重新選擇來源。</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>請使用支援此請求的桌面客戶端處理。</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>這會請求停止之後的內容取回。已儲存的副本仍可使用；結果不確定的發布仍需對帳。</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>寄件者使用了你認識的人的名字，但那個人的地址是 %@。請用其他方式向本人確認。</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>寄件人的網域沒有發布 DMARC，dMsg 無法確認這封郵件由誰寄出。回覆或點按連結前請先核實。</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>

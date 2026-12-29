@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Naglalaman ang mensaheng ito ng form para sa password o kredensyal."</string>
     <string name="email_guard_risky_attachment" formatted="true">"May nakitang mapanganib o nakatagong attachment: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Humihingi ang mensahe ng pera, gift card, o bagong detalye ng bangko. Kumpirmahin nang harapan o sa telepono bago magbayad."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Pinaghihinalaang spam"</string>
     <string name="email_guard_mark_spam" formatted="false">"Markahan bilang spam"</string>
     <string name="email_guard_not_spam" formatted="false">"Hindi spam"</string>

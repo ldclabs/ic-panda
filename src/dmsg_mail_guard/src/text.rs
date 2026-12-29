@@ -92,6 +92,76 @@ const CREDENTIAL_PHRASES: &[&str] = &[
     "パスワード",
 ];
 
+/// Requests for money. They are ordinary business and count only where the sender's identity is in doubt.
+const PAYMENT_PHRASES: &[&str] = &[
+    "bank account",
+    "bank details",
+    "bankverbindung",
+    "carte cadeau",
+    "conta bancária",
+    "coordonnées bancaires",
+    "cuenta bancaria",
+    "geschenkkarte",
+    "gift card",
+    "gift cards",
+    "iban",
+    "routing number",
+    "tarjeta regalo",
+    "transferencia",
+    "transferência",
+    "virement",
+    "wire transfer",
+    "überweis",
+    "банковск",
+    "реквизит",
+    "银行账户",
+    "收款账户",
+    "新账户",
+    "汇款",
+    "转账",
+    "打款",
+    "货款",
+    "礼品卡",
+    "購物卡",
+    "购物卡",
+    "振込",
+    "口座",
+    "ギフトカード",
+];
+
+/// What a message about the state of the reader's mailbox says. Words that also mean "email address" (邮箱)
+/// or a postal box (Postfach), and `mailbox` by itself ("this mailbox is not monitored"), are in too much
+/// ordinary mail.
+const MAILBOX_PHRASES: &[&str] = &[
+    "dein postfach",
+    "ihr postfach",
+    "incoming mail",
+    "incoming message",
+    "mailbox full",
+    "mailbox is almost full",
+    "mailbox is full",
+    "mailbox quota",
+    "mailbox storage",
+    "messages are on hold",
+    "pending message",
+    "quarantined message",
+    "su buzón",
+    "sua caixa de correio",
+    "tu buzón",
+    "undelivered message",
+    "votre boîte mail",
+    "your mailbox",
+    "ящик переполнен",
+    "容量已满",
+    "空间已满",
+    "邮箱容量",
+    "邮箱空间",
+    "邮箱升级",
+    "升级邮箱",
+    "隔离邮件",
+    "メールボックス",
+];
+
 /// Extracted text facts, URLs, 19-bit `DMG1` slots, and unkeyed canonical tokens.
 #[derive(Clone, Debug, Default)]
 pub struct TextFacts {
@@ -107,6 +177,10 @@ pub struct TextFacts {
     pub urgency_hits: u16,
     /// Credential / seed-phrase / password lure matches.
     pub credential_hits: u16,
+    /// Requests for a payment, gift cards or a change of bank details.
+    pub payment_hits: u16,
+    /// Whether a line on the state of a mailbox names the reader's own address.
+    pub about_own_mailbox: bool,
     /// Uppercase ratio across letters (`0.0..=1.0`).
     pub upper_share: f32,
     /// Exclamation mark count.
@@ -117,8 +191,9 @@ pub struct TextFacts {
     pub online_tokens: Vec<String>,
 }
 
-/// Analyze subject and visible body text in full (immune to `-- ` line truncation and `|` Markdown table stripping).
-pub fn analyze_text(subject: &str, body: &str) -> TextFacts {
+/// Analyze subject and visible body text in full (immune to `-- ` line truncation and `|` Markdown table
+/// stripping). `own_address` is the lowercase address the message was delivered to, or empty.
+pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
     let mut facts = TextFacts {
         // A link below the scanned part is still there to follow.
         text_urls: extract_urls(subject),
@@ -166,6 +241,11 @@ pub fn analyze_text(subject: &str, body: &str) -> TextFacts {
     let combined_norm = format!("{norm_subj}\n{norm_body}");
     facts.urgency_hits = count_phrase_hits(&combined_norm, URGENCY_PHRASES);
     facts.credential_hits = count_phrase_hits(&combined_norm, CREDENTIAL_PHRASES);
+    facts.payment_hits = count_phrase_hits(&combined_norm, PAYMENT_PHRASES);
+    facts.about_own_mailbox = !own_address.is_empty()
+        && combined_norm
+            .lines()
+            .any(|line| line.contains(own_address) && count_phrase_hits(line, MAILBOX_PHRASES) > 0);
 
     let mut dmg_slots = Vec::with_capacity(256);
     let mut online_tokens = Vec::with_capacity(64);
@@ -526,7 +606,7 @@ fn is_homograph(word: &str) -> bool {
 pub(crate) fn is_cjk_char(ch: char) -> bool {
     matches!(
         ch as u32,
-        0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF
+        0x3005..=0x3007 | 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xAC00..=0xD7AF
     )
 }
 

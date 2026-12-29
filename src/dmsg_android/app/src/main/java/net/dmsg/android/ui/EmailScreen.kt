@@ -1049,6 +1049,9 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                                 "double_extension_attachment", "risky_executable_attachment", "html_attachment" ->
                                     str(R.string.email_guard_risky_attachment, p0)
                                 "alias_unexpected_domain" -> str(R.string.email_guard_alias_unexpected, p0, p1)
+                                "known_name_other_address" -> str(R.string.email_guard_known_name, p0)
+                                "poses_as_mail_provider" -> str(R.string.email_guard_mail_provider, p0)
+                                "payment_request" -> str(R.string.email_guard_payment)
                                 else -> str(R.string.email_guard_phishing_banner)
                             }
                         )

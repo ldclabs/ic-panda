@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Mesej ini membenamkan borang kata laluan atau kelayakan."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Lampiran berisiko atau menyamar dikesan: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Domain tidak dijangka %2$s menghantar e-mel ke alias khusus anda %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %1$s. Sahkan dengannya melalui cara lain."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"Mesej ini meminta wang, kad hadiah atau butiran bank baharu. Sahkan secara bersemuka atau melalui telefon sebelum membayar."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Disyaki spam"</string>
     <string name="email_guard_mark_spam" formatted="false">"Tandakan sebagai spam"</string>
     <string name="email_guard_not_spam" formatted="false">"Bukan spam"</string>

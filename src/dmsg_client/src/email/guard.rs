@@ -8,6 +8,7 @@ use dmsg_mail_guard::{
     GuardVerdict, MAIL_GUARD_STATE_FORMAT, MailGuard, MailGuardStateV1, MessageSource,
     TransportAuth, derive_guard_salt, extract_message, extract_online_sketch,
     links::{parse_sender, registrable_domain},
+    person_key,
 };
 use serde_json::{Value, json};
 
@@ -38,14 +39,24 @@ pub(super) struct WorkspaceCorrespondents {
     trusted_contacts: BTreeSet<String>,
     sent_recipients: BTreeSet<String>,
     known_domains: Vec<DomainLook>,
+    /// Addresses of the people behind them, by [`person_key`].
+    people: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl WorkspaceCorrespondents {
+    /// `names` pairs the display names of correspondents with their addresses.
     pub(super) fn new(
         trusted_contacts: BTreeSet<String>,
         sent_recipients: BTreeSet<String>,
         known_domains: BTreeSet<String>,
+        names: Vec<(String, String)>,
     ) -> Self {
+        let mut people: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+        for (name, address) in names {
+            if let Some(key) = person_key(&Zeroizing::new(name)) {
+                people.entry(key).or_default().insert(address);
+            }
+        }
         Self {
             trusted_contacts,
             sent_recipients,
@@ -53,6 +64,7 @@ impl WorkspaceCorrespondents {
                 .into_iter()
                 .map(|domain| DomainLook::new(&Zeroizing::new(domain)))
                 .collect(),
+            people,
         }
     }
 }
@@ -64,6 +76,12 @@ impl Drop for WorkspaceCorrespondents {
         }
         for mut s in std::mem::take(&mut self.sent_recipients) {
             zeroize::Zeroize::zeroize(&mut s);
+        }
+        for (mut name, addresses) in std::mem::take(&mut self.people) {
+            zeroize::Zeroize::zeroize(&mut name);
+            for mut address in addresses {
+                zeroize::Zeroize::zeroize(&mut address);
+            }
         }
     }
 }
@@ -85,6 +103,15 @@ impl CorrespondentOracle for WorkspaceCorrespondents {
         }
         let imitated = known.iter().find(|known| sender.imitates(known))?;
         Some(imitated.domain().to_owned())
+    }
+
+    fn addresses_of_person(&self, person_key: &str) -> Vec<String> {
+        self.people
+            .get(person_key)
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect()
     }
 }
 
@@ -373,6 +400,7 @@ impl Client {
     fn build_correspondent_oracle(&self) -> Result<WorkspaceCorrespondents> {
         let (sent_recipients, mut known_domains) = self.sent_correspondents().unwrap_or_default();
         let mut trusted_contacts = BTreeSet::new();
+        let mut names = Vec::new();
 
         if let Ok(projection) = self.cached_contact_projection() {
             for rule in &projection.allowed_external {
@@ -409,15 +437,23 @@ impl Client {
                             known_domains.insert(reg);
                         }
                     }
+                    for name in [
+                        Some(&entry.record.nickname),
+                        entry.record.display_name.as_ref(),
+                    ] {
+                        names.extend(name.map(|name| (name.clone(), addr.clone())));
+                    }
                     trusted_contacts.insert(addr);
                 }
             }
         }
+        names.extend(self.names_used_by(&trusted_contacts, &sent_recipients)?);
 
         Ok(WorkspaceCorrespondents::new(
             trusted_contacts,
             sent_recipients,
             known_domains,
+            names,
         ))
     }
 
@@ -984,6 +1020,83 @@ mod tests {
         );
         let loaded_body = c.load_cached_email_body(&id).unwrap().unwrap();
         assert!(loaded_body.has_list_headers);
+    }
+
+    #[test]
+    fn names_of_contacts_and_of_people_written_to_belong_to_their_addresses() {
+        use crate::contacts::{ContactInput, ExternalEmailEntry};
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let save = |c: &Client, id: &str, source: &str, from: &str, to: &str| {
+            let mut item = sample_email(&account, &id.repeat(32), "inbox", false);
+            item.summary.source = source.into();
+            item.summary.from = from.into();
+            item.summary.to = vec![to.into()];
+            c.save_cached_email(&item).unwrap();
+        };
+        // Her name is only in the mail she sent. The other sender never got an answer.
+        save(&c, "11", "sent", "me", "alice.chen@acme.example");
+        save(
+            &c,
+            "22",
+            "smtp_inbound",
+            "Alice Chen <Alice.Chen@acme.example>",
+            "me",
+        );
+        save(
+            &c,
+            "33",
+            "smtp_inbound",
+            "Marta Silva <marta@brightline.example>",
+            "me",
+        );
+        save(&c, "44", "sent", "me", "Dan Okoro <dan@northwind.example>");
+        c.contact_upsert(
+            None,
+            None,
+            ContactInput {
+                nickname: "王伟".into(),
+                external_emails: vec![ExternalEmailEntry {
+                    address: "wang.wei@huaxing.example".into(),
+                    trust_screener: false,
+                    auto_load_images: false,
+                    pgp: None,
+                }],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+        let known_address = |from: &str| {
+            let mut item = sample_email(&account, &"55".repeat(32), "inbox", false);
+            item.summary.source = "smtp_inbound".into();
+            item.summary.from = from.into();
+            item.auth_results = Some(json!({"dmarc_pass": true, "author_pass": true}));
+            let verdict = c
+                .evaluate_item_guard(&item, Some(&CachedEmailBody::default()), false)
+                .unwrap()
+                .unwrap();
+            let mut reasons = verdict.phishing.reasons.into_iter();
+            reasons
+                .find(|reason| reason.code == GuardReasonCode::KnownNameOtherAddress)
+                .map(|reason| reason.params.concat())
+        };
+        for (from, address) in [
+            (
+                "Alice Chen <a.chen@gmail.com>",
+                Some("alice.chen@acme.example"),
+            ),
+            (
+                "Dan Okoro <dan.okoro@gmail.com>",
+                Some("dan@northwind.example"),
+            ),
+            ("王伟 <wangwei@163.com>", Some("wang.wei@huaxing.example")),
+            ("Alice Chen <alice.chen@acme.example>", None),
+            ("Marta Silva <marta.silva@gmail.com>", None),
+        ] {
+            assert_eq!(known_address(from).as_deref(), address, "{from}");
+        }
     }
 
     #[test]

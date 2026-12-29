@@ -2534,6 +2534,9 @@
     <string name="email_guard_password_form" formatted="false">"Это письмо содержит встроенную форму ввода пароля или учетных данных."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Обнаружено опасное или замаскированное вложение: %1$s."</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Неожиданный домен %2$s отправил письмо на ваш выделенный псевдоним %1$s."</string>
+    <string name="email_guard_known_name" formatted="true">"Отправитель использует имя вашего знакомого, который пишет с адреса %1$s. Уточните у него другим способом."</string>
+    <string name="email_guard_mail_provider" formatted="true">"Отправитель утверждает, что управляет вашим почтовым ящиком, но пишет с домена %1$s."</string>
+    <string name="email_guard_payment" formatted="false">"В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Подозрение на спам"</string>
     <string name="email_guard_mark_spam" formatted="false">"В спам"</string>
     <string name="email_guard_not_spam" formatted="false">"Не спам"</string>

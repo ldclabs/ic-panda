@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Stadtwerke <service@stadtwerke-nord.example>
+To: Bob Lin <bob@corp.example>
+Subject: Ihre Abrechnung 2026
+Date: Mon, 28 Dec 2026 09:07:00 +0000
+Message-ID: <de-postal-box-footer@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Ihre Abrechnung liegt im Kundenportal bereit. <a href="https://stadtwerke-nord.example/portal">Zum Portal</a></p>
+<p>Stadtwerke Nord, Postfach 1203, 24103 Kiel. Gesendet an bob@corp.example. Bankverbindung: DE02 1203 0000 0000 2020 51</p>

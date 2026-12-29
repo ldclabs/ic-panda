@@ -3712,6 +3712,8 @@
 	<string>Hindi available ang lokal na binding key. Panatilihin ang workspace na ito at suriin ang iyong mga opsyon sa pagbawi bago ito i-lock.</string>
 	<key>The maximum fee is below the estimate.</key>
 	<string>Ang kisame ng bayad ay mas mababa sa tantiya.</string>
+	<key>The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.</key>
+	<string>Humihingi ang mensahe ng pera, gift card, o bagong detalye ng bangko. Kumpirmahin nang harapan o sa telepono bago magbayad.</string>
 	<key>The message may already have been delivered. Removing it here does not recall it.</key>
 	<string>Maaaring naihatid na ang mensahe. Hindi ito mababawi kapag inalis dito.</string>
 	<key>The mobile package limit is 8 MiB. Preview checks the package before you choose what to import.</key>
@@ -3766,6 +3768,8 @@
 	<string>Ang napiling larawan ay mananatili sa device na ito hanggang sa mag-publish ka. Pampubliko ang mga na-publish na avatar at maaaring manatili ang mga kopya sa labas ng dMsg.</string>
 	<key>The selected items could not be staged. Open dMsg and try importing them there.</key>
 	<string>Ang mga napiling item ay hindi ma-stage. Buksan ang dMsg at subukang i-import ang mga ito doon.</string>
+	<key>The sender claims to manage your mailbox, but writes from %@.</key>
+	<string>Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %@.</string>
 	<key>The source copy was interrupted. Discard it and select the source again.</key>
 	<string>Naantala ang pinagmulang kopya. Itapon ito at piliin muli ang pinagmulan.</string>
 	<key>The test deployment is not configured.</key>
@@ -3924,6 +3928,8 @@
 	<string>Ang kahilingang ito ay nangangailangan ng suportadong desktop client.</string>
 	<key>This requests an end to future retrieval. Already saved copies remain usable. An uncertain publication must still be reconciled.</key>
 	<string>Hinihiling nito na wakasan ang pagkuha sa hinaharap. Nananatiling magagamit ang mga naka-save nang kopya. Ang isang hindi tiyak na publikasyon ay dapat pa ring ipagkasundo.</string>
+	<key>This sender uses the name of someone you know, who writes from %@. Check with them another way.</key>
+	<string>Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %@. Kumpirmahin ito sa kanya sa ibang paraan.</string>
 	<key>This sender’s domain does not publish DMARC, so dMsg can’t confirm who sent this message. Verify before replying or clicking links.</key>
 	<string>Hindi naglalathala ng DMARC ang domain ng nagpadala, kaya hindi makumpirma ng dMsg kung sino ang nagpadala ng mensaheng ito. Suriin muna bago sumagot o mag-click ng mga link.</string>
 	<key>This snapshot needs attention. Check its status before continuing.</key>
