@@ -10,11 +10,8 @@ pub const MAX_SUBJECT_BYTES: usize = 1_800;
 /// Maximum plain/visible body bytes scanned.
 pub const MAX_BODY_BYTES: usize = 60_000;
 
-/// Hash bit width for `DMG1` linear word slots (`2^19 = 524,288` slots).
-pub const DMG_HASH_BITS: u8 = 19;
-
-/// Total slot count in `DMG1` word tables.
-pub const DMG_SLOTS: usize = 1 << DMG_HASH_BITS;
+/// Maximum distinct words of a message that the learner sees.
+const MAX_ONLINE_TOKENS: usize = 64;
 
 const URGENCY_PHRASES: &[&str] = &[
     "act now",
@@ -162,17 +159,13 @@ const MAILBOX_PHRASES: &[&str] = &[
     "メールボックス",
 ];
 
-/// Extracted text facts, URLs, 19-bit `DMG1` slots, and unkeyed canonical tokens.
+/// Text facts, URLs, and unkeyed canonical tokens.
 #[derive(Clone, Debug, Default)]
 pub struct TextFacts {
     /// Raw HTTP(S) / `www.` URLs discovered in plain/visible text.
     pub text_urls: Vec<String>,
-    /// Invisible / zero-width characters counted across subject and body.
-    pub invisible_chars: u16,
     /// Latin words with Cyrillic or Greek lookalikes among their letters.
     pub mixed_script_words: u16,
-    /// Mathematical / fullwidth styled lookalike letters (`U+1D400..=U+1D7FF`, `U+FF21..=U+FF5A`).
-    pub styled_letters: u16,
     /// Urgency phrase matches.
     pub urgency_hits: u16,
     /// Credential / seed-phrase / password lure matches.
@@ -181,13 +174,7 @@ pub struct TextFacts {
     pub payment_hits: u16,
     /// Whether a line on the state of a mailbox names the reader's own address.
     pub about_own_mailbox: bool,
-    /// Uppercase ratio across letters (`0.0..=1.0`).
-    pub upper_share: f32,
-    /// Exclamation mark count.
-    pub exclamations: u16,
-    /// Deduplicated 19-bit word/bigram/n-gram slots for `DMG1` inference.
-    pub dmg_slots: Vec<u32>,
-    /// Deduplicated canonical token strings (up to 64) for salted CRDT online learning.
+    /// Deduplicated canonical token strings for salted CRDT online learning.
     pub online_tokens: Vec<String>,
 }
 
@@ -203,33 +190,6 @@ pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
 
     let subj = truncate_utf8(subject, MAX_SUBJECT_BYTES);
     let body = truncate_utf8(body, MAX_BODY_BYTES);
-
-    let mut letters = 0u32;
-    let mut upper = 0u32;
-    for src in [subj, body] {
-        for ch in src.chars() {
-            if is_invisible_char(ch) {
-                facts.invisible_chars = facts.invisible_chars.saturating_add(1);
-            }
-            if is_styled_lookalike_letter(ch) {
-                facts.styled_letters = facts.styled_letters.saturating_add(1);
-            }
-            if ch == '!' || ch == '！' {
-                facts.exclamations = facts.exclamations.saturating_add(1);
-            }
-            if ch.is_alphabetic() {
-                letters += 1;
-                if ch.is_uppercase() {
-                    upper += 1;
-                }
-            }
-        }
-    }
-    facts.upper_share = if letters > 0 {
-        (upper as f32) / (letters as f32)
-    } else {
-        0.0
-    };
 
     let clean_subj = normalize(subj);
     let clean_body = normalize(body);
@@ -247,37 +207,20 @@ pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
             .lines()
             .any(|line| line.contains(own_address) && count_phrase_hits(line, MAILBOX_PHRASES) > 0);
 
-    let mut dmg_slots = Vec::with_capacity(256);
-    let mut online_tokens = Vec::with_capacity(64);
-
-    let subj_tokens = tokenize_section(&norm_subj, 48, &mut dmg_slots, "s:");
-    let body_tokens = tokenize_section(&norm_body, 512, &mut dmg_slots, "b:");
-
-    for tok in subj_tokens.into_iter().chain(body_tokens) {
-        if online_tokens.len() >= 64 {
+    let mut online_tokens = Vec::with_capacity(MAX_ONLINE_TOKENS);
+    for token in tokenize_section(&norm_subj, 48)
+        .into_iter()
+        .chain(tokenize_section(&norm_body, 512))
+    {
+        if online_tokens.len() >= MAX_ONLINE_TOKENS {
             break;
         }
-        if !online_tokens.contains(&tok) {
-            online_tokens.push(tok);
+        if !online_tokens.contains(&token) {
+            online_tokens.push(token);
         }
     }
-
-    dmg_slots.sort_unstable();
-    dmg_slots.dedup();
-    facts.dmg_slots = dmg_slots;
     facts.online_tokens = online_tokens;
     facts
-}
-
-/// Deterministic 32-bit FNV-1a + Murmur-style avalanche mix for `DMG1` 19-bit slots (operates on UTF-8 bytes).
-pub fn fnv32_mix(text: &str) -> u32 {
-    let mut hash: u32 = 0x811c_9dc5;
-    for &b in text.as_bytes() {
-        hash = (hash ^ u32::from(b)).wrapping_mul(0x0100_0193);
-    }
-    hash ^= hash >> 15;
-    hash = hash.wrapping_mul(0x2c1b_3c6d);
-    hash ^ (hash >> 13)
 }
 
 /// Salted 64-bit FNV-1a + SplitMix64 avalanche hash for privacy-preserving CRDT online learner keys.
@@ -301,12 +244,7 @@ pub fn salted_hash64(salt: &[u8; 16], namespace: &str, key: &str) -> u64 {
     h ^ (h >> 31)
 }
 
-fn tokenize_section(
-    normalized_lower: &str,
-    max_words: usize,
-    dmg_slots: &mut Vec<u32>,
-    prefix: &str,
-) -> Vec<String> {
+fn tokenize_section(normalized_lower: &str, max_words: usize) -> Vec<String> {
     let mut words: Vec<String> = Vec::with_capacity(max_words.min(128));
     // Markdown `|` and whitespace/quotes split tokens cleanly without dropping table rows.
     for raw_chunk in normalized_lower.split(|c: char| {
@@ -320,47 +258,13 @@ fn tokenize_section(
             break;
         }
         let chunk = raw_chunk.trim_matches(['.', ':', '\'', '’', '-', '_', '!', '?']);
-        if chunk.is_empty() {
-            continue;
-        }
-        // Emit dedicated sentinel slot without turning URLs/emails into English words `"url"` / `"email"`.
-        if is_url_token(chunk) {
-            push_slot(dmg_slots, prefix, "<url>");
-            continue;
-        }
-        if is_email_token(chunk) {
-            push_slot(dmg_slots, prefix, "<email>");
+        // Every address is different, so it is not a word to learn.
+        if chunk.is_empty() || is_url_token(chunk) || is_email_token(chunk) {
             continue;
         }
         collect_subwords(chunk, max_words, &mut words);
     }
 
-    let mut char_ngrams = 0usize;
-    for idx in 0..words.len() {
-        let w = &words[idx];
-        push_slot(dmg_slots, prefix, w);
-        if idx > 0 {
-            let mut bigram =
-                String::with_capacity(prefix.len() + words[idx - 1].len() + 1 + w.len());
-            bigram.push_str(prefix);
-            bigram.push_str(&words[idx - 1]);
-            bigram.push(' ');
-            bigram.push_str(w);
-            dmg_slots.push(fnv32_mix(&bigram) & ((DMG_SLOTS as u32) - 1));
-        }
-        // Latin 4-character boundary pieces for morphological / obfuscated word resilience (`v1agra`, etc.)
-        if char_ngrams < 320 && w.is_ascii() && w.len() >= 4 && !w.starts_with('<') {
-            let padded = format!("^{w}$");
-            let bytes = padded.as_bytes();
-            for start in 0..=bytes.len().saturating_sub(4) {
-                let mut piece = String::with_capacity(6);
-                piece.push_str("c:");
-                piece.push_str(&padded[start..start + 4]);
-                dmg_slots.push(fnv32_mix(&piece) & ((DMG_SLOTS as u32) - 1));
-                char_ngrams += 1;
-            }
-        }
-    }
     words
 }
 
@@ -426,13 +330,6 @@ fn collect_subwords(chunk: &str, max_words: usize, out: &mut Vec<String>) {
     }
     flush_latin(&mut current_latin, out, max_words);
     flush_cjk(&mut current_cjk, out, max_words);
-}
-
-fn push_slot(slots: &mut Vec<u32>, prefix: &str, token: &str) {
-    let mut buf = String::with_capacity(prefix.len() + token.len());
-    buf.push_str(prefix);
-    buf.push_str(token);
-    slots.push(fnv32_mix(&buf) & ((DMG_SLOTS as u32) - 1));
 }
 
 /// Every HTTP(S) and `www.` address written out in `text`, in order.
@@ -610,11 +507,6 @@ pub(crate) fn is_cjk_char(ch: char) -> bool {
     )
 }
 
-fn is_styled_lookalike_letter(ch: char) -> bool {
-    matches!(ch as u32, 0x1D400..=0x1D7FF | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A)
-}
-
-/// `text` in NFKC without invisible characters.
 pub(crate) fn normalize(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfkc()
         .normalize(text)

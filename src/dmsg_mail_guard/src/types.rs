@@ -217,7 +217,7 @@ pub enum GuardReasonCode {
     HtmlExternalForm,
     /// Raw HTML contains `<meta http-equiv="refresh">` auto-redirect.
     HtmlMetaRefresh,
-    /// Raw HTML hides substantial text via zero-size, zero-opacity, or white-on-white styling.
+    /// The message hides more text than it shows.
     HtmlHiddenDeception,
     /// Words mix Latin and Cyrillic/Greek scripts inside a single token (homograph evasion).
     MixedScriptHomograph,
@@ -235,8 +235,6 @@ pub enum GuardReasonCode {
     MxBlocklistHit,
     /// Account's personal CRDT online learner classified message as unwanted based on user feedback.
     PersonalLearnerSpam,
-    /// Pre-trained statistical model classified message as unwanted.
-    StatisticalSpamModel,
 }
 
 /// Localized UI reason carrying bounded, control-stripped display parameters.

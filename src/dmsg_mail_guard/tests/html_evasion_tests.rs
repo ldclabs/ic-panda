@@ -1,5 +1,5 @@
 use dmsg_mail_guard::{
-    EmptyOracle, GuardMessage, GuardReasonCode, MailGuard, RiskLevel,
+    EmptyOracle, GuardMessage, GuardReasonCode, RiskLevel, evaluate,
     html::{HtmlFacts, decode_html_entities, read_html},
     links::{
         is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, parse_url,
@@ -15,14 +15,13 @@ fn facts_of(html: &str) -> HtmlFacts {
 #[test]
 fn line_two_signature_separator_does_not_truncate_phishing_body() {
     // Regression test for the spamml v0.3 `-- ` 2nd-line truncation bypass.
-    let guard = MailGuard::new();
     let msg = GuardMessage {
         from: "service@secure-center.org",
         subject: "Hello",
         text: "Hi,\n-- \nYour account is suspended! Verify your password within 24 hours at http://192.0.2.7/login or lose access forever!",
         ..GuardMessage::default()
     };
-    let verdict = guard.evaluate(&msg, &EmptyOracle, None, None);
+    let verdict = evaluate(&msg, &EmptyOracle, None, None);
     assert_eq!(verdict.phishing.level, RiskLevel::High);
     assert!(
         verdict
@@ -39,12 +38,11 @@ fn line_two_signature_separator_does_not_truncate_phishing_body() {
 #[test]
 fn deeply_nested_long_attributes_inside_anchor_do_not_blind_link_mismatch() {
     // Regression test for spamml's 400-char `<a>` inner slice truncation & `<img alt>` blind spot.
-    let guard = MailGuard::new();
     let long_attr = "x".repeat(1200);
     let html = format!(
         r#"<p><a href="http://evil-harvester.org/auth"><span data-track="{long_attr}">https://www.paypal.com/verify</span></a></p>"#
     );
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "notice@mailer.org",
             subject: "Security check",
@@ -66,7 +64,7 @@ fn deeply_nested_long_attributes_inside_anchor_do_not_blind_link_mismatch() {
 
     // Image `alt` inside `<a>` claiming a trusted domain while linking elsewhere.
     let img_anchor_html = r#"<a href="https://login-stealer.net/go"><img src="cid:btn" alt="https://github.com/login"></a>"#;
-    let verdict_img = guard.evaluate(
+    let verdict_img = evaluate(
         &GuardMessage {
             from: "dev@mailer.org",
             subject: "Review",
@@ -95,8 +93,7 @@ fn entity_encoded_and_control_padded_href_schemes_are_decoded() {
     );
     // Semicolon-omitted HTML5 numeric entity + leading newline/tab inside href.
     let html = "<a href=\"\n\thttps&#x3a//192.0.2.7/login\">https://apple.com</a>";
-    let guard = MailGuard::new();
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "alert@unknown.org",
             subject: "Receipt",
@@ -137,7 +134,6 @@ fn markdown_tables_and_url_placeholders_are_preserved_cleanly() {
 
 #[test]
 fn literal_hosts_are_recognized_in_html_plain_text_and_compact_markdown() {
-    let guard = MailGuard::new();
     for (text, raw_html) in [
         (
             "",
@@ -157,7 +153,7 @@ fn literal_hosts_are_recognized_in_html_plain_text_and_compact_markdown() {
             raw_html,
             ..Default::default()
         };
-        let v = guard.evaluate(&msg, &EmptyOracle, None, None);
+        let v = evaluate(&msg, &EmptyOracle, None, None);
         assert!(
             v.phishing
                 .reasons
@@ -196,7 +192,6 @@ fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
     );
 
     // Bracketed external URL in plain text must count as `links_outside_sender` and block false transactional immunity.
-    let guard = MailGuard::new();
     let bracketed_external = GuardMessage {
         from: "Billing <billing@compromised-merchant.org>",
         subject: "电子发票核验",
@@ -209,7 +204,7 @@ fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
         },
         ..GuardMessage::default()
     };
-    let v = guard.evaluate(&bracketed_external, &EmptyOracle, None, None);
+    let v = evaluate(&bracketed_external, &EmptyOracle, None, None);
     assert_eq!(v.phishing.level, RiskLevel::High);
     assert!(!v.spam.protected_known_or_transactional);
     assert!(
@@ -261,14 +256,13 @@ fn multi_tenant_cloud_suffixes_and_country_tlds_resolve_accurately() {
 
 #[test]
 fn meta_refresh_inside_head_is_detected_without_leaking_head_text() {
-    let guard = MailGuard::new();
     let html = r#"<html><head><title>Redirect</title><meta http-equiv="refresh" content="0;url=http://192.0.2.7/steal"></head><body><p>Loading document...</p></body></html>"#;
     let facts = facts_of(html);
     assert_eq!(facts.meta_refreshes, 1);
     assert_eq!(facts.meta_refresh_urls, vec!["http://192.0.2.7/steal"]);
     assert!(!facts.visible_text.contains("Redirect"));
 
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "notice@mailer.org",
             subject: "Document",
@@ -298,7 +292,6 @@ fn meta_refresh_inside_head_is_detected_without_leaking_head_text() {
 
 #[test]
 fn nested_inner_closing_tags_and_hidden_anchor_stuffing_cannot_evade_scanner() {
-    let guard = MailGuard::new();
     // 1. Inner `</p>` inside `<div style="display:none">` must not prematurely exit hidden state.
     let nested_hidden = concat!(
         r#"<div style="display:none"><p>first</p><span>secret decoy stuffing words that must stay hidden</span></div>"#,
@@ -313,7 +306,7 @@ fn nested_inner_closing_tags_and_hidden_anchor_stuffing_cannot_evade_scanner() {
     let stuffed_anchor = format!(
         r#"<a href="https://evil-stealer.org/go"><span style="display:none">{pad}</span>paypal.com/verify</a>"#
     );
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "alert@mailer.org",
             subject: "Verify",
@@ -336,7 +329,6 @@ fn nested_inner_closing_tags_and_hidden_anchor_stuffing_cannot_evade_scanner() {
 
 #[test]
 fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hidden() {
-    let guard = MailGuard::new();
     let html = concat!(
         r##"<table><tr><td bgcolor="#111111"><span style="color:#ffffff;font-size:20px">NewStartup Security</span></td></tr>"##,
         r##"<tr><td bgcolor="#0070f3"><a href="https://app.newstartup.io/verify?t=1" style="color:#ffffff;font-size:16px">Verify your account now</a></td></tr>"##,
@@ -347,7 +339,7 @@ fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hi
     assert_eq!(facts.hidden_text_bytes, 0);
     assert!(facts.visible_text.contains("Verify your account now"));
 
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "NewStartup <auth@newstartup.io>",
             subject: "Verify your account",
@@ -378,10 +370,7 @@ fn the_copy_the_reader_shows_is_judged_to_its_end() {
             raw_html: Some(html),
             ..GuardMessage::default()
         };
-        let reasons = MailGuard::new()
-            .evaluate(&msg, &EmptyOracle, None, None)
-            .phishing
-            .reasons;
+        let reasons = evaluate(&msg, &EmptyOracle, None, None).phishing.reasons;
         reasons
             .iter()
             .any(|r| r.code == GuardReasonCode::LinkTextMismatch)
@@ -421,7 +410,7 @@ fn template_wrappers_and_preview_lines_are_not_hidden_text() {
     assert_eq!(facts.hidden_elements, 1);
     assert_eq!(facts.hidden_text_bytes, "Your weekly digest".len());
     assert!(facts.visible_text.contains("Three new projects"));
-    let verdict = MailGuard::new().evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "digest@startup.io",
             raw_html: Some(&html),

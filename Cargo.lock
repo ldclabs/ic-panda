@@ -2761,7 +2761,6 @@ dependencies = [
 name = "dmsg_mail_guard"
 version = "0.1.0"
 dependencies = [
- "flate2",
  "icu_normalizer",
  "idna",
  "serde",

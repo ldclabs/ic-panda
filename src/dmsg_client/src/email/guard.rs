@@ -5,8 +5,8 @@ use super::*;
 use crate::content::record as decode_object_row;
 use dmsg_mail_guard::{
     AttachmentMeta, CorrespondentOracle, DomainLook, FeedbackLabel, FeedbackLookup, GuardMessage,
-    GuardVerdict, MAIL_GUARD_STATE_FORMAT, MailGuard, MailGuardStateV1, MessageSource,
-    TransportAuth, derive_guard_salt, extract_message, extract_online_sketch,
+    GuardVerdict, MAIL_GUARD_STATE_FORMAT, MailGuardStateV1, MessageSource, TransportAuth,
+    derive_guard_salt, evaluate, extract_message, extract_online_sketch,
     links::{parse_sender, registrable_domain},
     person_key,
 };
@@ -755,7 +755,7 @@ pub(super) fn evaluate_for_item(
     body: Option<&CachedEmailBody>,
 ) -> GuardVerdict {
     let mut verdict = with_guard_message(item, body, |guard_msg| {
-        MailGuard::new().evaluate(
+        evaluate(
             guard_msg,
             oracle,
             Some((state, salt)),

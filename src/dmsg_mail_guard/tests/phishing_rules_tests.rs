@@ -1,6 +1,6 @@
 use dmsg_mail_guard::{
-    AttachmentMeta, CorrespondentOracle, EmptyOracle, GuardMessage, GuardReasonCode, MailGuard,
-    MailGuardStateV1, MessageSource, RiskLevel, TransportAuth, derive_guard_salt,
+    AttachmentMeta, CorrespondentOracle, EmptyOracle, GuardMessage, GuardReasonCode,
+    MailGuardStateV1, MessageSource, RiskLevel, TransportAuth, derive_guard_salt, evaluate,
     is_lookalike_domain, person_key, text::analyze_text,
 };
 
@@ -44,8 +44,6 @@ impl CorrespondentOracle for SampleContacts {
 #[test]
 fn double_extension_executable_and_standalone_html_attachments_are_flagged_while_inline_cid_svg_is_exempt()
  {
-    let guard = MailGuard::new();
-
     // 1. Double-extension `.pdf.exe` attachment (which scored 0.16 ham in spamml v0.3!) -> High!
     let exe_att = [AttachmentMeta {
         filename: "Q4_schedule.pdf.exe",
@@ -54,7 +52,7 @@ fn double_extension_executable_and_standalone_html_attachments_are_flagged_while
         is_inline_cid: false,
         is_cloud_link: false,
     }];
-    let v_exe = guard.evaluate(
+    let v_exe = evaluate(
         &GuardMessage {
             from: "hr@partner.org",
             subject: "Q4 schedule",
@@ -83,7 +81,7 @@ fn double_extension_executable_and_standalone_html_attachments_are_flagged_while
         is_inline_cid: false,
         is_cloud_link: false,
     }];
-    let v_html = guard.evaluate(
+    let v_html = evaluate(
         &GuardMessage {
             from: "finance@partner.org",
             subject: "Remittance",
@@ -112,7 +110,7 @@ fn double_extension_executable_and_standalone_html_attachments_are_flagged_while
         is_inline_cid: true,
         is_cloud_link: false,
     }];
-    let v_cid = guard.evaluate(
+    let v_cid = evaluate(
         &GuardMessage {
             from: "colleague@partner.org",
             subject: "Meeting notes",
@@ -137,9 +135,7 @@ fn double_extension_executable_and_standalone_html_attachments_are_flagged_while
 
 #[test]
 fn html_password_form_and_web3_brand_impersonation_are_caught() {
-    let guard = MailGuard::new();
-
-    let v_pw = guard.evaluate(
+    let v_pw = evaluate(
         &GuardMessage {
             from: "it@partner.org",
             subject: "Portal",
@@ -160,7 +156,7 @@ fn html_password_form_and_web3_brand_impersonation_are_caught() {
             .any(|r| r.code == GuardReasonCode::HtmlPasswordForm)
     );
 
-    let v_web3 = guard.evaluate(
+    let v_web3 = evaluate(
         &GuardMessage {
             from: "MetaMask Security <alert@wallet-restore.io>",
             subject: "Wallet migration required",
@@ -180,7 +176,6 @@ fn html_password_form_and_web3_brand_impersonation_are_caught() {
 
 #[test]
 fn bec_lookalike_of_known_correspondent_domain_is_caught() {
-    let guard = MailGuard::new();
     let contacts = SampleContacts {
         trusted: vec!["ap@acme-logistics.com".into()],
         sent: vec!["cfo@nordicfreight.io".into()],
@@ -194,7 +189,7 @@ fn bec_lookalike_of_known_correspondent_domain_is_caught() {
         "CFO <cfo@nordicfrelght.io>",
         "Billing <ap@acrne-logistics.com>",
     ] {
-        let verdict = guard.evaluate(
+        let verdict = evaluate(
             &GuardMessage {
                 from: spoof_from,
                 subject: "Updated bank wire instructions",
@@ -225,8 +220,6 @@ fn bec_lookalike_of_known_correspondent_domain_is_caught() {
 
 #[test]
 fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_positives() {
-    let guard = MailGuard::new();
-
     // 1. Legitimate Chinese e-invoice (scored 0.9958 phishing in spamml v0.3!)
     let zh_invoice = GuardMessage {
         from: "电子发票服务 <billing@merchant.cn>",
@@ -240,7 +233,7 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
         },
         ..GuardMessage::default()
     };
-    let v_zh = guard.evaluate(&zh_invoice, &EmptyOracle, None, None);
+    let v_zh = evaluate(&zh_invoice, &EmptyOracle, None, None);
     assert_eq!(v_zh.phishing.level, RiskLevel::None);
     assert!(!v_zh.spam.flagged);
     assert!(v_zh.spam.protected_known_or_transactional);
@@ -258,7 +251,7 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
         },
         ..GuardMessage::default()
     };
-    let v_saas = guard.evaluate(&saas_verify, &EmptyOracle, None, None);
+    let v_saas = evaluate(&saas_verify, &EmptyOracle, None, None);
     assert_eq!(v_saas.phishing.level, RiskLevel::None);
     assert!(!v_saas.spam.flagged);
     assert!(v_saas.spam.protected_known_or_transactional);
@@ -270,7 +263,7 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
         text: "p99 latency 50µs, sensor at 4.7kΩ, sample 20µg (Ελληνικά notes attached).",
         ..GuardMessage::default()
     };
-    let v_lab = guard.evaluate(&lab_report, &EmptyOracle, None, None);
+    let v_lab = evaluate(&lab_report, &EmptyOracle, None, None);
     assert_eq!(v_lab.phishing.level, RiskLevel::None);
 
     // A Cyrillic `а` inside a Latin brand word is still a homograph.
@@ -280,7 +273,7 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
         text: "Sign in to your pаypal wallet.",
         ..GuardMessage::default()
     };
-    let v_homograph = guard.evaluate(&homograph, &EmptyOracle, None, None);
+    let v_homograph = evaluate(&homograph, &EmptyOracle, None, None);
     assert!(
         v_homograph
             .phishing
@@ -292,7 +285,6 @@ fn legitimate_chinese_einvoice_and_unknown_startup_verification_have_zero_false_
 
 #[test]
 fn privacy_alias_unexpected_domain_triggers_targeted_phishing_warning() {
-    let guard = MailGuard::new();
     let salt = derive_guard_salt(b"account-seed-1");
     let mut state = MailGuardStateV1::default();
 
@@ -301,7 +293,7 @@ fn privacy_alias_unexpected_domain_triggers_targeted_phishing_warning() {
     state.record_approved_alias_domain(&salt, "bank-9k4x@dmsg.net", "chase.com");
 
     // Sudden credential lure from `PromoMailer.org` sent to `bank-9k4x@dmsg.net`!
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "Security Notice <notice@promomailer.org>",
             rcpt_to: Some("bank-9k4x@dmsg.net"),
@@ -331,8 +323,7 @@ fn privacy_alias_unexpected_domain_triggers_targeted_phishing_warning() {
 
 #[test]
 fn agent_redaction_strips_all_body_and_header_strings() {
-    let guard = MailGuard::new();
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &GuardMessage {
             from: "attacker@evil.org",
             subject: "Secret human subject",
@@ -355,8 +346,6 @@ fn agent_redaction_strips_all_body_and_header_strings() {
 
 #[test]
 fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
-    let guard = MailGuard::new();
-
     // Consumer freemail accounts claiming protected brands must trigger BrandImpersonation
     // even though icloud.com / outlook.com / qq.com are consumer products of those companies.
     for spoof in [
@@ -364,7 +353,7 @@ fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
         "Apple Support <apple-verify@icloud.com>",
         "微信支付 <123456789@qq.com>",
     ] {
-        let v = guard.evaluate(
+        let v = evaluate(
             &GuardMessage {
                 from: spoof,
                 subject: "Account alert",
@@ -392,7 +381,7 @@ fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
         "微信支付 <noreply@weixin.qq.com>",
         "Apple <noreply@email.apple.com>",
     ] {
-        let v = guard.evaluate(
+        let v = evaluate(
             &GuardMessage {
                 from: legit,
                 subject: "Hello",
@@ -414,7 +403,7 @@ fn freemail_brand_impersonation_and_parameterized_html_mime_are_caught() {
         is_inline_cid: false,
         is_cloud_link: false,
     }];
-    let v_att = guard.evaluate(
+    let v_att = evaluate(
         &GuardMessage {
             from: "billing@vendor.org",
             subject: "Invoice",
@@ -451,8 +440,7 @@ fn reason(
     oracle: &dyn CorrespondentOracle,
     code: GuardReasonCode,
 ) -> Option<Vec<String>> {
-    MailGuard::new()
-        .evaluate(msg, oracle, None, None)
+    evaluate(msg, oracle, None, None)
         .phishing
         .reasons
         .into_iter()
@@ -704,21 +692,20 @@ fn only_letters_posing_as_latin_ones_are_homographs() {
 #[test]
 fn a_reply_address_elsewhere_warns_only_together_with_a_lure() {
     let level = |text: &str| {
-        MailGuard::new()
-            .evaluate(
-                &GuardMessage {
-                    from: "Google Calendar <calendar-notification@google.com>",
-                    reply_to: &["alice@gmail.com"],
-                    text,
-                    auth: proven(),
-                    ..GuardMessage::default()
-                },
-                &EmptyOracle,
-                None,
-                None,
-            )
-            .phishing
-            .level
+        evaluate(
+            &GuardMessage {
+                from: "Google Calendar <calendar-notification@google.com>",
+                reply_to: &["alice@gmail.com"],
+                text,
+                auth: proven(),
+                ..GuardMessage::default()
+            },
+            &EmptyOracle,
+            None,
+            None,
+        )
+        .phishing
+        .level
     };
     assert_eq!(level("Alice has invited you to Lunch"), RiskLevel::Low);
     assert_eq!(level("Verify your password now"), RiskLevel::Medium);
@@ -751,20 +738,19 @@ fn a_known_persons_name_belongs_to_their_addresses() {
         ..SampleContacts::default()
     };
     let judge = |from: &str, text: &str, has_list_headers: bool| {
-        MailGuard::new()
-            .evaluate(
-                &GuardMessage {
-                    from,
-                    text,
-                    has_list_headers,
-                    auth: proven(),
-                    ..GuardMessage::default()
-                },
-                &friends,
-                None,
-                None,
-            )
-            .phishing
+        evaluate(
+            &GuardMessage {
+                from,
+                text,
+                has_list_headers,
+                auth: proven(),
+                ..GuardMessage::default()
+            },
+            &friends,
+            None,
+            None,
+        )
+        .phishing
     };
     let codes = |from: &str, text: &str| -> Vec<GuardReasonCode> {
         let reasons = judge(from, text, false).reasons;
@@ -827,20 +813,19 @@ fn a_known_persons_name_belongs_to_their_addresses() {
 #[test]
 fn only_the_mail_provider_speaks_for_the_mailbox() {
     let judge = |from: &str, text: &str, auth: TransportAuth| {
-        MailGuard::new()
-            .evaluate(
-                &GuardMessage {
-                    from,
-                    text,
-                    rcpt_to: Some("bob@corp.org"),
-                    auth,
-                    ..GuardMessage::default()
-                },
-                &EmptyOracle,
-                None,
-                None,
-            )
-            .phishing
+        evaluate(
+            &GuardMessage {
+                from,
+                text,
+                rcpt_to: Some("bob@corp.org"),
+                auth,
+                ..GuardMessage::default()
+            },
+            &EmptyOracle,
+            None,
+            None,
+        )
+        .phishing
     };
     let poses = |from: &str, text: &str| {
         judge(from, text, proven())

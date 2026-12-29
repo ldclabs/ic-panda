@@ -1,9 +1,6 @@
 //! URL authority normalization, Public Suffix + multi-tenant cloud boundary extraction,
 //! IP literal / userinfo / shortener / free-host detection, and RFC 5322 sender parsing.
 
-/// Maximum number of unique URLs inspected per message.
-pub const MAX_URLS: usize = 200;
-
 const SHORTENERS: &[&str] = &[
     "bit.ly",
     "tinyurl.com",
@@ -556,12 +553,8 @@ pub struct ParsedUrl {
     pub host: String,
     /// Registrable organizational or multi-tenant domain.
     pub registrable: String,
-    /// Scheme is unencrypted `http://`.
-    pub is_plain_http: bool,
     /// Authority contained `user@host` spoofing prefix.
     pub has_userinfo: bool,
-    /// Non-standard TCP port (`!= 80` and `!= 443`).
-    pub non_standard_port: bool,
     /// Host is an IP literal.
     pub is_ip: bool,
     /// Host is an internationalized name (`xn--`), however it was written.
@@ -572,18 +565,10 @@ pub struct ParsedUrl {
     pub is_rewritten: bool,
     /// Host is on a free multi-tenant cloud/static platform.
     pub is_free_host: bool,
-    /// Host uses a high-abuse disposable gTLD.
-    pub is_high_abuse_gtld: bool,
     /// URL path/query contains credential/account/wallet keywords.
     pub has_login_path: bool,
     /// URL names a site, without a page on it.
     pub is_front_page: bool,
-    /// Host has 4 or more domain labels.
-    pub is_deep_host: bool,
-    /// Full URL exceeds 120 bytes.
-    pub is_long: bool,
-    /// URL contains repeated percent-encoding obfuscation.
-    pub is_heavily_encoded: bool,
 }
 
 /// Parse a link as its reader follows it. A rewritten link counts as the address it carries, unless
@@ -622,14 +607,9 @@ pub fn is_opaque_redirector(registrable: &str) -> bool {
 pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
     let cleaned: String = raw.chars().filter(|c| !c.is_control()).collect();
     let s = cleaned.trim();
-    let (is_plain_http, rest) = if let Some(r) = strip_ascii_case_prefix(s, "http://") {
-        (true, r)
-    } else if let Some(r) = strip_ascii_case_prefix(s, "https://") {
-        (false, r)
-    } else {
-        let r = strip_ascii_case_prefix(s, "www.")?;
-        (false, r)
-    };
+    let rest = ["http://", "https://", "www."]
+        .iter()
+        .find_map(|prefix| strip_ascii_case_prefix(s, prefix))?;
     // Browsers skip any further slashes before the host.
     let rest = rest.trim_start_matches(['/', '\\']);
 
@@ -647,8 +627,7 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
         false
     };
 
-    let (host_part, port_num) = split_host_port(authority);
-    let raw_host = clean_host(host_part)?;
+    let raw_host = clean_host(strip_port(authority))?;
     let host = raw_host
         .strip_prefix("www.")
         .unwrap_or(&raw_host)
@@ -666,7 +645,6 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
             && (host == rewriter || (rewriter.starts_with('.') && host.ends_with(rewriter)))
     });
     let free_host = is_free_cloud_host(&host);
-    let abuse_gtld = is_high_abuse_gtld(&host);
     let lower_path = path_and_query.to_ascii_lowercase();
     let has_login_path = [
         "login", "log-in", "signin", "sign-in", "verify", "secure", "account", "password",
@@ -676,27 +654,18 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
     .any(|kw| lower_path.contains(kw) || host.contains(kw));
     let path = path_and_query.split(['?', '#']).next().unwrap_or_default();
     let is_front_page = path.trim_matches(['/', '\\']).is_empty();
-    let is_deep_host = !is_ip && host.split('.').count() >= 4;
-    let is_long = s.len() > 120;
-    let is_heavily_encoded = count_percent_escapes(s) >= 3;
 
     Some(ParsedUrl {
         host,
         registrable,
-        is_plain_http,
         has_userinfo,
-        non_standard_port: matches!(port_num, Some(p) if p != 0 && p != 80 && p != 443),
         is_ip,
         is_punycode,
         is_shortener: short,
         is_rewritten,
         is_free_host: free_host,
-        is_high_abuse_gtld: abuse_gtld,
         has_login_path,
         is_front_page,
-        is_deep_host,
-        is_long,
-        is_heavily_encoded,
     })
 }
 
@@ -769,38 +738,16 @@ fn strip_ascii_case_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
     }
 }
 
-fn split_host_port(authority: &str) -> (&str, Option<u16>) {
+fn strip_port(authority: &str) -> &str {
     if authority.starts_with('[') {
-        if let Some(close) = authority.find(']') {
-            let rest = &authority[close + 1..];
-            let port = rest.strip_prefix(':').and_then(|p| p.parse::<u16>().ok());
-            return (&authority[..=close], port);
-        }
-        return (authority, None);
+        return authority
+            .find(']')
+            .map_or(authority, |close| &authority[..=close]);
     }
-    if let Some((h, p)) = authority.rsplit_once(':')
-        && !p.is_empty()
-        && p.chars().all(|c| c.is_ascii_digit())
-    {
-        return (h, p.parse::<u16>().ok());
+    match authority.rsplit_once(':') {
+        Some((host, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => host,
+        _ => authority,
     }
-    (authority, None)
-}
-
-fn count_percent_escapes(s: &str) -> usize {
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    let mut count = 0;
-    while i + 2 < bytes.len() {
-        if bytes[i] == b'%' && bytes[i + 1].is_ascii_hexdigit() && bytes[i + 2].is_ascii_hexdigit()
-        {
-            count += 1;
-            i += 3;
-        } else {
-            i += 1;
-        }
-    }
-    count
 }
 
 #[cfg(test)]

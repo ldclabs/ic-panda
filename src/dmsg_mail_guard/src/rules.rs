@@ -4,7 +4,7 @@
 use crate::html::{HtmlAnchor, HtmlFacts};
 use crate::identity::{borrowed_name, names_domain};
 use crate::links::{
-    MAX_URLS, ParsedSender, ParsedUrl, is_builtin_dmarc_trusted, is_exact_freemail_domain,
+    ParsedSender, ParsedUrl, is_builtin_dmarc_trusted, is_exact_freemail_domain,
     is_freemail_domain, is_opaque_redirector, is_private_ip, parse_bare_url, parse_link,
     parse_sender, parse_url, percent_decode, registrable_domain,
 };
@@ -48,8 +48,6 @@ const SAME_OWNER: &[&[&str]] = &[
 /// Aggregated URL & domain facts across HTML anchors, form actions, meta refreshes, and text URLs.
 #[derive(Clone, Debug, Default)]
 pub struct LinkSummary {
-    /// Deduplicated parsed URLs (the first [`MAX_URLS`]; the facts below cover all).
-    pub urls: Vec<ParsedUrl>,
     /// Unique registrable target domains across all URLs.
     pub unique_domains: Vec<String>,
     /// First anchor `(claimed_domain, actual_registrable)` mismatch detected.
@@ -68,8 +66,6 @@ pub struct LinkSummary {
     pub first_lookalike_link: Option<(String, String)>,
     /// First host given the reader's address in a link's fragment.
     pub first_addressed_host: Option<String>,
-    /// Count of links pointing to the sender's own registrable domain.
-    pub links_to_sender: usize,
     /// Count of links pointing outside the sender's registrable domain.
     pub links_outside_sender: usize,
 }
@@ -125,9 +121,7 @@ pub fn summarize_links(
                 .get_or_insert_with(|| link.registrable.clone());
         }
         out.has_userinfo |= link.has_userinfo;
-        if own {
-            out.links_to_sender += 1;
-        } else if !sender.registrable.is_empty() {
+        if !own && !sender.registrable.is_empty() {
             out.links_outside_sender += 1;
         }
         // Comparing names is the slow part, and most links of a message share a few domains.
@@ -142,10 +136,7 @@ pub fn summarize_links(
                 out.first_lookalike_link =
                     imitated.map(|name| (link.registrable.clone(), name.to_owned()));
             }
-            out.unique_domains.push(link.registrable.clone());
-        }
-        if out.urls.len() < MAX_URLS {
-            out.urls.push(link);
+            out.unique_domains.push(link.registrable);
         }
     }
     out
@@ -374,7 +365,7 @@ pub fn evaluate_phishing_rules(
     if !known_sender && !provider && !sender.registrable.is_empty() {
         let in_name = names_domain(&sender.display_name, &own_domain);
         let in_text = text.about_own_mailbox
-            && (!links.urls.is_empty()
+            && (!links.unique_domains.is_empty()
                 || !msg.attachments.is_empty()
                 || html.is_some_and(|html| html.forms > 0));
         if in_name || in_text {
@@ -484,7 +475,7 @@ pub fn evaluate_phishing_rules(
     // 14. Privacy alias unexpected new domain + external link, attachment, or credential lure.
     if alias_unexpected_domain
         && !known_sender
-        && (!links.urls.is_empty() || !msg.attachments.is_empty() || has_lure)
+        && (!links.unique_domains.is_empty() || !msg.attachments.is_empty() || has_lure)
     {
         let alias_label = msg.rcpt_to.unwrap_or("");
         score += if has_lure { 45 } else { 30 };

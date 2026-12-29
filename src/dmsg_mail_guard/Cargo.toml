@@ -8,7 +8,6 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-flate2.workspace = true
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 idna = "1.1"
 serde = { workspace = true, features = ["derive"] }

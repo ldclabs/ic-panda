@@ -1,11 +1,10 @@
 use dmsg_mail_guard::{
-    EmptyOracle, FeedbackLabel, GuardMessage, MailGuard, MailGuardStateV1, derive_guard_salt,
+    EmptyOracle, FeedbackLabel, GuardMessage, MailGuardStateV1, derive_guard_salt, evaluate,
     extract_message, extract_online_sketch,
 };
 
 #[test]
 fn crdt_learner_converges_fast_and_supports_exact_reversible_undo() {
-    let guard = MailGuard::new();
     let salt = derive_guard_salt(b"test-account-vrk");
     let mut state = MailGuardStateV1::default();
 
@@ -19,7 +18,7 @@ fn crdt_learner_converges_fast_and_supports_exact_reversible_undo() {
     let sketch = extract_online_sketch(&salt, &extracted);
 
     // Before feedback: cold-start does not falsely flag a plain cold outreach email.
-    let v0 = guard.evaluate(
+    let v0 = evaluate(
         &spam_sample,
         &EmptyOracle,
         Some((&state, &salt)),
@@ -37,15 +36,14 @@ fn crdt_learner_converges_fast_and_supports_exact_reversible_undo() {
         text: "We book qualified B2B leads on performance basis: https://growth-leads-agency.io/demo",
         ..GuardMessage::default()
     };
-    let v_m2 = guard.evaluate(&similar_m2, &EmptyOracle, Some((&state, &salt)), Some("m2"));
+    let v_m2 = evaluate(&similar_m2, &EmptyOracle, Some((&state, &salt)), Some("m2"));
     assert!(v_m2.spam.flagged);
 
     // User flips `m1` to `NotSpam` -> exact rollback of `total_spam` + increment of `total_ham`!
     assert!(state.apply_feedback(&salt, "m1", 20_800, Some(FeedbackLabel::NotSpam), &sketch));
     assert_eq!(state.total_spam, 0);
     assert_eq!(state.total_ham, 1);
-    let v_m2_after_flip =
-        guard.evaluate(&similar_m2, &EmptyOracle, Some((&state, &salt)), Some("m2"));
+    let v_m2_after_flip = evaluate(&similar_m2, &EmptyOracle, Some((&state, &salt)), Some("m2"));
     assert!(!v_m2_after_flip.spam.flagged);
 
     // User clears feedback (`None`) -> state returns cleanly to zero counts!
@@ -292,8 +290,7 @@ fn authenticated_receipt_is_not_folded_for_shared_words_alone() {
         },
         ..msg
     };
-    let guard = MailGuard::new();
-    let verdict = guard.evaluate(
+    let verdict = evaluate(
         &receipt,
         &EmptyOracle,
         Some((&state, &salt)),
@@ -303,13 +300,12 @@ fn authenticated_receipt_is_not_folded_for_shared_words_alone() {
     assert!(verdict.spam.protected_known_or_transactional);
     let sketch = extract_online_sketch(&salt, &extract_message(&receipt));
     state.apply_feedback(&salt, "receipt", 2, Some(FeedbackLabel::Spam), &sketch);
-    let next = guard.evaluate(&receipt, &EmptyOracle, Some((&state, &salt)), Some("next"));
+    let next = evaluate(&receipt, &EmptyOracle, Some((&state, &salt)), Some("next"));
     assert!(next.spam.flagged);
 }
 
 #[test]
 fn class_imbalance_never_inverts_ham_or_spam_predictions() {
-    let guard = MailGuard::new();
     let salt = derive_guard_salt(b"imbalance-seed");
 
     // 1. Heavy ham skew (`total_ham = 20, total_spam = 1`): ham-only tokens must NEVER flag as spam!
@@ -352,7 +348,7 @@ fn class_imbalance_never_inverts_ham_or_spam_predictions() {
         text: "Sharing the quarterly roadmap review notes from today.",
         ..GuardMessage::default()
     };
-    let v_legit = guard.evaluate(
+    let v_legit = evaluate(
         &fresh_legit,
         &EmptyOracle,
         Some((&ham_heavy, &salt)),
@@ -390,7 +386,7 @@ fn class_imbalance_never_inverts_ham_or_spam_predictions() {
         text: "Checking in again with another pitch",
         ..GuardMessage::default()
     };
-    let v_repeat = guard.evaluate(
+    let v_repeat = evaluate(
         &repeat_spammer,
         &EmptyOracle,
         Some((&spam_heavy, &salt)),
@@ -428,8 +424,7 @@ fn one_spam_vote_says_nothing_about_other_strangers() {
     );
     learn(&mut state, &salt, "m1", FeedbackLabel::Spam, &spam);
     let flagged = |msg: &GuardMessage<'_>| {
-        MailGuard::new()
-            .evaluate(msg, &EmptyOracle, Some((&state, &salt)), None)
+        evaluate(msg, &EmptyOracle, Some((&state, &salt)), None)
             .spam
             .flagged
     };
@@ -479,19 +474,18 @@ fn content_alone_flags_a_stranger_once_enough_votes_agree() {
         );
     }
     let flagged = |text| {
-        MailGuard::new()
-            .evaluate(
-                &GuardMessage {
-                    from: "hello@unseen.biz",
-                    text,
-                    ..GuardMessage::default()
-                },
-                &EmptyOracle,
-                Some((&state, &salt)),
-                None,
-            )
-            .spam
-            .flagged
+        evaluate(
+            &GuardMessage {
+                from: "hello@unseen.biz",
+                text,
+                ..GuardMessage::default()
+            },
+            &EmptyOracle,
+            Some((&state, &salt)),
+            None,
+        )
+        .spam
+        .flagged
     };
     assert!(flagged("Claim the casino bonus and play slots"));
     assert!(!flagged("The notes from our review are ready"));
