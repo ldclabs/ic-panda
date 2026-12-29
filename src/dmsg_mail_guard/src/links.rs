@@ -692,14 +692,28 @@ fn unwrap_rewritten_url(raw: &str, outer: &ParsedUrl) -> Option<(ParsedUrl, Stri
         }
     }
 
-    // Also inspect rewritten paths such as AWS SES `/L0/https:...` and Proofpoint `/v3/__https://...__;`.
+    // Also inspect rewritten paths such as AWS SES `/L0/https:%2F%2F.../1/...` (one percent-encoded
+    // path segment) and Proofpoint `/v3/__https://...__;` (literal slashes delimited by `__;`).
     if let Some(after_scheme) = path_part.find("://").map(|at| &path_part[at + 3..])
         && let Some(slash) = after_scheme.find('/')
     {
         let outer_path = &after_scheme[slash..];
-        let p1 = percent_decode(outer_path);
-        let p2 = percent_decode(&p1);
-        scan_embedded(true, &p2, &mut candidates);
+        let before = candidates.len();
+        for seg in outer_path.split('/').filter(|s| !s.is_empty()).take(16) {
+            let s1 = percent_decode(seg);
+            let s2 = percent_decode(&s1);
+            let s2_trim = s2.trim();
+            if strip_ascii_case_prefix(s2_trim, "http://").is_some()
+                || strip_ascii_case_prefix(s2_trim, "https://").is_some()
+            {
+                push_candidate(true, s2_trim, &mut candidates);
+            }
+        }
+        if candidates.len() == before {
+            let p1 = percent_decode(outer_path);
+            let p2 = percent_decode(&p1);
+            scan_embedded(true, &p2, &mut candidates);
+        }
     }
 
     if candidates.is_empty() {

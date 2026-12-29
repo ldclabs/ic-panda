@@ -417,7 +417,9 @@ fn evaluate_spam_track(
         let bulk = msg.has_list_headers || extracted.links.unique_domains.len() > 1;
         // A contact form or service notice can sound like an offer. Keep the usual
         // threshold for link-free mail unless the sender is a public mailbox.
-        let direct = extracted.html.as_ref().is_none_or(|h| h.images == 0)
+        let has_images = extracted.html.as_ref().is_some_and(|h| h.images > 0)
+            || msg.attachments.iter().any(|a| a.is_inline_cid);
+        let direct = !has_images
             && (!extracted.links.unique_domains.is_empty()
                 || is_freemail_domain(&sender.registrable));
         (msg.body_present && reads_like_spam(&extracted.text.word_slots, bulk, direct))

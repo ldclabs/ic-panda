@@ -63,6 +63,9 @@ impl Header {
         let s = &self.summary;
         if !self.sender_proven
             || matches!(s.folder.as_str(), "screener" | "trash")
+            || s.mail_guard
+                .as_ref()
+                .is_some_and(|g| g.has_phishing_warning() || g.spam.flagged)
             || !s.from.contains('<')
         {
             return None;

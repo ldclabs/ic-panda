@@ -1127,6 +1127,20 @@ mod tests {
         c.save_cached_email(&incoming).unwrap();
         c.delete_cached_email(&"92".repeat(32)).unwrap();
         assert_eq!(known("Alex Chen"), [address]);
+        incoming.summary.mail_guard = Some(GuardVerdict {
+            spam: dmsg_mail_guard::SpamAssessment {
+                level: RiskLevel::Medium,
+                probability_bps: 9_000,
+                flagged: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        c.save_cached_email(&incoming).unwrap();
+        assert!(known("Alex Chen").is_empty());
+        incoming.summary.mail_guard = None;
+        c.save_cached_email(&incoming).unwrap();
+        assert_eq!(known("Alex Chen"), [address]);
         incoming.summary.folder = "trash".into();
         c.save_cached_email(&incoming).unwrap();
         assert!(known("Alex Chen").is_empty());

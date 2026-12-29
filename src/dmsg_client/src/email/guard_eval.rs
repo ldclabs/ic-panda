@@ -133,11 +133,15 @@ impl GuardEval {
             each_message(path, &mut |_, raw| {
                 let mail = parse_mime_email(raw);
                 for to in mail.to.iter().chain(&mail.cc).map(|to| parse_sender(to)) {
-                    if let Some(key) = dmsg_mail_guard::person_key(&to.display_name) {
-                        names.push((key, to.address.clone()));
+                    if !to.address.is_empty() {
+                        if let Some(key) = dmsg_mail_guard::person_key(&to.display_name) {
+                            names.push((key, to.address.clone()));
+                        }
+                        addresses.insert(to.address);
                     }
-                    addresses.insert(to.address);
-                    domains.insert(to.registrable);
+                    if !to.registrable.is_empty() {
+                        domains.insert(to.registrable);
+                    }
                 }
             })?;
         }
@@ -181,7 +185,7 @@ impl GuardEval {
 
 /// What the relay reports about a message whose receiving server left this in its header.
 fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
-    let Some(value) = header(raw, "authentication-results") else {
+    let Some(clauses) = receiving_auth_clauses(raw) else {
         return match assumed {
             AssumedAuth::Pass => json!({"dmarc": "pass", "dmarc_pass": true, "author_pass": true}),
             AssumedAuth::None => {
@@ -192,9 +196,8 @@ fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
             }
         };
     };
-    let value = value.to_ascii_lowercase();
-    let methods = || value.split(';').map(str::trim);
-    let dmarc = methods()
+    let dmarc = clauses
+        .iter()
         .find_map(|part| part.strip_prefix("dmarc="))
         .and_then(|s| s.split_whitespace().next())
         .unwrap_or("none");
@@ -204,7 +207,7 @@ fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
     let aligned = || {
         let author = parse_sender(from).registrable;
         !author.is_empty()
-            && methods().any(|part| {
+            && clauses.iter().any(|part| {
                 let mut words = part.split_whitespace();
                 let properties: &[&str] = match words.next() {
                     Some("dkim=pass") => &["header.d=", "header.i="],
@@ -230,6 +233,131 @@ fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
         "dmarc_pass": pass,
         "author_pass": pass || (dmarc == "none" && aligned()),
     })
+}
+
+/// Clauses from the receiving server's topmost `Authentication-Results` header(s).
+/// Separate milters on the same receiving server may each prepend a header with the same
+/// `authserv-id`; stop before any `Received` hop or any different `authserv-id`.
+fn receiving_auth_clauses(raw: &[u8]) -> Option<Vec<String>> {
+    let mut headers: Vec<(String, String)> = Vec::new();
+    for line in raw.split(|&b| b == b'\n') {
+        let line = String::from_utf8_lossy(line);
+        let line = line.trim_end_matches('\r');
+        if line.is_empty() {
+            break;
+        }
+        if line.starts_with([' ', '\t']) {
+            if let Some((_, value)) = headers.last_mut() {
+                value.push(' ');
+                value.push_str(line.trim());
+            }
+        } else if let Some((key, value)) = line.split_once(':') {
+            headers.push((key.trim().to_ascii_lowercase(), value.trim().to_owned()));
+        }
+    }
+
+    let mut authserv: Option<String> = None;
+    let mut clauses = Vec::new();
+    for (key, value) in headers {
+        if key == "received" {
+            if authserv.is_some() {
+                break;
+            }
+            continue;
+        }
+        if key != "authentication-results" {
+            continue;
+        }
+        let cleaned = strip_header_comments(&value.to_ascii_lowercase());
+        let mut parts = split_unquoted_semicolons(&cleaned);
+        let server = parts.next().unwrap_or_default();
+        match &authserv {
+            None => authserv = Some(server.to_owned()),
+            Some(expected) if !expected.is_empty() && expected == server => {}
+            Some(_) => break,
+        }
+        clauses.extend(parts.filter(|s| !s.is_empty()).map(str::to_owned));
+    }
+    authserv.map(|_| clauses)
+}
+
+/// Strip RFC 5322 `(...)` comments outside quoted strings and keep quoted tokens unbroken on whitespace.
+fn strip_header_comments(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut depth = 0usize;
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for ch in input.chars() {
+        if escaped {
+            escaped = false;
+            if depth == 0 {
+                out.push(if in_quotes && ch.is_whitespace() {
+                    '_'
+                } else {
+                    ch
+                });
+            }
+            continue;
+        }
+        if ch == '\\' && (in_quotes || depth > 0) {
+            escaped = true;
+            if depth == 0 {
+                out.push(ch);
+            }
+            continue;
+        }
+        if depth == 0 && ch == '"' {
+            in_quotes = !in_quotes;
+            out.push(ch);
+            continue;
+        }
+        if !in_quotes {
+            if ch == '(' {
+                if depth == 0 {
+                    out.push(' ');
+                }
+                depth += 1;
+                continue;
+            }
+            if ch == ')' && depth > 0 {
+                depth -= 1;
+                continue;
+            }
+        }
+        if depth == 0 {
+            out.push(if in_quotes && ch.is_whitespace() {
+                '_'
+            } else {
+                ch
+            });
+        }
+    }
+    out
+}
+
+fn split_unquoted_semicolons(input: &str) -> impl Iterator<Item = &str> {
+    let mut parts = Vec::new();
+    let mut in_quotes = false;
+    let mut escaped = false;
+    let mut start = 0usize;
+    for (idx, ch) in input.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if in_quotes && ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if ch == '"' {
+            in_quotes = !in_quotes;
+        } else if ch == ';' && !in_quotes {
+            parts.push(input[start..idx].trim());
+            start = idx + 1;
+        }
+    }
+    parts.push(input[start..].trim());
+    parts.into_iter()
 }
 
 /// The first `name` header, unfolded. Servers put theirs above those that came with the message.
@@ -478,5 +606,39 @@ mod tests {
             "Authentication-Results: mx; spf=pass smtp.mailfrom=return@mx.c.example; dmarc=none",
         );
         assert_eq!(aligned["author_pass"], true);
+
+        let opendkim = read(
+            "Authentication-Results: mx.a.example; dkim=pass (2048-bit key; unprotected) header.d=c.example; dmarc=none",
+        );
+        assert_eq!(opendkim["author_pass"], true);
+
+        let compact_comment = read("Authentication-Results: mx.a.example; dmarc=pass(p=reject)");
+        assert_eq!(compact_comment["dmarc_pass"], true);
+
+        let split_milters = read(
+            "Authentication-Results: mx.a.example; dmarc=none (p=none)\r\nAuthentication-Results: mx.a.example; dkim=pass header.d=c.example",
+        );
+        assert_eq!(split_milters["author_pass"], true);
+
+        let forged_below_hop = read(
+            "Authentication-Results: mx.a.example; dmarc=none\r\nReceived: from sender by mx.a.example\r\nAuthentication-Results: mx.a.example; dkim=pass header.d=c.example",
+        );
+        assert_eq!(forged_below_hop["author_pass"], false);
+
+        let quoted_reason = read(
+            "Authentication-Results: mx.a.example; dkim=fail reason=\"bad; dkim=pass header.d=c.example\" header.d=other.example; dmarc=none",
+        );
+        assert_eq!(quoted_reason["author_pass"], false);
+
+        let dir = crate::testing::TempDir::new();
+        let sent_path = dir.0.join("sent.eml");
+        std::fs::write(
+            &sent_path,
+            b"From: me@corp.example\r\nTo: Local User <root@localhost>\r\nSubject: local\r\n\r\nhi\r\n",
+        )
+        .unwrap();
+        let eval = GuardEval::new(&[sent_path], AssumedAuth::Pass).unwrap();
+        let empty_from_phish = b"From: PayPal <support@localhost>\r\nSubject: Verify\r\n\r\nPlease verify your account.\r\n";
+        assert!(eval.judge(empty_from_phish).has_phishing_warning());
     }
 }

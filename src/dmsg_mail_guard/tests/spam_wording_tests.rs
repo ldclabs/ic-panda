@@ -171,6 +171,30 @@ fn an_authenticated_bulk_campaign_is_not_a_receipt() {
         })
         .protected_known_or_transactional
     );
+
+    let inline_cid = [dmsg_mail_guard::AttachmentMeta {
+        filename: "logo.png",
+        content_type: "image/png",
+        size: 128,
+        is_inline_cid: true,
+        is_cloud_link: false,
+    }];
+    let borderline_html = "<p>Hi, I found errors on your website. We offer guaranteed first page \
+        ranking on Google and 500 backlinks for $99. Interested?</p><img src=\"cid:logo\">";
+    let dangling_cid = GuardMessage {
+        subject: "Rank your website on page 1",
+        from: "Kevin <kevin.seo.rank@gmail.com>",
+        raw_html: Some(borderline_html),
+        ..Default::default()
+    };
+    assert!(judge(&dangling_cid).flagged);
+    assert!(
+        !judge(&GuardMessage {
+            attachments: &inline_cid,
+            ..dangling_cid
+        })
+        .flagged
+    );
 }
 
 #[test]

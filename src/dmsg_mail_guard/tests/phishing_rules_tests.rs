@@ -941,6 +941,19 @@ fn a_link_that_carries_the_readers_address_in_its_fragment_is_a_phishing_kit() {
     assert!(carries(
         "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fpaperflow.net%2Fv%23bob%2540corp.org"
     ));
+    assert!(carries(
+        "https://x1.r.us-east-1.awstrack.me/L0/https:%2F%2Fpaperflow.net%2Fv%23bob%40corp.org/1/0100018f"
+    ));
+    let ses_pdf = dmsg_mail_guard::links::parse_link(
+        "https://x1.r.us-east-1.awstrack.me/L0/https:%2F%2Fstorage.googleapis.com%2Facme%2Finvoice.pdf/1/0100018f",
+    )
+    .unwrap();
+    assert!(!ses_pdf.is_stored_page);
+    let ses_root = dmsg_mail_guard::links::parse_link(
+        "https://x1.r.us-east-1.awstrack.me/L0/https:%2F%2Fpaypal.com/1/0100018f",
+    )
+    .unwrap();
+    assert!(ses_root.is_front_page);
     for url in [
         "https://paperflow.net/unsubscribe?email=bob@corp.org",
         "https://paperflow.net/app#/invite?email=bob@corp.org",
