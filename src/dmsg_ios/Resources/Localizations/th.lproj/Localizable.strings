@@ -52,6 +52,8 @@
 	<string>มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>ลิงก์แสดงเป็น %1$@ แต่ความจริงนำไปสู่ %2$@</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>มีลิงก์ที่เปิดหน้าเว็บในบริการจัดเก็บไฟล์ออนไลน์ (%@) ไม่ใช่เว็บไซต์ของบริษัทเอง</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 ของที่อยู่ native ผูกกับคีย์ของอุปกรณ์เครื่องเดียว อุปกรณ์นี้จึงได้ที่อยู่ของตนเองและเหรียญจะย้ายไปที่นั่น แต่ละขั้นตอนเป็นข้อเสนอที่สมาชิกอนุมัติ</string>
 	<key>A product of ICPanda DAO.</key>

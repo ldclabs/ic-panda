@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع."</string>
     <string name="email_guard_phishing_banner" formatted="false">"تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة."</string>
     <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"يفتح أحد الروابط صفحة ويب في خدمة تخزين ملفات عبر الإنترنت (%1$s)، وليس على موقع شركة خاص بها."</string>
     <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
     <string name="email_inbound_only" formatted="false">"للاستلام فقط"</string>
     <string name="email_key_hint" formatted="false">"مفتاح البريد المقاوم للحوسبة الكمّية (X-Wing + ML-DSA-65) مستقل عن تحديث مفاتيح الجلسة، لذا يمكنك مواصلة قراءة البريد المشفّر السابق."</string>

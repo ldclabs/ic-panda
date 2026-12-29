@@ -52,6 +52,8 @@
 	<string>يوجد ملف أو مجلد بهذا الاسم بالفعل.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>يعرض الرابط %1$@ لكنه يؤدي فعليًا إلى %2$@.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>يفتح أحد الروابط صفحة ويب في خدمة تخزين ملفات عبر الإنترنت (%@)، وليس على موقع شركة خاص بها.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>يرتبط L1 للعنوان الأصلي بمفتاح جهاز واحد، لذا يحصل هذا الجهاز على عنوان خاص به وتُنقل العملات إليه. كل خطوة مقترح يوافق عليه الأعضاء.</string>
 	<key>A product of ICPanda DAO.</key>

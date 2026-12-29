@@ -52,6 +52,8 @@
 	<string>File atau folder dengan nama ini sudah ada.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>Tautan menampilkan %1$@ tetapi sebenarnya mengarah ke %2$@.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>Sebuah tautan membuka halaman web di penyimpanan file online (%@), bukan di situs web milik perusahaan.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 alamat native terikat pada kunci satu perangkat, jadi perangkat ini mendapat alamatnya sendiri dan koin dipindahkan ke sana. Setiap langkah adalah proposal yang disetujui anggota.</string>
 	<key>A product of ICPanda DAO.</key>

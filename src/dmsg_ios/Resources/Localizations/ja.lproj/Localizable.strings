@@ -52,6 +52,8 @@
 	<string>同じ名前のファイルまたはフォルダがすでに存在します。</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>リンクの表示は %1$@ ですが、実際の遷移先は %2$@ です。</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>リンクの1つは、企業自身のウェブサイトではなく、オンラインのファイル保存サービス（%@）に置かれたページを開きます。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>ネイティブアドレスの L1 は 1 台のデバイスのキーに結び付いているため、このデバイス用の新しいアドレスを作り、そこへコインを移します。各手順はメンバーが承認する提案です。</string>
 	<key>A product of ICPanda DAO.</key>

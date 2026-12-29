@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s.",
   "email_guard_known_name": "Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain.",
   "email_guard_mail_provider": "Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s.",
-  "email_guard_disguised_word": "Beberapa huruf diganti dengan karakter yang mirip, seperti pada “%1$s”, untuk mengelabui filter spam."
+  "email_guard_disguised_word": "Beberapa huruf diganti dengan karakter yang mirip, seperti pada “%1$s”, untuk mengelabui filter spam.",
+  "email_guard_stored_page": "Sebuah tautan membuka halaman web di penyimpanan file online (%1$s), bukan di situs web milik perusahaan."
 }

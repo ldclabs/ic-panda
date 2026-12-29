@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Обнаружены подозрительные ссылки, формы или вложения. Не вводите пароли и не открывайте ненадежные файлы."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Обнаружено опасное или замаскированное вложение: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"Одна из ссылок открывает страницу в онлайн-хранилище файлов (%1$s), а не на сайте компании."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Подозрение на спам"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

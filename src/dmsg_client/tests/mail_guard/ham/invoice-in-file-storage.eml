@@ -1,0 +1,18 @@
+From: Moss Hosting <billing@mosshosting.net>
+To: bob@corp.org
+Subject: Your invoice for December
+Date: Tue, 29 Dec 2026 11:05:00 +0000
+Message-ID: <invoice-in-file-storage@mosshosting.net>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Your invoice: https://moss-invoices.s3.eu-west-1.amazonaws.com/2026/12/8841.pdf
+
+--b1
+Content-Type: text/html; charset=utf-8
+
+<p>Your invoice for December is ready.</p><p><a href="https://moss-invoices.s3.eu-west-1.amazonaws.com/2026/12/8841.pdf">Download the PDF</a></p>
+--b1--

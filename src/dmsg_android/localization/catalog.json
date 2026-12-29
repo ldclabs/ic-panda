@@ -11396,6 +11396,10 @@
     "en": "Letters are swapped for lookalikes, as in “%1$s”, to get past spam filters.",
     "zh-Hans": "邮件把一些字母换成了形近字符，例如“%1$s”，以躲避垃圾邮件过滤。"
   },
+  "email_guard_stored_page": {
+    "en": "A link opens a web page in online file storage (%1$s), not on a company’s own website.",
+    "zh-Hans": "有链接打开的是网络文件存储（%1$s）里的网页，不是公司自己的网站。"
+  },
   "email_guard_suspected_spam": {
     "en": "Suspected spam",
     "ios": "Suspected spam"

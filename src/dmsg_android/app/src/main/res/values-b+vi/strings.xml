@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"Thư yêu cầu tiền, thẻ quà tặng hoặc thay đổi tài khoản ngân hàng. Hãy xác nhận trực tiếp hoặc qua điện thoại trước khi trả tiền."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Phát hiện liên kết, biểu mẫu hoặc tệp đính kèm đáng ngờ. Không nhập mật khẩu hoặc mở tệp không đáng tin cậy."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"Một liên kết mở trang web nằm trong dịch vụ lưu trữ tệp trực tuyến (%1$s), không phải trang web riêng của công ty."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Nghi là thư rác"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

@@ -565,6 +565,8 @@ pub struct ParsedUrl {
     pub is_rewritten: bool,
     /// Host is on a free multi-tenant cloud/static platform.
     pub is_free_host: bool,
+    /// URL opens a web page in online file storage, such as `storage.googleapis.com/bucket/a.html`.
+    pub is_stored_page: bool,
     /// URL path/query contains credential/account/wallet keywords.
     pub has_login_path: bool,
     /// URL names a site, without a page on it.
@@ -655,6 +657,9 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
     let path = path_and_query.split(['?', '#']).next().unwrap_or_default();
     let is_front_page = path.trim_matches(['/', '\\']).is_empty();
 
+    let is_stored_page =
+        is_file_storage(&host) && !is_front_page && !is_file_download(path_and_query);
+
     Some(ParsedUrl {
         host,
         registrable,
@@ -664,9 +669,48 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
         is_shortener: short,
         is_rewritten,
         is_free_host: free_host,
+        is_stored_page,
         has_login_path,
         is_front_page,
     })
+}
+
+/// True for services that keep single files under their own address. Hosting for whole sites, such as GitHub
+/// Pages, is something else.
+fn is_file_storage(host: &str) -> bool {
+    [
+        "storage.googleapis.com",
+        "firebasestorage.googleapis.com",
+        "blob.core.windows.net",
+    ]
+    .iter()
+    .any(|service| {
+        host.strip_suffix(service)
+            .is_some_and(|bucket| bucket.is_empty() || bucket.ends_with('.'))
+    }) || (host.ends_with(".amazonaws.com")
+        && host
+            .split('.')
+            .any(|label| label == "s3" || label.starts_with("s3-")))
+}
+
+/// True if a path into file storage names a document or carries a signature that soon expires, as links to
+/// invoices and exports do. What is left opens a page.
+fn is_file_download(path_and_query: &str) -> bool {
+    let end = path_and_query
+        .find(['?', '#'])
+        .unwrap_or(path_and_query.len());
+    let (path, rest) = path_and_query.split_at(end);
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let is_document = name.rsplit_once('.').is_some_and(|(_, ext)| {
+        (2..=5).contains(&ext.len())
+            && ext.chars().all(|c| c.is_ascii_alphanumeric())
+            && !["htm", "html", "shtml", "xhtml"].contains(&ext.to_ascii_lowercase().as_str())
+    });
+    let rest = rest.to_ascii_lowercase();
+    is_document
+        || ["signature=", "?sig=", "&sig="]
+            .iter()
+            .any(|key| rest.contains(key))
 }
 
 /// Parse a word that is a bare domain, with or without a path (`paypal.com/login`).

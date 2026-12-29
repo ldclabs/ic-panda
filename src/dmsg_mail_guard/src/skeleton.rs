@@ -70,6 +70,7 @@ pub const PROTECTED_BRANDS: &[ProtectedBrand] = &[
         domains: &[
             "apple.com",
             "apple.com.cn",
+            "appleid.com",
             "icloud.com",
             "icloud.com.cn",
             "itunes.com",
@@ -588,10 +589,13 @@ pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str
     let words = name_words(name);
     // Anyone can open a mailbox at a brand's own public mail service.
     let anyone = is_exact_freemail_domain(&sender.domain);
+    // Apple forwards the mail for a hidden address from here, under the name of the sender.
+    let forwarded = sender.domain == "privaterelay.appleid.com";
     let brand = PROTECTED_BRANDS
         .iter()
         .find(|brand| {
-            (anyone || !brand.owns(&sender.registrable))
+            !forwarded
+                && (anyone || !brand.owns(&sender.registrable))
                 && !(github_account && brand.label == "GitHub")
                 && brand.is_named_by(&words)
         })

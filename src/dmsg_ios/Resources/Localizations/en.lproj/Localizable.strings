@@ -52,6 +52,8 @@
 	<string>A file or folder with this name already exists.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>A link displays %1$@ but actually leads to %2$@.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>A link opens a web page in online file storage (%@), not on a company’s own website.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</string>
 	<key>A product of ICPanda DAO.</key>

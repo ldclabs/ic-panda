@@ -52,6 +52,8 @@
 	<string>Bu ada sahip bir dosya veya klasör zaten var.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>Bir bağlantı %1$@ gösteriyor ancak gerçekte %2$@ adresine yönlendiriyor.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>Bir bağlantı, bir şirketin kendi sitesini değil, çevrimiçi dosya deposundaki (%@) bir web sayfasını açıyor.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Yerel bir adresin L1’i tek bir cihazın anahtarına bağlıdır; bu yüzden bu cihaz kendi adresini alır ve coinler oraya taşınır. Her adım üyelerin onayladığı bir tekliftir.</string>
 	<key>A product of ICPanda DAO.</key>

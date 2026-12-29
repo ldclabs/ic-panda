@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"Mesej ini meminta wang, kad hadiah atau butiran bank baharu. Sahkan secara bersemuka atau melalui telefon sebelum membayar."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Pautan, borang atau lampiran mencurigakan dikesan. Jangan masukkan kata laluan atau buka fail yang tidak dipercayai."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Lampiran berisiko atau menyamar dikesan: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"Satu pautan membuka halaman web dalam storan fail dalam talian (%1$s), bukan di laman web syarikat sendiri."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Disyaki spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

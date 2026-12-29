@@ -1,0 +1,18 @@
+From: Parcel Desk <desk@evergreen-notice.net>
+To: bob@corp.org
+Subject: Your box is waiting
+Date: Tue, 29 Dec 2026 11:10:00 +0000
+Message-ID: <page-in-file-storage@evergreen-notice.net>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Choose a time: https://storage.googleapis.com/k81vqz/time.html#4Kx81
+
+--b1
+Content-Type: text/html; charset=utf-8
+
+<p>Your box is waiting at the depot.</p><p><a href="https://storage.googleapis.com/k81vqz/time.html#4Kx81">Choose a time</a></p>
+--b1--

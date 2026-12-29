@@ -52,6 +52,8 @@
 	<string>এই নামে একটি ফাইল বা ফোল্ডার ইতিমধ্যেই আছে।</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>একটি লিঙ্ক %1$@ দেখায় কিন্তু প্রকৃতপক্ষে %2$@-এ নিয়ে যায়।</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>একটি লিঙ্ক কোম্পানির নিজস্ব ওয়েবসাইট নয়, অনলাইন ফাইল স্টোরেজে (%@) রাখা একটি ওয়েব পেজ খোলে।</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>নেটিভ ঠিকানার L1 একটিমাত্র ডিভাইসের কীর সঙ্গে বাঁধা, তাই এই ডিভাইস নিজের ঠিকানা পায় এবং কয়েন সেখানে সরে যায়। প্রতিটি ধাপ সদস্যদের অনুমোদনসাপেক্ষ একটি প্রস্তাব।</string>
 	<key>A product of ICPanda DAO.</key>

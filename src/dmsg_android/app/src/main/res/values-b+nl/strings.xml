@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"Het bericht vraagt om geld, cadeaubonnen of nieuwe bankgegevens. Controleer dit persoonlijk of telefonisch voordat u betaalt."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Verdachte links, formulieren of bijlagen gedetecteerd. Voer geen wachtwoorden in en open geen onvertrouwde bestanden."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Risicovolle of vermomde bijlage gedetecteerd: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"Een link opent een webpagina in online bestandsopslag (%1$s), niet op de eigen website van een bedrijf."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Vermoedelijke spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

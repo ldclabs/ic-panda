@@ -52,6 +52,8 @@
 	<string>이 이름의 파일이나 폴더가 이미 있습니다.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>링크에 %1$@(으)로 표시되지만 실제로는 %2$@(으)로 연결됩니다.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>링크 하나가 회사 자체 웹사이트가 아니라 온라인 파일 저장소(%@)에 있는 웹페이지를 엽니다.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>네이티브 주소의 L1은 한 장치의 키에 묶여 있으므로, 이 장치용 새 주소를 만들고 코인을 그리로 옮깁니다. 각 단계는 구성원이 승인하는 제안입니다.</string>
 	<key>A product of ICPanda DAO.</key>

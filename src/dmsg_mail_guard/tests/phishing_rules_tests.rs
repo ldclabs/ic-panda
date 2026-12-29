@@ -1013,3 +1013,186 @@ fn a_list_that_carries_over_github_comments_is_not_github() {
         assert!(warned(from), "{from}");
     }
 }
+
+#[test]
+fn a_proven_sender_may_count_the_clicks_on_its_own_links() {
+    let claim = |from: &str, auth: TransportAuth, label: &str, target: &str| {
+        let html = format!(r#"<a href="{target}">{label}</a>"#);
+        let msg = GuardMessage {
+            from,
+            raw_html: Some(&html),
+            auth,
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).map(|p| p[0].clone())
+    };
+    let shop = "Kiln Shop <news@mail.kilnshop.io>";
+    let counter = "https://a7.clicks-of-many.net/c/9";
+    for (label, target) in [
+        // Its own address, counted by a service that no table knows.
+        ("https://kilnshop.io/sale", counter),
+        ("kilnshop.io", counter),
+        // Someone else's address, counted by the sender.
+        (
+            "https://partner-of-kiln.org/talk",
+            "https://go.kilnshop.io/c/9",
+        ),
+        ("partner-of-kiln.org", "https://go.kilnshop.com/c/9"),
+        // Several addresses behind one domain, or the sender's among them.
+        (
+            "https://t.me/kiln</a> <a href='https://a7.clicks-of-many.net/c/8'>https://partner-of-kiln.org/b",
+            counter,
+        ),
+        (
+            "https://t.me/kiln</a> <a href='https://a7.clicks-of-many.net/c/8'>https://kilnshop.io/b",
+            counter,
+        ),
+    ] {
+        assert_eq!(
+            claim(shop, proven(), label, target),
+            None,
+            "{label} -> {target}"
+        );
+        assert!(
+            claim(shop, TransportAuth::default(), label, target).is_some(),
+            "{label} -> {target} from nobody in particular"
+        );
+    }
+    for (label, target, claimed) in [
+        // Neither the address nor the target is the sender's.
+        ("https://mybank.com/login", counter, "mybank.com"),
+        ("mybank.com", counter, "mybank.com"),
+        // Someone else may write from a stolen account.
+        ("https://www.kilnshop.io/login", counter, "kilnshop.io"),
+        // One company named over and over is still one company.
+        (
+            "https://mybank.com/a</a> <a href='https://a7.clicks-of-many.net/c/8'>https://mybank.com/b",
+            counter,
+            "mybank.com",
+        ),
+        // A brand's front door leads to the brand, whoever counts.
+        (
+            "https://paypal.com",
+            "https://go.kilnshop.io/c/9",
+            "paypal.com",
+        ),
+        (
+            "https://www.paypal.com/signin",
+            "https://go.kilnshop.io/c/9",
+            "paypal.com",
+        ),
+    ] {
+        assert_eq!(
+            claim(shop, proven(), label, target).as_deref(),
+            Some(claimed),
+            "{label} -> {target}"
+        );
+    }
+}
+
+#[test]
+fn news_and_mailing_lists_may_use_urgent_words() {
+    let codes = |msg: &GuardMessage<'_>| {
+        evaluate(msg, &EmptyOracle, None, None)
+            .phishing
+            .reasons
+            .iter()
+            .map(|r| r.code)
+            .collect::<Vec<_>>()
+    };
+    let failed = TransportAuth {
+        dmarc_pass: Some(false),
+        author_pass: Some(false),
+        ..TransportAuth::default()
+    };
+    let mut msg = GuardMessage {
+        from: "Korin Moss <korin@kiln-project.org>",
+        subject: "Draft expires next week",
+        text: "Please send comments as soon as possible.",
+        auth: failed,
+        has_list_headers: true,
+        ..GuardMessage::default()
+    };
+    assert!(codes(&msg).is_empty());
+    msg.has_list_headers = false;
+    assert_eq!(codes(&msg), [GuardReasonCode::DmarcFailed]);
+
+    msg.auth = proven();
+    msg.text = "The post: https://t.co/a1B2 Reply as soon as possible.";
+    assert!(codes(&msg).is_empty());
+    msg.text = "Verify your account: https://t.co/a1B2";
+    assert_eq!(codes(&msg), [GuardReasonCode::LinkShortenerToLogin]);
+    msg.from = "X <info@x.com>";
+    assert!(codes(&msg).is_empty());
+}
+
+#[test]
+fn mail_for_a_hidden_apple_address_keeps_the_name_of_its_sender() {
+    let warned = |from: &str| {
+        let msg = GuardMessage {
+            from,
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::BrandImpersonation).is_some()
+    };
+    assert!(!warned(
+        "OpenAI <noreply_at_openai_com_a1b2@privaterelay.appleid.com>"
+    ));
+    assert!(!warned("Apple <no-reply@appleid.com>"));
+    assert!(warned("OpenAI <noreply@appleid.com>"));
+    assert!(warned("OpenAI <noreply@privaterelay-appleid.com>"));
+}
+
+#[test]
+fn a_page_in_file_storage_is_suspect_but_a_download_is_not() {
+    let judge = |url: &str, oracle: &dyn CorrespondentOracle| {
+        let html = format!(r#"<p>Your order</p><a href="{url}">Open</a>"#);
+        let msg = GuardMessage {
+            from: "Kiln Shop <news@kilnshop.io>",
+            raw_html: Some(&html),
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        evaluate(&msg, oracle, None, None)
+    };
+    for url in [
+        "https://storage.googleapis.com/a81bucket/page.html#x9",
+        "https://storage.googleapis.com/a81bucket/x9f2",
+        "https://a81bucket.storage.googleapis.com/index.htm",
+        "https://firebasestorage.googleapis.com/v0/b/a81/o/index.html?alt=media&token=1",
+        "https://a81bucket.s3.us-east-1.amazonaws.com/go.html",
+        "https://s3-eu-west-1.amazonaws.com/a81bucket/go",
+        "https://a81.blob.core.windows.net/web/index.html",
+    ] {
+        let verdict = judge(url, &EmptyOracle);
+        assert_eq!(verdict.phishing.level, RiskLevel::Medium, "{url}");
+        let reason = &verdict.spam.reasons[0];
+        assert!(verdict.spam.flagged && reason.code == GuardReasonCode::LinkStoredPage);
+        assert!(url.contains(&reason.params[0]), "{url}");
+    }
+    for url in [
+        // Documents and links that expire.
+        "https://storage.googleapis.com/kiln-invoices/2026-12.pdf",
+        "https://kiln.s3.amazonaws.com/export.csv?versionId=1",
+        "https://kiln.s3.amazonaws.com/exports/81?X-Amz-Expires=900&X-Amz-Signature=ab",
+        "https://kiln.blob.core.windows.net/exports/81?sv=2024&sig=ab",
+        // Other services of the same companies, and hosting for whole sites.
+        "https://maps.googleapis.com/maps/x",
+        "https://ec2-1-2-3-4.compute.amazonaws.com/x",
+        "https://kiln.github.io/docs/index.html",
+        "https://d111.cloudfront.net/x",
+        "https://notstorage.googleapis.com.kiln.org/x",
+        "https://storage.googleapis.com/",
+    ] {
+        let verdict = judge(url, &EmptyOracle);
+        assert!(!verdict.spam.flagged, "{url}");
+        assert_eq!(verdict.phishing.level, RiskLevel::None, "{url}");
+    }
+    let friends = SampleContacts {
+        trusted: vec!["news@kilnshop.io".into()],
+        ..SampleContacts::default()
+    };
+    let verdict = judge("https://storage.googleapis.com/a81bucket/x9f2", &friends);
+    assert!(!verdict.spam.flagged && verdict.phishing.level == RiskLevel::None);
+}

@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"বার্তাটি টাকা, গিফট কার্ড বা নতুন ব্যাংক তথ্য চাইছে। টাকা পাঠানোর আগে সরাসরি বা ফোনে নিশ্চিত হোন।"</string>
     <string name="email_guard_phishing_banner" formatted="false">"সন্দেহজনক লিঙ্ক, ফর্ম বা সংযুক্তি শনাক্ত হয়েছে। পাসওয়ার্ড লিখবেন না বা অবিশ্বস্ত ফাইল খুলবেন না।"</string>
     <string name="email_guard_risky_attachment" formatted="true">"ঝুঁকিপূর্ণ বা ছদ্মবেশী সংযুক্তি শনাক্ত হয়েছে: %1$s।"</string>
+    <string name="email_guard_stored_page" formatted="true">"একটি লিঙ্ক কোম্পানির নিজস্ব ওয়েবসাইট নয়, অনলাইন ফাইল স্টোরেজে (%1$s) রাখা একটি ওয়েব পেজ খোলে।"</string>
     <string name="email_guard_suspected_spam" formatted="false">"সন্দেহভাজন স্প্যাম"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

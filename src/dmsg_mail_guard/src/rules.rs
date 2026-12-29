@@ -10,14 +10,14 @@ use crate::links::{
 };
 use crate::skeleton::{
     DomainLook, PROTECTED_BRANDS, detect_brand_impersonation, is_brand_domain, is_invisible_char,
-    passes_for_latin,
+    passes_for_latin, primary_domain_label,
 };
 use crate::text::{TextFacts, extract_urls, is_cjk_char, is_url_delimiter};
 use crate::types::{
     AttachmentMeta, CorrespondentOracle, GuardMessage, GuardReason, GuardReasonCode,
     PhishingAssessment, RiskLevel,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 const EXECUTABLE_OR_MACRO_EXTS: &[&str] = &[
     "apk", "app", "bat", "cab", "cmd", "com", "cpl", "dll", "dmg", "docm", "dotm", "exe", "hta",
@@ -40,7 +40,7 @@ const SAME_OWNER: &[&[&str]] = &[
     &["linkedin.com", "lnkd.in"],
     &["notion.com", "notion.so"],
     &["t.me", "telegram.me", "telegram.org"],
-    &["twitter.com", "x.com"],
+    &["t.co", "twitter.com", "x.com"],
     &["wa.me", "whatsapp.com"],
     &["zoom.com", "zoom.us"],
 ];
@@ -58,10 +58,12 @@ pub struct LinkSummary {
     pub first_punycode_host: Option<String>,
     /// Whether any URL used `user@host` userinfo spoofing.
     pub has_userinfo: bool,
-    /// First URL shortener host.
+    /// First host of a URL shortener, other than the sender's own.
     pub first_shortener: Option<String>,
     /// First free cloud host, other than the sender's own, on a login/verify path.
     pub first_free_login_host: Option<String>,
+    /// First host of a web page kept in online file storage.
+    pub first_stored_page_host: Option<String>,
     /// First external link visually mimicking the sender domain or a protected brand.
     pub first_lookalike_link: Option<(String, String)>,
     /// First host given the reader's address in a link's fragment.
@@ -74,13 +76,19 @@ pub struct LinkSummary {
 /// reader's, or empty.
 pub fn summarize_links(
     sender: &ParsedSender,
+    proven: bool,
     own_address: &str,
     html: Option<&HtmlFacts>,
     text: &TextFacts,
 ) -> LinkSummary {
+    let author = if proven {
+        sender.registrable.as_str()
+    } else {
+        ""
+    };
     let anchors = html.map_or(&[][..], |html| &html.anchors);
     let mut out = LinkSummary {
-        first_mismatch: anchors.iter().find_map(broken_claim),
+        first_mismatch: broken_promise(anchors, author),
         ..LinkSummary::default()
     };
 
@@ -109,12 +117,16 @@ pub fn summarize_links(
         if link.is_punycode && out.first_punycode_host.is_none() && passes_for_latin(&link.host) {
             out.first_punycode_host = Some(link.host.clone());
         }
-        if link.is_shortener {
+        if link.is_shortener && !own {
             out.first_shortener.get_or_insert_with(|| link.host.clone());
         }
         if link.is_free_host && link.has_login_path && !own {
             out.first_free_login_host
                 .get_or_insert_with(|| link.registrable.clone());
+        }
+        if link.is_stored_page {
+            out.first_stored_page_host
+                .get_or_insert_with(|| link.host.clone());
         }
         if carries_address(url, own_address) {
             out.first_addressed_host
@@ -153,25 +165,67 @@ fn carries_address(url: &str, address: &str) -> bool {
         })
 }
 
-/// The domain that a link's text promises and the one the link leads to, where they differ.
-fn broken_claim(anchor: &HtmlAnchor) -> Option<(String, String)> {
-    let claims = claimed_addresses(&anchor.label);
-    if claims.is_empty() {
-        return None;
+/// The first link whose text promises one domain while it leads to another, as both domains. `author` is the
+/// domain of the sender if that is proven, else empty.
+fn broken_promise(anchors: &[HtmlAnchor], author: &str) -> Option<(String, String)> {
+    let promises: Vec<(Vec<ParsedUrl>, String)> = anchors
+        .iter()
+        .filter_map(|anchor| {
+            let claims = claimed_addresses(&anchor.label);
+            let target = (!claims.is_empty()).then(|| parse_link(&anchor.href))??;
+            Some((claims, target.registrable))
+        })
+        .collect();
+    let counters = click_counters(&promises, author);
+    promises.iter().find_map(|(claims, target)| {
+        // Mailing services and mail filters put their own domain in place of any link, even one written out
+        // in full (`https://github.com/a/b`). There only a brand's front page or sign-in page is worth a
+        // warning.
+        let counted = is_opaque_redirector(target) || counters.contains(target.as_str());
+        let claim = claims.iter().find(|claim| {
+            !same_owner(&claim.registrable, target)
+                // A short link names no destination.
+                && !claim.is_shortener
+                && !names_itself(claim, author)
+                && (!counted
+                    || ((claim.is_front_page || claim.has_login_path)
+                        && is_brand_domain(&claim.registrable)))
+        })?;
+        Some((claim.registrable.clone(), target.clone()))
+    })
+}
+
+/// The domains that a proven sender uses to count clicks: its own or one of the same name (`shop.io` and
+/// `shop.com`), and any that the message puts behind the sender's address or behind several others. Phishing
+/// poses as one company at a time.
+fn click_counters<'a>(promises: &'a [(Vec<ParsedUrl>, String)], author: &str) -> HashSet<&'a str> {
+    let mut counters = HashSet::new();
+    if author.is_empty() {
+        return counters;
     }
-    let target = parse_link(&anchor.href)?.registrable;
-    // Mailing services and mail filters put their own domain in place of any link, even one written out
-    // in full (`https://github.com/a/b`). There only a brand's front page or sign-in page is worth a warning.
-    let counted = is_opaque_redirector(&target);
-    let claim = claims.into_iter().find(|claim| {
-        !same_owner(&claim.registrable, &target)
-            // A short link names no destination.
-            && !claim.is_shortener
-            && (!counted
-                || ((claim.is_front_page || claim.has_login_path)
-                    && is_brand_domain(&claim.registrable)))
-    })?;
-    Some((claim.registrable, target))
+    let mut first_claims: HashMap<&str, &str> = HashMap::new();
+    for (claims, target) in promises {
+        if primary_domain_label(target) == primary_domain_label(author) {
+            counters.insert(target.as_str());
+        }
+        for claim in claims {
+            let name = claim.registrable.as_str();
+            if same_owner(name, target) {
+                continue;
+            }
+            let first = *first_claims.entry(target).or_insert(name);
+            if names_itself(claim, author) || !same_owner(name, first) {
+                counters.insert(target.as_str());
+            }
+        }
+    }
+    counters
+}
+
+/// True if a proven sender names its own domain, which it may do and count the clicks wherever it likes. Its
+/// sign-in page still has to be what the text says, since accounts get stolen.
+fn names_itself(claim: &ParsedUrl, author: &str) -> bool {
+    same_owner(&claim.registrable, author) && !claim.has_login_path
 }
 
 /// The addresses a link's text promises: those written out in it, else the bare domains among its words.
@@ -426,7 +480,8 @@ pub fn evaluate_phishing_rules(
         reasons.push((79, GuardReason::new(GuardReasonCode::DisguisedWord, [word])));
     }
 
-    // 12. Free cloud host login page or URL shortener paired with credential/urgency lures.
+    // 12. Free cloud host login page, or URL shortener paired with a credential lure. News quotes posts with
+    // short links, often along with an urgent word.
     if !known_sender {
         if let Some(free_host) = &links.first_free_login_host {
             score += if has_lure { 45 } else { 30 };
@@ -435,8 +490,15 @@ pub fn evaluate_phishing_rules(
                 GuardReason::new(GuardReasonCode::LinkFreeHostLogin, [free_host]),
             ));
         }
+        if let Some(host) = &links.first_stored_page_host {
+            score += 35;
+            reasons.push((
+                78,
+                GuardReason::new(GuardReasonCode::LinkStoredPage, [host]),
+            ));
+        }
         if let Some(short_host) = &links.first_shortener
-            && has_lure
+            && text.credential_hits > 0
         {
             score += 30;
             reasons.push((
@@ -493,7 +555,8 @@ pub fn evaluate_phishing_rules(
     }
 
     // 15. Amplify when inbound DMARC explicitly failed or MX reported DNSBL hits alongside risk signals.
-    if msg.auth.dmarc_pass == Some(false) && (score > 0 || has_lure) {
+    // Mailing lists break the signature of honest mail, so there an urgent word is no such signal.
+    if msg.auth.dmarc_pass == Some(false) && (score > 0 || (has_lure && !msg.has_list_headers)) {
         score += 30;
         reasons.push((
             76,

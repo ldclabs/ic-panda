@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "Nieoczekiwana domena %2$s wysłała wiadomość na Twój dedykowany alias %1$s.",
   "email_guard_known_name": "Nadawca używa nazwiska osoby, którą znasz i która pisze z adresu %1$s. Potwierdź to z nią w inny sposób.",
   "email_guard_mail_provider": "Nadawca twierdzi, że zarządza Twoją skrzynką, ale pisze z domeny %1$s.",
-  "email_guard_disguised_word": "Litery zastąpiono podobnymi znakami, jak w „%1$s”, aby ominąć filtry spamu."
+  "email_guard_disguised_word": "Litery zastąpiono podobnymi znakami, jak w „%1$s”, aby ominąć filtry spamu.",
+  "email_guard_stored_page": "Jeden z linków otwiera stronę w internetowym magazynie plików (%1$s), a nie w witrynie firmy."
 }

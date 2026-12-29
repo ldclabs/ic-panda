@@ -52,6 +52,8 @@
 	<string>Er bestaat al een bestand of map met deze naam.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>Een link toont %1$@ maar verwijst daadwerkelijk naar %2$@.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>Een link opent een webpagina in online bestandsopslag (%@), niet op de eigen website van een bedrijf.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Het L1 van een native adres is gebonden aan de sleutel van één apparaat, dus dit apparaat krijgt een eigen adres en de munten gaan daarheen. Elke stap is een voorstel dat de leden goedkeuren.</string>
 	<key>A product of ICPanda DAO.</key>

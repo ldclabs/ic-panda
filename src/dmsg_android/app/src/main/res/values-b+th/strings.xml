@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน"</string>
     <string name="email_guard_phishing_banner" formatted="false">"ตรวจพบลิงก์ แบบฟอร์ม หรือไฟล์แนบที่น่าสงสัย โปรดอย่ากรอกรหัสผ่านหรือเปิดไฟล์ที่ไม่น่าเชื่อถือ"</string>
     <string name="email_guard_risky_attachment" formatted="true">"ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %1$s"</string>
+    <string name="email_guard_stored_page" formatted="true">"มีลิงก์ที่เปิดหน้าเว็บในบริการจัดเก็บไฟล์ออนไลน์ (%1$s) ไม่ใช่เว็บไซต์ของบริษัทเอง"</string>
     <string name="email_guard_suspected_spam" formatted="false">"สงสัยว่าเป็นสแปม"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

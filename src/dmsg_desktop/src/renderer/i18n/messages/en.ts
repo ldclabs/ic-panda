@@ -3444,6 +3444,7 @@ const messages = {
     "emailGuardMailProvider": "The sender claims to manage your mailbox, but writes from {domain}.",
     "emailGuardPayment": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.",
     "emailGuardDisguisedWord": "Letters are swapped for lookalikes, as in “{word}”, to get past spam filters.",
+    "emailGuardStoredPage": "A link opens a web page in online file storage ({host}), not on a company’s own website.",
     "emailGuardSuspectedSpam": "Suspected spam",
     "emailGuardMarkSpam": "Mark as spam",
     "emailGuardNotSpam": "Not spam"

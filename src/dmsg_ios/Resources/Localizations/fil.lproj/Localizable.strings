@@ -52,6 +52,8 @@
 	<string>May file o folder na may ganitong pangalan.</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>Ipinapakita ng link ang %1$@ ngunit aktwal na pumupunta sa %2$@.</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>May link na nagbubukas ng web page na nasa online file storage (%@), hindi sa sariling website ng isang kumpanya.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Nakatali ang L1 ng native address sa key ng iisang device, kaya kukuha ang device na ito ng sariling address at doon ililipat ang mga coin. Bawat hakbang ay panukalang inaaprubahan ng mga miyembro.</string>
 	<key>A product of ICPanda DAO.</key>

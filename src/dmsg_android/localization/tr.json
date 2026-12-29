@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "Beklenmeyen %2$s alan adı, özel takma adınız %1$s adresine e-posta gönderdi.",
   "email_guard_known_name": "Gönderen, %1$s adresinden yazan bir tanıdığınızın adını kullanıyor. Kendisine başka bir yoldan sorun.",
   "email_guard_mail_provider": "Gönderen, posta kutunuzu yönettiğini iddia ediyor ancak %1$s alan adından yazıyor.",
-  "email_guard_disguised_word": "Spam filtrelerini aşmak için “%1$s” örneğinde olduğu gibi harfler benzer karakterlerle değiştirilmiş."
+  "email_guard_disguised_word": "Spam filtrelerini aşmak için “%1$s” örneğinde olduğu gibi harfler benzer karakterlerle değiştirilmiş.",
+  "email_guard_stored_page": "Bir bağlantı, bir şirketin kendi sitesini değil, çevrimiçi dosya deposundaki (%1$s) bir web sayfasını açıyor."
 }

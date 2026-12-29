@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"このメールは送金、ギフトカード、または振込先の変更を求めています。支払う前に、対面か電話で確認してください。"</string>
     <string name="email_guard_phishing_banner" formatted="false">"不審なリンク、フォーム、または危険な添付ファイルが検出されました。パスワードの入力や不明なファイルの開封は避けてください。"</string>
     <string name="email_guard_risky_attachment" formatted="true">"危険または偽装された添付ファイルが検出されました: %1$s。"</string>
+    <string name="email_guard_stored_page" formatted="true">"リンクの1つは、企業自身のウェブサイトではなく、オンラインのファイル保存サービス（%1$s）に置かれたページを開きます。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"迷惑メールの疑い"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"İletide para, hediye kartı veya yeni banka bilgileri isteniyor. Ödeme yapmadan önce yüz yüze ya da telefonla doğrulayın."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Şüpheli bağlantılar, formlar veya ekler algılandı. Parola girmeyin veya güvenilmeyen dosyaları açmayın."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Riskli veya gizlenmiş ek algılandı: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"Bir bağlantı, bir şirketin kendi sitesini değil, çevrimiçi dosya deposundaki (%1$s) bir web sayfasını açıyor."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Şüpheli spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

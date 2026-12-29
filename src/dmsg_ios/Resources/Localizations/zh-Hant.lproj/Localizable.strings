@@ -52,6 +52,8 @@
 	<string>已存在同名檔案或資料夾。</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>連結表面顯示為 %1$@，實際指向 %2$@。</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>有連結開啟的是網路檔案儲存（%@）裡的網頁，不是公司自己的網站。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>原生地址的 L1 只承諾一台裝置的鑰匙，因此本裝置需要自己的新地址，並把幣轉過去。每一步都是需要成員批准的提案。</string>
 	<key>A product of ICPanda DAO.</key>

@@ -13,9 +13,11 @@
 {"file":"github-notification-from-contact.eml","label":"ham","level":"low","score":15,"flagged":false,"reasons":[{"code":"known_name_other_address","params":["alice.chen@acme.example"]}]}
 {"file":"headline-newsletter-tracked.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"hosting-quota-notice.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
+{"file":"invoice-in-file-storage.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"ja-order.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"mailing-list-digest.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"mjml-newsletter.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
+{"file":"newsletter-counts-clicks.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"newsletter-of-a-contact.eml","label":"ham","level":"low","score":15,"flagged":false,"reasons":[{"code":"known_name_other_address","params":["alice.chen@acme.example"]}]}
 {"file":"own-company-it.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"password-reset.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
@@ -41,6 +43,7 @@
 {"file":"casino.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"disguised-reward.eml","label":"spam","level":"medium","score":35,"flagged":true,"reasons":[{"code":"disguised_word","params":["VaIued"]}]}
 {"file":"lottery.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
+{"file":"page-in-file-storage.eml","label":"spam","level":"medium","score":35,"flagged":true,"reasons":[{"code":"link_stored_page","params":["storage.googleapis.com"]}]}
 {"file":"pharmacy.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"seo-offer.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"sextortion.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}

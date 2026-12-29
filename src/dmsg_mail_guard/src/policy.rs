@@ -49,7 +49,13 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
     if text.disguised_word.is_none() {
         text.disguised_word = disguised_word(&sender_name);
     }
-    let links = summarize_links(&sender, &own_address, html.as_ref(), &text);
+    let links = summarize_links(
+        &sender,
+        msg.auth.proves_author(),
+        &own_address,
+        html.as_ref(),
+        &text,
+    );
 
     ExtractedMessage {
         sender,
@@ -247,8 +253,21 @@ fn evaluate_spam_track(
 
     let bps = online_score.map_or(0, |(b, _)| b);
 
-    // 7. Only a sender who expects to be filtered disguises words. The owner's own votes still count more.
-    if let Some(word) = &extracted.text.disguised_word
+    // 7. Only a sender who expects to be filtered disguises words, or keeps the page behind a link in file
+    // storage, where no filter can block the address. The owner's own votes still count more.
+    let evasion = [
+        (
+            GuardReasonCode::DisguisedWord,
+            &extracted.text.disguised_word,
+        ),
+        (
+            GuardReasonCode::LinkStoredPage,
+            &extracted.links.first_stored_page_host,
+        ),
+    ]
+    .into_iter()
+    .find_map(|(code, found)| Some(GuardReason::new(code, [found.as_ref()?])));
+    if let Some(reason) = evasion
         && online_score.is_none_or(|(bps, _)| bps >= 5_000)
     {
         return SpamAssessment {
@@ -256,7 +275,7 @@ fn evaluate_spam_track(
             probability_bps: bps.max(9_000),
             flagged: true,
             protected_known_or_transactional: false,
-            reasons: vec![GuardReason::new(GuardReasonCode::DisguisedWord, [word])],
+            reasons: vec![reason],
         };
     }
 

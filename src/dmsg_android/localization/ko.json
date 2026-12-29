@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "예상치 못한 도메인 %2$s에서 전용 별칭 %1$s(으)로 메일을 보냈습니다.",
   "email_guard_known_name": "발신자가 아는 사람의 이름을 사용하지만, 그 사람의 주소는 %1$s입니다. 다른 방법으로 본인에게 확인하세요.",
   "email_guard_mail_provider": "발신자가 메일함 관리자를 자처하지만 %1$s에서 발송되었습니다.",
-  "email_guard_disguised_word": "스팸 필터를 피하려고 “%1$s”처럼 글자를 비슷하게 생긴 문자로 바꿨습니다."
+  "email_guard_disguised_word": "스팸 필터를 피하려고 “%1$s”처럼 글자를 비슷하게 생긴 문자로 바꿨습니다.",
+  "email_guard_stored_page": "링크 하나가 회사 자체 웹사이트가 아니라 온라인 파일 저장소(%1$s)에 있는 웹페이지를 엽니다."
 }

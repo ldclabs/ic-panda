@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn.",
   "email_guard_known_name": "Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác.",
   "email_guard_mail_provider": "Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %1$s.",
-  "email_guard_disguised_word": "Một số chữ cái được thay bằng ký tự trông giống, như trong “%1$s”, để vượt qua bộ lọc thư rác."
+  "email_guard_disguised_word": "Một số chữ cái được thay bằng ký tự trông giống, như trong “%1$s”, để vượt qua bộ lọc thư rác.",
+  "email_guard_stored_page": "Một liên kết mở trang web nằm trong dịch vụ lưu trữ tệp trực tuyến (%1$s), không phải trang web riêng của công ty."
 }

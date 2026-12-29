@@ -193,6 +193,8 @@ pub enum GuardReasonCode {
     LinkShortenerToLogin,
     /// Link points to a free static/cloud hosting tenant on a login/verify path.
     LinkFreeHostLogin,
+    /// Link opens a web page in online file storage, which hides who published it.
+    LinkStoredPage,
     /// External link domain visually mimics the sender's or a protected brand's domain.
     LinkResemblesTarget,
     /// Sender domain is a visual homograph, typosquat, or `-billing`/`-security` cousin of a known contact.

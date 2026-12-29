@@ -212,6 +212,7 @@
     <string name="email_guard_payment" formatted="false">"The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files."</string>
     <string name="email_guard_risky_attachment" formatted="true">"Risky or disguised attachment detected: %1$s."</string>
+    <string name="email_guard_stored_page" formatted="true">"A link opens a web page in online file storage (%1$s), not on a company’s own website."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Suspected spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
     <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>

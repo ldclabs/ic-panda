@@ -1188,5 +1188,6 @@
   "email_guard_alias_unexpected": "Domain tidak dijangka %2$s menghantar e-mel ke alias khusus anda %1$s.",
   "email_guard_known_name": "Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %1$s. Sahkan dengannya melalui cara lain.",
   "email_guard_mail_provider": "Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s.",
-  "email_guard_disguised_word": "Beberapa huruf digantikan dengan aksara yang serupa, seperti dalam “%1$s”, untuk mengelak penapis spam."
+  "email_guard_disguised_word": "Beberapa huruf digantikan dengan aksara yang serupa, seperti dalam “%1$s”, untuk mengelak penapis spam.",
+  "email_guard_stored_page": "Satu pautan membuka halaman web dalam storan fail dalam talian (%1$s), bukan di laman web syarikat sendiri."
 }

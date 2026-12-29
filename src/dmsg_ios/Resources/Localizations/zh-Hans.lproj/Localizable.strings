@@ -52,6 +52,8 @@
 	<string>已存在同名文件或文件夹。</string>
 	<key>A link displays %1$@ but actually leads to %2$@.</key>
 	<string>链接表面显示为 %1$@，实际指向 %2$@。</string>
+	<key>A link opens a web page in online file storage (%@), not on a company’s own website.</key>
+	<string>有链接打开的是网络文件存储（%@）里的网页，不是公司自己的网站。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>原生地址的 L1 只承诺一台设备的钥匙，因此本设备需要自己的新地址，并把币转过去。每一步都是需要成员批准的提案。</string>
 	<key>A product of ICPanda DAO.</key>
