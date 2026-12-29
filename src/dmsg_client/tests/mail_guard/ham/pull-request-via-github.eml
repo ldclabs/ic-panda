@@ -1,0 +1,19 @@
+From: korin-moss (via GitHub) <git@kiln-project.org>
+Reply-To: dev@uploader.kiln-project.org
+To: notifications@uploader.kiln-project.org
+Subject: Re: [PR] Add a retry to the uploader [uploader]
+Date: Tue, 29 Dec 2026 10:20:00 +0000
+Message-ID: <pull-request-via-github@kiln-project.org>
+List-Id: <notifications.uploader.kiln-project.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+korin-moss commented on PR #412:
+URL: https://github.com/kiln-project/uploader/pull/412#issuecomment-88120
+
+The second attempt should wait for the token to expire, otherwise the server
+answers 401 twice. See https://docs.kiln-project.org/uploader/retries for the limits.
+
+--
+This is an automated message from the Kiln project.
+To respond to the message, please log on to GitHub and use the URL above.

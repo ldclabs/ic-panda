@@ -977,3 +977,39 @@ fn a_stranger_who_disguises_words_is_folded_and_warned_about() {
     assert_eq!(verdict.phishing.level, RiskLevel::None);
     assert!(!verdict.spam.flagged);
 }
+
+#[test]
+fn a_list_that_carries_over_github_comments_is_not_github() {
+    let warned = |from: &str| {
+        let msg = GuardMessage {
+            from,
+            subject: "Re: [PR] Add a retry to the uploader",
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::BrandImpersonation).is_some()
+    };
+    for from in [
+        "korin-moss (via GitHub) <git@kiln-project.org>",
+        "\"review-helper[bot] (via GitHub)\" <git@kiln-project.org>",
+        "Moss, Korin (via GitHub) <git@kiln-project.org>",
+        "github-actions[bot] (via GitHub) <git@kiln-project.org>",
+        "korin-GitHub76 (via GitHub) <git@kiln-project.org>",
+    ] {
+        assert!(!warned(from), "{from}");
+    }
+    for from in [
+        "GitHub <git@kiln-project.org>",
+        "(via GitHub) <git@kiln-project.org>",
+        "GitHub (via GitHub) <git@kiln-project.org>",
+        "GitHub Support (via GitHub) <git@kiln-project.org>",
+        "Microsoft (via GitHub) <git@kiln-project.org>",
+        "Security via GitHub <git@kiln-project.org>",
+        "Korin Moss (via GitHub) Security <git@kiln-project.org>",
+        "Korin Moss (via GitHub) <git@githuub.com>",
+        "Korin Moss (via DocuSign) <git@kiln-project.org>",
+        "Korin Moss (via Google Docs) <git@kiln-project.org>",
+    ] {
+        assert!(warned(from), "{from}");
+    }
+}

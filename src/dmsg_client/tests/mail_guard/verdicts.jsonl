@@ -20,6 +20,7 @@
 {"file":"own-company-it.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"password-reset.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"payment-receipt.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
+{"file":"pull-request-via-github.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"registrar-expiry.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"ru-notice.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"same-first-name.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}

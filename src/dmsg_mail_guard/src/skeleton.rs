@@ -584,15 +584,34 @@ pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str
     if sender.registrable.is_empty() {
         return None;
     }
-    let words = name_words(&sender.display_name);
+    let (name, github_account) = split_github_note(&sender.display_name);
+    let words = name_words(name);
     // Anyone can open a mailbox at a brand's own public mail service.
     let anyone = is_exact_freemail_domain(&sender.domain);
     let brand = PROTECTED_BRANDS
         .iter()
-        .find(|brand| (anyone || !brand.owns(&sender.registrable)) && brand.is_named_by(&words))
+        .find(|brand| {
+            (anyone || !brand.owns(&sender.registrable))
+                && !(github_account && brand.label == "GitHub")
+                && brand.is_named_by(&words)
+        })
         .map(|brand| brand.label)
         .or_else(|| DomainLook::new(&sender.registrable).imitated_brand())?;
     Some((brand, sender.registrable.clone()))
+}
+
+/// Split a display name into the name itself and whether that is an account on GitHub. A mailing list that
+/// carries over what people write there signs it `alice (via GitHub)` or `github-actions[bot] (via GitHub)`.
+/// GitHub itself never writes that. DocuSign and Google Docs do use `via` in their own mail, and so does
+/// who imitates them.
+fn split_github_note(name: &str) -> (&str, bool) {
+    match name.trim_end().strip_suffix("(via GitHub)").map(str::trim) {
+        None | Some("") => (name, false),
+        Some(author) => (
+            author,
+            !author.contains(char::is_whitespace) && !author.eq_ignore_ascii_case("github"),
+        ),
+    }
 }
 
 /// The words of a display name in lowercase. A word also ends where the script changes, at a number, and
