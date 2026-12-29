@@ -2,7 +2,7 @@
 //! HTML bodies are sanitized by [`dmsg_mail_guard::html::read_html`].
 
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64_STD};
-use dmsg_mail_guard::html::{escape_html, is_safe_link_url};
+use dmsg_mail_guard::html::{escape_html, is_safe_link_url, read_html};
 use serde::{Deserialize, Serialize};
 
 /// Include cloud links in both alternatives that an external mail reader can display.
@@ -303,7 +303,15 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
             .flat_map(|ids| ids.iter())
             .map(|id| format!("<{id}>"))
             .collect(),
-        text_body: join_bodies(message.text_bodies()),
+        // The parser's default HTML-to-text fallback includes hidden passages. Use the
+        // reader's visible text for those parts, retaining real plain-text alternatives.
+        text_body: join_bodies(message.text_body().filter_map(|part| match part.kind() {
+            PartKind::Text => part.text(),
+            PartKind::Html => part.text().map(|html| {
+                std::borrow::Cow::Owned(read_html(&html, || false, |_| None).facts.visible_text)
+            }),
+            _ => None,
+        })),
         html_body: message
             .html_body()
             .any(|part| matches!(part.kind(), PartKind::Html))
@@ -711,7 +719,6 @@ pub fn detect_spoof_warnings(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dmsg_mail_guard::html::read_html;
 
     #[test]
     fn parses_multipart_mime_with_rfc2047_and_attachments() {

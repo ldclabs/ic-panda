@@ -44,7 +44,7 @@ pub(super) struct WorkspaceCorrespondents {
 }
 
 impl WorkspaceCorrespondents {
-    /// `names` pairs the display names of correspondents with their addresses.
+    /// `names` pairs normalized person keys with their addresses.
     pub(super) fn new(
         trusted_contacts: BTreeSet<String>,
         sent_recipients: BTreeSet<String>,
@@ -52,10 +52,8 @@ impl WorkspaceCorrespondents {
         names: Vec<(String, String)>,
     ) -> Self {
         let mut people: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
-        for (name, address) in names {
-            if let Some(key) = person_key(&Zeroizing::new(name)) {
-                people.entry(key).or_default().insert(address);
-            }
+        for (key, address) in names {
+            people.entry(key).or_default().insert(address);
         }
         Self {
             trusted_contacts,
@@ -441,7 +439,9 @@ impl Client {
                         Some(&entry.record.nickname),
                         entry.record.display_name.as_ref(),
                     ] {
-                        names.extend(name.map(|name| (name.clone(), addr.clone())));
+                        if let Some(key) = name.and_then(|name| person_key(name)) {
+                            names.push((key, addr.clone()));
+                        }
                     }
                     trusted_contacts.insert(addr);
                 }
@@ -822,11 +822,7 @@ fn apply_feedback_for_item(
     })
 }
 
-fn with_guard_message<R>(
-    item: &CachedEmailItem,
-    body: Option<&CachedEmailBody>,
-    run: impl FnOnce(&GuardMessage<'_>) -> R,
-) -> R {
+pub(super) fn transport_auth(item: &CachedEmailItem) -> TransportAuth {
     let s = &item.summary;
     let source = if s.wire_format.as_deref() == Some("pqmail/1") {
         MessageSource::PqmailExternal
@@ -874,7 +870,7 @@ fn with_guard_message<R>(
         .iter()
         .any(|w| matches!(w, EmailSpoofWarning::ResealedForwardDetected { .. }));
 
-    let auth = TransportAuth {
+    TransportAuth {
         source,
         dmarc_pass,
         author_pass,
@@ -882,8 +878,15 @@ fn with_guard_message<R>(
         outer_from_mismatch,
         resealed_forward,
         mx_dnsbl_hits,
-    };
+    }
+}
 
+fn with_guard_message<R>(
+    item: &CachedEmailItem,
+    body: Option<&CachedEmailBody>,
+    run: impl FnOnce(&GuardMessage<'_>) -> R,
+) -> R {
+    let s = &item.summary;
     let reply_to_refs: Vec<&str> = body
         .map(|b| b.reply_to.iter().map(String::as_str).collect())
         .unwrap_or_default();
@@ -947,7 +950,7 @@ fn with_guard_message<R>(
         attachments: &attachments,
         has_list_headers: body.is_some_and(|b| b.has_list_headers),
         is_ai_origin,
-        auth,
+        auth: transport_auth(item),
     };
 
     run(&msg)
@@ -1028,6 +1031,7 @@ mod tests {
             let mut item = sample_email(&account, &id.repeat(32), "inbox", false);
             item.summary.source = source.into();
             item.summary.from = from.into();
+            item.summary.dmarc_pass = Some(true);
             item.summary.to = vec![to.into()];
             c.save_cached_email(&item).unwrap();
         };
@@ -1093,6 +1097,53 @@ mod tests {
         ] {
             assert_eq!(known_address(from).as_deref(), address, "{from}");
         }
+    }
+
+    #[test]
+    fn correspondent_names_follow_header_changes_and_sender_authentication() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let address = "partner@studio.example";
+        let mut sent = sample_email(&me, &"91".repeat(32), "sent", true);
+        sent.summary.source = "sent".into();
+        sent.bcc = vec![format!("Ana Silva <{address}>")];
+        c.save_cached_email(&sent).unwrap();
+        let known = |name| {
+            c.build_correspondent_oracle()
+                .unwrap()
+                .addresses_of_person(&person_key(name).unwrap())
+        };
+        assert_eq!(known("Ana Silva"), [address]);
+
+        let mut incoming = sample_email(&me, &"92".repeat(32), "inbox", false);
+        incoming.summary.source = "smtp_inbound".into();
+        incoming.summary.from = format!("Alex Chen <{address}>");
+        incoming.summary.signature_verified = false;
+        incoming.summary.dmarc_pass = Some(false);
+        incoming.auth_results = Some(json!({"dmarc": "none", "author_pass": true}));
+        c.save_cached_email(&incoming).unwrap();
+        incoming.summary.email_id = "93".repeat(32);
+        c.save_cached_email(&incoming).unwrap();
+        c.delete_cached_email(&"92".repeat(32)).unwrap();
+        assert_eq!(known("Alex Chen"), [address]);
+        incoming.summary.folder = "trash".into();
+        c.save_cached_email(&incoming).unwrap();
+        assert!(known("Alex Chen").is_empty());
+
+        incoming.summary.folder = "inbox".into();
+        incoming.summary.wire_format = Some("pqmail/1".into());
+        incoming.summary.signature_verified = true;
+        incoming
+            .summary
+            .spoof_warnings
+            .push(EmailSpoofWarning::ResealedForwardDetected {
+                recipient: "reader@corp.example".into(),
+            });
+        c.save_cached_email(&incoming).unwrap();
+        assert!(known("Alex Chen").is_empty());
+        c.delete_cached_email(&sent.summary.email_id).unwrap();
+        assert!(known("Ana Silva").is_empty());
     }
 
     #[test]
@@ -1445,6 +1496,21 @@ mod tests {
         assert_eq!(reader["summary"]["mail_guard"]["phishing"]["level"], "high");
         assert_eq!(reader["blocked_remote_images"], 1);
         assert!(reader["contact_images_allowed"].is_null());
+        // A full scan by the old engine may have missed a link or form. Refresh it before
+        // trusting the sender's image setting, even when there was no owner feedback.
+        let mut old = c.load_cached_email(&id).unwrap().unwrap();
+        old.summary.mail_guard = Some(GuardVerdict {
+            engine_rev: 1,
+            body_evaluated: true,
+            ..Default::default()
+        });
+        c.save_cached_email(&old).unwrap();
+        let refreshed = read();
+        assert_eq!(refreshed["blocked_remote_images"], 1);
+        assert_eq!(
+            refreshed["summary"]["mail_guard"]["engine_rev"],
+            dmsg_mail_guard::ENGINE_REV
+        );
         c.email_guard_feedback(&id, "not_spam").unwrap();
         assert_eq!(read()["contact_images_allowed"], true);
         c.update_email_guard_config(None, true).unwrap();

@@ -5,8 +5,9 @@ use crate::html::{HtmlAnchor, HtmlFacts};
 use crate::identity::{borrowed_name, names_domain};
 use crate::links::{
     ParsedSender, ParsedUrl, is_builtin_dmarc_trusted, is_exact_freemail_domain,
-    is_freemail_domain, is_high_abuse_gtld, is_opaque_redirector, is_private_ip, parse_bare_url,
-    parse_link, parse_sender, parse_url, percent_decode, registrable_domain,
+    is_free_cloud_host, is_freemail_domain, is_high_abuse_gtld, is_opaque_redirector,
+    is_private_ip, link_destination, parse_bare_url, parse_link, parse_sender, parse_url,
+    percent_decode, registrable_domain,
 };
 use crate::skeleton::{
     DomainLook, PROTECTED_BRANDS, detect_brand_impersonation, is_brand_domain, is_invisible_char,
@@ -81,7 +82,11 @@ pub fn summarize_links(
     html: Option<&HtmlFacts>,
     text: &TextFacts,
 ) -> LinkSummary {
-    let author = if proven {
+    // A public mailbox or hosting account does not speak for the provider.
+    let author = if proven
+        && !is_exact_freemail_domain(&sender.domain)
+        && !is_free_cloud_host(&sender.domain)
+    {
         sender.registrable.as_str()
     } else {
         ""
@@ -107,7 +112,7 @@ pub fn summarize_links(
         if !seen.insert(url.as_str()) {
             continue;
         }
-        let Some(link) = parse_link(url) else {
+        let Some((link, destination)) = link_destination(url) else {
             continue;
         };
         let own = same_owner(&link.registrable, &sender.registrable);
@@ -128,7 +133,9 @@ pub fn summarize_links(
             out.first_stored_page_host
                 .get_or_insert_with(|| link.host.clone());
         }
-        if carries_address(url, own_address) {
+        if carries_address(&destination, own_address)
+            || (destination != *url && carries_address(url, own_address))
+        {
             out.first_addressed_host
                 .get_or_insert_with(|| link.registrable.clone());
         }
@@ -201,7 +208,7 @@ fn broken_promise(anchors: &[HtmlAnchor], author: &str) -> Option<(String, Strin
             }
             // A proven sender may route its own verification/sign-in link through a recognized ESP or
             // its own primary-label tracking domain (`signup-verification-tracked.eml`).
-            if same_author_brand(claim, author) && (esp || own_tracker) {
+            if same_owner(&claim.registrable, author) && (esp || own_tracker) {
                 return false;
             }
             // Third-party login/account/dispute URLs are never exempted behind redirectors, and a
@@ -224,8 +231,8 @@ fn click_counters<'a>(
     if author.is_empty() {
         return counters;
     }
-    let mut wraps_self: HashSet<&str> = HashSet::new();
-    let mut external_owners: HashMap<&str, Vec<&str>> = HashMap::new();
+    // Two different owners suffice. Never compare each new site against every earlier one.
+    let mut first_owner: HashMap<&str, &str> = HashMap::new();
     for (claims, target) in promises {
         let target_reg = target.registrable.as_str();
         if target.is_rewritten
@@ -238,50 +245,46 @@ fn click_counters<'a>(
         {
             continue;
         }
+        if counters.contains(target_reg) {
+            continue;
+        }
         if primary_domain_label(target_reg) == primary_domain_label(author) {
             counters.insert(target_reg);
+            continue;
         }
         for claim in claims {
             let name = claim.registrable.as_str();
             if same_owner(name, target_reg) {
                 continue;
             }
-            if names_itself(claim, author) {
-                wraps_self.insert(target_reg);
-            } else if !claim.has_login_path
-                && !(claim.is_front_page && is_brand_domain(&claim.registrable))
-            {
-                let owners = external_owners.entry(target_reg).or_default();
-                if !owners.iter().any(|existing| same_owner(existing, name)) {
-                    owners.push(name);
-                }
+            let owner = if names_itself(claim, author) {
+                author
+            } else if claim.has_login_path || (claim.is_front_page && is_brand_domain(name)) {
+                continue;
+            } else {
+                name
+            };
+            if !same_owner(first_owner.entry(target_reg).or_insert(owner), owner) {
+                counters.insert(target_reg);
+                break;
             }
-        }
-    }
-    for (target_reg, owners) in &external_owners {
-        if owners.len() >= 2 || (wraps_self.contains(target_reg) && !owners.is_empty()) {
-            counters.insert(*target_reg);
         }
     }
     counters
 }
 
-/// True if `claim` names the proven sender's own domain or a sibling TLD of the same brand (`csdn.cn` and
-/// `csdn.net`, `helius.dev` and `helius.xyz`).
-fn same_author_brand(claim: &ParsedUrl, author: &str) -> bool {
+/// A verified sender may name its own site in ordinary tracked links. A matching label
+/// across TLDs is insufficient for sign-in pages and protected brands.
+fn names_itself(claim: &ParsedUrl, author: &str) -> bool {
     !author.is_empty()
+        && !claim.has_login_path
         && (same_owner(&claim.registrable, author)
-            || (!claim.is_free_host
+            || (!is_brand_domain(&claim.registrable)
+                && !claim.is_free_host
                 && !claim.is_shortener
                 && !is_freemail_domain(author)
                 && primary_domain_label(author).len() >= 4
                 && primary_domain_label(&claim.registrable) == primary_domain_label(author)))
-}
-
-/// True if a proven sender names its own domain, which it may do and count the clicks wherever it likes. Its
-/// sign-in page still has to be what the text says, since accounts get stolen.
-fn names_itself(claim: &ParsedUrl, author: &str) -> bool {
-    same_author_brand(claim, author) && !claim.has_login_path
 }
 
 /// The addresses a link's text promises: those written out in it, else the bare domains among its words.

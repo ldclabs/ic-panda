@@ -520,8 +520,10 @@ cargo run -p dmsg_client --features testing --example mail_guard_eval -- \
   --ham inbox.mbox --phish phishing/ --sent sent.mbox --out new.jsonl --baseline old.jsonl
 ```
 
-Mail stays on your computer. The `--out` file holds file names, domains and reasons, but no text. Do not
-commit one that was made from real mail.
+Mail stays on your computer. The `--out` file keeps paths, verdicts, reason codes and domains or IPs.
+The evaluator drops words from the message, contact addresses and attachment names from the reasons.
+Keep reports made from real mail private. For exported messages, authentication is an estimate from the
+first Authentication-Results header. Use `--auth none` to measure missing headers without assuming a pass.
 
 `examples/mail_guard_train.rs` makes `spam_words.bin`, the weights by which the guard knows spam from its
 wording. The current table was made from public mail:
@@ -532,6 +534,28 @@ wording. The current table was made from public mail:
 | Wanted mail of 2002 | [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/), `20030228_easy_ham`, `20030228_easy_ham_2` (weight 0.7 each) and `20030228_hard_ham` (weight 5) |
 | Mailing lists, October 2025 | [lists.apache.org](https://lists.apache.org/): `announce@apache.org`, `dev@airflow`, `issues@flink`, `notifications@superset`, `users@tomcat` |
 | Account notices in many languages | [Keycloak](https://github.com/keycloak/keycloak) message texts (Apache-2.0) |
+
+To reproduce the table, set `CORPUS` to the directory of unpacked public sources and run this in Bash
+from the workspace root. Input order matters. Keep October–December 2026 and the Discourse and Mastodon
+notices out of training.
+
+```bash
+args=()
+for list in announce@apache.org dev@airflow.apache.org issues@flink.apache.org notifications@superset.apache.org users@tomcat.apache.org; do
+  args+=(--ham "$CORPUS/apache/$list.mbox")
+done
+sa="$CORPUS/extracted/spamassassin"
+args+=(--ham "$CORPUS/rendered/keycloak"
+       --ham "$sa/20030228_easy_ham" --weight 0.7
+       --ham "$sa/20030228_easy_ham_2" --weight 0.7
+       --ham "$sa/20030228_hard_ham" --weight 5)
+for period in 2024 2025 2026-0{1..9}; do
+  args+=(--spam "$CORPUS/extracted/untroubled/$period")
+done
+cargo run --locked --profile mobile -p dmsg_client --features testing --example mail_guard_train -- \
+  "${args[@]}" --ignore bruce,bruceg,untroubled,untroubled.org,em,bait,guenter --out target/candidate.bin
+cmp target/candidate.bin src/dmsg_mail_guard/src/spam_words.bin
+```
 
 Never train on private mail, since the table is published. Before replacing it, measure the new one with
 `mail_guard_eval` on mail that it has not seen, including a real mailbox: wrongly folded mail has to stay

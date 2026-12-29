@@ -14,6 +14,7 @@ pub(crate) struct Header {
     pub(super) links: Vec<String>,
     /// Sent Cc/Bcc belong to the correspondence graph, never the list or search projection.
     sent_copies: Vec<String>,
+    sender_proven: bool,
     /// Subject, sender, receiving address, recipients and snippet, prepared by
     /// the first search that reaches this row.
     texts: OnceLock<[PreparedText; 5]>,
@@ -42,18 +43,32 @@ impl Header {
             summary,
             links,
             sent_copies: Vec::new(),
+            sender_proven: false,
             texts: OnceLock::new(),
         }
     }
 
     fn from_item(item: &CachedEmailItem) -> Self {
         let mut header = Self::new(item.summary.clone(), item.thread_links());
+        header.sender_proven = guard::transport_auth(item).proves_author();
         if header.summary.source == "sent" {
             header
                 .sent_copies
                 .extend(item.cc.iter().chain(&item.bcc).cloned());
         }
         header
+    }
+
+    fn incoming_name(&self) -> Option<dmsg_mail_guard::links::ParsedSender> {
+        let s = &self.summary;
+        if !self.sender_proven
+            || matches!(s.folder.as_str(), "screener" | "trash")
+            || !s.from.contains('<')
+        {
+            return None;
+        }
+        let parsed = dmsg_mail_guard::links::parse_sender(&s.from);
+        (!is_shared_relay_address(&parsed.address)).then_some(parsed)
     }
 
     fn matches(&self, query: &Query) -> Option<EmailSearchHit> {
@@ -96,6 +111,50 @@ impl Header {
     }
 }
 
+/// One count per (address, person key), so deleting one message cannot erase a name still in use.
+#[derive(Default)]
+struct Names(BTreeMap<String, BTreeMap<String, usize>>);
+
+impl Names {
+    fn update(&mut self, sender: &dmsg_mail_guard::links::ParsedSender, adding: bool) {
+        if sender.address.is_empty() || sender.display_name.is_empty() {
+            return;
+        }
+        let Some(key) = dmsg_mail_guard::person_key(&sender.display_name) else {
+            return;
+        };
+        if adding {
+            let names = self.0.entry(sender.address.clone()).or_default();
+            *names.entry(key).or_default() += 1;
+        } else if let Some(names) = self.0.get_mut(&sender.address)
+            && let Some(count) = names.get_mut(&key)
+        {
+            *count -= 1;
+            if *count == 0
+                && let Some((mut name, _)) = names.remove_entry(&key)
+            {
+                name.zeroize();
+            }
+            if names.is_empty()
+                && let Some((mut address, _)) = self.0.remove_entry(&sender.address)
+            {
+                address.zeroize();
+            }
+        }
+    }
+}
+
+impl Drop for Names {
+    fn drop(&mut self) {
+        for (mut address, names) in std::mem::take(&mut self.0) {
+            address.zeroize();
+            for mut name in names.into_keys() {
+                name.zeroize();
+            }
+        }
+    }
+}
+
 struct Rows {
     by_id: BTreeMap<String, Header>,
     /// The messages that carry each conversation link.
@@ -104,6 +163,8 @@ struct Rows {
     sent_recipients: BTreeMap<String, usize>,
     /// Reference-counted registrable domains of Sent copies (O(K) BEC lookalike protection).
     sent_domains: BTreeMap<String, usize>,
+    outgoing_names: Names,
+    incoming_names: Names,
     /// Private letters from before email, once read. Unlike mail they seldom change.
     letters: Option<Vec<Header>>,
     /// A rolled back commit may have taken a change made here with it.
@@ -136,6 +197,7 @@ impl Rows {
         if header.summary.source == "sent" {
             for raw_to in header.summary.to.iter().chain(&header.sent_copies) {
                 let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                self.outgoing_names.update(&parsed, true);
                 if !parsed.address.is_empty() {
                     *self.sent_recipients.entry(parsed.address).or_default() += 1;
                 }
@@ -143,6 +205,8 @@ impl Rows {
                     *self.sent_domains.entry(parsed.registrable).or_default() += 1;
                 }
             }
+        } else if let Some(sender) = header.incoming_name() {
+            self.incoming_names.update(&sender, true);
         }
         self.by_id.insert(id.into(), header);
     }
@@ -158,6 +222,7 @@ impl Rows {
         if old.summary.source == "sent" {
             for raw_to in old.summary.to.iter().chain(&old.sent_copies) {
                 let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                self.outgoing_names.update(&parsed, false);
                 if !parsed.address.is_empty()
                     && let Some(cnt) = self.sent_recipients.get_mut(&parsed.address)
                 {
@@ -180,6 +245,8 @@ impl Rows {
                     }
                 }
             }
+        } else if let Some(sender) = old.incoming_name() {
+            self.incoming_names.update(&sender, false);
         }
         for link in &old.links {
             if let Some(ids) = self.by_link.get_mut(link) {
@@ -308,72 +375,16 @@ impl Client {
         recipients: &BTreeSet<String>,
     ) -> Result<Vec<(String, String)>> {
         self.with_rows(|rows| {
-            let mut seen = BTreeSet::new();
             let mut names = Vec::new();
-            let mut inbound_by_addr: BTreeMap<String, (BTreeSet<String>, Vec<String>)> =
-                BTreeMap::new();
-
-            for row in rows.by_id.values() {
-                let summary = &row.summary;
-                if summary.source == "sent" {
-                    for header in summary.to.iter().chain(&row.sent_copies) {
-                        let Some((_, address)) = header.rsplit_once('<') else {
-                            continue;
-                        };
-                        let address = address
-                            .trim()
-                            .trim_end_matches('>')
-                            .trim()
-                            .to_ascii_lowercase();
-                        if (contacts.contains(&address) || recipients.contains(&address))
-                            && seen.insert((true, header.as_str()))
-                        {
-                            let name = dmsg_mail_guard::links::parse_sender(header).display_name;
-                            if !name.is_empty() {
-                                names.push((name, address));
-                            }
-                        }
-                    }
-                    continue;
+            for address in contacts.union(recipients) {
+                if let Some(sent) = rows.outgoing_names.0.get(address) {
+                    names.extend(sent.keys().map(|key| (key.clone(), address.clone())));
                 }
-
-                if matches!(summary.folder.as_str(), "screener" | "trash") {
-                    continue;
-                }
-                let proven = summary.dmarc_pass == Some(true) || summary.signature_verified;
-                if !proven {
-                    continue;
-                }
-                let header = &summary.from;
-                let Some((_, address)) = header.rsplit_once('<') else {
-                    continue;
-                };
-                let address = address
-                    .trim()
-                    .trim_end_matches('>')
-                    .trim()
-                    .to_ascii_lowercase();
-                if (!contacts.contains(&address) && !recipients.contains(&address))
-                    || is_shared_relay_address(&address)
-                    || !seen.insert((false, header.as_str()))
+                // Many different writers behind one address usually means a shared relay.
+                if let Some(received) = rows.incoming_names.0.get(address)
+                    && received.len() <= 2
                 {
-                    continue;
-                }
-                let parsed = dmsg_mail_guard::links::parse_sender(header);
-                if let Some(key) = dmsg_mail_guard::person_key(&parsed.display_name) {
-                    let entry = inbound_by_addr.entry(address).or_default();
-                    entry.0.insert(key);
-                    entry.1.push(parsed.display_name);
-                }
-            }
-
-            // Shared service mailboxes (such as issue trackers or document relays) send under many
-            // different people's names; only adopt inbound names from single-owner mailboxes.
-            for (address, (distinct_keys, display_names)) in inbound_by_addr {
-                if distinct_keys.len() <= 2 {
-                    for name in display_names {
-                        names.push((name, address.clone()));
-                    }
+                    names.extend(received.keys().map(|key| (key.clone(), address.clone())));
                 }
             }
             names
@@ -394,6 +405,8 @@ impl Client {
                 by_link: BTreeMap::new(),
                 sent_recipients: BTreeMap::new(),
                 sent_domains: BTreeMap::new(),
+                outgoing_names: Names::default(),
+                incoming_names: Names::default(),
                 letters: None,
                 rollbacks,
             };

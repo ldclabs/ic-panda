@@ -7,7 +7,7 @@ use zeroize::Zeroize;
 pub const VERDICT_VERSION: u8 = 1;
 
 /// Monotonic revision of the deterministic rule & policy engine.
-pub const ENGINE_REV: u16 = 1;
+pub const ENGINE_REV: u16 = 2;
 
 /// Origin transport class of a message.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -240,6 +240,7 @@ pub enum GuardReasonCode {
     /// Account's personal CRDT online learner classified message as unwanted based on user feedback.
     PersonalLearnerSpam,
     /// The words are those of spam in public archives.
+    #[serde(alias = "statistical_spam_model")]
     SpamWording,
 }
 

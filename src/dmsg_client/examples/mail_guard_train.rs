@@ -20,7 +20,7 @@
 use dmsg_client::email::{guard_eval::each_message, parse_mime_email};
 use dmsg_mail_guard::{
     GuardMessage,
-    policy::extract_message_ignoring,
+    policy::{extract_message_ignoring, visible_body},
     prior::{
         CODEBOOK_LEN, SLOTS, TABLE_BYTES, TABLE_HEADER, TABLE_MAGIC, UNIGRAM_SLOTS, length_factor,
         pair_slot, says_something, slot, struct_slot, unigram_slot_count,
@@ -104,6 +104,7 @@ impl Weight {
         self.squares += gradient * gradient;
         self.value -= LEARNING_RATE / self.squares.sqrt() * gradient;
     }
+
     fn learn_l1(&mut self, gradient: f32, lr: f32, l1: f32) {
         self.squares += gradient * gradient;
         let step = lr / self.squares.sqrt();
@@ -186,31 +187,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut samples = read(&sources, &ignored_words)?;
     weigh(&mut samples, &sources);
 
-    let (allow_pos, allow_neg, has_unigram, exact_pos, exact_neg) =
+    let (allow_pos, allow_neg, exact_pos, exact_neg) =
         select_stable_slots(&samples, &sources, cfg.min_campaigns);
     let active_eligible = (0..SLOTS).filter(|&i| allow_pos[i] || allow_neg[i]).count();
 
     // Head 0: General spam vs all wanted mail.
-    let (const_gen, weights_gen) = train_head(
-        &samples,
-        &allow_pos,
-        &allow_neg,
-        &has_unigram,
-        &cfg,
-        false,
-        &sources,
-    );
+    let (const_gen, weights_gen) =
+        train_head(&samples, &allow_pos, &allow_neg, &cfg, false, &sources);
 
     // Head 1: Stage-2 newsletter & bulk-mail confuser re-check.
-    let (const_bulk, weights_bulk) = train_head(
-        &samples,
-        &allow_pos,
-        &allow_neg,
-        &has_unigram,
-        &cfg,
-        true,
-        &sources,
-    );
+    let (const_bulk, weights_bulk) =
+        train_head(&samples, &allow_pos, &allow_neg, &cfg, true, &sources);
 
     let (cb_gen, q_gen) = quantize_lloyd_max(&weights_gen);
     let (cb_bulk, q_bulk) = quantize_lloyd_max(&weights_bulk);
@@ -302,10 +289,9 @@ fn sample(source: usize, spam: bool, raw: &[u8], ignored_words: &HashSet<String>
         ignore_fn,
     );
 
-    let visible = facts.html.as_ref().map_or("", |h| h.visible_text.as_str());
-    let visible_body = format!(
-        "{visible}\n{}",
-        mail.text_body.as_deref().unwrap_or_default()
+    let visible_body = visible_body(
+        facts.html.as_ref(),
+        mail.text_body.as_deref().unwrap_or_default(),
     );
     let exact_features = collect_exact_features(
         &mail.subject,
@@ -483,7 +469,7 @@ fn select_stable_slots(
     samples: &[Sample],
     sources: &[Source],
     min_campaigns: u32,
-) -> (Vec<bool>, Vec<bool>, Vec<bool>, usize, usize) {
+) -> (Vec<bool>, Vec<bool>, usize, usize) {
     let mut stats: HashMap<u64, ExactStat> = HashMap::with_capacity(512_000);
 
     let mut by_dom: Vec<usize> = (0..samples.len()).collect();
@@ -527,7 +513,6 @@ fn select_stable_slots(
 
     let mut allow_pos = vec![false; SLOTS];
     let mut allow_neg = vec![false; SLOTS];
-    let mut has_unigram = vec![false; SLOTS];
     let mut exact_pos = 0usize;
     let mut exact_neg = 0usize;
 
@@ -558,19 +543,15 @@ fn select_stable_slots(
             allow_neg[st.slot17 as usize] = true;
             exact_neg += 1;
         }
-        if (pos_ok || neg_ok) && !st.is_bigram {
-            has_unigram[st.slot17 as usize] = true;
-        }
     }
 
-    (allow_pos, allow_neg, has_unigram, exact_pos, exact_neg)
+    (allow_pos, allow_neg, exact_pos, exact_neg)
 }
 
 fn train_head(
     samples: &[Sample],
     allow_pos: &[bool],
     allow_neg: &[bool],
-    has_unigram: &[bool],
     cfg: &TrainConfig,
     bulk_confuser_head: bool,
     sources: &[Source],
@@ -661,7 +642,7 @@ fn train_head(
                     .filter(|&&s| allow_pos[s as usize] || allow_neg[s as usize])
                 {
                     let i = slot as usize;
-                    debug_assert!(has_unigram[i] || i < UNIGRAM_SLOTS);
+                    debug_assert!(i < UNIGRAM_SLOTS);
                     let weight = &mut weights[i];
                     weight.learn(error * factor + cfg.decay * weight.value);
                     if !allow_pos[i] && weight.value > 0.0 {

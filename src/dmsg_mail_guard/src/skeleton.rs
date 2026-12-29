@@ -186,6 +186,11 @@ pub const PROTECTED_BRANDS: &[ProtectedBrand] = &[
         domains: &["fedex.com"],
     },
     ProtectedBrand {
+        label: "USPS",
+        tokens: &["usps"],
+        domains: &["usps.com"],
+    },
+    ProtectedBrand {
         label: "MetaMask",
         tokens: &["metamask"],
         domains: &["metamask.io"],

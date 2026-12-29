@@ -134,6 +134,46 @@ fn wording_alone_folds_neither_wanted_nor_proven_mail() {
 }
 
 #[test]
+fn an_authenticated_bulk_campaign_is_not_a_receipt() {
+    let campaign = GuardMessage {
+        subject: "DOCTORS ARE STUNNED BY THIS SIMPLE TRICK | ID:90412",
+        from: "Healthy Living <tips@claims.living>",
+        text: "This simple bedtime trick melts belly fat while you sleep. Doctors are stunned. Big pharma does \
+            not want you to see this. Watch the short video before it is taken down and discover the weird \
+            ritual that burns fat fast: https://claims.living/go",
+        has_list_headers: true,
+        auth: TransportAuth {
+            author_pass: Some(true),
+            dmarc_pass: Some(true),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let v = evaluate(&campaign, &EmptyOracle, None, None);
+    assert!(!v.has_phishing_warning());
+    assert!(v.spam.flagged);
+    assert!(
+        !evaluate(&campaign, &Knows("tips@claims.living"), None, None)
+            .spam
+            .flagged
+    );
+
+    let receipt = GuardMessage {
+        subject: "Your order has shipped",
+        text: "Order 123 is on the way. Track it at https://claims.living/order/123",
+        ..campaign
+    };
+    assert!(!judge(&receipt).flagged);
+    assert!(
+        judge(&GuardMessage {
+            has_list_headers: false,
+            ..receipt
+        })
+        .protected_known_or_transactional
+    );
+}
+
+#[test]
 fn the_owners_votes_outweigh_the_wording() {
     let salt = derive_guard_salt(b"wording");
     let vote = |state: &mut MailGuardStateV1, id: &str, msg: &GuardMessage<'_>, label| {

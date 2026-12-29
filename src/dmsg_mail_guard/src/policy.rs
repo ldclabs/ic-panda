@@ -35,6 +35,16 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
     extract_message_ignoring(msg, None)
 }
 
+/// The MIME reader can derive its plain-text fallback from the HTML itself. Count that
+/// wording only once, while preserving a distinct plain-text alternative.
+pub fn visible_body<'a>(html: Option<&'a HtmlFacts>, text: &'a str) -> std::borrow::Cow<'a, str> {
+    match html.map(|facts| facts.visible_text.as_str()) {
+        None | Some("") => text.into(),
+        Some(visible) if text.is_empty() || visible == text => visible.into(),
+        Some(visible) => format!("{visible}\n{text}").into(),
+    }
+}
+
 /// Same as [`extract_message`], omitting archive-owner words matched by `ignore` from `word_slots`.
 pub fn extract_message_ignoring(
     msg: &GuardMessage<'_>,
@@ -45,8 +55,7 @@ pub fn extract_message_ignoring(
     let html = msg
         .raw_html
         .map(|html| read_html(html, || true, |_| None).facts);
-    let visible = html.as_ref().map_or("", |facts| &facts.visible_text);
-    let visible_body = format!("{visible}\n{}", msg.text);
+    let visible_body = visible_body(html.as_ref(), msg.text);
 
     let own_address = msg
         .rcpt_to
@@ -391,9 +400,7 @@ fn evaluate_spam_track(
 
     let bps = online_score.map_or(0, |s| s.bps);
 
-    // 7. Only a sender who expects to be filtered disguises words, or keeps the page behind a link in file
-    // storage, where no filter can block the address. Other spam is known by its wording, which newsletters
-    // share, so mail that offers to unsubscribe is left alone. The owner's own votes still count more.
+    // 7. The owner's preferences take priority over both evasion signals and public wording.
     let evasion = [
         (
             GuardReasonCode::DisguisedWord,
@@ -407,7 +414,13 @@ fn evaluate_spam_track(
     .into_iter()
     .find_map(|(code, found)| Some(GuardReason::new(code, [found.as_ref()?])));
     let reason = evasion.or_else(|| {
-        (msg.body_present && reads_like_spam(&extracted.text.word_slots, msg.has_list_headers))
+        let bulk = msg.has_list_headers || extracted.links.unique_domains.len() > 1;
+        // A contact form or service notice can sound like an offer. Keep the usual
+        // threshold for link-free mail unless the sender is a public mailbox.
+        let direct = extracted.html.as_ref().is_none_or(|h| h.images == 0)
+            && (!extracted.links.unique_domains.is_empty()
+                || is_freemail_domain(&sender.registrable));
+        (msg.body_present && reads_like_spam(&extracted.text.word_slots, bulk, direct))
             .then(|| GuardReason::new(GuardReasonCode::SpamWording, [] as [&str; 0]))
     });
     if let Some(reason) = reason
@@ -464,6 +477,14 @@ pub fn is_domain_self_consistent_transactional(
         return false;
     }
     if extracted.links.links_outside_sender > 0 {
+        return false;
+    }
+    // A linked bulk campaign on a promotional TLD can own every link it sends. Let the
+    // newsletter check judge it. The domain or list headers alone never cause a fold.
+    if msg.has_list_headers
+        && !extracted.links.unique_domains.is_empty()
+        && is_cheap_promo_gtld(reg)
+    {
         return false;
     }
     for rt in msg.reply_to {

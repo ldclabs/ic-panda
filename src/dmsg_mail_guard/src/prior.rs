@@ -32,24 +32,20 @@ pub const TABLE_BYTES: usize = TABLE_HEADER + 2 * SLOTS;
 /// Embedded two-head quantized feature table.
 static TABLE: &[u8; TABLE_BYTES] = include_bytes!("spam_words.bin");
 
-/// Stage-1 log-odds threshold from which a non-list stranger's message is folded.
+/// General threshold for a stranger's message.
 pub const FOLD_FROM: f32 = 7.3;
 
-/// Stage-2 confuser re-check log-odds threshold required alongside [`FOLD_FROM`] when a message
-/// carries `List-Unsubscribe` / `List-Id` headers.
+/// Additional threshold for mail carrying list headers or linking to several domains.
 pub const BULK_FOLD_FROM: f32 = 8.4;
+
+/// For direct solicitations, both heads must agree to use this lower threshold.
+const DIRECT_FOLD_FROM: f32 = 6.0;
 
 /// Maximum informative body words paired into adjacent bigrams.
 const MAX_BODY_PAIR_WORDS: usize = 160;
 
-/// Extract sorted, deduplicated unigram and adjacent-bigram slots for `subject` and `body`.
-#[allow(dead_code)]
-pub(crate) fn word_slots(subject: &[String], body: &[String]) -> Vec<u32> {
-    word_slots_ignoring(subject, body, None)
-}
-
-/// Same as [`word_slots`], optionally skipping archive-owner words during public corpus training so
-/// neither unigrams nor bigrams can memorize archive metadata.
+/// Extract sorted, deduplicated unigram and adjacent-bigram slots. During training, skip
+/// archive-owner words in both unigrams and bigrams.
 pub fn word_slots_ignoring(
     subject: &[String],
     body: &[String],
@@ -91,15 +87,15 @@ pub fn word_slots_ignoring(
 /// The slot of a single word in the subject (`in_subject == true`) or body (`false`).
 pub fn slot(word: &str, in_subject: bool) -> u32 {
     let prefix: &[u8] = if in_subject { b"s:" } else { b"" };
-    hash_slices(&[prefix, word.replace('’', "'").as_bytes()]) % (UNIGRAM_SLOTS as u32)
+    hash_slices(&[prefix, canonical_word(word).as_bytes()]) % (UNIGRAM_SLOTS as u32)
 }
 
 /// The slot of an adjacent word pair (co-occurrence bigram) in the subject or body.
 /// Mapped into `[UNIGRAM_SLOTS..SLOTS)` so bigram hashes never collide with unigrams.
 pub fn pair_slot(first: &str, second: &str, in_subject: bool) -> u32 {
     let prefix: &[u8] = if in_subject { b"sp:" } else { b"bp:" };
-    let a = first.replace('’', "'");
-    let b = second.replace('’', "'");
+    let a = canonical_word(first);
+    let b = canonical_word(second);
     (UNIGRAM_SLOTS as u32)
         + (hash_slices(&[prefix, a.as_bytes(), b"\x1f", b.as_bytes()]) % (BIGRAM_SLOTS as u32))
 }
@@ -107,6 +103,14 @@ pub fn pair_slot(first: &str, second: &str, in_subject: bool) -> u32 {
 /// The slot of a structural message feature (`st:<name>`).
 pub fn struct_slot(feature: &str) -> u32 {
     hash_slices(&[b"st:", feature.as_bytes()]) % (UNIGRAM_SLOTS as u32)
+}
+
+fn canonical_word(word: &str) -> std::borrow::Cow<'_, str> {
+    if word.contains('’') {
+        word.replace('’', "'").into()
+    } else {
+        word.into()
+    }
 }
 
 fn hash_slices(parts: &[&[u8]]) -> u32 {
@@ -184,13 +188,12 @@ pub fn spam_log_odds(slots: &[u32]) -> f32 {
     spam_scores(slots).0
 }
 
-/// True when a stranger's message passes Stage-1 general spam threshold, and — if carrying
-/// `List-Unsubscribe` / `List-Id` headers — also passes Stage-2 newsletter confuser re-check.
-pub(crate) fn reads_like_spam(slots: &[u32], has_list_headers: bool) -> bool {
+/// Require the newsletter check on multi-site digests even when their list headers are missing.
+pub(crate) fn reads_like_spam(slots: &[u32], bulk_mail: bool, direct: bool) -> bool {
     let (general, bulk) = spam_scores(slots);
-    if has_list_headers {
+    if bulk_mail {
         general >= FOLD_FROM && bulk >= BULK_FOLD_FROM
     } else {
-        general >= FOLD_FROM
+        general >= FOLD_FROM || (direct && general.min(bulk) >= DIRECT_FOLD_FROM)
     }
 }

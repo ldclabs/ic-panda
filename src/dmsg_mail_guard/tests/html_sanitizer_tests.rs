@@ -168,6 +168,20 @@ fn sanitizer_hardens_rawtext_slash_tags_literals_spans_and_balance() {
 }
 
 #[test]
+fn depth_limit_keeps_void_elements_active_evidence_and_later_links() {
+    let html = format!(
+        r#"<a href="https://first.example">{}<br><img src="https://img.example/logo" alt="First"><input type="password"><a href="https://second.example">Second"#,
+        "<div>".repeat(40_960)
+    );
+    let page = sanitize(&html, false);
+    assert_eq!(page.facts.password_inputs, 1);
+    assert_eq!(page.blocked_remote_images, 1);
+    assert_eq!(page.facts.anchors.len(), 2);
+    assert_eq!(page.facts.anchors[0].label, "First");
+    assert_eq!(page.facts.anchors[1].label, "Second");
+}
+
+#[test]
 fn entities_in_attributes_mean_what_a_browser_takes_them_for() {
     let html = r#"<a href="https&#58;//dmsg.net/?a=1&amp;copy=2&reg=3" title="Caf&eacute;">x</a><a href="java&#115;cript:x">y</a>"#;
     assert_eq!(

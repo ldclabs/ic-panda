@@ -617,6 +617,7 @@ fn brands_are_matched_by_whole_names_and_never_on_their_own_sites() {
         "Amazon.es <auto-confirm@amazon.es>",
         "PayPal <servicio@paypal.es>",
         "DHL Express <noreply@dhl.it>",
+        "USPS Delivery <updates@notify.usps.com>",
         "HSBC <alerts@hsbc.co.in>",
         "Microsoft <no-reply@sharepointonline.com>",
         "Pineapple Labs <hi@pineapple.dev>",
@@ -626,6 +627,7 @@ fn brands_are_matched_by_whole_names_and_never_on_their_own_sites() {
     }
     for from in [
         "Amazon.es <pedido@amazon-es.top>",
+        "USPS Delivery <updates@parcel.example>",
         "PayPal-Service <help@mailer.org>",
         "Office 365 <it@mailer.org>",
         "Microsoft365 <it@mailer.org>",
@@ -936,6 +938,9 @@ fn a_link_that_carries_the_readers_address_in_its_fragment_is_a_phishing_kit() {
     };
     assert!(carries("https://paperflow.net/v/#bob@corp.org"));
     assert!(carries("https://paperflow.net/v#BOB%40corp.org"));
+    assert!(carries(
+        "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fpaperflow.net%2Fv%23bob%2540corp.org"
+    ));
     for url in [
         "https://paperflow.net/unsubscribe?email=bob@corp.org",
         "https://paperflow.net/app#/invite?email=bob@corp.org",
@@ -943,6 +948,88 @@ fn a_link_that_carries_the_readers_address_in_its_fragment_is_a_phishing_kit() {
     ] {
         assert!(!carries(url), "{url}");
     }
+}
+
+#[test]
+fn rewriting_preserves_userinfo_and_tracking_requires_the_real_author() {
+    let rewritten = "https://paperflow.net@www.google.com/url?q=https%3A%2F%2Fpaperflow.net";
+    assert!(
+        dmsg_mail_guard::links::parse_link(rewritten)
+            .unwrap()
+            .has_userinfo
+    );
+
+    for (from, label, href) in [
+        (
+            "news@paypal.example",
+            "https://paypal.com",
+            "https://track.example/c",
+        ),
+        (
+            "notice@paypal.example",
+            "https://paypal.com/signin",
+            "https://go.paypal.example/c",
+        ),
+        (
+            "news@someone.pages.dev",
+            "https://someone.org/login",
+            "https://mail.sendgrid.net/c",
+        ),
+        (
+            "user@outlook.com",
+            "https://microsoft.com",
+            "https://track.example/c",
+        ),
+        (
+            "user@dmsg.net",
+            "https://dmsg.net/login",
+            "https://mail.sendgrid.net/c",
+        ),
+        (
+            "info@mybank.example",
+            "https://mybank.org/login",
+            "https://go.mybank.example/c",
+        ),
+    ] {
+        let html = format!(r#"<a href="{href}">{label}</a>"#);
+        let msg = GuardMessage {
+            from,
+            raw_html: Some(&html),
+            auth: proven(),
+            ..Default::default()
+        };
+        assert!(
+            reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).is_some(),
+            "{from}"
+        );
+    }
+}
+
+#[test]
+fn spaced_cjk_requests_count_for_identity_warnings_too() {
+    let msg = GuardMessage {
+        from: "王伟 <new@unknown.example>",
+        subject: "紧 急",
+        text: "请 转·账 到 新 账 户",
+        auth: proven(),
+        ..Default::default()
+    };
+    let contacts = SampleContacts {
+        people: vec![("王伟", "wang@studio.example")],
+        ..Default::default()
+    };
+    let v = evaluate(&msg, &contacts, None, None);
+    assert!(v.has_phishing_warning());
+    assert!(
+        v.phishing
+            .reasons
+            .iter()
+            .any(|r| r.code == GuardReasonCode::PaymentRequest)
+    );
+    assert_eq!(
+        analyze_text("紧 急", "请 重·置·密·码", "").credential_hits,
+        1
+    );
 }
 
 #[test]

@@ -64,8 +64,6 @@ const DROP_RAW_TEXT: &[&str] = &[
     "plaintext",
 ];
 
-const VOID_TAGS: &[&str] = &["br", "hr", "img"];
-
 const PHRASING_TAGS: &[&str] = &[
     "a", "abbr", "b", "br", "code", "del", "em", "i", "img", "ins", "q", "s", "small", "span",
     "strong", "sub", "sup", "u",
@@ -400,9 +398,20 @@ pub fn read_html(
             }
             break;
         };
-        let tag_inner = raw_html[i + 1..tag_end].trim();
+        let tag_inner = &raw_html[i + 1..tag_end];
         i = tag_end + 1;
 
+        // At the depth limit an ordinary bare opening tag cannot change the page.
+        // An anchor can still close a previous link, and void tags still render.
+        if page.open_tags.len() == MAX_TAG_DEPTH
+            && removed.is_none()
+            && tag_inner != "a"
+            && !is_void_tag(tag_inner)
+            && ALLOWED_TAGS.contains(&tag_inner)
+        {
+            continue;
+        }
+        let tag_inner = tag_inner.trim();
         if tag_inner.is_empty() || tag_inner.starts_with('!') || tag_inner.starts_with('?') {
             continue;
         }
@@ -482,7 +491,7 @@ pub fn read_html(
         let Some(&allowed_tag) = ALLOWED_TAGS.iter().find(|&&t| t == tag_name) else {
             continue;
         };
-        let is_void = VOID_TAGS.contains(&allowed_tag);
+        let is_void = is_void_tag(allowed_tag);
 
         if is_closing {
             if !is_void && let Some(pos) = page.open_tags.iter().rposition(|&t| t == allowed_tag) {
@@ -624,6 +633,10 @@ pub fn read_html(
         blocked_remote_images,
         facts: page.facts,
     }
+}
+
+fn is_void_tag(tag: &str) -> bool {
+    matches!(tag, "br" | "hr" | "img")
 }
 
 /// The `>` that ends a tag. A quoted value may hold any other.

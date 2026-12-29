@@ -8,7 +8,8 @@ use super::guard::{WorkspaceCorrespondents, evaluate_for_item, external_item};
 use super::mime::parse_mime_email;
 use super::{CachedEmailBody, make_snippet};
 use dmsg_mail_guard::{
-    GuardReason, GuardReasonCode, GuardVerdict, MailGuardStateV1, RiskLevel, links::parse_sender,
+    GuardReason, GuardReasonCode, GuardVerdict, MailGuardStateV1, RiskLevel,
+    links::{parse_sender, registrable_domain},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -70,6 +71,26 @@ impl SampleVerdict {
                 reasons.push(reason);
             }
         }
+        // The reader can show a word from the body, a contact address or an attachment name.
+        // Only retain parameters known to describe domains or IP addresses in exported results.
+        for reason in &mut reasons {
+            use GuardReasonCode::*;
+            if !matches!(
+                reason.code,
+                LinkTextMismatch
+                    | LinkIpAddress
+                    | LinkPunycode
+                    | LinkShortenerToLogin
+                    | LinkFreeHostLogin
+                    | LinkStoredPage
+                    | LinkResemblesTarget
+                    | LookalikeCorrespondentDomain
+                    | LinkCarriesReaderAddress
+                    | ReplyToUnrelatedFreemail
+            ) {
+                reason.params.clear();
+            }
+        }
         Self {
             file,
             label,
@@ -112,7 +133,9 @@ impl GuardEval {
             each_message(path, &mut |_, raw| {
                 let mail = parse_mime_email(raw);
                 for to in mail.to.iter().chain(&mail.cc).map(|to| parse_sender(to)) {
-                    names.push((to.display_name, to.address.clone()));
+                    if let Some(key) = dmsg_mail_guard::person_key(&to.display_name) {
+                        names.push((key, to.address.clone()));
+                    }
                     addresses.insert(to.address);
                     domains.insert(to.registrable);
                 }
@@ -143,7 +166,7 @@ impl GuardEval {
             .find_map(|name| header(raw, name))
             .or_else(|| mail.to.first().cloned())
             .map(|value| parse_sender(&value).address);
-        let auth = auth_results(raw, self.auth);
+        let auth = auth_results(raw, &summary.from, self.auth);
         summary.dmarc_pass = auth["dmarc_pass"].as_bool();
         item.auth_results = Some(auth);
         evaluate_for_item(
@@ -157,7 +180,7 @@ impl GuardEval {
 }
 
 /// What the relay reports about a message whose receiving server left this in its header.
-fn auth_results(raw: &[u8], assumed: AssumedAuth) -> Value {
+fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
     let Some(value) = header(raw, "authentication-results") else {
         return match assumed {
             AssumedAuth::Pass => json!({"dmarc": "pass", "dmarc_pass": true, "author_pass": true}),
@@ -170,22 +193,42 @@ fn auth_results(raw: &[u8], assumed: AssumedAuth) -> Value {
         };
     };
     let value = value.to_ascii_lowercase();
-    let result = |method: &str| {
-        value
-            .split_once(method)
-            .map(|(_, rest)| rest.trim_start())
-            .map(|rest| {
-                &rest[..rest
-                    .find(|c: char| !c.is_alphanumeric())
-                    .unwrap_or(rest.len())]
+    let methods = || value.split(';').map(str::trim);
+    let dmarc = methods()
+        .find_map(|part| part.strip_prefix("dmarc="))
+        .and_then(|s| s.split_whitespace().next())
+        .unwrap_or("none");
+    let pass = dmarc == "pass";
+    // With no DMARC policy, a pass by a different signing domain or envelope sender
+    // is not evidence about the visible author.
+    let aligned = || {
+        let author = parse_sender(from).registrable;
+        !author.is_empty()
+            && methods().any(|part| {
+                let mut words = part.split_whitespace();
+                let properties: &[&str] = match words.next() {
+                    Some("dkim=pass") => &["header.d=", "header.i="],
+                    Some("spf=pass") => &["smtp.mailfrom="],
+                    _ => return false,
+                };
+                words.any(|word| {
+                    let Some(identity) = properties.iter().find_map(|p| word.strip_prefix(p))
+                    else {
+                        return false;
+                    };
+                    let domain = identity
+                        .trim_matches(['<', '>', '"'])
+                        .rsplit('@')
+                        .next()
+                        .unwrap_or_default();
+                    registrable_domain(domain) == author
+                })
             })
     };
-    let dmarc = result("dmarc=").unwrap_or("none");
-    let pass = dmarc == "pass";
     json!({
         "dmarc": dmarc,
         "dmarc_pass": pass,
-        "author_pass": pass || (dmarc == "none" && result("dkim=") == Some("pass")),
+        "author_pass": pass || (dmarc == "none" && aligned()),
     })
 }
 
@@ -338,7 +381,45 @@ mod tests {
             .collect();
         let changed = changes(&kept, &verdicts);
         assert!(changed.is_empty(), "{changed:#?}\n{UPDATE}");
-        assert_eq!(kept.len(), verdicts.len(), "{UPDATE}");
+        assert!(
+            kept == verdicts,
+            "A sample was added, removed or renamed. {UPDATE}"
+        );
+    }
+
+    #[test]
+    fn generated_plain_text_does_not_restore_hidden_html() {
+        let guard = GuardEval::new(&[], AssumedAuth::Pass).unwrap();
+        let mail =
+            b"From: hello@paperflow.example\r\nSubject: Status\r\nContent-Type: text/html\r\n\r\n\
+            <p>Ready</p><div hidden>0nly 5OO left http://198.51.100.7</div>";
+        assert_eq!(parse_mime_email(mail).text_body.as_deref(), Some("Ready"));
+        let verdict = guard.judge(mail);
+        assert!(!verdict.has_phishing_warning() && !verdict.spam.flagged);
+
+        let alternatives = b"From: hello@paperflow.example\r\nContent-Type: multipart/alternative; boundary=b\r\n\r\n\
+            --b\r\nContent-Type: text/plain\r\n\r\nhttp://198.51.100.7\r\n\
+            --b\r\nContent-Type: text/html\r\n\r\n<p>Ready</p>\r\n--b--\r\n";
+        assert!(guard.judge(alternatives).has_phishing_warning());
+    }
+
+    #[test]
+    fn exported_reasons_do_not_contain_words_addresses_or_attachment_names() {
+        let mut verdict = GuardVerdict::default();
+        for code in [
+            GuardReasonCode::KnownNameOtherAddress,
+            GuardReasonCode::DisguisedWord,
+            GuardReasonCode::RiskyExecutableAttachment,
+            GuardReasonCode::PosesAsMailProvider,
+        ] {
+            verdict
+                .phishing
+                .reasons
+                .push(GuardReason::new(code, ["private"]));
+        }
+        let sample = SampleVerdict::new("1.eml".into(), SampleLabel::Spam, verdict);
+        assert_eq!(sample.codes().len(), 4);
+        assert!(!serde_json::to_string(&sample).unwrap().contains("private"));
     }
 
     #[test]
@@ -370,7 +451,11 @@ mod tests {
     #[test]
     fn the_receiving_server_decides_the_authentication() {
         let read = |headers: &str| {
-            auth_results(format!("{headers}\r\n\r\n").as_bytes(), AssumedAuth::Pass)
+            auth_results(
+                format!("{headers}\r\n\r\n").as_bytes(),
+                "news@c.example",
+                AssumedAuth::Pass,
+            )
         };
         assert_eq!(read("Subject: a")["author_pass"], true);
         let forged = read(
@@ -386,5 +471,12 @@ mod tests {
             (&signed["dmarc_pass"], &signed["author_pass"]),
             (&json!(false), &json!(true))
         );
+        let unrelated =
+            read("Authentication-Results: mx; dkim=pass header.d=other.example; dmarc=none");
+        assert_eq!(unrelated["author_pass"], false);
+        let aligned = read(
+            "Authentication-Results: mx; spf=pass smtp.mailfrom=return@mx.c.example; dmarc=none",
+        );
+        assert_eq!(aligned["author_pass"], true);
     }
 }

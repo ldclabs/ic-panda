@@ -587,19 +587,25 @@ pub struct ParsedUrl {
 /// Parse a link as its reader follows it. A rewritten link counts as the address it carries; if it
 /// carries several, a redirect parameter or the riskiest external destination wins.
 pub fn parse_link(raw: &str) -> Option<ParsedUrl> {
+    link_destination(raw).map(|(link, _)| link)
+}
+
+/// Keep the destination text for checks that also need its fragment.
+pub(crate) fn link_destination(raw: &str) -> Option<(ParsedUrl, std::borrow::Cow<'_, str>)> {
     let mut current = parse_url(raw)?;
-    let mut current_raw = raw.trim().to_owned();
+    let mut current_raw = std::borrow::Cow::Borrowed(raw.trim());
     for _ in 0..2 {
         if !current.is_rewritten {
-            return Some(current);
+            break;
         }
-        let Some((next, next_raw)) = unwrap_rewritten_url(&current_raw, &current) else {
-            return Some(current);
+        let Some((mut next, next_raw)) = unwrap_rewritten_url(&current_raw, &current) else {
+            break;
         };
+        next.has_userinfo |= current.has_userinfo;
         current = next;
-        current_raw = next_raw;
+        current_raw = next_raw.into();
     }
-    Some(current)
+    Some((current, current_raw))
 }
 
 fn unwrap_rewritten_url(raw: &str, outer: &ParsedUrl) -> Option<(ParsedUrl, String)> {

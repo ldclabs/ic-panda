@@ -221,8 +221,8 @@ pub fn analyze_text_ignoring(
     facts.mixed_script_words =
         count_homograph_words(&clean_subj).saturating_add(count_homograph_words(&clean_body));
     facts.disguised_word = disguised_word(&clean_subj).or_else(|| disguised_word(&clean_body));
-    let norm_subj = clean_subj.to_lowercase();
-    let norm_body = clean_body.to_lowercase();
+    let norm_subj = collapse_spaced_single_cjk(clean_subj.to_lowercase());
+    let norm_body = collapse_spaced_single_cjk(clean_body.to_lowercase());
 
     let combined_norm = format!("{norm_subj}\n{norm_body}");
     facts.urgency_hits = count_phrase_hits(&combined_norm, URGENCY_PHRASES);
@@ -276,13 +276,16 @@ pub fn salted_hash64(salt: &[u8; 16], namespace: &str, key: &str) -> u64 {
 pub fn tokenize_for_prior(subject: &str, body: &str) -> (Vec<String>, Vec<String>) {
     let subj = normalize(truncate_utf8(subject, MAX_SUBJECT_BYTES)).to_lowercase();
     let body = normalize(truncate_utf8(body, MAX_BODY_BYTES)).to_lowercase();
-    tokenize_for_prior_inner(&subj, &body)
+    tokenize_for_prior_inner(
+        &collapse_spaced_single_cjk(subj),
+        &collapse_spaced_single_cjk(body),
+    )
 }
 
 fn tokenize_for_prior_inner(norm_subj: &str, norm_body: &str) -> (Vec<String>, Vec<String>) {
     (
-        tokenize_section(&collapse_spaced_single_cjk(norm_subj), 48),
-        tokenize_section(&collapse_spaced_single_cjk(norm_body), 512),
+        tokenize_section(norm_subj, 48),
+        tokenize_section(norm_body, 512),
     )
 }
 
@@ -582,7 +585,10 @@ fn is_disguised(word: &str) -> bool {
 
 /// Rejoin runs of isolated single CJK characters split by spaces or inline decorative separators
 /// (`"代·开·发·票"`, `"加 微 信 领 取"`) without merging normal multi-character CJK/Kana words (`"山田 太郎"`).
-pub(crate) fn collapse_spaced_single_cjk(input: &str) -> String {
+fn collapse_spaced_single_cjk(input: String) -> String {
+    if input.is_ascii() || !input.chars().any(is_cjk_char) {
+        return input;
+    }
     let is_inline_sep = |c: char| {
         matches!(
             c,
@@ -591,7 +597,7 @@ pub(crate) fn collapse_spaced_single_cjk(input: &str) -> String {
     };
     let chars: Vec<char> = input.chars().collect();
     if chars.len() < 3 {
-        return input.to_owned();
+        return input;
     }
     let is_isolated_cjk = |idx: usize| -> bool {
         is_cjk_char(chars[idx])
