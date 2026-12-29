@@ -523,6 +523,20 @@ cargo run -p dmsg_client --features testing --example mail_guard_eval -- \
 Mail stays on your computer. The `--out` file holds file names, domains and reasons, but no text. Do not
 commit one that was made from real mail.
 
+`examples/mail_guard_train.rs` makes `spam_words.bin`, the weights by which the guard knows spam from its
+wording. The current table was made from public mail:
+
+| Mail | Source |
+| --- | --- |
+| Spam, 2024 to September 2026 | [untroubled.org/spam](https://untroubled.org/spam/) |
+| Wanted mail of 2002 | [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/), `20030228_easy_ham`, `20030228_easy_ham_2` (weight 0.7 each) and `20030228_hard_ham` (weight 5) |
+| Mailing lists, October 2025 | [lists.apache.org](https://lists.apache.org/): `announce@apache.org`, `dev@airflow`, `issues@flink`, `notifications@superset`, `users@tomcat` |
+| Account notices in many languages | [Keycloak](https://github.com/keycloak/keycloak) message texts (Apache-2.0) |
+
+Never train on private mail, since the table is published. Before replacing it, measure the new one with
+`mail_guard_eval` on mail that it has not seen, including a real mailbox: wrongly folded mail has to stay
+below 0.2%.
+
 ## Multisig wallets
 
 A multisig wallet signs every transaction itself; this client never holds a

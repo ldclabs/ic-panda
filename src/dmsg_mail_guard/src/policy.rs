@@ -6,7 +6,8 @@ use crate::links::{
     ParsedSender, is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld,
     normalize_email_address, parse_sender,
 };
-use crate::online::{MailGuardStateV1, SketchFeatures, build_sketch_features};
+use crate::online::{MailGuardStateV1, OwnerScore, SketchFeatures, build_sketch_features};
+use crate::prior::reads_like_spam;
 use crate::rules::{LinkSummary, evaluate_phishing_rules, summarize_links};
 use crate::skeleton::is_bait_domain;
 use crate::text::{TextFacts, analyze_text, count_homograph_words, disguised_word, normalize};
@@ -203,11 +204,14 @@ fn evaluate_spam_track(
         builtin_dmarc_trusted || is_domain_self_consistent_transactional(msg, extracted, phishing);
     let online_score = online_state.and_then(|(state, salt)| {
         let sketch = extract_online_sketch(salt, extracted);
-        state.score_spam_with_protection(&sketch, protected)
+        state.judge(&sketch, protected)
     });
 
     // If the user explicitly trained their personal learner to dislike this sender/template, honor it!
-    if let Some((bps, true)) = online_score {
+    if let Some(OwnerScore {
+        bps, flagged: true, ..
+    }) = online_score
+    {
         return SpamAssessment {
             level: if bps >= 9_200 {
                 RiskLevel::High
@@ -229,7 +233,7 @@ fn evaluate_spam_track(
     if protected {
         return SpamAssessment {
             level: RiskLevel::None,
-            probability_bps: online_score.map_or(0, |(b, _)| b.min(4_500)),
+            probability_bps: online_score.map_or(0, |s| s.bps.min(4_500)),
             flagged: false,
             protected_known_or_transactional: true,
             reasons: Vec::new(),
@@ -244,17 +248,18 @@ fn evaluate_spam_track(
     {
         return SpamAssessment {
             level: RiskLevel::None,
-            probability_bps: online_score.map_or(0, |(b, _)| b),
+            probability_bps: online_score.map_or(0, |s| s.bps),
             flagged: false,
             protected_known_or_transactional: false,
             reasons: Vec::new(),
         };
     }
 
-    let bps = online_score.map_or(0, |(b, _)| b);
+    let bps = online_score.map_or(0, |s| s.bps);
 
     // 7. Only a sender who expects to be filtered disguises words, or keeps the page behind a link in file
-    // storage, where no filter can block the address. The owner's own votes still count more.
+    // storage, where no filter can block the address. Other spam is known by its wording, which newsletters
+    // share, so mail that offers to unsubscribe is left alone. The owner's own votes still count more.
     let evasion = [
         (
             GuardReasonCode::DisguisedWord,
@@ -267,8 +272,12 @@ fn evaluate_spam_track(
     ]
     .into_iter()
     .find_map(|(code, found)| Some(GuardReason::new(code, [found.as_ref()?])));
-    if let Some(reason) = evasion
-        && online_score.is_none_or(|(bps, _)| bps >= 5_000)
+    let reason = evasion.or_else(|| {
+        (!msg.has_list_headers && reads_like_spam(&extracted.text.word_slots))
+            .then(|| GuardReason::new(GuardReasonCode::SpamWording, [] as [&str; 0]))
+    });
+    if let Some(reason) = reason
+        && !online_score.is_some_and(|s| s.wanted)
     {
         return SpamAssessment {
             level: RiskLevel::Medium,

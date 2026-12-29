@@ -209,6 +209,18 @@ impl Default for MailGuardStateV1 {
     }
 }
 
+/// What the owner's votes say about a message.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct OwnerScore {
+    /// Probability of spam in basis points.
+    pub bps: u16,
+    /// The votes are enough to fold it.
+    pub flagged: bool,
+    /// The votes speak for it: the owner let this sender through, or has voted often enough to know the
+    /// wording. After a few allowed senders alone, every common word would look wanted.
+    pub wanted: bool,
+}
+
 impl MailGuardStateV1 {
     /// Clear all learned spam/ham counters and recent feedback while preserving alias profiles.
     pub fn reset_learned(&mut self) {
@@ -297,14 +309,10 @@ impl MailGuardStateV1 {
     /// Score a message using shrunk relative-rate Bayesian log-odds (Robinson smoothing) over learned features.
     /// Returns `Some((probability_bps, flagged))` when the learner has sufficient evidence.
     pub fn score_spam(&self, sketch: &SketchFeatures) -> Option<(u16, bool)> {
-        self.score_spam_with_protection(sketch, false)
+        self.judge(sketch, false).map(|s| (s.bps, s.flagged))
     }
 
-    pub(crate) fn score_spam_with_protection(
-        &self,
-        sketch: &SketchFeatures,
-        protected: bool,
-    ) -> Option<(u16, bool)> {
+    pub(crate) fn judge(&self, sketch: &SketchFeatures, protected: bool) -> Option<OwnerScore> {
         if self.total_spam == 0 && self.total_ham == 0 {
             return None;
         }
@@ -364,12 +372,15 @@ impl MailGuardStateV1 {
         let prob = 1.0 / (1.0 + (-logit).exp());
         let bps = (prob * 10_000.0).round().clamp(0.0, 10_000.0) as u16;
 
-        let content_tells = !protected
-            && self.total_spam.min(self.total_ham) >= MIN_VOTES_TO_JUDGE_CONTENT
-            && telling_features >= MIN_TELLING_FEATURES;
+        let knows_content = self.total_spam.min(self.total_ham) >= MIN_VOTES_TO_JUDGE_CONTENT;
+        let content_tells = !protected && knows_content && telling_features >= MIN_TELLING_FEATURES;
         let flagged = !direct_sender_ham
             && ((direct_sender_spam && bps >= 7_200) || (content_tells && bps >= 8_400));
-        Some((bps, flagged))
+        Some(OwnerScore {
+            bps,
+            flagged,
+            wanted: direct_sender_ham || (knows_content && bps < 5_000),
+        })
     }
 
     /// Record a legitimate/approved delivery to a privacy alias (`rcpt_to`) from `sender_registrable`.

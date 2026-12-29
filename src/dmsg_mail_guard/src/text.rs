@@ -1,6 +1,7 @@
 //! Full-text NFKC scanner, URL extraction, anti-truncation Markdown-safe tokenization,
 //! mixed-script confusable detection, and multilingual lure counters.
 
+use crate::prior::word_slots;
 use crate::skeleton::{is_invisible_char, is_latin_twin};
 use icu_normalizer::ComposingNormalizerBorrowed;
 
@@ -187,6 +188,8 @@ pub struct TextFacts {
     pub about_own_mailbox: bool,
     /// Deduplicated canonical token strings for salted CRDT online learning.
     pub online_tokens: Vec<String>,
+    /// Slots of the words in the table of spam wording.
+    pub word_slots: Vec<u32>,
 }
 
 /// Analyze subject and visible body text in full (immune to `-- ` line truncation and `|` Markdown table
@@ -219,11 +222,11 @@ pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
             .lines()
             .any(|line| line.contains(own_address) && count_phrase_hits(line, MAILBOX_PHRASES) > 0);
 
+    let subject_words = tokenize_section(&norm_subj, 48);
+    let body_words = tokenize_section(&norm_body, 512);
+    facts.word_slots = word_slots(&subject_words, &body_words);
     let mut online_tokens = Vec::with_capacity(MAX_ONLINE_TOKENS);
-    for token in tokenize_section(&norm_subj, 48)
-        .into_iter()
-        .chain(tokenize_section(&norm_body, 512))
-    {
+    for token in subject_words.into_iter().chain(body_words) {
         if online_tokens.len() >= MAX_ONLINE_TOKENS {
             break;
         }

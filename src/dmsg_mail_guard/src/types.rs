@@ -239,6 +239,8 @@ pub enum GuardReasonCode {
     MxBlocklistHit,
     /// Account's personal CRDT online learner classified message as unwanted based on user feedback.
     PersonalLearnerSpam,
+    /// The words are those of spam in public archives.
+    SpamWording,
 }
 
 /// Localized UI reason carrying bounded, control-stripped display parameters.

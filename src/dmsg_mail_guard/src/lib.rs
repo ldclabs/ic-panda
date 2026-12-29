@@ -14,6 +14,7 @@ pub mod identity;
 pub mod links;
 pub mod online;
 pub mod policy;
+pub mod prior;
 pub mod rules;
 pub mod skeleton;
 pub mod text;

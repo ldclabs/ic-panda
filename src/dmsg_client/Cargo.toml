@@ -97,3 +97,7 @@ required-features = ["testing"]
 [[example]]
 name = "mail_guard_eval"
 required-features = ["testing"]
+
+[[example]]
+name = "mail_guard_train"
+required-features = ["testing"]

@@ -1,0 +1,176 @@
+//! Folding by the table of spam wording.
+
+use dmsg_mail_guard::{
+    CorrespondentOracle, EmptyOracle, FeedbackLabel, GuardMessage, GuardReasonCode,
+    MailGuardStateV1, MessageSource, RiskLevel, SpamAssessment, TransportAuth, derive_guard_salt,
+    evaluate, extract_message, extract_online_sketch,
+};
+
+fn spam_mail() -> GuardMessage<'static> {
+    GuardMessage {
+        subject: "Doctors are stunned by this simple trick",
+        from: "Healthy Living <tips@prizes.example>",
+        text: "This simple bedtime trick melts belly fat while you sleep. Doctors are stunned. Big pharma does \
+            not want you to see this. Watch the short video before it is taken down and discover the weird \
+            ritual that burns fat fast: https://claims.example/go",
+        ..GuardMessage::default()
+    }
+}
+
+struct Knows(&'static str);
+
+impl CorrespondentOracle for Knows {
+    fn is_trusted_contact(&self, address: &str) -> bool {
+        address == self.0
+    }
+
+    fn is_previous_correspondent(&self, _address: &str) -> bool {
+        false
+    }
+
+    fn find_lookalike_correspondent_domain(&self, _domain: &str) -> Option<String> {
+        None
+    }
+}
+
+fn judge(msg: &GuardMessage<'_>) -> SpamAssessment {
+    evaluate(msg, &EmptyOracle, None, None).spam
+}
+
+#[test]
+fn a_new_account_folds_a_strangers_spam_by_its_wording() {
+    let verdict = evaluate(&spam_mail(), &EmptyOracle, None, None);
+    assert!(verdict.spam.flagged);
+    assert_eq!(verdict.spam.level, RiskLevel::Medium);
+    let codes: Vec<_> = verdict.spam.reasons.iter().map(|r| r.code).collect();
+    assert_eq!(codes, [GuardReasonCode::SpamWording]);
+    // Wording is no sign of deception.
+    assert!(verdict.phishing.reasons.is_empty());
+
+    let same_as_html = GuardMessage {
+        text: "",
+        raw_html: Some(
+            "<p>This simple bedtime trick melts belly fat while you sleep. Doctors are stunned. Big pharma \
+             does not want you to see this.</p><p><a href=\"https://claims.example/go\">Watch the short video \
+             before it is taken down and discover the weird ritual that burns fat fast</a></p>",
+        ),
+        ..spam_mail()
+    };
+    assert!(judge(&same_as_html).flagged);
+}
+
+#[test]
+fn wording_alone_folds_neither_wanted_nor_proven_mail() {
+    for (subject, text) in [
+        (
+            "Dinner on Friday?",
+            "Hi, are you free on Friday? We found a nice place near the station. Bring Mia!",
+        ),
+        (
+            "Your order has shipped",
+            "Your order 48213 is on its way and arrives on Thursday. Track it here: https://post.example/t/48213",
+        ),
+        (
+            "Re: Contract draft",
+            "Thanks for the draft. Clause 4 needs another look, see my comments. Can we talk tomorrow at 10?",
+        ),
+        (
+            "您的订单已发货",
+            "您的订单已发货，预计周四送达。如有问题，请联系客服。",
+        ),
+    ] {
+        let mail = GuardMessage {
+            subject,
+            text,
+            ..spam_mail()
+        };
+        assert!(!judge(&mail).flagged, "{subject}");
+    }
+
+    // Newsletters share the wording of spam.
+    let newsletter = GuardMessage {
+        has_list_headers: true,
+        ..spam_mail()
+    };
+    assert!(!judge(&newsletter).flagged);
+
+    let proven = TransportAuth {
+        source: MessageSource::SmtpInbound,
+        author_pass: Some(true),
+        dmarc_pass: Some(true),
+        ..TransportAuth::default()
+    };
+    let from_contact = GuardMessage {
+        auth: proven,
+        ..spam_mail()
+    };
+    assert!(judge(&from_contact).flagged);
+    assert!(
+        !evaluate(&from_contact, &Knows("tips@prizes.example"), None, None)
+            .spam
+            .flagged
+    );
+}
+
+#[test]
+fn the_owners_votes_outweigh_the_wording() {
+    let salt = derive_guard_salt(b"wording");
+    let vote = |state: &mut MailGuardStateV1, id: &str, msg: &GuardMessage<'_>, label| {
+        let sketch = extract_online_sketch(&salt, &extract_message(msg));
+        assert!(state.apply_feedback(&salt, id, 20_800, Some(label), &sketch));
+    };
+    let flagged = |state: &MailGuardStateV1, msg: &GuardMessage<'_>| {
+        evaluate(msg, &EmptyOracle, Some((state, &salt)), Some("new"))
+            .spam
+            .flagged
+    };
+    let another = GuardMessage {
+        from: "Sleep Well <news@another.example>",
+        ..spam_mail()
+    };
+
+    // Letting one sender through says nothing about the next one.
+    let mut state = MailGuardStateV1::default();
+    vote(&mut state, "allowed", &spam_mail(), FeedbackLabel::NotSpam);
+    assert!(!flagged(&state, &spam_mail()));
+    assert!(flagged(&state, &another));
+
+    // After enough decisions of both kinds the owner's view of the wording counts.
+    for i in 0..5 {
+        let wanted = GuardMessage {
+            from: [
+                "a@one.example",
+                "a@two.example",
+                "a@three.example",
+                "a@four.example",
+                "a@five.example",
+            ][i],
+            ..spam_mail()
+        };
+        vote(
+            &mut state,
+            &format!("ham{i}"),
+            &wanted,
+            FeedbackLabel::NotSpam,
+        );
+        let unwanted = GuardMessage {
+            subject: "Backlinks for your website",
+            from: [
+                "b@six.example",
+                "b@seven.example",
+                "b@eight.example",
+                "b@nine.example",
+                "b@ten.example",
+            ][i],
+            text: "We place guest posts and raise your domain rating. Reply for a price list.",
+            ..GuardMessage::default()
+        };
+        vote(
+            &mut state,
+            &format!("spam{i}"),
+            &unwanted,
+            FeedbackLabel::Spam,
+        );
+    }
+    assert!(!flagged(&state, &another));
+}
