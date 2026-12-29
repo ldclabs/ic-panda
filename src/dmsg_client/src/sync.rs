@@ -668,6 +668,18 @@ impl Client {
         flush(&self.hold()).await
     }
 
+    /// Count of local vault revisions and staged mail-guard edits waiting to upload.
+    pub(crate) fn pending_sync_count(&self) -> Result<u64> {
+        let store = &self.workspace.store;
+        let staged = u64::from(
+            !self.is_local()
+                && store
+                    .meta::<u64>(crate::email::MAIL_GUARD_STAGED)?
+                    .is_some(),
+        );
+        Ok(store.count_in(LOCAL)? + staged)
+    }
+
     /// Pending content's local write watermark for host sync scheduling.
     pub fn local_change(&self) -> Result<u64> {
         let store = &self.workspace.store;
@@ -1333,7 +1345,7 @@ async fn sync_once<H: Hold>(
     h.with(|c| {
         report.sent = sent;
         report.blocked = blocked;
-        report.pending = c.workspace.store.count_in(LOCAL)?;
+        report.pending = c.pending_sync_count()?;
         report.conflicts = c.workspace.store.count_conflicts(VAULT)?;
         if unlocked && (report.changes > 0 || sent + blocked > 0) {
             report.collected = c.collect_chunks(now_ms()).unwrap_or(0);

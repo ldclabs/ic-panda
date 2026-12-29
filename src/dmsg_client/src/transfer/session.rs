@@ -394,9 +394,7 @@ where
                         active.contains_key(&me) && active.contains_key(&to),
                         Error::DeviceNotApproved,
                     )?;
-                    sent.pending_sync = h
-                        .with(|c| c.workspace.store.count_in(crate::store::LOCAL))
-                        .await?;
+                    sent.pending_sync = h.with(|c| c.pending_sync_count()).await?;
                     publish(report, &sent);
                     channel
                         .send(&Body::Ack {

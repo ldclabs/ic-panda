@@ -44,7 +44,6 @@ use crate::now_ms;
 use crate::root::RootKeys;
 use crate::secure::{HardwareAnchor, Presence, PresenceKey, SecureStorage};
 use crate::storage;
-use crate::store::LOCAL;
 use crate::sync::LastSync;
 use crate::workspace::{AccountRef, Keys, Workspace};
 use candid::Principal;
@@ -1577,7 +1576,7 @@ impl Client {
                 "root_required" => self.initial_setup_pending()?,
                 _ => false,
             },
-            pending_sync: self.workspace.store.count_in(LOCAL)?,
+            pending_sync: self.pending_sync_count()?,
             conflicts: self.workspace.store.count_conflicts(VAULT)?,
             background_online: !self.is_local() && self.config.background_online,
             resident: session.resident,

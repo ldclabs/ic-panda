@@ -1116,7 +1116,7 @@ impl Client {
     /// Returns `Error::Locked` while locked.
     pub fn local_only(&mut self) -> Result<LocalOnly> {
         let mut only = LocalOnly {
-            pending_sync: self.workspace.store.count_in(crate::store::LOCAL)?,
+            pending_sync: self.pending_sync_count()?,
             last_sync_ok_at: self.last_sync()?.and_then(|last| last.succeeded_at()),
             ..LocalOnly::default()
         };

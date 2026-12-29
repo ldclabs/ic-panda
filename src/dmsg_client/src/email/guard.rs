@@ -1832,4 +1832,85 @@ mod tests {
         assert_eq!(reloaded.total_spam, 0);
         assert!(reloaded.features.is_empty());
     }
+
+    #[test]
+    fn staged_guard_votes_count_toward_pending_sync_and_notification_relays_do_not_poison_names() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let baseline_pending = c.status().unwrap().pending_sync;
+
+        // 1. Staged mail_guard feedback increments `status().pending_sync` and `local_only().pending_sync`
+        // immediately before `flush_pending_mail_guard` writes the vault revision.
+        let spam_id = "81".repeat(32);
+        let mut spam_item = sample_email(&account, &spam_id, "inbox", false);
+        spam_item.summary.source = "smtp_inbound".into();
+        spam_item.summary.from = "offer@noisy.example".into();
+        c.save_cached_email_body(&spam_id, &CachedEmailBody::default())
+            .unwrap();
+        c.save_cached_email(&spam_item).unwrap();
+        let _ = c.email_guard_feedback(&spam_id, "spam").unwrap();
+        assert_eq!(c.status().unwrap().pending_sync, baseline_pending + 1);
+        assert_eq!(c.local_only().unwrap().pending_sync, baseline_pending + 1);
+
+        c.flush_pending_mail_guard().unwrap();
+        assert_eq!(c.status().unwrap().pending_sync, baseline_pending + 1);
+
+        // 2. Allowing `notifications@github.com` or having DMARC-failed Screener mail must not bind
+        // commenters' names to the relay address, while Sent `Cc` recipients ARE learned.
+        let mut sent = sample_email(&account, &"82".repeat(32), "sent", true);
+        sent.summary.source = "sent".into();
+        sent.summary.to = vec!["team@partner.org".into()];
+        sent.cc = vec!["Elena Rostova <elena@rostova.org>".into()];
+        c.save_cached_email(&sent).unwrap();
+
+        for (nickname, address) in [
+            ("GitHub", "notifications@github.com"),
+            ("Alice", "alice@corp.org"),
+        ] {
+            let _ = c
+                .contact_upsert(
+                    None,
+                    None,
+                    serde_json::from_value(json!({
+                        "nickname": nickname,
+                        "external_emails": [{
+                            "address": address,
+                            "trust_screener": true,
+                            "auto_load_images": false
+                        }]
+                    }))
+                    .unwrap(),
+                )
+                .unwrap();
+        }
+
+        let mut gh = sample_email(&account, &"83".repeat(32), "inbox", false);
+        gh.summary.source = "smtp_inbound".into();
+        gh.summary.from = "David Miller <notifications@github.com>".into();
+        gh.summary.dmarc_pass = Some(true);
+        c.save_cached_email(&gh).unwrap();
+
+        let mut forged = sample_email(&account, &"84".repeat(32), "screener", false);
+        forged.summary.source = "smtp_inbound".into();
+        forged.summary.from = " Clara Oswald < alice@corp.org > ".into();
+        forged.summary.dmarc_pass = Some(false);
+        c.save_cached_email(&forged).unwrap();
+
+        let oracle = c.build_correspondent_oracle().unwrap();
+        assert_eq!(
+            oracle.addresses_of_person(&person_key("Elena Rostova").unwrap()),
+            vec!["elena@rostova.org"]
+        );
+        assert!(
+            oracle
+                .addresses_of_person(&person_key("David Miller").unwrap())
+                .is_empty()
+        );
+        assert!(
+            oracle
+                .addresses_of_person(&person_key("Clara Oswald").unwrap())
+                .is_empty()
+        );
+    }
 }

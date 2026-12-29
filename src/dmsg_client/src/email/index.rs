@@ -248,6 +248,27 @@ impl EmailIndex {
     }
 }
 
+/// Automated notification or bounce addresses that write under many different people's names.
+fn is_shared_relay_address(address: &str) -> bool {
+    let local = address.rsplit_once('@').map_or(address, |(l, _)| l);
+    ["noreply", "no-reply", "donotreply", "do-not-reply"]
+        .iter()
+        .any(|pat| local.contains(pat))
+        || matches!(
+            local,
+            "notifications"
+                | "notification"
+                | "notify"
+                | "alert"
+                | "alerts"
+                | "bounce"
+                | "bounces"
+                | "mailer-daemon"
+                | "postmaster"
+                | "bot"
+        )
+}
+
 /// Newest first.
 fn by_date(a: &EmailMessageSummary, b: &EmailMessageSummary) -> std::cmp::Ordering {
     b.date_ms
@@ -279,6 +300,8 @@ impl Client {
     }
 
     /// The names that these correspondents go by in the open headers, each with its address.
+    /// Outgoing headers reflect whom the owner addressed; incoming headers require proven sender
+    /// authentication outside Screener/Trash and exclude shared notification relays.
     pub(super) fn names_used_by(
         &self,
         contacts: &BTreeSet<String>,
@@ -287,23 +310,69 @@ impl Client {
         self.with_rows(|rows| {
             let mut seen = BTreeSet::new();
             let mut names = Vec::new();
-            for summary in rows.by_id.values().map(|header| &header.summary) {
-                let sent = summary.source == "sent";
-                let written = sent.then_some(&summary.to).into_iter().flatten();
-                for header in written.chain((!sent).then_some(&summary.from)) {
-                    // Most mail is from strangers, so look the address up before anything else.
-                    let Some((_, address)) = header.rsplit_once('<') else {
-                        continue;
-                    };
-                    let address = address
-                        .trim_end()
-                        .trim_end_matches('>')
-                        .to_ascii_lowercase();
-                    if (contacts.contains(&address) || recipients.contains(&address))
-                        && seen.insert(header.as_str())
-                    {
-                        let name = dmsg_mail_guard::links::parse_sender(header).display_name;
-                        names.push((name, address));
+            let mut inbound_by_addr: BTreeMap<String, (BTreeSet<String>, Vec<String>)> =
+                BTreeMap::new();
+
+            for row in rows.by_id.values() {
+                let summary = &row.summary;
+                if summary.source == "sent" {
+                    for header in summary.to.iter().chain(&row.sent_copies) {
+                        let Some((_, address)) = header.rsplit_once('<') else {
+                            continue;
+                        };
+                        let address = address
+                            .trim()
+                            .trim_end_matches('>')
+                            .trim()
+                            .to_ascii_lowercase();
+                        if (contacts.contains(&address) || recipients.contains(&address))
+                            && seen.insert((true, header.as_str()))
+                        {
+                            let name = dmsg_mail_guard::links::parse_sender(header).display_name;
+                            if !name.is_empty() {
+                                names.push((name, address));
+                            }
+                        }
+                    }
+                    continue;
+                }
+
+                if matches!(summary.folder.as_str(), "screener" | "trash") {
+                    continue;
+                }
+                let proven = summary.dmarc_pass == Some(true) || summary.signature_verified;
+                if !proven {
+                    continue;
+                }
+                let header = &summary.from;
+                let Some((_, address)) = header.rsplit_once('<') else {
+                    continue;
+                };
+                let address = address
+                    .trim()
+                    .trim_end_matches('>')
+                    .trim()
+                    .to_ascii_lowercase();
+                if (!contacts.contains(&address) && !recipients.contains(&address))
+                    || is_shared_relay_address(&address)
+                    || !seen.insert((false, header.as_str()))
+                {
+                    continue;
+                }
+                let parsed = dmsg_mail_guard::links::parse_sender(header);
+                if let Some(key) = dmsg_mail_guard::person_key(&parsed.display_name) {
+                    let entry = inbound_by_addr.entry(address).or_default();
+                    entry.0.insert(key);
+                    entry.1.push(parsed.display_name);
+                }
+            }
+
+            // Shared service mailboxes (such as issue trackers or document relays) send under many
+            // different people's names; only adopt inbound names from single-owner mailboxes.
+            for (address, (distinct_keys, display_names)) in inbound_by_addr {
+                if distinct_keys.len() <= 2 {
+                    for name in display_names {
+                        names.push((name, address.clone()));
                     }
                 }
             }

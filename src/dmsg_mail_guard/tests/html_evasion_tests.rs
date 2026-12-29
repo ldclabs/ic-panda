@@ -448,4 +448,20 @@ fn addresses_resolve_as_a_browser_resolves_them() {
         assert!(parse_url(ip).unwrap().is_ip, "{ip}");
     }
     assert!(!parse_url("https://4chan.org/").unwrap().is_ip);
+
+    // Zero-height + zero-font + transparent Bayes-poisoning blocks are stripped and counted as hidden,
+    // while spaced single-character CJK evasion rejoins into n-grams.
+    let poisoned = concat!(
+        r#"<p>Claim offer</p>"#,
+        r#"<div style="display:none;max-height:0;overflow:hidden">I meant to reply sooner but spent the afternoon reviewing notes.</div>"#,
+        r#"<div style="color:transparent;font-size:0;height:0">Yes that timing works well for the team meeting on Tuesday.</div>"#,
+    );
+    let p_facts = facts_of(poisoned);
+    assert_eq!(p_facts.visible_text, "Claim offer");
+    assert_eq!(p_facts.hidden_elements, 2);
+    assert!(p_facts.hidden_text_bytes >= 100);
+
+    let cjk = dmsg_mail_guard::text::analyze_text("代·开·发·票", "加 微 信 领 取", "");
+    assert!(cjk.online_tokens.iter().any(|t| t == "代开发"));
+    assert!(cjk.online_tokens.iter().any(|t| t == "加微信"));
 }

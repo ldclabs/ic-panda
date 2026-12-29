@@ -929,7 +929,7 @@ impl crate::Client {
         let failure = last_sync
             .as_ref()
             .and_then(|sync| sync.error.as_deref().or(sync.upload_error.as_deref()));
-        let pending = store.count_in(crate::store::LOCAL)? > 0;
+        let pending = self.pending_sync_count()? > 0;
         let conflicts = store.count_conflicts(crate::content::VAULT)?;
         let temporary = pending && matches!(failure, Some("NETWORK_UNAVAILABLE" | "UNAVAILABLE"));
         let since: Option<u64> = store.meta("notification:network_since")?;

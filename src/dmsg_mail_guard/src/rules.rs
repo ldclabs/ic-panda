@@ -5,8 +5,8 @@ use crate::html::{HtmlAnchor, HtmlFacts};
 use crate::identity::{borrowed_name, names_domain};
 use crate::links::{
     ParsedSender, ParsedUrl, is_builtin_dmarc_trusted, is_exact_freemail_domain,
-    is_freemail_domain, is_opaque_redirector, is_private_ip, parse_bare_url, parse_link,
-    parse_sender, parse_url, percent_decode, registrable_domain,
+    is_freemail_domain, is_high_abuse_gtld, is_opaque_redirector, is_private_ip, parse_bare_url,
+    parse_link, parse_sender, parse_url, percent_decode, registrable_domain,
 };
 use crate::skeleton::{
     DomainLook, PROTECTED_BRANDS, detect_brand_impersonation, is_brand_domain, is_invisible_char,
@@ -168,64 +168,120 @@ fn carries_address(url: &str, address: &str) -> bool {
 /// The first link whose text promises one domain while it leads to another, as both domains. `author` is the
 /// domain of the sender if that is proven, else empty.
 fn broken_promise(anchors: &[HtmlAnchor], author: &str) -> Option<(String, String)> {
-    let promises: Vec<(Vec<ParsedUrl>, String)> = anchors
+    let promises: Vec<(Vec<ParsedUrl>, ParsedUrl)> = anchors
         .iter()
         .filter_map(|anchor| {
             let claims = claimed_addresses(&anchor.label);
             let target = (!claims.is_empty()).then(|| parse_link(&anchor.href))??;
-            Some((claims, target.registrable))
+            Some((claims, target))
         })
         .collect();
     let counters = click_counters(&promises, author);
     promises.iter().find_map(|(claims, target)| {
-        // Mailing services and mail filters put their own domain in place of any link, even one written out
-        // in full (`https://github.com/a/b`). There only a brand's front page or sign-in page is worth a
-        // warning.
-        let counted = is_opaque_redirector(target) || counters.contains(target.as_str());
+        let target_reg = target.registrable.as_str();
+        // Only an authenticated sender can rely on mailing-service click tracking. Public shorteners and
+        // unresolvable link rewriters never count as matching the claimed destination.
+        let esp = !author.is_empty() && !target.is_rewritten && is_opaque_redirector(target_reg);
+        let own_tracker = !author.is_empty()
+            && !target.is_rewritten
+            && !target.is_free_host
+            && !target.is_ip
+            && !target.is_stored_page
+            && !is_freemail_domain(target_reg)
+            && (target_reg == author || !is_high_abuse_gtld(target_reg))
+            && (same_owner(target_reg, author)
+                || (!target.is_shortener
+                    && primary_domain_label(target_reg) == primary_domain_label(author)));
+        let counted = esp || own_tracker || counters.contains(target_reg);
         let claim = claims.iter().find(|claim| {
-            !same_owner(&claim.registrable, target)
-                // A short link names no destination.
-                && !claim.is_shortener
-                && !names_itself(claim, author)
-                && (!counted
-                    || ((claim.is_front_page || claim.has_login_path)
-                        && is_brand_domain(&claim.registrable)))
+            let matches_destination =
+                !target.is_rewritten && same_owner(&claim.registrable, target_reg);
+            if matches_destination || claim.is_shortener || names_itself(claim, author) {
+                return false;
+            }
+            // A proven sender may route its own verification/sign-in link through a recognized ESP or
+            // its own primary-label tracking domain (`signup-verification-tracked.eml`).
+            if same_author_brand(claim, author) && (esp || own_tracker) {
+                return false;
+            }
+            // Third-party login/account/dispute URLs are never exempted behind redirectors, and a
+            // protected brand's front page always leads to the brand itself.
+            !counted
+                || claim.has_login_path
+                || (claim.is_front_page && is_brand_domain(&claim.registrable))
         })?;
-        Some((claim.registrable.clone(), target.clone()))
+        Some((claim.registrable.clone(), target.registrable.clone()))
     })
 }
 
 /// The domains that a proven sender uses to count clicks: its own or one of the same name (`shop.io` and
-/// `shop.com`), and any that the message puts behind the sender's address or behind several others. Phishing
-/// poses as one company at a time.
-fn click_counters<'a>(promises: &'a [(Vec<ParsedUrl>, String)], author: &str) -> HashSet<&'a str> {
+/// `shop.com`), or a dedicated newsletter tracker that wraps multiple distinct non-login sites.
+fn click_counters<'a>(
+    promises: &'a [(Vec<ParsedUrl>, ParsedUrl)],
+    author: &str,
+) -> HashSet<&'a str> {
     let mut counters = HashSet::new();
     if author.is_empty() {
         return counters;
     }
-    let mut first_claims: HashMap<&str, &str> = HashMap::new();
+    let mut wraps_self: HashSet<&str> = HashSet::new();
+    let mut external_owners: HashMap<&str, Vec<&str>> = HashMap::new();
     for (claims, target) in promises {
-        if primary_domain_label(target) == primary_domain_label(author) {
-            counters.insert(target.as_str());
+        let target_reg = target.registrable.as_str();
+        if target.is_rewritten
+            || target.is_shortener
+            || target.is_free_host
+            || target.is_ip
+            || target.is_stored_page
+            || is_freemail_domain(target_reg)
+            || (target_reg != author && is_high_abuse_gtld(target_reg))
+        {
+            continue;
+        }
+        if primary_domain_label(target_reg) == primary_domain_label(author) {
+            counters.insert(target_reg);
         }
         for claim in claims {
             let name = claim.registrable.as_str();
-            if same_owner(name, target) {
+            if same_owner(name, target_reg) {
                 continue;
             }
-            let first = *first_claims.entry(target).or_insert(name);
-            if names_itself(claim, author) || !same_owner(name, first) {
-                counters.insert(target.as_str());
+            if names_itself(claim, author) {
+                wraps_self.insert(target_reg);
+            } else if !claim.has_login_path
+                && !(claim.is_front_page && is_brand_domain(&claim.registrable))
+            {
+                let owners = external_owners.entry(target_reg).or_default();
+                if !owners.iter().any(|existing| same_owner(existing, name)) {
+                    owners.push(name);
+                }
             }
+        }
+    }
+    for (target_reg, owners) in &external_owners {
+        if owners.len() >= 2 || (wraps_self.contains(target_reg) && !owners.is_empty()) {
+            counters.insert(*target_reg);
         }
     }
     counters
 }
 
+/// True if `claim` names the proven sender's own domain or a sibling TLD of the same brand (`csdn.cn` and
+/// `csdn.net`, `helius.dev` and `helius.xyz`).
+fn same_author_brand(claim: &ParsedUrl, author: &str) -> bool {
+    !author.is_empty()
+        && (same_owner(&claim.registrable, author)
+            || (!claim.is_free_host
+                && !claim.is_shortener
+                && !is_freemail_domain(author)
+                && primary_domain_label(author).len() >= 4
+                && primary_domain_label(&claim.registrable) == primary_domain_label(author)))
+}
+
 /// True if a proven sender names its own domain, which it may do and count the clicks wherever it likes. Its
 /// sign-in page still has to be what the text says, since accounts get stolen.
 fn names_itself(claim: &ParsedUrl, author: &str) -> bool {
-    same_owner(&claim.registrable, author) && !claim.has_login_path
+    same_author_brand(claim, author) && !claim.has_login_path
 }
 
 /// The addresses a link's text promises: those written out in it, else the bare domains among its words.
@@ -412,11 +468,12 @@ pub fn evaluate_phishing_rules(
         .rcpt_to
         .map_or_else(String::new, |own| parse_sender(own).registrable);
     let provider = msg.auth.proves_author()
-        && (sender.registrable == own_domain
+        && !sender.registrable.is_empty()
+        && ((sender.registrable == own_domain && !is_freemail_domain(&own_domain))
             || is_builtin_dmarc_trusted(&sender.address)
             || (is_brand_domain(&sender.registrable) && !is_exact_freemail_domain(&sender.domain)));
     let has_lure = text.credential_hits > 0 || text.urgency_hits > 0;
-    if !known_sender && !provider && !sender.registrable.is_empty() {
+    if !known_sender && !provider {
         let in_name = names_domain(&sender.display_name, &own_domain);
         let in_text = text.about_own_mailbox
             && (!links.unique_domains.is_empty()
@@ -425,9 +482,14 @@ pub fn evaluate_phishing_rules(
         if in_name || in_text {
             doubtful = true;
             score += if has_lure { 45 } else { 30 };
+            let claimed_by = if sender.registrable.is_empty() {
+                msg.from
+            } else {
+                &sender.registrable
+            };
             reasons.push((
                 87,
-                GuardReason::new(GuardReasonCode::PosesAsMailProvider, [&sender.registrable]),
+                GuardReason::new(GuardReasonCode::PosesAsMailProvider, [claimed_by]),
             ));
         }
         if let Some(host) = &links.first_addressed_host {

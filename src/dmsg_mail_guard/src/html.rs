@@ -136,6 +136,8 @@ pub struct HtmlFacts {
     pub password_inputs: u16,
     /// Number of `<meta http-equiv="refresh">` elements.
     pub meta_refreshes: u16,
+    /// Number of `<img>` elements in the visible body.
+    pub images: u16,
     /// Number of removed passages of readable text that the sender had hidden (`display:none`).
     pub hidden_elements: u16,
     /// Bytes of readable text in them.
@@ -264,6 +266,8 @@ fn is_hidden(attrs: &[(String, String)]) -> bool {
             return name == "hidden";
         }
         let mut zero_height = false;
+        let mut zero_font = false;
+        let mut transparent = false;
         let mut clipped = false;
         for declaration in value.split(';') {
             let Some((property, value)) = declaration.split_once(':') else {
@@ -279,12 +283,14 @@ fn is_hidden(attrs: &[(String, String)]) -> bool {
                 value.trim().to_ascii_lowercase().as_str(),
             ) {
                 ("display", "none") | ("visibility", "hidden") => return true,
+                ("color", "transparent") => transparent = true,
+                ("font-size", "0" | "0px" | "0em" | "0pt" | "0rem") => zero_font = true,
                 ("height" | "max-height", "0" | "0px" | "0em") => zero_height = true,
                 ("overflow" | "overflow-y", "hidden" | "clip") => clipped = true,
                 _ => {}
             }
         }
-        zero_height && clipped
+        (zero_height && clipped) || (zero_height && zero_font && transparent)
     })
 }
 
@@ -508,6 +514,7 @@ pub fn read_html(
             let is_remote =
                 starts_ignore_case(src, "http://") || starts_ignore_case(src, "https://");
             if is_remote && !*allow_remote_images {
+                page.facts.images = page.facts.images.saturating_add(1);
                 blocked_remote_images += 1;
                 page.html
                     .push_str("<span class=\"dmsg-blocked-img\" data-blocked-src=\"1\">");
@@ -531,6 +538,7 @@ pub fn read_html(
                 // Drop data:, javascript:, file:, etc.
                 continue;
             };
+            page.facts.images = page.facts.images.saturating_add(1);
             page.html.push_str("<img src=\"");
             page.html.push_str(&src);
             page.html.push('"');
@@ -545,13 +553,18 @@ pub fn read_html(
             continue;
         }
 
+        if allowed_tag == "a"
+            && let Some(pos) = page.open_tags.iter().rposition(|&t| t == "a")
+        {
+            // A browser ends an open link where the next one begins.
+            page.close(pos);
+        }
         if !is_void && page.open_tags.len() >= MAX_TAG_DEPTH {
             continue;
         }
         page.separate(allowed_tag);
 
         if allowed_tag == "a" {
-            // A browser ends an open link where the next one begins.
             page.end_link();
             page.html.push_str("<a");
             let href = attr("href");

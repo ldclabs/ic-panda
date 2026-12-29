@@ -230,7 +230,7 @@ pub async fn import<H: Hold>(h: &H, id: &str, succession: Option<Hash>) -> Resul
         peer: Some(peer),
         entries: entries.len(),
         total_bytes: entries.iter().map(|e| e.blob_bytes).sum(),
-        pending_sync: copy.workspace.store.count_in(crate::store::LOCAL)?,
+        pending_sync: copy.pending_sync_count()?,
         ..Report::default()
     };
     for phase in PHASES {

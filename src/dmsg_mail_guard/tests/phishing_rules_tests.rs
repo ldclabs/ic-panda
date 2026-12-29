@@ -495,15 +495,24 @@ fn link_text_promises_a_destination_only_as_an_address() {
 
 #[test]
 fn rewritten_and_tracked_links_are_judged_by_where_they_lead() {
+    let claim_from = |from: &str, auth: TransportAuth, label: &str, target: &str| {
+        let html = format!(r#"<a href="{target}">{label}</a>"#);
+        let msg = GuardMessage {
+            from,
+            raw_html: Some(&html),
+            auth,
+            ..GuardMessage::default()
+        };
+        reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).map(|p| p[0].clone())
+    };
     let tracked = "https://u123.ct.sendgrid.net/ls/click?upn=u001.abc";
     for target in [
         "https://www.google.com/url?q=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;sa=D&amp;source=calendar",
         "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;data=05",
         "https://urldefense.com/v3/__https://app.newstartup.io/verify__;!!abc$",
+        "https://urldefense.proofpoint.com/v2/url?u=https-3A__app.newstartup.io_verify&amp;d=Dw",
         "https://x1.r.us-east-1.awstrack.me/L0/https:%2F%2Fapp.newstartup.io%2Fverify/1/0100",
         "https://l.facebook.com/l.php?u=https%3A%2F%2Fapp.newstartup.io%2Fverify&amp;h=AT0",
-        "https://t.co/abc",
-        tracked,
     ] {
         assert_eq!(
             false_claim("https://app.newstartup.io/verify", target),
@@ -511,15 +520,47 @@ fn rewritten_and_tracked_links_are_judged_by_where_they_lead() {
             "{target}"
         );
     }
-    // An address written out in full is replaced like any other link.
-    let filtered = "https://urldefense.proofpoint.com/v2/url?u=https-3A__github.com_foo&amp;d=Dw";
+    // A proven sender may route its own verification link through an ESP, whereas a stranger or public
+    // shortener claiming someone else's verification URL warns.
+    assert_eq!(
+        claim_from(
+            "auth@newstartup.io",
+            proven(),
+            "https://app.newstartup.io/verify",
+            tracked
+        ),
+        None
+    );
+    assert_eq!(
+        false_claim("https://app.newstartup.io/verify", tracked).as_deref(),
+        Some("newstartup.io")
+    );
+    assert_eq!(
+        false_claim("https://app.newstartup.io/verify", "https://t.co/abc").as_deref(),
+        Some("newstartup.io")
+    );
+    // An address written out in full is replaced like any other link by a proven sender's ESP (or X's own `t.co`).
+    let filtered = "https://Click.mimecastprotect.com/c/1";
     for label in [
         "https://www.youtube.com/watch?v=abc",
         "https://github.com/foo/bar",
         "github.com/foo/bar",
     ] {
-        assert_eq!(false_claim(label, tracked), None, "{label}");
-        assert_eq!(false_claim(label, filtered), None, "{label}");
+        assert_eq!(
+            claim_from("news@letter.org", proven(), label, tracked),
+            None,
+            "{label}"
+        );
+        assert_eq!(
+            claim_from("news@letter.org", proven(), label, filtered),
+            None,
+            "{label}"
+        );
+        assert_eq!(
+            claim_from("info@x.com", proven(), label, "https://t.co/abc"),
+            None,
+            "{label}"
+        );
     }
     // What a brand's customers publish on its servers is not the brand's own.
     for (label, target) in [
@@ -1195,4 +1236,117 @@ fn a_page_in_file_storage_is_suspect_but_a_download_is_not() {
     };
     let verdict = judge("https://storage.googleapis.com/a81bucket/x9f2", &friends);
     assert!(!verdict.spam.flagged && verdict.phishing.level == RiskLevel::None);
+
+    // Signed or `?sig=` query parameters must never exempt `.html` or `.svg` pages in storage.
+    for url in [
+        "https://a81bucket.s3.us-east-1.amazonaws.com/login.html?X-Amz-Signature=ab",
+        "https://storage.googleapis.com/a81bucket/login.html?sig=1",
+        "https://a81bucket.storage.googleapis.com/harvester.svg",
+    ] {
+        let verdict = judge(url, &EmptyOracle);
+        assert!(verdict.spam.flagged, "{url}");
+        assert_eq!(
+            verdict.spam.reasons[0].code,
+            GuardReasonCode::LinkStoredPage,
+            "{url}"
+        );
+    }
+}
+
+#[test]
+fn rewritten_links_shorteners_and_empty_or_multiuser_senders_do_not_hide_deception() {
+    // 1. Case-insensitive, double-encoded, padded, and conflicting rewritten links still reveal the destination.
+    for href in [
+        "https://www.google.com/url?q=HTTPS://198.51.100.7/login",
+        "https://www.google.com/url?q=https%253A%252F%252F198.51.100.7%252Flogin",
+        "https://www.google.com/url?a=https://apple.com&b=https://apple.com&c=https://apple.com&q=https://198.51.100.7/login",
+        "https://www.google.com/url?q=https://198.51.100.7/login&ref=https://other.example",
+        "https://urldefense.com/v2/url?u=https-3A__198.51.100.7_login&d=DwMFaQ",
+    ] {
+        let html = format!(r#"<a href="{href}">https://www.google.com/account</a>"#);
+        let msg = GuardMessage {
+            from: "Notice <notice@news.example>",
+            raw_html: Some(&html),
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        assert!(
+            reason(&msg, &EmptyOracle, GuardReasonCode::LinkIpAddress).is_some(),
+            "{href}"
+        );
+        assert!(
+            reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).is_some(),
+            "{href}"
+        );
+    }
+
+    // 2. Public shorteners and third-party login claims are never exempted as click counters.
+    for html in [
+        r#"<a href="https://tinyurl.com/steal">https://sso.nordicfreight.io/login</a>"#,
+        r#"<a href="https://bit.ly/steal">https://potters-guild.org/talks/12</a>"#,
+        r#"<a href="https://evil-track.org/1">https://sso.nordicfreight.io/login</a><a href="https://evil-track.org/2">https://w3.org/x</a>"#,
+        r#"<a href="https://evil-track.org/1">https://paypal.com/disputes/case-91</a><a href="https://evil-track.org/2">https://w3.org/x</a>"#,
+    ] {
+        let msg = GuardMessage {
+            from: "Promo <info@promo-sender.org>",
+            raw_html: Some(html),
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        assert!(
+            reason(&msg, &EmptyOracle, GuardReasonCode::LinkTextMismatch).is_some(),
+            "{html}"
+        );
+    }
+
+    // 3. Empty `From` address still triggers `PosesAsMailProvider`, `LinkCarriesReaderAddress`, and `BrandImpersonation`.
+    let empty_from = GuardMessage {
+        from: "corp.org Mail System <>",
+        rcpt_to: Some("bob@corp.org"),
+        subject: "Your mailbox is full",
+        raw_html: Some(r#"<a href="https://steal.example/in#bob@corp.org">Upgrade</a>"#),
+        ..GuardMessage::default()
+    };
+    assert!(
+        reason(
+            &empty_from,
+            &EmptyOracle,
+            GuardReasonCode::PosesAsMailProvider
+        )
+        .is_some()
+    );
+    assert!(
+        reason(
+            &empty_from,
+            &EmptyOracle,
+            GuardReasonCode::LinkCarriesReaderAddress
+        )
+        .is_some()
+    );
+
+    // 4. Arbitrary multi-user `@dmsg.net` accounts cannot pose as official dMsg or mailbox admins.
+    let fake_dmsg = GuardMessage {
+        from: "dMsg Security <mallory@dmsg.net>",
+        rcpt_to: Some("bob@dmsg.net"),
+        subject: "Security alert",
+        text: "Your mailbox bob@dmsg.net is almost full. Verify at https://check-quota.org",
+        auth: proven(),
+        ..GuardMessage::default()
+    };
+    assert!(
+        reason(
+            &fake_dmsg,
+            &EmptyOracle,
+            GuardReasonCode::BrandImpersonation
+        )
+        .is_some()
+    );
+    assert!(
+        reason(
+            &fake_dmsg,
+            &EmptyOracle,
+            GuardReasonCode::PosesAsMailProvider
+        )
+        .is_some()
+    );
 }

@@ -57,6 +57,13 @@ fn a_new_account_folds_a_strangers_spam_by_its_wording() {
         ..spam_mail()
     };
     assert!(judge(&same_as_html).flagged);
+
+    // Header-only snippets without a downloaded body must not be folded on incomplete wording.
+    let header_only = GuardMessage {
+        body_present: false,
+        ..spam_mail()
+    };
+    assert!(!judge(&header_only).flagged);
 }
 
 #[test]
@@ -87,12 +94,26 @@ fn wording_alone_folds_neither_wanted_nor_proven_mail() {
         assert!(!judge(&mail).flagged, "{subject}");
     }
 
-    // Newsletters share the wording of spam.
-    let newsletter = GuardMessage {
+    // Promotional newsletters share commercial words without failing the Stage-2 confuser re-check,
+    // whereas blatant scam/clickbait spam slapping on list headers is still caught.
+    let promo_newsletter = GuardMessage {
+        subject: "Autumn release notes and 25% off annual plans",
+        from: "Studio Updates <updates@designstudio.example>",
+        text: "Our autumn release is live with faster search and offline sync. Subscribe to the annual \
+            plan this week to save 25%, watch the walkthrough video, or manage your preferences anytime: \
+            https://track.esp.example/autumn",
+        has_list_headers: true,
+        ..GuardMessage::default()
+    };
+    assert!(!judge(&promo_newsletter).flagged);
+
+    let spam_with_fake_list_header = GuardMessage {
+        subject: "DOCTORS ARE STUNNED BY THIS SIMPLE TRICK | ID:90412",
+        from: "Healthy Living <tips@prizes.top>",
         has_list_headers: true,
         ..spam_mail()
     };
-    assert!(!judge(&newsletter).flagged);
+    assert!(judge(&spam_with_fake_list_header).flagged);
 
     let proven = TransportAuth {
         source: MessageSource::SmtpInbound,

@@ -79,23 +79,29 @@ const LINK_REWRITERS: &[(&str, &str)] = &[
     ("slack-redir.net", "/"),
     ("twitter.com", "/i/redirect?"),
     ("urldefense.com", "/"),
+    ("urldefense.proofpoint.com", "/"),
     ("x.com", "/i/redirect?"),
     ("youtube.com", "/redirect?"),
 ];
 
 /// Mailing services and mail filters whose links hide the address they lead to.
 const OPAQUE_REDIRECTORS: &[&str] = &[
+    "acemlnb.com",
     "activehosted.com",
     "aweber.com",
     "awstrack.me",
     "beehiiv.com",
+    "bmetrack.com",
+    "campaign-archive.com",
     "cmail19.com",
     "cmail20.com",
     "convertkit-mail.com",
     "convertkit-mail2.com",
     "createsend1.com",
     "customeriomail.com",
+    "etrack01.com",
     "exct.net",
+    "feedblitz.com",
     "hs-sales-engage.com",
     "hubspotemail.net",
     "hubspotlinks.com",
@@ -106,17 +112,22 @@ const OPAQUE_REDIRECTORS: &[&str] = &[
     "klclick2.com",
     "klclick3.com",
     "list-manage.com",
+    "maillist-manage.com",
+    "maillist-manage.net",
     "mandrillapp.com",
     "mimecast.com",
     "mimecastprotect.com",
     "mjt.lu",
     "mlsend.com",
+    "mltrk.io",
+    "postmarkapp.com",
     "proofpoint.com",
     "pstmrk.it",
     "rs6.net",
     "sendgrid.net",
     "sendibt2.com",
     "sendibt3.com",
+    "sparkpostmail.com",
     "substack.com",
 ];
 
@@ -141,6 +152,7 @@ const FREEMAIL_DOMAINS: &[&str] = &[
     "189.cn",
     "aliyun.com",
     "aol.com",
+    "dmsg.net",
     "fastmail.com",
     "foxmail.com",
     "free.fr",
@@ -217,7 +229,6 @@ const BUILTIN_DMARC_TRUSTED_DOMAINS: &[&str] = &[
     "coinbase.com",
     "dhl.com",
     "digitalocean.com",
-    "dmsg.net",
     "docker.com",
     "docusign.com",
     "docusign.net",
@@ -573,36 +584,193 @@ pub struct ParsedUrl {
     pub is_front_page: bool,
 }
 
-/// Parse a link as its reader follows it. A rewritten link counts as the address it carries, unless
-/// it carries several that disagree.
+/// Parse a link as its reader follows it. A rewritten link counts as the address it carries; if it
+/// carries several, a redirect parameter or the riskiest external destination wins.
 pub fn parse_link(raw: &str) -> Option<ParsedUrl> {
-    let outer = parse_url(raw)?;
-    if !outer.is_rewritten {
-        return Some(outer);
+    let mut current = parse_url(raw)?;
+    let mut current_raw = raw.trim().to_owned();
+    for _ in 0..2 {
+        if !current.is_rewritten {
+            return Some(current);
+        }
+        let Some((next, next_raw)) = unwrap_rewritten_url(&current_raw, &current) else {
+            return Some(current);
+        };
+        current = next;
+        current_raw = next_raw;
     }
-    let decoded = percent_decode(raw.trim());
-    let mut carried = ["http://", "https://"]
-        .iter()
-        .flat_map(|scheme| {
-            decoded
-                .match_indices(scheme)
-                .filter(|(at, _)| *at > 0)
-                .take(3)
-        })
-        .filter_map(|(at, _)| {
-            let address = decoded[at..].split(['&', ';']).next()?;
-            parse_url(address.trim_end_matches('_'))
-        });
-    match carried.next() {
-        Some(first) if carried.all(|other| other.registrable == first.registrable) => Some(first),
-        _ => Some(outer),
-    }
+    Some(current)
 }
 
-/// True if `registrable` is a mailing service, mail filter or URL shortener, whose links hide where they
-/// lead.
+fn unwrap_rewritten_url(raw: &str, outer: &ParsedUrl) -> Option<(ParsedUrl, String)> {
+    let without_frag = raw.split('#').next().unwrap_or(raw);
+    let (path_part, query_opt) = match without_frag.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (without_frag, None),
+    };
+
+    let mut candidates: Vec<(bool, u8, ParsedUrl, String)> = Vec::new();
+    let push_candidate =
+        |is_target: bool, candidate_str: &str, out: &mut Vec<(bool, u8, ParsedUrl, String)>| {
+            let trimmed = candidate_str
+                .split("__;")
+                .next()
+                .unwrap_or(candidate_str)
+                .trim()
+                .trim_end_matches('_');
+            if let Some(parsed) = parse_url(trimmed) {
+                let risk = carried_url_risk(&parsed);
+                out.push((is_target, risk, parsed, trimmed.to_owned()));
+            }
+        };
+    let scan_embedded =
+        |is_target: bool, text: &str, out: &mut Vec<(bool, u8, ParsedUrl, String)>| {
+            let lower = text.to_ascii_lowercase();
+            let mut offsets: Vec<usize> = ["http://", "https://"]
+                .iter()
+                .flat_map(|scheme| lower.match_indices(scheme).map(|(at, _)| at))
+                .collect();
+            offsets.sort_unstable();
+            offsets.dedup();
+            for at in offsets.into_iter().take(32) {
+                let tail = &text[at..];
+                let end = tail
+                    .find(|c: char| {
+                        c.is_whitespace() || matches!(c, '&' | ';' | '"' | '\'' | '<' | '>')
+                    })
+                    .unwrap_or(tail.len());
+                push_candidate(is_target, &tail[..end], out);
+            }
+        };
+
+    if let Some(query) = query_opt {
+        for param in query.split(['&', ';']).take(64) {
+            let (key, val) = param.split_once('=').unwrap_or(("", param));
+            let key_low = key.trim().to_ascii_lowercase();
+            let is_target = matches!(
+                key_low.as_str(),
+                "url"
+                    | "u"
+                    | "q"
+                    | "a"
+                    | "target"
+                    | "dest"
+                    | "destination"
+                    | "redirect"
+                    | "redirect_uri"
+                    | "redirect_url"
+                    | "to"
+                    | "next"
+                    | "goto"
+                    | "link"
+                    | "href"
+            );
+            let d1 = percent_decode(val.trim());
+            let mut d2 = percent_decode(&d1).into_owned();
+            if (outer.registrable == "urldefense.com" || outer.host == "urldefense.proofpoint.com")
+                && (strip_ascii_case_prefix(&d2, "http-3a__").is_some()
+                    || strip_ascii_case_prefix(&d2, "https-3a__").is_some())
+            {
+                d2 = decode_proofpoint_v2(&d2);
+            }
+            let d2_trim = d2.trim();
+            let before = candidates.len();
+            if strip_ascii_case_prefix(d2_trim, "http://").is_some()
+                || strip_ascii_case_prefix(d2_trim, "https://").is_some()
+            {
+                push_candidate(is_target, d2_trim, &mut candidates);
+            }
+            if candidates.len() == before {
+                scan_embedded(is_target, d2_trim, &mut candidates);
+            }
+        }
+    }
+
+    // Also inspect rewritten paths such as AWS SES `/L0/https:...` and Proofpoint `/v3/__https://...__;`.
+    if let Some(after_scheme) = path_part.find("://").map(|at| &path_part[at + 3..])
+        && let Some(slash) = after_scheme.find('/')
+    {
+        let outer_path = &after_scheme[slash..];
+        let p1 = percent_decode(outer_path);
+        let p2 = percent_decode(&p1);
+        scan_embedded(true, &p2, &mut candidates);
+    }
+
+    if candidates.is_empty() {
+        return None;
+    }
+    let has_external = candidates
+        .iter()
+        .any(|(_, _, u, _)| u.registrable != outer.registrable);
+    let has_target = candidates.iter().any(|(is_target, _, u, _)| {
+        *is_target && (!has_external || u.registrable != outer.registrable)
+    });
+    candidates
+        .into_iter()
+        .filter(|(is_target, _, u, _)| {
+            (!has_external || u.registrable != outer.registrable) && (!has_target || *is_target)
+        })
+        .max_by_key(|(_, risk, _, _)| *risk)
+        .map(|(_, _, parsed, raw_str)| (parsed, raw_str))
+}
+
+fn carried_url_risk(url: &ParsedUrl) -> u8 {
+    let mut risk = 0u8;
+    if url.is_ip {
+        risk = risk.saturating_add(32);
+    }
+    if url.has_userinfo {
+        risk = risk.saturating_add(32);
+    }
+    if url.is_stored_page {
+        risk = risk.saturating_add(16);
+    }
+    if url.is_free_host && url.has_login_path {
+        risk = risk.saturating_add(16);
+    }
+    if url.is_punycode {
+        risk = risk.saturating_add(8);
+    }
+    if url.is_shortener {
+        risk = risk.saturating_add(4);
+    }
+    if url.has_login_path {
+        risk = risk.saturating_add(2);
+    }
+    if url.is_rewritten {
+        risk = risk.saturating_add(1);
+    }
+    risk
+}
+
+fn decode_proofpoint_v2(encoded: &str) -> String {
+    let bytes = encoded.as_bytes();
+    let mut pct = String::with_capacity(encoded.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'-'
+            && let Some(hex) = encoded.get(i + 1..i + 3)
+            && hex.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            pct.push('%');
+            pct.push_str(hex);
+            i += 3;
+        } else if bytes[i] == b'_' {
+            pct.push('/');
+            i += 1;
+        } else {
+            let ch = encoded[i..].chars().next().unwrap_or('\0');
+            pct.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    percent_decode(&pct).into_owned()
+}
+
+/// True if `registrable` is a mailing service or mail filter whose links hide where they lead.
+/// Public anonymous URL shorteners do not qualify.
 pub fn is_opaque_redirector(registrable: &str) -> bool {
-    OPAQUE_REDIRECTORS.binary_search(&registrable).is_ok() || is_shortener(registrable)
+    OPAQUE_REDIRECTORS.binary_search(&registrable).is_ok()
 }
 
 /// Parse an HTTP(S) or `www.` URL as a browser reads it, after stripping ASCII control characters.
@@ -651,6 +819,7 @@ pub fn parse_url(raw: &str) -> Option<ParsedUrl> {
     let has_login_path = [
         "login", "log-in", "signin", "sign-in", "verify", "secure", "account", "password",
         "passwd", "webscr", "banking", "wallet", "connect", "restore", "seed", "auth", "confirm",
+        "dispute", "billing", "payment", "recover", "unlock", "suspend",
     ]
     .iter()
     .any(|kw| lower_path.contains(kw) || host.contains(kw));
@@ -700,17 +869,28 @@ fn is_file_download(path_and_query: &str) -> bool {
         .find(['?', '#'])
         .unwrap_or(path_and_query.len());
     let (path, rest) = path_and_query.split_at(end);
-    let name = path.rsplit('/').next().unwrap_or(path);
-    let is_document = name.rsplit_once('.').is_some_and(|(_, ext)| {
-        (2..=5).contains(&ext.len())
-            && ext.chars().all(|c| c.is_ascii_alphanumeric())
-            && !["htm", "html", "shtml", "xhtml"].contains(&ext.to_ascii_lowercase().as_str())
-    });
-    let rest = rest.to_ascii_lowercase();
-    is_document
-        || ["signature=", "?sig=", "&sig="]
-            .iter()
-            .any(|key| rest.contains(key))
+    let decoded_path = percent_decode(path);
+    let name = decoded_path.rsplit('/').next().unwrap_or(&decoded_path);
+    if let Some((_, ext)) = name.rsplit_once('.')
+        && (2..=5).contains(&ext.len())
+        && ext.chars().all(|c| c.is_ascii_alphanumeric())
+    {
+        return !matches!(
+            ext.to_ascii_lowercase().as_str(),
+            "htm" | "html" | "mht" | "mhtml" | "shtml" | "svg" | "xhtml" | "xml"
+        );
+    }
+    let rest = percent_decode(rest).to_ascii_lowercase();
+    rest.contains("response-content-disposition=attachment")
+        || [
+            "x-amz-signature=",
+            "x-goog-signature=",
+            "signature=",
+            "?sig=",
+            "&sig=",
+        ]
+        .iter()
+        .any(|key| rest.contains(key))
 }
 
 /// Parse a word that is a bare domain, with or without a path (`paypal.com/login`).

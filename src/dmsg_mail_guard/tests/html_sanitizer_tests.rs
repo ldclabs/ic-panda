@@ -206,4 +206,14 @@ fn the_notes_tell_what_the_copy_shows() {
     );
     assert_eq!(page.facts.visible_text, "Hi\nPay\nnow\n!");
     assert_eq!(page.facts.anchors[0].label, "Pay now");
+
+    // Unclosed `<a>` tags close the previous link rather than nesting to `MAX_TAG_DEPTH`.
+    let many_links: String = (0..70)
+        .map(|i| format!(r#"<a href="https://example.org/{i}">link{i} "#))
+        .collect();
+    let parsed = sanitize(&many_links, false);
+    assert_eq!(parsed.facts.anchors.len(), 70);
+    assert!(!parsed.html.contains(
+        "<a href=\"https://example.org/0\" rel=\"noopener noreferrer\" target=\"_blank\">link0 <a"
+    ));
 }

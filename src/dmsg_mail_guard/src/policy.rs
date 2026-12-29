@@ -7,10 +7,12 @@ use crate::links::{
     normalize_email_address, parse_sender,
 };
 use crate::online::{MailGuardStateV1, OwnerScore, SketchFeatures, build_sketch_features};
-use crate::prior::reads_like_spam;
+use crate::prior::{reads_like_spam, struct_slot};
 use crate::rules::{LinkSummary, evaluate_phishing_rules, summarize_links};
 use crate::skeleton::is_bait_domain;
-use crate::text::{TextFacts, analyze_text, count_homograph_words, disguised_word, normalize};
+use crate::text::{
+    TextFacts, analyze_text_ignoring, count_homograph_words, disguised_word, normalize,
+};
 use crate::types::{
     CorrespondentOracle, ENGINE_REV, FeedbackLabel, GuardMessage, GuardReason, GuardReasonCode,
     GuardVerdict, MessageSource, PhishingAssessment, RiskLevel, SpamAssessment, VERDICT_VERSION,
@@ -30,6 +32,14 @@ pub struct ExtractedMessage {
 
 /// Run the single-pass anti-evasion extractors on `msg`.
 pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
+    extract_message_ignoring(msg, None)
+}
+
+/// Same as [`extract_message`], omitting archive-owner words matched by `ignore` from `word_slots`.
+pub fn extract_message_ignoring(
+    msg: &GuardMessage<'_>,
+    ignore: Option<&dyn Fn(&str) -> bool>,
+) -> ExtractedMessage {
     let sender = parse_sender(msg.from);
     // An image that the reader blocks or cannot find still leaves its description on screen.
     let html = msg
@@ -42,7 +52,7 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
         .rcpt_to
         .and_then(normalize_email_address)
         .unwrap_or_default();
-    let mut text = analyze_text(msg.subject, &visible_body, &own_address);
+    let mut text = analyze_text_ignoring(msg.subject, &visible_body, &own_address, ignore);
     let sender_name = normalize(&sender.display_name);
     text.mixed_script_words = text
         .mixed_script_words
@@ -57,6 +67,7 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
         html.as_ref(),
         &text,
     );
+    append_structural_slots(msg, &sender, html.as_ref(), &links, &mut text);
 
     ExtractedMessage {
         sender,
@@ -64,6 +75,129 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
         text,
         links,
     }
+}
+
+/// Encode evasion- and abuse-specific structural cross-features into `text.word_slots`
+/// (avoiding generic HTML/image/list formatting flags that honest modern mail shares).
+fn append_structural_slots(
+    msg: &GuardMessage<'_>,
+    sender: &ParsedSender,
+    html: Option<&HtmlFacts>,
+    links: &LinkSummary,
+    text: &mut TextFacts,
+) {
+    let slots = &mut text.word_slots;
+    let body_word_count = text.body_word_count;
+    let mut push = |name: &str| slots.push(struct_slot(name));
+    if let Some(h) = html {
+        if h.images >= 1 && body_word_count < 16 {
+            push("img_only");
+        }
+        if h.hidden_text_bytes >= 120 {
+            push("hidden_prose");
+        }
+        if h.hidden_text_bytes >= 350 {
+            push("hidden_heavy");
+        }
+        if h.hidden_elements >= 2 && h.hidden_text_bytes >= 120 {
+            push("multi_hidden");
+        }
+    }
+
+    if links.first_shortener.is_some() {
+        push("shortener");
+    }
+
+    if !sender.registrable.is_empty() {
+        if is_freemail_domain(&sender.registrable)
+            && html.is_some()
+            && links.links_outside_sender > 0
+        {
+            push("freemail_marketing");
+        }
+        if is_high_abuse_gtld(&sender.registrable) {
+            push("abuse_gtld");
+        } else if is_cheap_promo_gtld(&sender.registrable) {
+            push("promo_gtld");
+        }
+    }
+
+    let rt_free = msg.reply_to.iter().any(|rt| {
+        let parsed = parse_sender(rt);
+        !parsed.registrable.is_empty()
+            && parsed.registrable != sender.registrable
+            && is_freemail_domain(&parsed.registrable)
+    });
+    if rt_free {
+        push("reply_to_free");
+    }
+
+    if is_shouting_subject(msg.subject) {
+        push("subj_shout");
+    }
+    if has_campaign_id_tag(msg.subject) {
+        push("subj_id_tag");
+    }
+
+    slots.sort_unstable();
+    slots.dedup();
+}
+
+fn is_cheap_promo_gtld(registrable: &str) -> bool {
+    let Some(tld) = registrable.rsplit('.').next() else {
+        return false;
+    };
+    matches!(
+        tld,
+        "biz"
+            | "club"
+            | "digital"
+            | "guru"
+            | "info"
+            | "life"
+            | "live"
+            | "living"
+            | "online"
+            | "pro"
+            | "shop"
+            | "site"
+            | "space"
+            | "store"
+            | "today"
+            | "vip"
+            | "website"
+            | "work"
+            | "world"
+    )
+}
+
+fn is_shouting_subject(subject: &str) -> bool {
+    let trimmed = subject.trim();
+    if trimmed.starts_with('[') {
+        return false;
+    }
+    let mut alpha = 0usize;
+    let mut upper = 0usize;
+    for c in trimmed.chars() {
+        if c.is_alphabetic() {
+            alpha += 1;
+            if c.is_uppercase() {
+                upper += 1;
+            }
+        }
+    }
+    alpha >= 8 && upper * 5 >= alpha * 3
+}
+
+fn has_campaign_id_tag(subject: &str) -> bool {
+    let lower = subject.to_ascii_lowercase();
+    lower.contains("| id:")
+        || lower.contains("| ref:")
+        || lower.contains("id#")
+        || (lower.contains(" | ")
+            && lower
+                .rsplit_once(" | ")
+                .is_some_and(|(_, tail)| tail.chars().filter(char::is_ascii_digit).count() >= 4))
 }
 
 /// Build salted CRDT online learner features from an [`ExtractedMessage`].
@@ -273,7 +407,7 @@ fn evaluate_spam_track(
     .into_iter()
     .find_map(|(code, found)| Some(GuardReason::new(code, [found.as_ref()?])));
     let reason = evasion.or_else(|| {
-        (!msg.has_list_headers && reads_like_spam(&extracted.text.word_slots))
+        (msg.body_present && reads_like_spam(&extracted.text.word_slots, msg.has_list_headers))
             .then(|| GuardReason::new(GuardReasonCode::SpamWording, [] as [&str; 0]))
     });
     if let Some(reason) = reason
@@ -312,6 +446,14 @@ pub fn is_domain_self_consistent_transactional(
     phishing: &PhishingAssessment,
 ) -> bool {
     if msg.auth.author_pass != Some(true) || msg.auth.dmarc_pass == Some(false) {
+        return false;
+    }
+    // Messages hiding more text than they display on screen are not honest first-party notices.
+    if extracted
+        .html
+        .as_ref()
+        .is_some_and(|h| h.hidden_text_bytes > h.visible_text.len().max(256))
+    {
         return false;
     }
     if phishing.score > 0 || msg.auth.mx_dnsbl_hits > 0 {

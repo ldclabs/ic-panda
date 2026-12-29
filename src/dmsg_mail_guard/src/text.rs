@@ -1,7 +1,6 @@
 //! Full-text NFKC scanner, URL extraction, anti-truncation Markdown-safe tokenization,
 //! mixed-script confusable detection, and multilingual lure counters.
 
-use crate::prior::word_slots;
 use crate::skeleton::{is_invisible_char, is_latin_twin};
 use icu_normalizer::ComposingNormalizerBorrowed;
 
@@ -186,6 +185,8 @@ pub struct TextFacts {
     pub payment_hits: u16,
     /// Whether a line on the state of a mailbox names the reader's own address.
     pub about_own_mailbox: bool,
+    /// Count of extracted visible body words (before deduplication).
+    pub body_word_count: u16,
     /// Deduplicated canonical token strings for salted CRDT online learning.
     pub online_tokens: Vec<String>,
     /// Slots of the words in the table of spam wording.
@@ -195,6 +196,16 @@ pub struct TextFacts {
 /// Analyze subject and visible body text in full (immune to `-- ` line truncation and `|` Markdown table
 /// stripping). `own_address` is the lowercase address the message was delivered to, or empty.
 pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
+    analyze_text_ignoring(subject, body, own_address, None)
+}
+
+/// Same as [`analyze_text`], skipping words matched by `ignore` when computing [`TextFacts::word_slots`].
+pub fn analyze_text_ignoring(
+    subject: &str,
+    body: &str,
+    own_address: &str,
+    ignore: Option<&dyn Fn(&str) -> bool>,
+) -> TextFacts {
     let mut facts = TextFacts {
         // A link below the scanned part is still there to follow.
         text_urls: extract_urls(subject),
@@ -222,9 +233,10 @@ pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
             .lines()
             .any(|line| line.contains(own_address) && count_phrase_hits(line, MAILBOX_PHRASES) > 0);
 
-    let subject_words = tokenize_section(&norm_subj, 48);
-    let body_words = tokenize_section(&norm_body, 512);
-    facts.word_slots = word_slots(&subject_words, &body_words);
+    use crate::prior::word_slots_ignoring;
+    let (subject_words, body_words) = tokenize_for_prior_inner(&norm_subj, &norm_body);
+    facts.body_word_count = body_words.len().min(usize::from(u16::MAX)) as u16;
+    facts.word_slots = word_slots_ignoring(&subject_words, &body_words, ignore);
     let mut online_tokens = Vec::with_capacity(MAX_ONLINE_TOKENS);
     for token in subject_words.into_iter().chain(body_words) {
         if online_tokens.len() >= MAX_ONLINE_TOKENS {
@@ -257,6 +269,21 @@ pub fn salted_hash64(salt: &[u8; 16], namespace: &str, key: &str) -> u64 {
     h ^= h >> 27;
     h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
     h ^ (h >> 31)
+}
+
+/// Extract canonical NFKC + CJK-deobfuscated `(subject_words, body_words)` exactly as [`analyze_text`]
+/// feeds them into [`crate::prior`].
+pub fn tokenize_for_prior(subject: &str, body: &str) -> (Vec<String>, Vec<String>) {
+    let subj = normalize(truncate_utf8(subject, MAX_SUBJECT_BYTES)).to_lowercase();
+    let body = normalize(truncate_utf8(body, MAX_BODY_BYTES)).to_lowercase();
+    tokenize_for_prior_inner(&subj, &body)
+}
+
+fn tokenize_for_prior_inner(norm_subj: &str, norm_body: &str) -> (Vec<String>, Vec<String>) {
+    (
+        tokenize_section(&collapse_spaced_single_cjk(norm_subj), 48),
+        tokenize_section(&collapse_spaced_single_cjk(norm_body), 512),
+    )
 }
 
 fn tokenize_section(normalized_lower: &str, max_words: usize) -> Vec<String> {
@@ -551,6 +578,47 @@ fn is_disguised(word: &str) -> bool {
                     _ => false,
                 }
         })
+}
+
+/// Rejoin runs of isolated single CJK characters split by spaces or inline decorative separators
+/// (`"代·开·发·票"`, `"加 微 信 领 取"`) without merging normal multi-character CJK/Kana words (`"山田 太郎"`).
+pub(crate) fn collapse_spaced_single_cjk(input: &str) -> String {
+    let is_inline_sep = |c: char| {
+        matches!(
+            c,
+            ' ' | '\t' | '·' | '•' | '‧' | '-' | '_' | '*' | '~' | '/'
+        )
+    };
+    let chars: Vec<char> = input.chars().collect();
+    if chars.len() < 3 {
+        return input.to_owned();
+    }
+    let is_isolated_cjk = |idx: usize| -> bool {
+        is_cjk_char(chars[idx])
+            && (idx == 0 || !is_cjk_char(chars[idx - 1]))
+            && (idx + 1 >= chars.len() || !is_cjk_char(chars[idx + 1]))
+    };
+
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if is_isolated_cjk(i) {
+            let mut sep_end = i + 1;
+            let mut sep_count = 0usize;
+            while sep_end < chars.len() && is_inline_sep(chars[sep_end]) && sep_count < 2 {
+                sep_end += 1;
+                sep_count += 1;
+            }
+            if sep_count > 0 && sep_end < chars.len() && is_isolated_cjk(sep_end) {
+                out.push(chars[i]);
+                i = sep_end;
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 pub(crate) fn is_cjk_char(ch: char) -> bool {

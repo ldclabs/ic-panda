@@ -582,7 +582,7 @@ pub fn is_brand_domain(registrable: &str) -> bool {
 /// Check if a sender's display name or domain impersonates a protected brand without belonging
 /// to any of that brand's official domains. Returns `(brand_label, actual_registrable_domain)`.
 pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str, String)> {
-    if sender.registrable.is_empty() {
+    if sender.registrable.is_empty() && sender.display_name.is_empty() {
         return None;
     }
     let (name, github_account) = split_github_note(&sender.display_name);
@@ -595,13 +595,22 @@ pub fn detect_brand_impersonation(sender: &ParsedSender) -> Option<(&'static str
         .iter()
         .find(|brand| {
             !forwarded
-                && (anyone || !brand.owns(&sender.registrable))
+                && (anyone || sender.registrable.is_empty() || !brand.owns(&sender.registrable))
                 && !(github_account && brand.label == "GitHub")
                 && brand.is_named_by(&words)
         })
         .map(|brand| brand.label)
-        .or_else(|| DomainLook::new(&sender.registrable).imitated_brand())?;
-    Some((brand, sender.registrable.clone()))
+        .or_else(|| {
+            (!sender.registrable.is_empty())
+                .then(|| DomainLook::new(&sender.registrable).imitated_brand())
+                .flatten()
+        })?;
+    let shown_domain = if sender.registrable.is_empty() {
+        sender.display_name.clone()
+    } else {
+        sender.registrable.clone()
+    };
+    Some((brand, shown_domain))
 }
 
 /// Split a display name into the name itself and whether that is an account on GitHub. A mailing list that
