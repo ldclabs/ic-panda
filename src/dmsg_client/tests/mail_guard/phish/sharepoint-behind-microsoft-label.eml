@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Files <share@notice-center.example>
+To: Bob Lin <bob@corp.example>
+Subject: Document shared
+Date: Mon, 28 Dec 2026 09:47:00 +0000
+Message-ID: <sharepoint-behind-microsoft-label@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p><a href="https://x91-my.sharepoint.com/personal/a">https://login.microsoftonline.com</a></p>

@@ -1,0 +1,23 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: HR <hr@quick-panel.example>
+To: Bob Lin <bob@corp.example>
+Subject: Renew your authenticator
+Date: Mon, 28 Dec 2026 09:54:00 +0000
+Message-ID: <qr-code-only@sample.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=mix
+
+--mix
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Scan the code with your phone to keep access.</p><img src="cid:qr" alt="">
+--mix
+Content-Type: image/png
+Content-ID: <qr>
+Content-Disposition: inline; filename="qr.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgpzYW1wbGU=
+--mix--

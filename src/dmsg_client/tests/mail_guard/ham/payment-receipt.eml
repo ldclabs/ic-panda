@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Stripe <receipts@stripe.com>
+To: Bob Lin <bob@corp.example>
+Subject: Your receipt from Taskboard
+Date: Mon, 28 Dec 2026 09:32:00 +0000
+Message-ID: <payment-receipt@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Receipt 2381-1192. Amount paid $12.00.</p><p><a href="https://pay.stripe.com/receipts/a1">View receipt</a></p>

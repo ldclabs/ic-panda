@@ -1,0 +1,14 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Barrister James Cole <barr.james.cole@gmail.com>
+To: Bob Lin <bob@corp.example>
+Reply-To: jamescole.chambers@outlook.com
+Subject: Confidential business proposal
+Date: Mon, 28 Dec 2026 09:01:00 +0000
+Message-ID: <advance-fee@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Dear friend, I am the attorney of a late client who died with his next of kin. The sum of 8.5 million dollars
+is in a bank, and I seek your consent to present you as the beneficiary. You will receive 40% of the fund.

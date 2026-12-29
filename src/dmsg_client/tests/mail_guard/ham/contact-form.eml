@@ -1,0 +1,14 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Website <forms@webforms.example>
+To: Bob Lin <bob@corp.example>
+Reply-To: jonas.k@gmail.com
+Subject: New enquiry from your website
+Date: Mon, 28 Dec 2026 09:10:00 +0000
+Message-ID: <contact-form@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Name: Jonas K.
+Message: Hello, do you ship to Norway? Please reply as soon as possible.

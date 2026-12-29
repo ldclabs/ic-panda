@@ -1,0 +1,22 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Billing <billing@quick-panel.example>
+To: Bob Lin <bob@corp.example>
+Subject: Invoice
+Date: Mon, 28 Dec 2026 09:52:00 +0000
+Message-ID: <html-attachment@sample.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=mix
+
+--mix
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+See the attached file.
+--mix
+Content-Type: text/html
+Content-Disposition: attachment; filename="invoice.html"
+Content-Transfer-Encoding: base64
+
+PGZvcm0gYWN0aW9uPSdodHRwczovL3F1aWNrLXBhbmVsLmV4YW1wbGUvcCc+PGlucHV0IHR5cGU9cGFzc3dvcmQ+PC9mb3JtPg==
+--mix--

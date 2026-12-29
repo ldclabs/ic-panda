@@ -384,7 +384,8 @@ pub fn evaluate_phishing_rules(
     }
 
     // 11. Reply-To diverting corporate/non-freemail sender to an unrelated freemail account. Invitations
-    // and contact forms do so too, so it takes a lure to warn.
+    // and contact forms do so too, and people write "as soon as possible" there. Asking for an account
+    // on top of it is worth a warning.
     if !known_sender && !sender.registrable.is_empty() && !is_freemail_domain(&sender.registrable) {
         for rt in msg.reply_to {
             let parsed_rt = parse_sender(rt);
@@ -392,7 +393,7 @@ pub fn evaluate_phishing_rules(
                 && parsed_rt.registrable != sender.registrable
                 && is_freemail_domain(&parsed_rt.registrable)
             {
-                score += if has_lure { 35 } else { 15 };
+                score += if text.credential_hits > 0 { 35 } else { 15 };
                 reasons.push((
                     70,
                     GuardReason::new(

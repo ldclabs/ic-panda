@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: You <x91@quick-panel.example>
+To: Bob Lin <bob@corp.example>
+Subject: I recorded you
+Date: Mon, 28 Dec 2026 09:58:00 +0000
+Message-ID: <sextortion@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+I have access to your camera and recorded you. Send 0.04 BTC to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh within 48 hours or your contacts get the video.

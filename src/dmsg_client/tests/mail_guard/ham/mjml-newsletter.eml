@@ -1,0 +1,17 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Craft Weekly <hello@craftweekly.example>
+To: Bob Lin <bob@corp.example>
+Subject: Issue 41
+Date: Mon, 28 Dec 2026 09:07:00 +0000
+Message-ID: <mjml-newsletter@sample.example>
+List-Unsubscribe: <https://news.example/u?email=bob@corp.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<div style="display:none;font-size:1px;max-height:0;overflow:hidden">Three patterns for the holidays</div>
+<table role="presentation"><tr><td style="font-size:0px;padding:10px 25px"><div style="font-size:13px;color:#000">
+Three patterns for the holidays, and a visit to a mill in Porto.</div></td></tr>
+<tr><td style="font-size:0px"><div style="font-size:13px">Follow us on <a href="https://twitter.com/craftweekly">Twitter</a>.</div></td></tr></table>
+<img src="https://craftweekly.example/open.gif" width="1" height="1" style="display:none">

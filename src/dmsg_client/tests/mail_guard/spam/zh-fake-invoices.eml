@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 财务张经理 <zhang8821@163.com>
+To: Bob Lin <bob@corp.example>
+Subject: 代开发票
+Date: Mon, 28 Dec 2026 09:04:00 +0000
+Message-ID: <zh-fake-invoices@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+您好，本公司可代开各类增值税发票，税点优惠，验证后付款。联系电话微信同号 13800000000。

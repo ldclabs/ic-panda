@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Mail Admin <admin@quick-panel.example>
+To: Bob Lin <bob@corp.example>
+Subject: Your mailbox is almost full
+Date: Mon, 28 Dec 2026 09:33:00 +0000
+Message-ID: <mailbox-full@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Your mailbox bob@corp.example has reached 98% of its storage. Incoming messages will be rejected within 24 hours.</p>
+<p><a href="https://quick-panel.example/u/1">Increase storage</a></p>

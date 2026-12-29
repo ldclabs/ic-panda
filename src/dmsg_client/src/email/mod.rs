@@ -16,6 +16,8 @@ mod cache;
 mod delivery_tests;
 mod drafts;
 pub mod guard;
+#[cfg(any(test, feature = "testing"))]
+pub mod guard_eval;
 pub(crate) mod index;
 pub(crate) mod lanes;
 pub mod maintenance;

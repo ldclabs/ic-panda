@@ -1,0 +1,16 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: TLDR <dan@tldr-letter.example>
+To: Bob Lin <bob@corp.example>
+Subject: Monday.com launches agents
+Date: Mon, 28 Dec 2026 09:08:00 +0000
+Message-ID: <headline-newsletter-tracked@sample.example>
+List-Unsubscribe: <https://news.example/u?email=bob@corp.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p><a href="https://tracking.tldr-letter.example/CL0/1">Monday.com launches AI agents (3 minute read)</a></p>
+<p><a href="https://tracking.tldr-letter.example/CL0/2">ASP.NET Core 11 released</a></p>
+<p><a href="https://letter.us1.list-manage.com/track/click?u=1">https://github.com/acme/tool</a></p>
+<p><a href="https://tracking.tldr-letter.example/CL0/3">Amazon.com shares fall after earnings</a></p>

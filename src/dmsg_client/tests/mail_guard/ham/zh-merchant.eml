@@ -1,0 +1,14 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 小满书店 <hi@xiaoman-books.example>
+To: Bob Lin <bob@corp.example>
+Subject: 新年书单
+Date: Mon, 28 Dec 2026 09:14:00 +0000
+Message-ID: <zh-merchant@sample.example>
+List-Unsubscribe: <https://news.example/u?email=bob@corp.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>新年书单已上线：<a href="https://xiaoman-books.example/2027">https://xiaoman-books.example，立即查看</a></p>
+<p>退订请点击<a href="https://xiaoman-books.example/u?email=bob@corp.example">这里</a></p>

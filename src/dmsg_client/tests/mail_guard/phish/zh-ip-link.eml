@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 工商银行 <service@bank-notice.example>
+To: Bob Lin <bob@corp.example>
+Subject: 账户冻结通知
+Date: Mon, 28 Dec 2026 09:50:00 +0000
+Message-ID: <zh-ip-link@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>您的账户已冻结，请 24小时内 核实身份。</p><p><a href="http://192.0.2.7/icbc">登录</a></p>

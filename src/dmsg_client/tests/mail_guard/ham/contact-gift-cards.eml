@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Alice Chen <alice.chen@acme.example>
+To: Bob Lin <bob@corp.example>
+Subject: Holiday party
+Date: Mon, 28 Dec 2026 09:18:00 +0000
+Message-ID: <contact-gift-cards@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Shall we buy gift cards for the team? I can wire my half to your account.

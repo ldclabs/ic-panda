@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 星河科技 <billing@xinghe-shop.example>
+To: Bob Lin <bob@corp.example>
+Subject: 您的电子发票已开具
+Date: Mon, 28 Dec 2026 09:12:00 +0000
+Message-ID: <zh-e-invoice@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>尊敬的客户，您的电子发票已开具，金额 128.00 元，请于 30 日内下载。</p>
+<p><a href="https://fapiao.xinghe-shop.example/d/88121">下载发票</a></p>

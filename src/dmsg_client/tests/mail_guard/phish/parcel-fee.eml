@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: USPS Delivery <info@track-parcel-8821.example>
+To: Bob Lin <bob@corp.example>
+Subject: Your package is on hold
+Date: Mon, 28 Dec 2026 09:56:00 +0000
+Message-ID: <parcel-fee@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>A redelivery fee of $1.99 is due.</p><p><a href="https://track-parcel-8821.example/pay">Pay now</a></p>

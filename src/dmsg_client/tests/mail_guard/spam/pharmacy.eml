@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Canadian Meds <deals@pharma-express.example>
+To: Bob Lin <bob@corp.example>
+Subject: Viagra from $0.79 per pill
+Date: Mon, 28 Dec 2026 09:00:00 +0000
+Message-ID: <pharmacy@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Cheap Viagra and Cialis, no prescription needed. Discreet shipping worldwide.</p><p><a href="https://pharma-express.example/buy">Order now</a></p>

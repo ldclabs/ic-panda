@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Priya N. <priya@northwind.example>
+To: Bob Lin <bob@corp.example>
+Subject: Slides
+Date: Mon, 28 Dec 2026 09:20:00 +0000
+Message-ID: <company-safelinks@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Slides are here: <a href="https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fnorthwind.example%2Fslides&amp;data=05">https://northwind.example/slides</a></p>

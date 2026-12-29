@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 王伟 <wangwei_8821@163.com>
+To: Bob Lin <bob@corp.example>
+Subject: 收款账户变更
+Date: Mon, 28 Dec 2026 09:42:00 +0000
+Message-ID: <zh-contact-name-new-account@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+您好，我司原账户正在审计，本次货款请付到新账户，今天内到账。

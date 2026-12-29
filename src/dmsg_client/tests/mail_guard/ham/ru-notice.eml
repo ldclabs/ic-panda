@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Почта Плюс <news@pochta-plus.example>
+To: Bob Lin <bob@corp.example>
+Subject: Отправили PDFку и VPNом
+Date: Mon, 28 Dec 2026 09:31:00 +0000
+Message-ID: <ru-notice@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Здравствуйте! Отчёт за декабрь готов: https://pochta-plus.example/report

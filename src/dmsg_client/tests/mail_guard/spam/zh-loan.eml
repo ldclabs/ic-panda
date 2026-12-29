@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 极速贷 <vip@jisudai.example>
+To: Bob Lin <bob@corp.example>
+Subject: 无抵押贷款 最高 50 万
+Date: Mon, 28 Dec 2026 09:05:00 +0000
+Message-ID: <zh-loan@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>无抵押、免担保，当天放款，最高 50 万元！名额有限，立即申请。</p><p><a href="https://jisudai.example/a">立即申请</a></p>

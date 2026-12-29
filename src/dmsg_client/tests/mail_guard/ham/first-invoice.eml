@@ -1,0 +1,23 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Lena Vogt <rechnung@vogt-design.example>
+To: Bob Lin <bob@corp.example>
+Subject: Rechnung 2026-118
+Date: Mon, 28 Dec 2026 09:21:00 +0000
+Message-ID: <first-invoice@sample.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=mix
+
+--mix
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Guten Tag, anbei die Rechnung über 480,00 EUR. Bitte überweisen Sie den Betrag bis zum 15. Januar.
+IBAN: DE02 1203 0000 0000 2020 51
+--mix
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="Rechnung-2026-118.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgc2FtcGxl
+--mix--

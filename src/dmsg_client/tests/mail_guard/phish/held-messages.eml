@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Message Center <quarantine@mx-relay-8.example>
+To: Bob Lin <bob@corp.example>
+Subject: 5 messages on hold
+Date: Mon, 28 Dec 2026 09:37:00 +0000
+Message-ID: <held-messages@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>5 incoming messages for bob@corp.example are on hold because of a sync error.</p>
+<p><a href="https://mx-relay-8.example/release">Release messages</a></p>

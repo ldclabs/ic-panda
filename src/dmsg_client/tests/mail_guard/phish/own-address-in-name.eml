@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: bob@corp.example <voice@call-notes.example>
+To: Bob Lin <bob@corp.example>
+Subject: 1 new voice message
+Date: Mon, 28 Dec 2026 09:35:00 +0000
+Message-ID: <own-address-in-name@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>You have a new voice message (0:42).</p><p><a href="https://call-notes.example/p/2">Listen</a></p>

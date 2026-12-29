@@ -508,6 +508,21 @@ letter from this sender is still pending: the recipient must reopen contact
 (desktop archiving also reopens it), or the people can continue in a channel.
 An uncertain send retains its original order and ciphertext for reconciliation.
 
+### Measuring the mail guard
+
+`dmsg_mail_guard` judges every received message. Its verdicts on the sample mail in `tests/mail_guard` are
+kept in `verdicts.jsonl`, and a unit test fails when one changes. `examples/mail_guard_eval.rs` does the
+same with mail on your own disk, such as an exported mailbox: it counts false alarms and misses for each
+reason, and lists the messages that a change to the rules judges differently.
+
+```sh
+cargo run -p dmsg_client --features testing --example mail_guard_eval -- \
+  --ham inbox.mbox --phish phishing/ --sent sent.mbox --out new.jsonl --baseline old.jsonl
+```
+
+Mail stays on your computer. The `--out` file holds file names, domains and reasons, but no text. Do not
+commit one that was made from real mail.
+
 ## Multisig wallets
 
 A multisig wallet signs every transaction itself; this client never holds a

@@ -1,0 +1,14 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Google Calendar <calendar-notification@google.com>
+To: Bob Lin <bob@corp.example>
+Reply-To: Carla Diaz <carla.diaz@gmail.com>
+Subject: Invitation: Planning @ Tue Dec 29
+Date: Mon, 28 Dec 2026 09:09:00 +0000
+Message-ID: <calendar-invitation@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Carla Diaz has invited you to <b>Planning</b>.</p>
+<p><a href="https://calendar.google.com/calendar/event?action=VIEW">View event</a></p>

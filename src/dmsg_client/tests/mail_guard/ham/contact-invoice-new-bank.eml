@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 王伟 <wang.wei@huaxing.example>
+To: Bob Lin <bob@corp.example>
+Subject: 付款账户变更
+Date: Mon, 28 Dec 2026 09:19:00 +0000
+Message-ID: <contact-invoice-new-bank@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+您好，我司的收款账户已变更，新账户信息见合同附件，也可以电话确认。

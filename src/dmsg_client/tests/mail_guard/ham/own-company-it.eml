@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: IT Desk <it@corp.example>
+To: Bob Lin <bob@corp.example>
+Subject: Your password expires in 5 days
+Date: Mon, 28 Dec 2026 09:25:00 +0000
+Message-ID: <own-company-it@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Your password expires in 5 days. Change it in the account settings or call us on 4411.</p>
+<p><a href="https://id.corp.example/password">Change password</a></p>

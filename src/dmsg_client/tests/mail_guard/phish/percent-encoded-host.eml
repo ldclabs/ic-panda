@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Billing <billing@notice-center.example>
+To: Bob Lin <bob@corp.example>
+Subject: Payment failed
+Date: Mon, 28 Dec 2026 09:49:00 +0000
+Message-ID: <percent-encoded-host@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Your payment failed. <a href="https://quick-panel%2Eexample/x">https://paypal.com</a></p>

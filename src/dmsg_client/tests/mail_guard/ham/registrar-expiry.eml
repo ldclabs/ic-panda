@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: NameBay Domains <renewals@namebay.example>
+To: Bob Lin <bob@corp.example>
+Subject: corp.example expires in 30 days
+Date: Mon, 28 Dec 2026 09:24:00 +0000
+Message-ID: <registrar-expiry@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Your domain corp.example expires on 27 January 2027. Renew it to keep your website and email.</p>
+<p><a href="https://namebay.example/renew">Renew now</a></p>

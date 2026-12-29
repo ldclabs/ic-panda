@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: NewStartup <auth@newstartup.example>
+To: Bob Lin <bob@corp.example>
+Subject: Confirm your account
+Date: Mon, 28 Dec 2026 09:05:00 +0000
+Message-ID: <signup-verification-tracked@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Confirm your account to start your trial:</p>
+<p><a href="https://u123.ct.sendgrid.net/ls/click?upn=u001">https://app.newstartup.example/verify</a></p>

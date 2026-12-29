@@ -34,10 +34,27 @@ pub fn mail_guard_object(account: &str) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/mail-guard-state/1", account))))
 }
 
-struct WorkspaceCorrespondents {
+pub(super) struct WorkspaceCorrespondents {
     trusted_contacts: BTreeSet<String>,
     sent_recipients: BTreeSet<String>,
     known_domains: Vec<DomainLook>,
+}
+
+impl WorkspaceCorrespondents {
+    pub(super) fn new(
+        trusted_contacts: BTreeSet<String>,
+        sent_recipients: BTreeSet<String>,
+        known_domains: BTreeSet<String>,
+    ) -> Self {
+        Self {
+            trusted_contacts,
+            sent_recipients,
+            known_domains: known_domains
+                .into_iter()
+                .map(|domain| DomainLook::new(&Zeroizing::new(domain)))
+                .collect(),
+        }
+    }
 }
 
 impl Drop for WorkspaceCorrespondents {
@@ -397,14 +414,11 @@ impl Client {
             }
         }
 
-        Ok(WorkspaceCorrespondents {
+        Ok(WorkspaceCorrespondents::new(
             trusted_contacts,
             sent_recipients,
-            known_domains: known_domains
-                .into_iter()
-                .map(|domain| DomainLook::new(&Zeroizing::new(domain)))
-                .collect(),
-        })
+            known_domains,
+        ))
     }
 
     /// Evaluate `dmsg_mail_guard` on one received email item (`None` for outgoing `sent` copies).
@@ -596,52 +610,8 @@ impl Client {
         structured_parts: Vec<EmailStructuredPart>,
         attachments: Vec<EmailAttachment>,
     ) -> Result<GuardVerdict> {
-        let mut item = CachedEmailItem {
-            summary: EmailMessageSummary {
-                email_id: email_id.into(),
-                thread_id: Some(email_id.into()),
-                folder: folder.into(),
-                source: "smtp_inbound".into(),
-                from: from.into(),
-                mail_from: Some(from.into()),
-                sender_account: None,
-                to: vec!["owner@dmsg.net".into()],
-                rcpt_to: Some("owner@dmsg.net".into()),
-                subject: "Structured payload test".into(),
-                snippet: text.into(),
-                date_ms: 1_760_000_000_000,
-                stored_at: 1_760_000_000_000,
-                expires_at: None,
-                read: false,
-                starred: false,
-                has_attachments: !attachments.is_empty(),
-                bytes: 512,
-                security_tier: EmailSecurityTier::ExternalTls,
-                wire_format: None,
-                is_bcc_copy: false,
-                pq_effective: false,
-                signature_verified: false,
-                post_quantum_signed: false,
-                dmarc_pass: Some(true),
-                spoof_warnings: Vec::new(),
-                bounced: Vec::new(),
-                legacy_body_unrecoverable: false,
-                mail_guard: None,
-            },
-            upload_id: None,
-            email_key_gen: None,
-            wrapped_mek: None,
-            mek_b64: None,
-            inline_ciphertext: None,
-            auth_results: Some(json!({"dmarc_pass": true, "author_pass": true})),
-            evidence: None,
-            cc: Vec::new(),
-            bcc: Vec::new(),
-            in_reply_to: None,
-            message_id: None,
-            references: Vec::new(),
-            body_cached: true,
-        };
+        let mut item = external_item(email_id, folder, from, text);
+        item.summary.has_attachments = !attachments.is_empty();
         let body = CachedEmailBody {
             text: text.into(),
             html: html.map(Into::into),
@@ -685,7 +655,63 @@ fn effective_user_verdict(
     }
 }
 
-fn evaluate_for_item(
+/// An authenticated message from outside as the sync stores it, for tests and evaluation runs.
+#[cfg(any(test, feature = "testing"))]
+pub(super) fn external_item(
+    email_id: &str,
+    folder: &str,
+    from: &str,
+    snippet: &str,
+) -> CachedEmailItem {
+    CachedEmailItem {
+        summary: EmailMessageSummary {
+            email_id: email_id.into(),
+            thread_id: Some(email_id.into()),
+            folder: folder.into(),
+            source: "smtp_inbound".into(),
+            from: from.into(),
+            mail_from: Some(from.into()),
+            sender_account: None,
+            to: vec!["owner@dmsg.net".into()],
+            rcpt_to: Some("owner@dmsg.net".into()),
+            subject: "Sample".into(),
+            snippet: snippet.into(),
+            date_ms: 1_760_000_000_000,
+            stored_at: 1_760_000_000_000,
+            expires_at: None,
+            read: false,
+            starred: false,
+            has_attachments: false,
+            bytes: 512,
+            security_tier: EmailSecurityTier::ExternalTls,
+            wire_format: None,
+            is_bcc_copy: false,
+            pq_effective: false,
+            signature_verified: false,
+            post_quantum_signed: false,
+            dmarc_pass: Some(true),
+            spoof_warnings: Vec::new(),
+            bounced: Vec::new(),
+            legacy_body_unrecoverable: false,
+            mail_guard: None,
+        },
+        upload_id: None,
+        email_key_gen: None,
+        wrapped_mek: None,
+        mek_b64: None,
+        inline_ciphertext: None,
+        auth_results: Some(json!({"dmarc_pass": true, "author_pass": true})),
+        evidence: None,
+        cc: Vec::new(),
+        bcc: Vec::new(),
+        in_reply_to: None,
+        message_id: None,
+        references: Vec::new(),
+        body_cached: true,
+    }
+}
+
+pub(super) fn evaluate_for_item(
     state: &MailGuardStateV1,
     salt: &[u8; 16],
     oracle: &dyn CorrespondentOracle,

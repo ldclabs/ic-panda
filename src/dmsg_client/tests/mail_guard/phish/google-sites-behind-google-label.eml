@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Security <no-reply@notice-center.example>
+To: Bob Lin <bob@corp.example>
+Subject: New sign-in
+Date: Mon, 28 Dec 2026 09:46:00 +0000
+Message-ID: <google-sites-behind-google-label@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>New sign-in on Windows. <a href="https://sites.google.com/view/x91">https://accounts.google.com/signin</a></p>

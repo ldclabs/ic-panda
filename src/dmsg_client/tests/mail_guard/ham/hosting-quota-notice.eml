@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Harbor Hosting <alerts@harborhosting.example>
+To: Bob Lin <bob@corp.example>
+Subject: Mailbox info@bobs-shop.example is at 92% of its quota
+Date: Mon, 28 Dec 2026 09:23:00 +0000
+Message-ID: <hosting-quota-notice@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>The mailbox info@bobs-shop.example on server fr-12 uses 4.6 GB of 5 GB.</p>
+<p><a href="https://panel.harborhosting.example/mail">Open the control panel</a></p>

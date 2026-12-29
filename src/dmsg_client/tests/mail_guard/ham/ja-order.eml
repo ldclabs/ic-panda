@@ -1,0 +1,13 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 本の森 <order@honnomori.example>
+To: Bob Lin <bob@corp.example>
+Subject: ご注文ありがとうございます
+Date: Mon, 28 Dec 2026 09:15:00 +0000
+Message-ID: <ja-order@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>ご注文を承りました。発送が完了しましたら、改めてお知らせします。</p>
+<p><a href="https://honnomori.example/orders/7781">注文内容を確認する</a></p>

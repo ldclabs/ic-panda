@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Apple安全中心 <notice@id-check.example>
+To: Bob Lin <bob@corp.example>
+Subject: 账号异常
+Date: Mon, 28 Dec 2026 09:45:00 +0000
+Message-ID: <zh-brand-in-name@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>您的 Apple 账户异常，请立即核实。</p><p><a href="https://id-check.example/a">核实账户</a></p>

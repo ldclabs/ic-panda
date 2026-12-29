@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Document Center <share@paperflow-x.example>
+To: Bob Lin <bob@corp.example>
+Subject: Document for bob@corp.example
+Date: Mon, 28 Dec 2026 09:36:00 +0000
+Message-ID: <address-in-link-fragment@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>A document is waiting for your signature.</p><p><a href="https://paperflow-x.example/v/#bob@corp.example">Review document</a></p>

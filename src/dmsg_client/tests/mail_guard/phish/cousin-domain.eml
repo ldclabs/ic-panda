@@ -1,0 +1,22 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Alice Chen <alice.chen@acme-billing.example>
+To: Bob Lin <bob@corp.example>
+Subject: Invoice
+Date: Mon, 28 Dec 2026 09:43:00 +0000
+Message-ID: <cousin-domain@sample.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=mix
+
+--mix
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+New invoice attached. The amount is due today.
+--mix
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="invoice.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgc2FtcGxl
+--mix--

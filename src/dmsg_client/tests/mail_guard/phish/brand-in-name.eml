@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: PayPal <service@quick-panel.example>
+To: Bob Lin <bob@corp.example>
+Subject: Your account is limited
+Date: Mon, 28 Dec 2026 09:44:00 +0000
+Message-ID: <brand-in-name@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>We limited your account.</p><p><a href="https://quick-panel.example/p">Restore access</a></p>

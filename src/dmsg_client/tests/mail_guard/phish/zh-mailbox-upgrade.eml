@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 系统管理员 <admin@mail-upgrade.example>
+To: Bob Lin <bob@corp.example>
+Subject: 邮箱升级通知
+Date: Mon, 28 Dec 2026 09:38:00 +0000
+Message-ID: <zh-mailbox-upgrade@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>您的邮箱 bob@corp.example 容量已满，系统将于今日停用未升级的账号。</p><p><a href="https://mail-upgrade.example/cn">立即升级</a></p>

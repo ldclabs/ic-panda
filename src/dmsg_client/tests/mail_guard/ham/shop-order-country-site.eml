@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Amazon.es <confirmar-envio@amazon.es>
+To: Bob Lin <bob@corp.example>
+Subject: Tu pedido se ha enviado
+Date: Mon, 28 Dec 2026 09:11:00 +0000
+Message-ID: <shop-order-country-site@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Tu paquete llega el martes.</p><p><a href="https://www.amazon.es/gp/css/order-history">Seguir paquete</a></p>

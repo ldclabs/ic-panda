@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Alice Chen <alice.chen.office@gmail.com>
+To: Bob Lin <bob@corp.example>
+Subject: Quick favour
+Date: Mon, 28 Dec 2026 09:39:00 +0000
+Message-ID: <contact-name-gift-cards@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Are you at your desk? I need you to buy some gift cards for a client. Keep this between us.

@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Prize Dept <win@lucky-9921.example>
+To: Bob Lin <bob@corp.example>
+Subject: You won $1,000,000
+Date: Mon, 28 Dec 2026 09:59:00 +0000
+Message-ID: <lottery@sample.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Congratulations winner! Claim your cash prize now!!!</p><p><a href="https://lucky-9921.example/c">CLAIM</a></p>

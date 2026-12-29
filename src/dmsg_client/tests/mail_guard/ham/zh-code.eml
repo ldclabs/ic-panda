@@ -1,0 +1,12 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: 云笔记 <service@yunbiji.example>
+To: Bob Lin <bob@corp.example>
+Subject: 登录验证码
+Date: Mon, 28 Dec 2026 09:13:00 +0000
+Message-ID: <zh-code@sample.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+您的验证码是 482913，5 分钟内有效。请勿告诉他人。

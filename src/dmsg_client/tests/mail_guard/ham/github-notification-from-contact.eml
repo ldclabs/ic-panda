@@ -1,0 +1,14 @@
+Delivered-To: bob@corp.example
+Authentication-Results: mx.dmsg.net; dmarc=pass
+From: Alice Chen <notifications@github.com>
+To: Bob Lin <bob@corp.example>
+Subject: Re: [acme/tool] Fix the login page (PR 12)
+Date: Mon, 28 Dec 2026 09:16:00 +0000
+Message-ID: <github-notification-from-contact@sample.example>
+List-ID: acme/tool <tool.acme.github.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Could you update your branch? The password field still loses its label.</p>
+<p><a href="https://github.com/acme/tool/pull/12#issuecomment-1">View it on GitHub</a></p>
