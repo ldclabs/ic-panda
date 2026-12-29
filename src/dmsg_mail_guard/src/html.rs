@@ -1,430 +1,711 @@
-//! Stateful single-pass O(n) HTML scanner immune to 400-char nested-tag truncation,
-//! `<img alt>` anchor spoofing, entity/control-char scheme obfuscation, and white-on-white hiding.
+//! The only reader of mail HTML. In one pass it writes the sanitized copy that every client shows, and
+//! notes the text and links it wrote. The guard judges those notes and never parses the markup itself,
+//! so the two cannot disagree about what the owner sees.
 
 use crate::skeleton::is_invisible_char;
 
-/// Maximum raw HTML bytes scanned per message.
-pub const MAX_HTML_BYTES: usize = 200_000;
+const ALLOWED_TAGS: &[&str] = &[
+    "a",
+    "abbr",
+    "b",
+    "blockquote",
+    "br",
+    "code",
+    "dd",
+    "del",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "i",
+    "img",
+    "ins",
+    "li",
+    "ol",
+    "p",
+    "pre",
+    "q",
+    "s",
+    "small",
+    "span",
+    "strong",
+    "sub",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "tr",
+    "u",
+    "ul",
+];
 
-/// Maximum HTML tags inspected per message.
-pub const MAX_HTML_TAGS: usize = 5_000;
+const DROP_CONTAINERS: &[&str] = &["object", "svg", "math", "template", "head"];
 
-/// Maximum anchor links extracted from raw HTML.
-pub const MAX_ANCHORS: usize = 200;
+const DROP_RAW_TEXT: &[&str] = &[
+    "script",
+    "style",
+    "iframe",
+    "noscript",
+    "title",
+    "textarea",
+    "xmp",
+    "noembed",
+    "noframes",
+    "plaintext",
+];
 
-/// Maximum open elements whose styling is tracked at once.
-const MAX_OPEN_ELEMENTS: usize = 256;
+const VOID_TAGS: &[&str] = &["br", "hr", "img"];
 
-/// One extracted HTML hyperlink (`<a href>` or `<area href>`) and its accumulated visible label.
-#[derive(Clone, Debug, PartialEq, Eq)]
+const PHRASING_TAGS: &[&str] = &[
+    "a", "abbr", "b", "br", "code", "del", "em", "i", "img", "ins", "q", "s", "small", "span",
+    "strong", "sub", "sup", "u",
+];
+
+const MAX_TAG_DEPTH: usize = 64;
+
+const MAX_TABLE_SPAN: u16 = 100;
+
+/// Elements on lines of their own.
+const BLOCK_TAGS: &[&str] = &[
+    "blockquote",
+    "br",
+    "dd",
+    "div",
+    "dl",
+    "dt",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "li",
+    "ol",
+    "p",
+    "pre",
+    "table",
+    "tr",
+    "ul",
+];
+
+/// A mail body made safe to show.
+#[derive(Clone, Debug, Default)]
+pub struct MailHtml {
+    /// Safe HTML for sandboxed rendering.
+    pub html: String,
+    /// Number of remote images (`http:` and `https:`) left out of it.
+    pub blocked_remote_images: usize,
+    /// What it shows, and what was removed.
+    pub facts: HtmlFacts,
+}
+
+/// One link of the sanitized copy.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HtmlAnchor {
-    /// Entity-decoded, control-stripped `href` target.
+    /// Decoded target.
     pub href: String,
-    /// Accumulated visible text + `<img alt/title>` inside `<a>...</a>` (up to 512 bytes).
+    /// Text of the link, with the descriptions of its images.
     pub label: String,
 }
 
-/// Structural security facts and visible text extracted in a single pass over raw HTML.
+/// What the reader of a message sees, and the signs of deception that sanitizing removed.
 #[derive(Clone, Debug, Default)]
 pub struct HtmlFacts {
-    /// Visible decoded plain text (with `<script>`, `<style>`, `<head>`, `<template>` excluded).
+    /// Text on screen, one line per block. Images are in it by their descriptions.
     pub visible_text: String,
-    /// Extracted hyperlinks with full visible labels.
+    /// Links to follow.
     pub anchors: Vec<HtmlAnchor>,
-    /// Form submission `action` URLs (`<form action="...">`).
+    /// Targets of the forms.
     pub form_actions: Vec<String>,
-    /// Redirect target URLs from `<meta http-equiv="refresh" content="...;url=...">`.
+    /// Targets of `<meta http-equiv="refresh">` redirects.
     pub meta_refresh_urls: Vec<String>,
-    /// Total `<form>` count.
+    /// Number of `<form>` elements.
     pub forms: u16,
-    /// Total `<input type="password">` count.
+    /// Number of password fields.
     pub password_inputs: u16,
-    /// Total `<script>`, `<iframe>`, `<object>`, or `<embed>` elements.
-    pub scripts_or_iframes: u16,
-    /// Total `<meta http-equiv="refresh">` elements.
+    /// Number of `<meta http-equiv="refresh">` elements.
     pub meta_refreshes: u16,
-    /// Total `<img>` tags.
-    pub images: u16,
-    /// Total remote HTTP(S) `<img>` tags.
-    pub remote_images: u16,
-    /// Total 0x0 or 1x1 tracking pixels.
-    pub tracking_pixels: u16,
-    /// Passages of readable text hidden via `hidden`, `display:none`, `visibility:hidden`, `opacity:0`,
-    /// zero font/line-height, or white-on-white CSS.
+    /// Number of removed passages of readable text that the sender had hidden (`display:none`).
     pub hidden_elements: u16,
-    /// Bytes of readable text in those passages.
+    /// Bytes of readable text in them.
     pub hidden_text_bytes: usize,
-    /// Total HTML comment blocks (`<!-- ... -->`).
-    pub comments: u16,
 }
 
-/// How much of a document one scan takes in.
-struct Limits {
-    bytes: usize,
-    tags: usize,
-    anchors: usize,
-    label_bytes: usize,
-}
-
-/// An open element and what its styling does to the text inside.
-struct OpenElement {
-    tag: String,
-    look: Look,
-    /// Position of the element at which the hidden passage around this one begins.
-    hidden_since: Option<usize>,
-    /// Whether the hidden passage that begins here was already counted.
+/// A removed subtree.
+struct Removed {
+    tag: &'static str,
+    depth: usize,
+    /// The sender hid it, rather than the sanitizer refusing its kind.
+    hidden: bool,
+    /// Readable text was already found in it.
     counted: bool,
 }
 
-/// The styling that can hide text. An element takes it over from the one around it.
-#[derive(Clone, Copy, Default)]
-struct Look {
-    /// Not displayed at all. Nothing inside can undo it.
-    removed: bool,
-    /// Too small to see. Templates do this to a wrapper to drop the gaps between its columns, and
-    /// give the text inside its own size.
-    tiny: bool,
-    /// In lines without height.
-    flat: bool,
-    /// In the color of the background.
-    faded: bool,
+/// The sanitized copy while it is written.
+#[derive(Default)]
+struct Page {
+    html: String,
+    facts: HtmlFacts,
+    open_tags: Vec<&'static str>,
+    link: Option<HtmlAnchor>,
 }
 
-/// Scan raw unsanitized HTML in linear `O(n)` time without regex backtracking.
-pub fn scan_html(raw_html: &str) -> HtmlFacts {
-    scan(
-        raw_html,
-        &Limits {
-            bytes: MAX_HTML_BYTES,
-            tags: MAX_HTML_TAGS,
-            anchors: MAX_ANCHORS,
-            label_bytes: 512,
-        },
-    )
-}
+impl Page {
+    /// Write character data as it came.
+    fn write_text(&mut self, raw: &str) {
+        self.html.push_str(raw);
+        self.show(&decode_html_entities(raw));
+    }
 
-/// Scan the sanitized copy of a message, which is what its reader shows. It is read to the end, since a
-/// link placed after any limit would still be there to click.
-pub fn scan_shown_html(shown_html: &str) -> HtmlFacts {
-    scan(
-        shown_html,
-        &Limits {
-            bytes: usize::MAX,
-            tags: usize::MAX,
-            anchors: usize::MAX,
-            label_bytes: usize::MAX,
-        },
-    )
-}
+    fn show(&mut self, text: &str) {
+        self.facts.visible_text.push_str(text);
+        if let Some(link) = &mut self.link {
+            link.label.push_str(text);
+        }
+    }
 
-fn scan(html: &str, limits: &Limits) -> HtmlFacts {
-    let slice = truncate_utf8(html, limits.bytes);
-    let bytes = slice.as_bytes();
-    let mut facts = HtmlFacts {
-        visible_text: String::with_capacity(slice.len().min(16_384)),
-        ..HtmlFacts::default()
-    };
+    fn show_image(&mut self, description: &str) {
+        if !description.is_empty() {
+            self.show(" ");
+            self.show(description);
+            self.show(" ");
+        }
+    }
 
-    let mut i = 0usize;
-    let mut tags = 0usize;
-    let mut skip_until_close: Option<&'static str> = None;
-    let mut in_head = false;
-    let mut active_anchor_href: Option<String> = None;
-    let mut active_anchor_label = String::new();
-    let mut open: Vec<OpenElement> = Vec::new();
+    /// Keep the words of neighbouring blocks and cells apart.
+    fn separate(&mut self, tag: &str) {
+        if BLOCK_TAGS.contains(&tag) {
+            self.show("\n");
+        } else if matches!(tag, "td" | "th") {
+            self.show(" ");
+        }
+    }
 
-    while i < bytes.len() {
-        // 1. If currently skipping `<script>`, `<style>`, `<title>`, or `<template>`. A `<!--` inside
-        // these is ordinary text and does not hide the closing tag.
-        if let Some(closing_tag) = skip_until_close {
-            if bytes[i] == b'<'
-                && i + 2 < bytes.len()
-                && bytes[i + 1] == b'/'
-                && matches_tag_name(&bytes[i + 2..], closing_tag.as_bytes())
-            {
-                if let Some(gt) = bytes[i..].iter().position(|&b| b == b'>') {
-                    i += gt + 1;
-                } else {
-                    break;
+    fn close(&mut self, down_to: usize) {
+        while self.open_tags.len() > down_to {
+            if let Some(tag) = self.open_tags.pop() {
+                self.html.push_str("</");
+                self.html.push_str(tag);
+                self.html.push('>');
+                self.separate(tag);
+                if tag == "a" {
+                    self.end_link();
                 }
-                skip_until_close = None;
+            }
+        }
+    }
+
+    fn end_link(&mut self) {
+        if let Some(mut link) = self.link.take() {
+            link.label = collapse_whitespace(&link.label);
+            self.facts.anchors.push(link);
+        }
+    }
+}
+
+impl HtmlFacts {
+    /// Note what a tag would do in a browser that ran the original.
+    fn note_active_tag(&mut self, tag: &str, attrs: &str) {
+        let attr = |name: &str| {
+            parse_attrs(attrs)
+                .into_iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.trim().to_owned())
+        };
+        match tag {
+            "form" => {
+                self.forms = self.forms.saturating_add(1);
+                self.form_actions
+                    .extend(attr("action").filter(|url| !url.is_empty()));
+            }
+            "input" if attr("type").is_some_and(|ty| ty.eq_ignore_ascii_case("password")) => {
+                self.password_inputs = self.password_inputs.saturating_add(1);
+            }
+            "meta" if attr("http-equiv").is_some_and(|on| on.eq_ignore_ascii_case("refresh")) => {
+                self.meta_refreshes = self.meta_refreshes.saturating_add(1);
+                self.meta_refresh_urls
+                    .extend(attr("content").and_then(|content| refresh_url(&content)));
+            }
+            _ => {}
+        }
+    }
+
+    /// Count text of a hidden passage. A preview line is often padded with invisible characters.
+    fn note_hidden_text(&mut self, raw: &str, passage: &mut Removed) {
+        let text: String = decode_html_entities(raw)
+            .chars()
+            .filter(|c| !is_invisible_char(*c))
+            .collect();
+        let readable = collapse_whitespace(&text).len();
+        self.hidden_text_bytes = self.hidden_text_bytes.saturating_add(readable);
+        if readable > 0 && !std::mem::replace(&mut passage.counted, true) {
+            self.hidden_elements = self.hidden_elements.saturating_add(1);
+        }
+    }
+}
+
+// Mailers often put a second copy of the subject and a truncated preview before the
+// body. Recognize explicit hiding before discarding CSS. Never copy sender styles or
+// treat aria-hidden (common on visible layout tables) as a visibility instruction.
+fn is_hidden(attrs: &[(String, String)]) -> bool {
+    attrs.iter().any(|(name, value)| {
+        if name != "style" {
+            return name == "hidden";
+        }
+        let mut zero_height = false;
+        let mut clipped = false;
+        for declaration in value.split(';') {
+            let Some((property, value)) = declaration.split_once(':') else {
                 continue;
+            };
+            let value = match value.split_once('!') {
+                Some((v, p)) if p.trim().eq_ignore_ascii_case("important") => v,
+                Some(_) => continue,
+                None => value,
+            };
+            match (
+                property.trim().to_ascii_lowercase().as_str(),
+                value.trim().to_ascii_lowercase().as_str(),
+            ) {
+                ("display", "none") | ("visibility", "hidden") => return true,
+                ("height" | "max-height", "0" | "0px" | "0em") => zero_height = true,
+                ("overflow" | "overflow-y", "hidden" | "clip") => clipped = true,
+                _ => {}
+            }
+        }
+        zero_height && clipped
+    })
+}
+
+/// Strictly sanitize an untrusted HTML mail body with an allowlist of tags and attributes.
+///
+/// - Drops `<script>`, `<style>`, `<iframe>`, `<object>`, `<noscript>`, `<svg>`, `<math>`, `<template>`,
+///   `<head>`, `<title>`, `<textarea>`, `<xmp>`, `<noembed>`, `<noframes>`, `<plaintext>` and their
+///   contents. Strips other tags outside the allowlist, such as `<form>`, `<input>`, `<button>`,
+///   `<embed>`, `<meta>`, `<link>` and `<base>`.
+/// - Strips all `on*` event handlers, `style`, `srcdoc`, and `javascript:`/`vbscript:`/`data:` URLs.
+/// - Balances open and closing tags and caps table spans, so that untrusted markup can neither break out
+///   of its container nor freeze layout.
+/// - Unless `allow_remote_images` returns true, leaves out `http:` and `https:` images and counts them in
+///   `blocked_remote_images`. They would tell the sender the reader's address and time of reading. It is
+///   asked at the first such image.
+/// - `embedded` gives the `data:` URL of a `cid:` image that the message carries itself. One it refuses
+///   leaves only its description, since no reader can load it.
+pub fn read_html(
+    raw_html: &str,
+    allow_remote_images: impl FnOnce() -> bool,
+    mut embedded: impl FnMut(&str) -> Option<String>,
+) -> MailHtml {
+    let allow_remote_images = std::cell::LazyCell::new(allow_remote_images);
+    let mut page = Page {
+        html: String::with_capacity(raw_html.len()),
+        ..Page::default()
+    };
+    let mut blocked_remote_images = 0usize;
+    let mut raw_text: Option<&'static str> = None;
+    let mut removed: Option<Removed> = None;
+
+    let bytes = raw_html.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if let Some(target) = raw_text {
+            // Scan strictly for a matching closing tag without
+            // honoring HTML comments or nested opening-tag strings inside scripts/styles.
+            let Some(rel_lt) = raw_html[i..].find('<') else {
+                break;
+            };
+            let lt = i + rel_lt;
+            let after_lt = &raw_html[lt + 1..];
+            if let Some(rest) = after_lt.strip_prefix('/') {
+                let rest = rest.trim_start_matches(|c: char| c.is_ascii_whitespace());
+                if rest.len() >= target.len()
+                    && rest.is_char_boundary(target.len())
+                    && rest[..target.len()].eq_ignore_ascii_case(target)
+                {
+                    let tail = &rest[target.len()..];
+                    if tail.is_empty()
+                        || tail
+                            .starts_with(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
+                    {
+                        if let Some(gt) = raw_html[lt + 1..].find('>') {
+                            i = lt + 1 + gt + 1;
+                            raw_text = None;
+                            continue;
+                        }
+                        break;
+                    }
+                }
+            }
+            i = lt + 1;
+            continue;
+        }
+
+        if bytes[i] != b'<' {
+            let start = i;
+            while i < bytes.len() && bytes[i] != b'<' {
+                i += 1;
+            }
+            match &mut removed {
+                None => page.write_text(&raw_html[start..i]),
+                Some(passage) if passage.hidden => {
+                    page.facts.note_hidden_text(&raw_html[start..i], passage);
+                }
+                Some(_) => {}
+            }
+            continue;
+        }
+
+        // Skip HTML comments <!-- ... -->
+        if raw_html[i..].starts_with("<!--") {
+            if let Some(end) = raw_html[i + 4..].find("-->") {
+                i += 4 + end + 3;
+            } else {
+                break;
+            }
+            continue;
+        }
+
+        if !bytes
+            .get(i + 1)
+            .is_some_and(|&b| b.is_ascii_alphabetic() || matches!(b, b'/' | b'!' | b'?'))
+        {
+            if removed.is_none() {
+                page.write_text("&lt;");
             }
             i += 1;
             continue;
         }
 
-        // 2. HTML comments `<!-- ... -->`
-        if bytes[i..].starts_with(b"<!--") {
-            facts.comments = facts.comments.saturating_add(1);
-            if let Some(rel_end) = find_subslice(&bytes[i + 4..], b"-->") {
-                i += 4 + rel_end + 3;
+        let Some(tag_end) = find_tag_end(bytes, i + 1) else {
+            // An unfinished tag consumes the tail. Never rescan it for each '<'.
+            if removed.is_none() {
+                page.write_text(&raw_html[i..].replace('<', "&lt;"));
+            }
+            break;
+        };
+        let tag_inner = raw_html[i + 1..tag_end].trim();
+        i = tag_end + 1;
+
+        if tag_inner.is_empty() || tag_inner.starts_with('!') || tag_inner.starts_with('?') {
+            continue;
+        }
+
+        let is_closing = tag_inner.starts_with('/');
+        let body_part = if is_closing {
+            tag_inner[1..].trim()
+        } else {
+            tag_inner.trim_end_matches('/').trim()
+        };
+        let mut parts = body_part.splitn(2, |c: char| c.is_ascii_whitespace() || c == '/');
+        let tag_name = parts.next().unwrap_or("").to_ascii_lowercase();
+        let attr_str = parts.next().unwrap_or("");
+
+        // In SVG/MathML foreign content, XML self-closing syntax applies to every element,
+        // including `<title/>`, `<style/>` and `<script/>`.
+        let in_foreign = removed
+            .as_ref()
+            .is_some_and(|passage| matches!(passage.tag, "svg" | "math"));
+        let foreign_self_closed =
+            tag_inner.ends_with('/') && (in_foreign || matches!(tag_name.as_str(), "svg" | "math"));
+
+        if !is_closing
+            && !foreign_self_closed
+            && let Some(&tag) = DROP_RAW_TEXT.iter().find(|&&t| t == tag_name)
+        {
+            raw_text = Some(tag);
+            continue;
+        }
+        if !is_closing {
+            page.facts.note_active_tag(&tag_name, attr_str);
+        }
+        // A nested container can close before the outer hidden subtree ends.
+        if let Some(passage) = &mut removed {
+            // HTML5 closes an implicit `<head>` on `<body>`. A `<p>` holds only phrasing
+            // content, so another block or cell, or the end of an element around it, closes it.
+            let implied_end = match passage.tag {
+                "head" => !is_closing && tag_name == "body",
+                "p" => {
+                    ALLOWED_TAGS.contains(&tag_name.as_str())
+                        && !PHRASING_TAGS.contains(&tag_name.as_str())
+                        && (!is_closing
+                            || (tag_name != "p"
+                                && page.open_tags.iter().any(|&open| open == tag_name)))
+                }
+                _ => false,
+            };
+            if implied_end {
+                removed = None;
             } else {
-                break;
+                if tag_name == passage.tag && !foreign_self_closed {
+                    if is_closing {
+                        passage.depth -= 1;
+                        if passage.depth == 0 {
+                            removed = None;
+                        }
+                    } else {
+                        passage.depth += 1;
+                    }
+                }
+                continue;
+            }
+        }
+        if !is_closing
+            && !foreign_self_closed
+            && let Some(&tag) = DROP_CONTAINERS.iter().find(|&&t| t == tag_name)
+        {
+            removed = Some(Removed {
+                tag,
+                depth: 1,
+                hidden: false,
+                counted: false,
+            });
+            continue;
+        }
+
+        let Some(&allowed_tag) = ALLOWED_TAGS.iter().find(|&&t| t == tag_name) else {
+            continue;
+        };
+        let is_void = VOID_TAGS.contains(&allowed_tag);
+
+        if is_closing {
+            if !is_void && let Some(pos) = page.open_tags.iter().rposition(|&t| t == allowed_tag) {
+                page.close(pos);
             }
             continue;
         }
 
-        // 3. HTML tag `<...>`
-        if bytes[i] == b'<'
-            && i + 1 < bytes.len()
-            && (bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'/' || bytes[i + 1] == b'!')
-        {
-            let tag_end = find_tag_end(bytes, i + 1);
-            let inner = &slice[i + 1..tag_end];
-            i = if tag_end < bytes.len() {
-                tag_end + 1
-            } else {
-                bytes.len()
-            };
-
-            if inner.starts_with('!') || inner.starts_with('?') {
-                continue;
-            }
-            tags += 1;
-            if tags > limits.tags {
-                break;
-            }
-
-            let trimmed = inner.trim();
-            let is_closing = trimmed.starts_with('/');
-            let body = if is_closing {
-                trimmed[1..].trim_start()
-            } else {
-                trimmed
-            };
-            let name_len = body
-                .find(|c: char| c.is_ascii_whitespace() || c == '/')
-                .unwrap_or(body.len());
-            let tag_name = body[..name_len].to_ascii_lowercase();
-            let attrs_raw = &body[name_len..];
-
-            if is_block_break_tag(&tag_name) && !facts.visible_text.ends_with('\n') {
-                facts.visible_text.push('\n');
-            } else if matches!(tag_name.as_str(), "td" | "th") && !facts.visible_text.ends_with(' ')
-            {
-                facts.visible_text.push(' ');
-            }
-
-            if is_closing {
-                if tag_name == "head" {
-                    in_head = false;
-                    continue;
-                }
-                if tag_name == "a"
-                    && let Some(href) = active_anchor_href.take()
-                {
-                    if facts.anchors.len() < limits.anchors {
-                        facts.anchors.push(HtmlAnchor {
-                            href,
-                            label: collapse_whitespace(&active_anchor_label),
-                        });
-                    }
-                    active_anchor_label.clear();
-                }
-                if let Some(pos) = open.iter().rposition(|element| element.tag == tag_name) {
-                    open.truncate(pos);
-                }
-                continue;
-            }
-
-            // Opening or void tag inspection
-            match tag_name.as_str() {
-                "script" => {
-                    facts.scripts_or_iframes = facts.scripts_or_iframes.saturating_add(1);
-                    skip_until_close = Some("script");
-                    continue;
-                }
-                "style" => {
-                    skip_until_close = Some("style");
-                    continue;
-                }
-                "head" => {
-                    in_head = true;
-                    continue;
-                }
-                "body" => {
-                    in_head = false;
-                }
-                "title" => {
-                    skip_until_close = Some("title");
-                    continue;
-                }
-                "template" => {
-                    skip_until_close = Some("template");
-                    continue;
-                }
-                "iframe" | "object" | "embed" => {
-                    facts.scripts_or_iframes = facts.scripts_or_iframes.saturating_add(1);
-                }
-                _ => {}
-            }
-
-            close_implicit_open_elements(&tag_name, &mut open);
-            if is_hideable_container(&tag_name) && open.len() < MAX_OPEN_ELEMENTS {
-                let (outer, since) = open
-                    .last()
-                    .map(|element| (element.look, element.hidden_since))
-                    .unwrap_or_default();
-                let look = outer.inside(attrs_raw);
-                open.push(OpenElement {
-                    tag: tag_name.clone(),
-                    look,
-                    hidden_since: look.hides_text().then(|| since.unwrap_or(open.len())),
+        let attrs = parse_attrs(attr_str);
+        let attr = |name: &str| {
+            attrs
+                .iter()
+                .find(|(key, _)| key == name)
+                .map_or("", |(_, value)| value.trim())
+        };
+        if is_hidden(&attrs) {
+            if !is_void {
+                removed = Some(Removed {
+                    tag: allowed_tag,
+                    depth: 1,
+                    hidden: true,
                     counted: false,
                 });
             }
-
-            match tag_name.as_str() {
-                "a" | "area" => {
-                    // Flush any unclosed prior `<a>` before starting the new one.
-                    if let Some(prev_href) = active_anchor_href.take()
-                        && facts.anchors.len() < limits.anchors
-                    {
-                        facts.anchors.push(HtmlAnchor {
-                            href: prev_href,
-                            label: collapse_whitespace(&active_anchor_label),
-                        });
-                    }
-                    active_anchor_label.clear();
-
-                    if let Some(raw_href) = extract_attr(attrs_raw, "href") {
-                        let href = strip_controls(&decode_html_entities(raw_href));
-                        if !href.is_empty() {
-                            // An unquoted href often ends in '/'. HTML anchors are not void elements.
-                            if tag_name == "area" {
-                                let alt = extract_attr(attrs_raw, "alt")
-                                    .map(decode_html_entities)
-                                    .unwrap_or_default();
-                                if facts.anchors.len() < limits.anchors {
-                                    facts.anchors.push(HtmlAnchor { href, label: alt });
-                                }
-                            } else {
-                                active_anchor_href = Some(href);
-                            }
-                        }
-                    }
-                }
-                "img" => {
-                    facts.images = facts.images.saturating_add(1);
-                    if let Some(src) = extract_attr(attrs_raw, "src") {
-                        let decoded_src = strip_controls(&decode_html_entities(src));
-                        let trimmed_src = decoded_src.trim_start();
-                        if starts_ignore_case(trimmed_src, "http://")
-                            || starts_ignore_case(trimmed_src, "https://")
-                        {
-                            facts.remote_images = facts.remote_images.saturating_add(1);
-                        }
-                    }
-                    let w = extract_attr(attrs_raw, "width").unwrap_or_default();
-                    let h = extract_attr(attrs_raw, "height").unwrap_or_default();
-                    if is_pixel_dim(w) || is_pixel_dim(h) {
-                        facts.tracking_pixels = facts.tracking_pixels.saturating_add(1);
-                    }
-                    // Capture `<img alt="..." title="...">` inside visible `<a>...</a>` so image-spoofed URLs are caught.
-                    let hidden = open.last().is_some_and(|e| e.hidden_since.is_some());
-                    if !hidden
-                        && !in_head
-                        && active_anchor_href.is_some()
-                        && active_anchor_label.len() < limits.label_bytes
-                    {
-                        for attr_name in ["alt", "title"] {
-                            if let Some(val) = extract_attr(attrs_raw, attr_name) {
-                                let dec = decode_html_entities(val);
-                                if !dec.trim().is_empty() {
-                                    if !active_anchor_label.is_empty() {
-                                        active_anchor_label.push(' ');
-                                    }
-                                    push_bounded(
-                                        &mut active_anchor_label,
-                                        dec.trim(),
-                                        limits.label_bytes,
-                                    );
-                                }
-                            }
-                        }
-                    }
-                }
-                "form" => {
-                    facts.forms = facts.forms.saturating_add(1);
-                    if let Some(action) = extract_attr(attrs_raw, "action") {
-                        let dec = strip_controls(&decode_html_entities(action));
-                        if !dec.trim().is_empty() && facts.form_actions.len() < 32 {
-                            facts.form_actions.push(dec.trim().to_owned());
-                        }
-                    }
-                }
-                "input" => {
-                    if let Some(ty) = extract_attr(attrs_raw, "type")
-                        && decode_html_entities(ty)
-                            .trim()
-                            .eq_ignore_ascii_case("password")
-                    {
-                        facts.password_inputs = facts.password_inputs.saturating_add(1);
-                    }
-                }
-                "meta" => {
-                    if let Some(equiv) = extract_attr(attrs_raw, "http-equiv")
-                        && decode_html_entities(equiv)
-                            .trim()
-                            .eq_ignore_ascii_case("refresh")
-                    {
-                        facts.meta_refreshes = facts.meta_refreshes.saturating_add(1);
-                        if let Some(content) = extract_attr(attrs_raw, "content") {
-                            let dec = strip_controls(&decode_html_entities(content));
-                            if let Some(url) = extract_meta_refresh_url(&dec)
-                                && facts.meta_refresh_urls.len() < 16
-                            {
-                                facts.meta_refresh_urls.push(url);
-                            }
-                        }
-                    }
-                }
-                _ => {}
+            continue;
+        }
+        if allowed_tag == "img" {
+            let (src, alt) = (attr("src"), attr("alt"));
+            let is_remote =
+                starts_ignore_case(src, "http://") || starts_ignore_case(src, "https://");
+            if is_remote && !*allow_remote_images {
+                blocked_remote_images += 1;
+                page.html
+                    .push_str("<span class=\"dmsg-blocked-img\" data-blocked-src=\"1\">");
+                page.html.push_str(&escape_html(alt));
+                page.html.push_str("</span>");
+                page.show_image(alt);
+                continue;
             }
+            let src = if starts_ignore_case(src, "cid:") {
+                match embedded(&src[4..]) {
+                    Some(url) => url,
+                    None => {
+                        page.html.push_str(&escape_html(alt));
+                        page.show_image(alt);
+                        continue;
+                    }
+                }
+            } else if is_remote {
+                escape_html(src)
+            } else {
+                // Drop data:, javascript:, file:, etc.
+                continue;
+            };
+            page.html.push_str("<img src=\"");
+            page.html.push_str(&src);
+            page.html.push('"');
+            if !alt.is_empty() {
+                page.html.push_str(" alt=\"");
+                page.html.push_str(&escape_html(alt));
+                page.html.push('"');
+            }
+            page.html
+                .push_str(" loading=\"lazy\" referrerpolicy=\"no-referrer\">");
+            page.show_image(alt);
             continue;
         }
 
-        // 4. Text segment up to next `<`
-        let next_lt = bytes[i + 1..]
-            .iter()
-            .position(|&b| b == b'<')
-            .map_or(bytes.len(), |p| i + 1 + p);
-        let raw_text = &slice[i..next_lt];
-        i = next_lt;
-
-        if in_head {
+        if !is_void && page.open_tags.len() >= MAX_TAG_DEPTH {
             continue;
         }
-        let decoded = decode_html_entities(raw_text);
-        if let Some(since) = open.last().and_then(|element| element.hidden_since) {
-            let readable: String = decoded.chars().filter(|c| !is_invisible_char(*c)).collect();
-            let readable = collapse_whitespace(&readable);
-            facts.hidden_text_bytes = facts.hidden_text_bytes.saturating_add(readable.len());
-            if !readable.is_empty() && !std::mem::replace(&mut open[since].counted, true) {
-                facts.hidden_elements = facts.hidden_elements.saturating_add(1);
+        page.separate(allowed_tag);
+
+        if allowed_tag == "a" {
+            // A browser ends an open link where the next one begins.
+            page.end_link();
+            page.html.push_str("<a");
+            let href = attr("href");
+            if is_safe_link_url(href) {
+                page.html.push_str(" href=\"");
+                page.html.push_str(&escape_html(href));
+                page.html
+                    .push_str("\" rel=\"noopener noreferrer\" target=\"_blank\"");
+                page.link = Some(HtmlAnchor {
+                    href: href.to_owned(),
+                    label: String::new(),
+                });
             }
-        } else {
-            facts.visible_text.push_str(&decoded);
-            if active_anchor_href.is_some() && active_anchor_label.len() < limits.label_bytes {
-                push_bounded(&mut active_anchor_label, &decoded, limits.label_bytes);
-            }
+            page.html.push('>');
+            page.open_tags.push("a");
+            continue;
+        }
+
+        // Layout tables are spacing wrappers, even when they have many rows/columns.
+        page.html.push('<');
+        page.html.push_str(allowed_tag);
+        let role = attr("role");
+        if allowed_tag == "table"
+            && (role.eq_ignore_ascii_case("presentation") || role.eq_ignore_ascii_case("none"))
+        {
+            page.html.push_str(" role=\"presentation\"");
+        }
+        for (name, value) in &attrs {
+            let value = match name.as_str() {
+                "colspan" | "rowspan" => match value.parse::<u16>() {
+                    Ok(span) if (1..=MAX_TABLE_SPAN).contains(&span) => span.to_string(),
+                    _ => continue,
+                },
+                "start" if allowed_tag == "ol" => match value.parse::<u32>() {
+                    Ok(start) => start.to_string(),
+                    Err(_) => continue,
+                },
+                "title" => escape_html(value),
+                _ => continue,
+            };
+            page.html.push(' ');
+            page.html.push_str(name);
+            page.html.push_str("=\"");
+            page.html.push_str(&value);
+            page.html.push('"');
+        }
+        page.html.push('>');
+        if !is_void {
+            page.open_tags.push(allowed_tag);
         }
     }
 
-    // Flush trailing unclosed `<a href>` if attacker omitted `</a>`.
-    if let Some(href) = active_anchor_href.take()
-        && facts.anchors.len() < limits.anchors
-    {
-        facts.anchors.push(HtmlAnchor {
-            href,
-            label: collapse_whitespace(&active_anchor_label),
-        });
+    page.close(0);
+    page.facts.visible_text = collapse_lines(&page.facts.visible_text);
+    MailHtml {
+        html: page.html,
+        blocked_remote_images,
+        facts: page.facts,
     }
-
-    facts.visible_text = collapse_lines(&facts.visible_text);
-    facts
 }
+
+/// The `>` that ends a tag. A quoted value may hold any other.
+fn find_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut quote: Option<u8> = None;
+    bytes[start..]
+        .iter()
+        .position(|&b| {
+            match quote {
+                Some(q) if b == q => quote = None,
+                Some(_) => {}
+                None if b == b'"' || b == b'\'' => quote = Some(b),
+                None => return b == b'>',
+            }
+            false
+        })
+        .map(|at| start + at)
+}
+
+/// The attributes of a tag, names in lowercase and values decoded.
+fn parse_attrs(input: &str) -> Vec<(String, String)> {
+    let bytes = input.as_bytes();
+    let until = |from: usize, stop: fn(u8) -> bool| {
+        bytes[from..]
+            .iter()
+            .position(|&b| stop(b))
+            .map_or(bytes.len(), |at| from + at)
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        i = until(i, |b| !b.is_ascii_whitespace());
+        let name_end = until(i, |b| b.is_ascii_whitespace() || matches!(b, b'=' | b'/'));
+        if name_end == i {
+            i += 1;
+            continue;
+        }
+        let name = input[i..name_end].to_ascii_lowercase();
+        i = until(name_end, |b| !b.is_ascii_whitespace());
+        let mut value = "";
+        if bytes.get(i) == Some(&b'=') {
+            i = until(i + 1, |b| !b.is_ascii_whitespace());
+            let (from, end) = match bytes.get(i) {
+                Some(b'"') => (i + 1, until(i + 1, |b| b == b'"')),
+                Some(b'\'') => (i + 1, until(i + 1, |b| b == b'\'')),
+                _ => (i, until(i, |b| b.is_ascii_whitespace())),
+            };
+            value = &input[from..end];
+            // Step over the closing quote or the space.
+            i = end + 1;
+        }
+        out.push((name, decode_html_entities(value)));
+    }
+    out
+}
+
+/// True for a web or mail address that a message may link to.
+pub fn is_safe_link_url(url: &str) -> bool {
+    !url.chars().any(char::is_control)
+        && ["https://", "http://", "mailto:"]
+            .iter()
+            .any(|scheme| starts_ignore_case(url, scheme))
+}
+
+fn refresh_url(content: &str) -> Option<String> {
+    let at = content.to_ascii_lowercase().find("url=")?;
+    let url = content[at + 4..].trim().trim_matches(['"', '\'']).trim();
+    (!url.is_empty()).then(|| url.to_owned())
+}
+
+/// Escape text for use between tags or in a quoted attribute.
+pub fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+/// Names of the characters in [`LATIN1`], in its order.
+const LATIN1_ENTITIES: &[&str] = &[
+    "iexcl", "cent", "pound", "curren", "yen", "brvbar", "sect", "uml", "copy", "ordf", "laquo",
+    "not", "shy", "reg", "macr", "deg", "plusmn", "sup2", "sup3", "acute", "micro", "para",
+    "middot", "cedil", "sup1", "ordm", "raquo", "frac14", "frac12", "frac34", "iquest", "Agrave",
+    "Aacute", "Acirc", "Atilde", "Auml", "Aring", "AElig", "Ccedil", "Egrave", "Eacute", "Ecirc",
+    "Euml", "Igrave", "Iacute", "Icirc", "Iuml", "ETH", "Ntilde", "Ograve", "Oacute", "Ocirc",
+    "Otilde", "Ouml", "times", "Oslash", "Ugrave", "Uacute", "Ucirc", "Uuml", "Yacute", "THORN",
+    "szlig", "agrave", "aacute", "acirc", "atilde", "auml", "aring", "aelig", "ccedil", "egrave",
+    "eacute", "ecirc", "euml", "igrave", "iacute", "icirc", "iuml", "eth", "ntilde", "ograve",
+    "oacute", "ocirc", "otilde", "ouml", "divide", "oslash", "ugrave", "uacute", "ucirc", "uuml",
+    "yacute", "thorn", "yuml",
+];
+
+/// Every character from U+00A1 to U+00FF. Each takes two bytes.
+const LATIN1: &str = "¡¢£¤¥¦§¨©ª«¬\u{AD}®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ";
 
 /// Decode named, decimal (`&#58;`), and hex (`&#x3a;`) HTML character references
 /// (including semicolon-omitted numeric references accepted by HTML5 parsers).
@@ -493,6 +774,9 @@ pub fn decode_html_entities(input: &str) -> String {
 }
 
 fn named_entity(name: &str) -> Option<&'static str> {
+    if let Some(at) = LATIN1_ENTITIES.iter().position(|&known| known == name) {
+        return LATIN1.get(2 * at..2 * at + 2);
+    }
     Some(match name {
         "amp" | "AMP" => "&",
         "lt" | "LT" => "<",
@@ -505,10 +789,6 @@ fn named_entity(name: &str) -> Option<&'static str> {
         "period" => ".",
         "commat" => "@",
         "euro" => "€",
-        "pound" => "£",
-        "yen" => "¥",
-        "copy" => "©",
-        "reg" => "®",
         "mdash" => "—",
         "ndash" => "–",
         "hellip" => "…",
@@ -520,7 +800,6 @@ fn named_entity(name: &str) -> Option<&'static str> {
         "zwnj" => "\u{200C}",
         "lrm" => "\u{200E}",
         "rlm" => "\u{200F}",
-        "shy" => "\u{00AD}",
         "ZeroWidthSpace" => "\u{200B}",
         "NoBreak" => "\u{2060}",
         "af" | "ApplyFunction" => "\u{2061}",
@@ -530,283 +809,9 @@ fn named_entity(name: &str) -> Option<&'static str> {
     })
 }
 
-/// The `>` that ends a tag, or the end of the input. A quoted value may hold any other.
-fn find_tag_end(bytes: &[u8], start: usize) -> usize {
-    let mut quote: u8 = 0;
-    for (idx, &b) in bytes.iter().enumerate().skip(start) {
-        if quote != 0 {
-            if b == quote {
-                quote = 0;
-            }
-        } else if b == b'"' || b == b'\'' {
-            quote = b;
-        } else if b == b'>' {
-            return idx;
-        }
-    }
-    bytes.len()
-}
-
-fn extract_attr<'a>(attrs: &'a str, target_name: &str) -> Option<&'a str> {
-    let bytes = attrs.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b'/') {
-            i += 1;
-        }
-        let name_start = i;
-        while i < bytes.len()
-            && !bytes[i].is_ascii_whitespace()
-            && bytes[i] != b'='
-            && bytes[i] != b'>'
-        {
-            i += 1;
-        }
-        if i == name_start {
-            i += 1;
-            continue;
-        }
-        let name = &attrs[name_start..i];
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        let value = if i < bytes.len() && bytes[i] == b'=' {
-            i += 1;
-            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            if i >= bytes.len() {
-                ""
-            } else if bytes[i] == b'"' || bytes[i] == b'\'' {
-                let q = bytes[i];
-                i += 1;
-                let v_start = i;
-                while i < bytes.len() && bytes[i] != q {
-                    i += 1;
-                }
-                let v = &attrs[v_start..i];
-                if i < bytes.len() {
-                    i += 1;
-                }
-                v
-            } else {
-                let v_start = i;
-                while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'>' {
-                    i += 1;
-                }
-                &attrs[v_start..i]
-            }
-        } else {
-            ""
-        };
-        if name.eq_ignore_ascii_case(target_name) {
-            return Some(value);
-        }
-    }
-    None
-}
-
-impl Look {
-    fn hides_text(self) -> bool {
-        self.removed || self.tiny || self.flat || self.faded
-    }
-
-    /// The look inside an element with these attributes, given the look around it.
-    fn inside(mut self, attrs: &str) -> Self {
-        self.removed |= extract_attr(attrs, "hidden").is_some();
-        if self.faded && extract_attr(attrs, "bgcolor").is_some() {
-            self.faded = false;
-        }
-        let Some(style) = extract_attr(attrs, "style") else {
-            return self;
-        };
-        let style: String = decode_html_entities(style)
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
-        let (mut ink, mut paper) = (None, None);
-        for declaration in style.split(';') {
-            let Some((property, value)) = declaration.split_once(':') else {
-                continue;
-            };
-            let value = value.trim_end_matches("!important");
-            match property {
-                "display" => self.removed |= value == "none",
-                "visibility" => self.removed |= value == "hidden",
-                "opacity" | "max-height" => self.removed |= is_css_zero(value),
-                "font-size" => self.tiny = is_css_zero_or_1px(value),
-                "line-height" => self.flat = is_css_zero(value),
-                "color" => ink = Some(value),
-                "background" | "background-color" => paper = Some(value),
-                _ => {}
-            }
-        }
-        if ink.is_some() || paper.is_some() {
-            self.faded = matches!(ink, Some("transparent" | "rgba(0,0,0,0)"))
-                || (ink.is_some() && ink.map(normalize_color) == paper.map(normalize_color));
-        }
-        self
-    }
-}
-
-fn is_css_zero(val: &str) -> bool {
-    matches!(
-        val,
-        "0" | "0.0" | "0px" | "0pt" | "0em" | "0rem" | "0%" | "0.0px"
-    )
-}
-
-fn is_css_zero_or_1px(val: &str) -> bool {
-    is_css_zero(val) || matches!(val, "1px" | "0.5px")
-}
-
-fn normalize_color(c: &str) -> &str {
-    match c {
-        "#fff" | "#ffffff" | "white" | "rgb(255,255,255)" => "white",
-        "#000" | "#000000" | "black" | "rgb(0,0,0)" => "black",
-        other => other,
-    }
-}
-
-fn extract_meta_refresh_url(content: &str) -> Option<String> {
-    let lower = content.to_ascii_lowercase();
-    let idx = lower.find("url=")?;
-    let url = content[idx + 4..].trim().trim_matches(['"', '\'']).trim();
-    (!url.is_empty()).then(|| url.to_owned())
-}
-
-fn is_pixel_dim(v: &str) -> bool {
-    matches!(
-        v.trim().to_ascii_lowercase().as_str(),
-        "0" | "1" | "0px" | "1px"
-    )
-}
-
-fn is_block_break_tag(tag: &str) -> bool {
-    matches!(
-        tag,
-        "p" | "div"
-            | "br"
-            | "tr"
-            | "li"
-            | "h1"
-            | "h2"
-            | "h3"
-            | "h4"
-            | "h5"
-            | "h6"
-            | "table"
-            | "blockquote"
-            | "ul"
-            | "ol"
-            | "hr"
-            | "section"
-            | "article"
-            | "header"
-            | "footer"
-    )
-}
-
-fn is_void_element(tag: &str) -> bool {
-    matches!(
-        tag,
-        "area"
-            | "base"
-            | "br"
-            | "col"
-            | "embed"
-            | "hr"
-            | "img"
-            | "input"
-            | "link"
-            | "meta"
-            | "param"
-            | "source"
-            | "track"
-            | "wbr"
-    )
-}
-
-fn is_hideable_container(tag: &str) -> bool {
-    !is_void_element(tag)
-        && !matches!(
-            tag,
-            "html" | "head" | "body" | "script" | "style" | "title" | "template"
-        )
-}
-
-fn close_implicit_open_elements(opening_tag: &str, open: &mut Vec<OpenElement>) {
-    // Opening any of these ends a paragraph, so none has an open one above it.
-    const BLOCKS: &[&str] = &[
-        "div",
-        "table",
-        "td",
-        "th",
-        "ul",
-        "ol",
-        "dl",
-        "blockquote",
-        "pre",
-        "section",
-        "article",
-        "header",
-        "footer",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-    ];
-    let (targets, scopes): (&[&str], &[&str]) = match opening_tag {
-        "li" => (&["li"], &["ul", "ol"]),
-        "td" | "th" => (&["td", "th"], &["tr", "table"]),
-        "tr" => (&["td", "th", "tr"], &["thead", "tbody", "tfoot", "table"]),
-        "dt" | "dd" => (&["dt", "dd"], &["dl"]),
-        tag if tag == "p" || BLOCKS.contains(&tag) => (&["p"], BLOCKS),
-        _ => return,
-    };
-
-    let end = open
-        .iter()
-        .rposition(|element| scopes.contains(&element.tag.as_str()))
-        .map_or(0, |scope| scope + 1);
-    if let Some(first) = open[end..]
-        .iter()
-        .position(|element| targets.contains(&element.tag.as_str()))
-    {
-        open.truncate(end + first);
-    }
-}
-
-fn matches_tag_name(bytes: &[u8], expected_lower: &[u8]) -> bool {
-    bytes.len() >= expected_lower.len()
-        && bytes[..expected_lower.len()].eq_ignore_ascii_case(expected_lower)
-        && bytes
-            .get(expected_lower.len())
-            .is_none_or(|b| b.is_ascii_whitespace() || *b == b'>' || *b == b'/')
-}
-
-fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|w| w == needle)
-}
-
 fn starts_ignore_case(s: &str, prefix: &str) -> bool {
-    s.len() >= prefix.len() && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
-}
-
-fn strip_controls(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control()).collect()
-}
-
-fn push_bounded(dst: &mut String, src: &str, max_bytes: usize) {
-    for ch in src.chars() {
-        if dst.len() + ch.len_utf8() > max_bytes {
-            break;
-        }
-        dst.push(ch);
-    }
+    s.get(..prefix.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
 }
 
 fn collapse_whitespace(s: &str) -> String {
@@ -814,26 +819,21 @@ fn collapse_whitespace(s: &str) -> String {
 }
 
 fn collapse_lines(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for line in s.lines() {
-        let collapsed = collapse_whitespace(line);
-        if !collapsed.is_empty() {
-            if !out.is_empty() {
-                out.push('\n');
-            }
-            out.push_str(&collapsed);
-        }
-    }
-    out
+    let lines = s.lines().map(collapse_whitespace);
+    let lines: Vec<String> = lines.filter(|line| !line.is_empty()).collect();
+    lines.join("\n")
 }
 
-fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
-    if s.len() <= max_bytes {
-        return s;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn latin1_entities_have_their_characters() {
+        assert_eq!(LATIN1.len(), 2 * LATIN1_ENTITIES.len());
+        assert_eq!(
+            decode_html_entities("&iexcl;Caf&eacute; &Uuml;ber &yuml;&copy; &nosuch; 1&2;"),
+            "¡Café Über ÿ© &nosuch; 1&2;"
+        );
     }
-    let mut end = max_bytes;
-    while end > 0 && !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    &s[..end]
 }

@@ -32,8 +32,8 @@ pub(crate) use guard::MAIL_GUARD_STAGED;
 pub use guard::{MAIL_GUARD_KIND, mail_guard_object};
 pub use lanes::{MailPass, run_mail};
 pub use mime::{
-    EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
-    parse_from_header, parse_mime_email, render_email_markdown, sanitize_email_html,
+    EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, detect_spoof_warnings,
+    parse_from_header, parse_mime_email, render_email_markdown,
 };
 pub use operations::{
     EmailBatchFailure, EmailBatchReport, EmailBatchSkip, MAX_EMAIL_BATCH_ITEMS, decide_screener,
@@ -59,6 +59,7 @@ use crate::pqc::{
     xwing_open_info, xwing_public, xwing_seal_info, xwing_validate_public,
 };
 use crate::search::HighlightSpan;
+use dmsg_mail_guard::html::read_html;
 use dmsg_protocol::email::inbound::{self, InboundContext, InboundKeys};
 use dmsg_protocol::email::{
     DomainRoutingManifestPayload, EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims,
@@ -1663,7 +1664,7 @@ impl Client {
                 } else {
                     &body.attachments[..]
                 };
-                let san = mime::sanitize_with_images(
+                let san = read_html(
                     raw_html,
                     || {
                         contact_allows = !allow_remote_images
@@ -4498,7 +4499,7 @@ mod tests {
         assert!(html.contains("<strong>v2.2</strong>"));
         assert!(html.contains("href=\"https://dmsg.net/docs?a=1&amp;b=2\""));
         assert!(!html.contains("<script>"));
-        assert_eq!(sanitize_email_html(html, false).html, html);
+        assert_eq!(read_html(html, || false, |_| None).html, html);
 
         // Outbound SMTP request receives both plain text and rendered HTML parts.
         let outbound = mime::outbound_request(

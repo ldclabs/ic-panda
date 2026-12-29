@@ -75,7 +75,7 @@ pub struct AttachmentMeta<'a> {
     pub is_cloud_link: bool,
 }
 
-/// Borrowed decrypted message fields evaluated before HTML sanitization strips raw tags.
+/// Borrowed fields of one decrypted message.
 #[derive(Clone, Copy, Debug)]
 pub struct GuardMessage<'a> {
     /// Subject header.
@@ -90,11 +90,8 @@ pub struct GuardMessage<'a> {
     pub rcpt_to: Option<&'a str>,
     /// Plain-text body.
     pub text: &'a str,
-    /// Raw HTML body prior to `sanitize_email_html` (`None` if plain-text only or body not cached).
+    /// HTML body as it came (`None` if plain-text only or body not cached).
     pub raw_html: Option<&'a str>,
-    /// The sanitized copy of `raw_html` that the reader shows. Its text and links are what the owner can
-    /// see and follow, whatever the raw markup claims to hide.
-    pub shown_html: Option<&'a str>,
     /// Whether the full body was present during this evaluation (`false` for header-only pass).
     pub body_present: bool,
     /// Attachment metadata list.
@@ -117,7 +114,6 @@ impl<'a> Default for GuardMessage<'a> {
             rcpt_to: None,
             text: "",
             raw_html: None,
-            shown_html: None,
             body_present: true,
             attachments: &[],
             has_list_headers: false,

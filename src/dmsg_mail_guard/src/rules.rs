@@ -74,29 +74,28 @@ pub struct LinkSummary {
     pub links_outside_sender: usize,
 }
 
-/// Collect and cross-check all hyperlinks in a message against the sender identity. `shown` is the copy
-/// the reader displays; `raw` adds what sanitizing removed. `own_address` is the reader's, or empty.
+/// Collect and cross-check all hyperlinks in a message against the sender identity. `own_address` is the
+/// reader's, or empty.
 pub fn summarize_links(
     sender: &ParsedSender,
     own_address: &str,
-    shown: Option<&HtmlFacts>,
-    raw: Option<&HtmlFacts>,
+    html: Option<&HtmlFacts>,
     text: &TextFacts,
 ) -> LinkSummary {
-    let views = [shown, raw];
-    let anchors = views.iter().flatten().flat_map(|html| &html.anchors);
+    let anchors = html.map_or(&[][..], |html| &html.anchors);
     let mut out = LinkSummary {
-        first_mismatch: anchors.clone().find_map(broken_claim),
+        first_mismatch: anchors.iter().find_map(broken_claim),
         ..LinkSummary::default()
     };
 
-    let submitted = raw
+    let submitted = html
         .into_iter()
         .flat_map(|html| html.form_actions.iter().chain(&html.meta_refresh_urls));
     let mut seen = HashSet::new();
     let mut domains = HashSet::new();
     let sender_look = DomainLook::new(&sender.registrable);
     for url in anchors
+        .iter()
         .map(|anchor| &anchor.href)
         .chain(submitted)
         .chain(&text.text_urls)

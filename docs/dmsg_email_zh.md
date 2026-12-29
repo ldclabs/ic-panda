@@ -349,7 +349,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 ### 7.3 纯 Rust HTML 白名单净化与防钓鱼检测
 
 - **纯 Rust RFC 5322 / MIME 处理（`src/dmsg_client/src/email/mime.rs`）**：使用 `mail-parser` 解析外部 MIME 邮件与附件。正文各段按顺序全部显示，附件之后的文字也会保留（对附件名剥离路径分隔符与控制字符并限长 180 字符），使用 `mail-builder` 构造外发 MIME（保证 `Bcc` 绝不泄露到 MIME 头）。`email/get` 在 `reply_to` 中给出回复对象：依次为 dMsg 发件人、`Reply-To` 头、可见发件人。SMTP 信封发件人常是退信邮箱，只作最后选择。
-- **零 C 依赖 HTML 严格白名单净化（`sanitize_email_html`）与语义富文本渲染（`render_email_markdown`）**：
+- **零 C 依赖 HTML 严格白名单净化（`dmsg_mail_guard::html::read_html`）与语义富文本渲染（`render_email_markdown`）**：
   - 写作端默认纯文本，可按封显式切换语义 Markdown 富文本（`ComposeEmailInput.body_format = "markdown"`）；纯 Rust 核心通过 `render_email_markdown` 将 Markdown 转换为严格落入上述 HTML 白名单的语义 HTML（无 `<style>`、无内联样式、无原始 HTML 注入、无自动远端图片），同时保留纯文本原文以生成 `multipart/alternative` 与 `dmsg-email/1` / `PQMail/1` 双体；
   - 彻底丢弃 `<script>`、`<style>`、`<iframe>`、`<object>`、`<embed>`、`<noscript>`、`<svg>`、`<math>`、`<template>`、`<head>` 及其内部内容；
   - 过滤用 `hidden`、内联 `display:none`、`visibility:hidden` 或零高度加裁剪显式隐藏的预览内容。表格的 `role="none"` 和 `role="presentation"` 统一保留为 `role="presentation"`，供阅读器区分排版和数据表格。其余结构属性包括 `colspan`、`rowspan`、`ol` 的数字 `start` 和 `title`。剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI。唯一例外是邮件自带的图片（`cid:`）：核心在净化之后以 `data:` 图片插入，同时仍列为附件。阅读器的内容策略允许 `data:` 图片，仍拦截远程图片；
@@ -359,7 +359,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 - iOS 和 Android 在阅读页直接展示净化后的排版，并保留全屏阅读入口。两端的网页视图禁用 JavaScript，共用随应用打包的样式来区分排版表格、数据表和链接。点击网页链接后，先展示实际域名和网址供确认。仅在用户允许本封邮件加载图片，或核心确认符合已保存的联系人规则时，才允许加载远程 HTTPS 图片。
 - **头部伪造与 PQMail 完整性预警（`detect_spoof_warnings` 与 `open_pqmail_mime_message`）**：自动检测国际化域名 Punycode 仿冒（`PunycodeDomain`，`xn--`）、显示名内嵌与真实地址不一致的邮箱（`DisplayNameMismatch`）、`DMARC` 校验失败（`DmarcFailed`）、外层 SMTP `From` 与已签名 `PQMailManifest.from` 不一致（`OuterFromMismatch`），以及被中间收件人重加密转发的隐蔽转发迹象（`ResealedForwardDetected`）。
 - **零网络客户端侧反钓鱼、BEC 仿冒检测与加密 CRDT 垃圾邮件学习（`src/dmsg_mail_guard`）**：
-  - **纯 Rust、零 C 依赖、零正则回溯、零外联**：以阅读器实际显示的净化后正文为准检查文字和链接，样式无法让它们避开检查。另外线性扫描原始 HTML，补充净化时去掉的内容：口令表单、`<meta refresh>` 跳转和隐藏文字。网址按浏览器的方式解析（百分号编码、IDNA、IP 短格式）。经 Safe Links 等邮件系统改写的链接，按其中携带的原网址判断；
+  - **纯 Rust、零 C 依赖、零正则回溯、零外联**：以阅读器实际显示的净化后正文为准检查文字和链接，样式无法让它们避开检查。净化器写出正文时同步记下这些文字和链接，不存在可以被骗过的第二套解析器；它也记下自己去掉的内容：口令表单、`<meta refresh>` 跳转和隐藏文字。网址按浏览器的方式解析（百分号编码、IDNA、IP 短格式）。经 Safe Links 等邮件系统改写的链接，按其中携带的原网址判断；
   - **确定性结构化风险引擎 + 域名自洽免误伤**：对锚文本域名欺骗（`LinkTextMismatch`）、基于加密联系人与 `Sent` 历史建立的商业邮件诈骗（BEC）UTS-39 骨架/编辑距离形近域仿冒（`LookalikeCorrespondentDomain`）、高频品牌与系统保留名仿冒（`BrandImpersonation`）、内联凭据采集表单（`HtmlPasswordForm`）、高危可执行/双扩展名附件以及隐私别名跨域名异常投递（`AliasUnexpectedDomain`）给出可解释的 `GuardReasonCode`，同时对 DMARC 通过且全链路链接均落入发件人自身注册域（含多段公共后缀表如 `co.uk`/`com.cn`/`co.jp`）的合法验证码、账单与电子发票豁免垃圾折叠。客户端还核对来信自称的身份：发件人用了联系人或往来对象的姓名，地址却不是对方的（`KnownNameOtherAddress`）；陌生人自称管理收件人的邮箱或域名（`PosesAsMailProvider`）；链接片段里带有收件人地址（`LinkCarriesReaderAddress`）。身份可疑的来信要求付款、礼品卡或更换收款账户时，再追加一条告警（`PaymentRequest`）。已保存联系人和往来对象的来信通过身份验证后，不再做仿冒判定，链接和附件仍照常检查；
   - **加密同步垃圾邮件学习记录**（`kind = "mail_guard"`，格式 `"dmsg-mail-guard/1"`）。学习状态上限为 64 KiB，保存加盐特征哈希及计数。最近 256 条反馈按邮件记录特征贡献，正文缓存清理后仍可撤销。同步时按邮件合并近期反馈，较早的计数逐项取最大值。筛查箱放行和拉黑都会参与学习。新的反馈先存入本机的加密副本，下一次同步时合并成一个版本上传。标记过的地址或公司域名对后续来信立即生效，公共邮箱的域名不作为依据。只凭内容折叠陌生来信，需要至少五条垃圾和五条正常反馈。放行保留钓鱼告警，只有用户明确标记“非垃圾邮件”才解除告警。折叠疑似垃圾邮件不会删除邮件或改写已保存的 DMARC 结果。
   - **界面与 `PQMail-AI/1` Agent MCP 安全门禁**：当触发伪造或钓鱼告警时，三端界面停止仅展示外部发件人显示名、强制阻断联系人远程图片自动加载；`dmsg_pqmail_structured_parts` 与 `dmsg_pqmail_attachment_read` 对仍处 `screener` 或触发 `High` 钓鱼风险（未经用户显式标记 `not_spam`）的邮件直接拒绝披露（`FORBIDDEN`），且仅向已授权 Agent 暴露不含自然语言正文的脱敏枚举信号。

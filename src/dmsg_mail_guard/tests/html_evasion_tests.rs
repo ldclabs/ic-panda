@@ -1,12 +1,16 @@
 use dmsg_mail_guard::{
     EmptyOracle, GuardMessage, GuardReasonCode, MailGuard, RiskLevel,
-    html::{decode_html_entities, scan_html},
+    html::{HtmlFacts, decode_html_entities, read_html},
     links::{
         is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld, parse_url,
         registrable_domain,
     },
     text::analyze_text,
 };
+
+fn facts_of(html: &str) -> HtmlFacts {
+    read_html(html, || true, |_| None).facts
+}
 
 #[test]
 fn line_two_signature_separator_does_not_truncate_phishing_body() {
@@ -167,18 +171,17 @@ fn literal_hosts_are_recognized_in_html_plain_text_and_compact_markdown() {
 #[test]
 fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
     let html = r#"<a href=https://other.example/ title="no hidden files">studio.org</a>"#;
-    let facts = scan_html(html);
+    let facts = facts_of(html);
     assert_eq!(facts.anchors[0].label, "studio.org");
 
-    // A hidden unquoted anchor ending in `/` must still enter `hidden_depth` so its inner text
-    // is neither treated as visible body text nor flagged as a visible anchor label mismatch.
+    // Nobody can see or follow a hidden link.
     let hidden_unquoted = concat!(
         r#"<a hidden href=https://track.vendor.org/>https://other.example/decoy</a>"#,
         r#"<table style="display:none"><tr><td>table hidden stuffing words here</td></tr></table>"#,
         r#"<p style="display:none">implicitly closed hidden paragraph<p>Visible warning http://198.51.100.7/login"#,
     );
-    let hidden_facts = scan_html(hidden_unquoted);
-    assert_eq!(hidden_facts.anchors[0].label, "");
+    let hidden_facts = facts_of(hidden_unquoted);
+    assert!(hidden_facts.anchors.is_empty());
     assert!(!hidden_facts.visible_text.contains("other.example/decoy"));
     assert!(!hidden_facts.visible_text.contains("table hidden stuffing"));
     assert!(
@@ -218,17 +221,20 @@ fn unquoted_link_with_trailing_slash_keeps_its_visible_label() {
 }
 
 #[test]
-fn white_on_white_and_zero_font_css_hiding_are_counted() {
+fn text_that_only_the_senders_styles_hide_is_on_screen() {
     let html = concat!(
-        r#"<div style="color: #fff; background-color: white">hidden padding words to fool statistical filters and stuff</div>"#,
-        r#"<span style="font-size:0px">more invisible text padding right here</span>"#,
-        r#"<p hidden>third hidden block with plenty of hidden characters inside</p>"#,
-        r#"<p>Verify your password at <a href="https://collect.example.org/login">portal</a></p>"#
+        r#"<div style="color: #fff; background-color: white">white on white</div>"#,
+        r#"<span style="font-size:0px">without a size</span>"#,
+        r#"<p hidden>removed as a whole</p>"#,
+        r#"<p>Open the <a href="https://portal.example.org/">portal</a></p>"#
     );
-    let facts = scan_html(html);
-    assert_eq!(facts.hidden_elements, 3);
-    assert!(facts.hidden_text_bytes >= 80);
-    assert!(!facts.visible_text.contains("hidden padding words"));
+    let facts = facts_of(html);
+    assert_eq!(
+        facts.visible_text,
+        "white on white\nwithout a size\nOpen the portal"
+    );
+    assert_eq!(facts.hidden_elements, 1);
+    assert_eq!(facts.hidden_text_bytes, "removed as a whole".len());
 }
 
 #[test]
@@ -257,7 +263,7 @@ fn multi_tenant_cloud_suffixes_and_country_tlds_resolve_accurately() {
 fn meta_refresh_inside_head_is_detected_without_leaking_head_text() {
     let guard = MailGuard::new();
     let html = r#"<html><head><title>Redirect</title><meta http-equiv="refresh" content="0;url=http://192.0.2.7/steal"></head><body><p>Loading document...</p></body></html>"#;
-    let facts = scan_html(html);
+    let facts = facts_of(html);
     assert_eq!(facts.meta_refreshes, 1);
     assert_eq!(facts.meta_refresh_urls, vec!["http://192.0.2.7/steal"]);
     assert!(!facts.visible_text.contains("Redirect"));
@@ -298,7 +304,7 @@ fn nested_inner_closing_tags_and_hidden_anchor_stuffing_cannot_evade_scanner() {
         r#"<div style="display:none"><p>first</p><span>secret decoy stuffing words that must stay hidden</span></div>"#,
         r#"<p>Visible line</p>"#,
     );
-    let facts = scan_html(nested_hidden);
+    let facts = facts_of(nested_hidden);
     assert!(!facts.visible_text.contains("secret decoy stuffing"));
     assert!(facts.hidden_text_bytes >= 50);
 
@@ -336,7 +342,7 @@ fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hi
         r##"<tr><td bgcolor="#0070f3"><a href="https://app.newstartup.io/verify?t=1" style="color:#ffffff;font-size:16px">Verify your account now</a></td></tr>"##,
         r##"<tr><td bgcolor="#222222"><div style="color:white;font-size:0.875rem;line-height:1.4">© 2026 NewStartup Inc. All rights reserved. Need help? Visit https://app.newstartup.io/help</div></td></tr></table>"##,
     );
-    let facts = scan_html(html);
+    let facts = facts_of(html);
     assert_eq!(facts.hidden_elements, 0);
     assert_eq!(facts.hidden_text_bytes, 0);
     assert!(facts.visible_text.contains("Verify your account now"));
@@ -366,38 +372,34 @@ fn legitimate_colored_cta_buttons_and_fractional_rem_fonts_are_not_flagged_as_hi
 
 #[test]
 fn the_copy_the_reader_shows_is_judged_to_its_end() {
-    let mismatch = |raw: &str, shown: Option<&str>| {
-        MailGuard::new()
-            .evaluate(
-                &GuardMessage {
-                    from: "notice@mailer.org",
-                    raw_html: Some(raw),
-                    shown_html: shown,
-                    ..GuardMessage::default()
-                },
-                &EmptyOracle,
-                None,
-                None,
-            )
+    let mismatch = |html: &str| {
+        let msg = GuardMessage {
+            from: "notice@mailer.org",
+            raw_html: Some(html),
+            ..GuardMessage::default()
+        };
+        let reasons = MailGuard::new()
+            .evaluate(&msg, &EmptyOracle, None, None)
             .phishing
-            .reasons
+            .reasons;
+        reasons
             .iter()
             .any(|r| r.code == GuardReasonCode::LinkTextMismatch)
     };
 
     // The reader drops the styles, so the text they hide is on screen.
-    let raw = r#"<a href="https://evil.org/x"><i style="font-size:0">https://paypal.com</i></a>"#;
-    let shown = r#"<a href="https://evil.org/x"><i>https://paypal.com</i></a>"#;
-    assert!(!mismatch(raw, None));
-    assert!(mismatch(raw, Some(shown)));
+    assert!(mismatch(
+        r#"<a href="https://evil.org/x"><i style="font-size:0">https://paypal.com</i></a>"#
+    ));
 
     // Neither decoy links nor sheer length push a link out of sight.
     for lead in [
         r#"<a href="https://studio.org/a">more</a>"#.repeat(300),
         "<p>padding</p>".repeat(20_000),
     ] {
-        let html = format!(r#"{lead}<a href="https://evil.org/x">https://paypal.com</a>"#);
-        assert!(mismatch(&html, Some(&html)));
+        assert!(mismatch(&format!(
+            r#"{lead}<a href="https://evil.org/x">https://paypal.com</a>"#
+        )));
     }
 }
 
@@ -415,7 +417,7 @@ fn template_wrappers_and_preview_lines_are_not_hidden_text() {
         cell("Three new projects were created by your team."),
         cell(r#"<a href="https://twitter.com/startup">Follow us</a>"#),
     );
-    let facts = scan_html(&html);
+    let facts = facts_of(&html);
     assert_eq!(facts.hidden_elements, 1);
     assert_eq!(facts.hidden_text_bytes, "Your weekly digest".len());
     assert!(facts.visible_text.contains("Three new projects"));

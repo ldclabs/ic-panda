@@ -935,9 +935,6 @@ fn with_guard_message<R>(
         .and_then(|b| b.ai_attribution.as_ref())
         .is_some_and(|ai| ai.subject_kind != "human");
 
-    let raw_html = body.and_then(|b| b.html.as_deref());
-    let shown_html = raw_html.map(|html| sanitize_email_html(html, true).html);
-
     let msg = GuardMessage {
         subject: &s.subject,
         from: &s.from,
@@ -945,8 +942,7 @@ fn with_guard_message<R>(
         mail_from: s.mail_from.as_deref(),
         rcpt_to: s.rcpt_to.as_deref(),
         text: body.map_or(s.snippet.as_str(), |b| b.text.as_str()),
-        raw_html,
-        shown_html: shown_html.as_deref(),
+        raw_html: body.and_then(|b| b.html.as_deref()),
         body_present: body.is_some(),
         attachments: &attachments,
         has_list_headers: body.is_some_and(|b| b.has_list_headers),
@@ -1455,8 +1451,7 @@ mod tests {
         assert_eq!(read()["blocked_remote_images"], 1);
     }
 
-    /// The sanitizer and the guard read the same markup with different parsers, so whatever the first
-    /// leaves on screen has to reach the second.
+    /// Markup that other readers hide or take apart in another way.
     #[test]
     fn every_link_the_reader_shows_is_judged() {
         let dir = crate::testing::TempDir::new();
@@ -1489,7 +1484,7 @@ mod tests {
             r#"<a href="https://evil.org/x"><area>https://paypal.com</a>"#.into(),
             link.replace("paypal", "pay&ZeroWidthSpace;pal"),
         ] {
-            let shown = sanitize_email_html(&html, true).html;
+            let shown = read_html(&html, || true, |_| None).html;
             let start: String = html.chars().take(80).collect();
             assert!(
                 shown.contains("https://evil.org/x") && shown.contains("https://pay"),

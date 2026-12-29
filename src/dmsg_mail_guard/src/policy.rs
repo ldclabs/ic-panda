@@ -1,7 +1,7 @@
 //! Policy fusion engine combining Track 1 deterministic phishing rules, the Domain-Self-Consistent
 //! Transactional Guardrail, Correspondent trust, CRDT online learning, and optional `DMG1` priors.
 
-use crate::html::{HtmlFacts, scan_html, scan_shown_html};
+use crate::html::{HtmlFacts, read_html};
 use crate::links::{
     ParsedSender, is_builtin_dmarc_trusted, is_freemail_domain, is_high_abuse_gtld,
     normalize_email_address, parse_sender,
@@ -23,7 +23,7 @@ pub const NATIVE_DENSE_DIM: usize = 24;
 pub struct ExtractedMessage {
     /// Parsed RFC 5322 visible sender.
     pub sender: ParsedSender,
-    /// Optional raw HTML structural scan.
+    /// What the HTML body shows, and what sanitizing removed from it.
     pub html: Option<HtmlFacts>,
     /// Full-text NFKC scan and tokens.
     pub text: TextFacts,
@@ -34,27 +34,12 @@ pub struct ExtractedMessage {
 /// Run the single-pass anti-evasion extractors on `msg`.
 pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
     let sender = parse_sender(msg.from);
-    // Detect markup placed inside plain text when `raw_html` is omitted.
-    let inferred_html = match msg.raw_html {
-        Some(h) if !h.trim().is_empty() => Some(h),
-        _ if looks_like_inline_html(msg.text) => Some(msg.text),
-        _ => None,
-    };
-
-    let html = inferred_html.map(scan_html);
-    let shown = msg.shown_html.map(scan_shown_html);
-    // The reader drops the sender's styles, so its copy decides what is visible.
-    let visible = shown
-        .as_ref()
-        .or(html.as_ref())
-        .map_or("", |facts| facts.visible_text.as_str());
-    let visible_body = if visible.is_empty() {
-        std::borrow::Cow::Borrowed(msg.text)
-    } else if msg.text.trim().is_empty() || inferred_html == Some(msg.text) {
-        std::borrow::Cow::Borrowed(visible)
-    } else {
-        std::borrow::Cow::Owned(format!("{visible}\n{}", msg.text))
-    };
+    // An image that the reader blocks or cannot find still leaves its description on screen.
+    let html = msg
+        .raw_html
+        .map(|html| read_html(html, || true, |_| None).facts);
+    let visible = html.as_ref().map_or("", |facts| &facts.visible_text);
+    let visible_body = format!("{visible}\n{}", msg.text);
 
     let own_address = msg
         .rcpt_to
@@ -64,7 +49,7 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
     text.mixed_script_words = text
         .mixed_script_words
         .saturating_add(count_homograph_words(&normalize(&sender.display_name)));
-    let links = summarize_links(&sender, &own_address, shown.as_ref(), html.as_ref(), &text);
+    let links = summarize_links(&sender, &own_address, html.as_ref(), &text);
 
     ExtractedMessage {
         sender,
@@ -392,16 +377,4 @@ pub fn build_native_dense_features(
         h.map_or(f32::NAN, |x| f32::from(x.hidden_elements)),
         h.map_or(f32::NAN, |x| f32::from(x.password_inputs + x.forms)),
     ]
-}
-
-fn looks_like_inline_html(text: &str) -> bool {
-    let sample = &text[..text.floor_char_boundary(4096)];
-    let lower = sample.to_ascii_lowercase();
-    (lower.contains("<html")
-        || lower.contains("<body")
-        || lower.contains("<div")
-        || lower.contains("<table")
-        || lower.contains("<a ")
-        || lower.contains("<form"))
-        && (lower.contains("</") || lower.contains("<br"))
 }

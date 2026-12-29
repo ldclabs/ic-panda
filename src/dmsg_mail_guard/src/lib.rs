@@ -3,7 +3,7 @@
 //!
 //! Designed for Desktop, CLI, MCP, iOS, and Android via `dmsg_client`:
 //! - Zero network calls, zero async/filesystem coupling, zero C/C++ or heavy regex dependencies;
-//! - Evaluates raw unsanitized HTML and attachment metadata right after decryption;
+//! - Sanitizes mail HTML and judges the copy it writes, in one pass ([`html::read_html`]);
 //! - Separates deterministic safety warnings (`PhishingAssessment`) from personalized/statistical
 //!   spam classification (`SpamAssessment`);
 //! - Provides prose-free redaction (`GuardVerdict::redacted_for_agent`) honoring `PQMail-AI/1`
