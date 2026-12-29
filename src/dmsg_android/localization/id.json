@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Lampiran berisiko atau tersamar terdeteksi: %1$s.",
   "email_guard_alias_unexpected": "Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s.",
   "email_guard_known_name": "Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain.",
-  "email_guard_mail_provider": "Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s."
+  "email_guard_mail_provider": "Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s.",
+  "email_guard_disguised_word": "Beberapa huruf diganti dengan karakter yang mirip, seperti pada “%1$s”, untuk mengelabui filter spam."
 }

@@ -159,6 +159,15 @@ const MAILBOX_PHRASES: &[&str] = &[
     "メールボックス",
 ];
 
+/// Consonants that no English word begins with, so `0nly` and `0rder` lack an `o`, while `0min` and
+/// `0users` lack a space.
+const ONSETS_AFTER_O: &[&str] = &[
+    "bt", "cc", "ct", "ff", "ld", "nc", "nl", "pp", "pt", "rd", "rg",
+];
+
+/// What stands before a capital `I` in some names: `McIan`, `DiIulio`, `DeIuliis` and the Irish `tIarla`.
+const PREFIXES_BEFORE_I: &[&str] = &["De", "Di", "Mac", "Mc", "h", "n", "t"];
+
 /// Text facts, URLs, and unkeyed canonical tokens.
 #[derive(Clone, Debug, Default)]
 pub struct TextFacts {
@@ -166,6 +175,8 @@ pub struct TextFacts {
     pub text_urls: Vec<String>,
     /// Latin words with Cyrillic or Greek lookalikes among their letters.
     pub mixed_script_words: u16,
+    /// The first word with a letter swapped for its lookalike, such as `cIaim`, `0nly` or `1OO`.
+    pub disguised_word: Option<String>,
     /// Urgency phrase matches.
     pub urgency_hits: u16,
     /// Credential / seed-phrase / password lure matches.
@@ -195,6 +206,7 @@ pub fn analyze_text(subject: &str, body: &str, own_address: &str) -> TextFacts {
     let clean_body = normalize(body);
     facts.mixed_script_words =
         count_homograph_words(&clean_subj).saturating_add(count_homograph_words(&clean_body));
+    facts.disguised_word = disguised_word(&clean_subj).or_else(|| disguised_word(&clean_body));
     let norm_subj = clean_subj.to_lowercase();
     let norm_body = clean_body.to_lowercase();
 
@@ -498,6 +510,44 @@ fn is_homograph(word: &str) -> bool {
         previous = Some(ch);
     }
     false
+}
+
+/// The first word of `text` that swaps a letter for its lookalike to get past filters.
+pub(crate) fn disguised_word(text: &str) -> Option<String> {
+    text.split_whitespace()
+        .filter(|chunk| !chunk.contains("://") && !chunk.contains("www.") && !chunk.contains('@'))
+        .flat_map(|chunk| chunk.split(|c: char| !c.is_alphanumeric() || is_cjk_char(c)))
+        .find(|word| is_disguised(word))
+        .map(str::to_owned)
+}
+
+/// Code is full of names like `RemoteIp`, `groupId` and `newInstance`, but what begins with the capital
+/// `I` in them never goes on with a vowel. In `deIivery` and `OnIy` a vowel follows the missing `l`.
+fn is_disguised(word: &str) -> bool {
+    let bytes = word.as_bytes();
+    if !word.is_ascii() || !(3..=30).contains(&bytes.len()) {
+        return false;
+    }
+    if bytes[0].is_ascii_digit() {
+        let letters_o = bytes.iter().filter(|&&b| b == b'O').count();
+        return (letters_o >= 2 && bytes.iter().all(|&b| b.is_ascii_digit() || b == b'O'))
+            || (bytes[0] == b'0'
+                && ONSETS_AFTER_O.contains(&&word[1..3])
+                && bytes.len() >= 4
+                && bytes[1..].iter().all(u8::is_ascii_lowercase));
+    }
+    bytes.len() >= 4
+        && bytes[1..]
+            .iter()
+            .all(|&b| b.is_ascii_lowercase() || b == b'I')
+        && word.match_indices('I').any(|(at, _)| {
+            word[..at].ends_with(|c: char| c.is_ascii_lowercase())
+                && match bytes.get(at + 1) {
+                    Some(b'i' | b'y') => true,
+                    Some(b'a' | b'e' | b'u') => !PREFIXES_BEFORE_I.contains(&&word[..at]),
+                    _ => false,
+                }
+        })
 }
 
 pub(crate) fn is_cjk_char(ch: char) -> bool {

@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"删除线"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"未知域名 %2$s 向你的专用隐私别名 %1$s 发送了可疑邮件。"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"发件人声称为 %1$s，但实际来自无关域名 %2$s。"</string>
+    <string name="email_guard_disguised_word" formatted="true">"邮件把一些字母换成了形近字符，例如“%1$s”，以躲避垃圾邮件过滤。"</string>
     <string name="email_guard_known_name" formatted="true">"发件人使用了你认识的人的名字，但那个人的地址是 %1$s。请用其他方式向本人核实。"</string>
     <string name="email_guard_link_mismatch" formatted="true">"链接表面显示为 %1$s，实际指向 %2$s。"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"发件域名 %1$s 与你的往来联系人域名 %2$s 高度相似（疑似仿冒诈骗）。"</string>

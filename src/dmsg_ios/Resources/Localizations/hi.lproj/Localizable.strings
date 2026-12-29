@@ -1802,6 +1802,8 @@
 	<string>इस डिवाइस को आगे के अनुरोध मंज़ूर करने दें</string>
 	<key>Letters</key>
 	<string>पत्र</string>
+	<key>Letters are swapped for lookalikes, as in “%@”, to get past spam filters.</key>
+	<string>स्पैम फ़िल्टर से बचने के लिए कुछ अक्षरों को मिलते-जुलते अक्षरों से बदला गया है, जैसे “%@” में।</string>
 	<key>License Key</key>
 	<string>लाइसेंस कुंजी</string>
 	<key>Licensed To</key>

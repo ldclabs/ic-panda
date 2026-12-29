@@ -406,7 +406,7 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 11. Punycode links & mixed-script homographs.
+    // 11. Punycode links, mixed-script homographs & words with swapped letters.
     if let Some(puny_host) = &links.first_punycode_host {
         score += 35;
         reasons.push((
@@ -420,6 +420,10 @@ pub fn evaluate_phishing_rules(
             77,
             GuardReason::new(GuardReasonCode::MixedScriptHomograph, [] as [&str; 0]),
         ));
+    }
+    if !known_sender && let Some(word) = &text.disguised_word {
+        score += 35;
+        reasons.push((79, GuardReason::new(GuardReasonCode::DisguisedWord, [word])));
     }
 
     // 12. Free cloud host login page or URL shortener paired with credential/urgency lures.

@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"স্ট্রাইকথ্রু"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"অপ্রত্যাশিত ডোমেইন %2$s আপনার নির্দিষ্ট অ্যালিয়াস %1$s-এ মেইল পাঠিয়েছে।"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"প্রেরক অসম্পর্কিত ডোমেইন %2$s থেকে নিজেকে %1$s বলে দাবি করছে।"</string>
+    <string name="email_guard_disguised_word" formatted="true">"স্প্যাম ফিল্টার এড়াতে কিছু অক্ষরের বদলে দেখতে একই রকম অক্ষর বসানো হয়েছে, যেমন “%1$s”।"</string>
     <string name="email_guard_known_name" formatted="true">"এই প্রেরক আপনার পরিচিত একজনের নাম ব্যবহার করছে, যিনি %1$s থেকে লেখেন। অন্য উপায়ে তাঁর কাছ থেকে নিশ্চিত হোন।"</string>
     <string name="email_guard_link_mismatch" formatted="true">"একটি লিঙ্ক %1$s দেখায় কিন্তু প্রকৃতপক্ষে %2$s-এ নিয়ে যায়।"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"প্রেরকের ডোমেইন %1$s আপনার পরিচিত ডোমেইন %2$s-এর সাথে খুবই মিল (সম্ভাব্য ছদ্মবেশ)।"</string>

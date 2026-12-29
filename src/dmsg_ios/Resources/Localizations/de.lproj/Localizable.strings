@@ -1802,6 +1802,8 @@
 	<string>Diesem Gerät erlauben, künftige Anfragen zu genehmigen</string>
 	<key>Letters</key>
 	<string>Briefe</string>
+	<key>Letters are swapped for lookalikes, as in “%@”, to get past spam filters.</key>
+	<string>Buchstaben wurden durch ähnlich aussehende Zeichen ersetzt, etwa in „%@“, um Spamfilter zu umgehen.</string>
 	<key>License Key</key>
 	<string>Lizenzschlüssel</string>
 	<key>Licensed To</key>

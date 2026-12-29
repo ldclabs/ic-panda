@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Przekreślenie"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Nieoczekiwana domena %2$s wysłała wiadomość na Twój dedykowany alias %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Nadawca podaje się za %1$s z niepowiązanej domeny %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Litery zastąpiono podobnymi znakami, jak w „%1$s”, aby ominąć filtry spamu."</string>
     <string name="email_guard_known_name" formatted="true">"Nadawca używa nazwiska osoby, którą znasz i która pisze z adresu %1$s. Potwierdź to z nią w inny sposób."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Link wyświetla %1$s, ale w rzeczywistości prowadzi do %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Domena nadawcy %1$s łudząco przypomina domenę kontaktu %2$s (możliwe podszycie)."</string>

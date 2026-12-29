@@ -9,7 +9,7 @@ use crate::links::{
 use crate::online::{MailGuardStateV1, SketchFeatures, build_sketch_features};
 use crate::rules::{LinkSummary, evaluate_phishing_rules, summarize_links};
 use crate::skeleton::is_bait_domain;
-use crate::text::{TextFacts, analyze_text, count_homograph_words, normalize};
+use crate::text::{TextFacts, analyze_text, count_homograph_words, disguised_word, normalize};
 use crate::types::{
     CorrespondentOracle, ENGINE_REV, FeedbackLabel, GuardMessage, GuardReason, GuardReasonCode,
     GuardVerdict, MessageSource, PhishingAssessment, RiskLevel, SpamAssessment, VERDICT_VERSION,
@@ -42,9 +42,13 @@ pub fn extract_message(msg: &GuardMessage<'_>) -> ExtractedMessage {
         .and_then(normalize_email_address)
         .unwrap_or_default();
     let mut text = analyze_text(msg.subject, &visible_body, &own_address);
+    let sender_name = normalize(&sender.display_name);
     text.mixed_script_words = text
         .mixed_script_words
-        .saturating_add(count_homograph_words(&normalize(&sender.display_name)));
+        .saturating_add(count_homograph_words(&sender_name));
+    if text.disguised_word.is_none() {
+        text.disguised_word = disguised_word(&sender_name);
+    }
     let links = summarize_links(&sender, &own_address, html.as_ref(), &text);
 
     ExtractedMessage {
@@ -242,6 +246,20 @@ fn evaluate_spam_track(
     }
 
     let bps = online_score.map_or(0, |(b, _)| b);
+
+    // 7. Only a sender who expects to be filtered disguises words. The owner's own votes still count more.
+    if let Some(word) = &extracted.text.disguised_word
+        && online_score.is_none_or(|(bps, _)| bps >= 5_000)
+    {
+        return SpamAssessment {
+            level: RiskLevel::Medium,
+            probability_bps: bps.max(9_000),
+            flagged: true,
+            protected_known_or_transactional: false,
+            reasons: vec![GuardReason::new(GuardReasonCode::DisguisedWord, [word])],
+        };
+    }
+
     SpamAssessment {
         level: if bps >= 7_000 {
             RiskLevel::Low

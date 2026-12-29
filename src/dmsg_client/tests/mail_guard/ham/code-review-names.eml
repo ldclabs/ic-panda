@@ -1,0 +1,11 @@
+From: Priya Nair <priya@buildkiln.dev>
+To: bob@corp.org
+Subject: Re: [kiln] RemoteIp is read before TaskInfo is ready
+Date: Tue, 29 Dec 2026 09:05:00 +0000
+Message-ID: <code-review-names@buildkiln.dev>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+I moved the groupId check into newInstance, so nextInt never sees a missing userId.
+The LazyIterator test on the terraformIaC branch still needs a vmImage of 100 MB.
+https://git.buildkiln.dev/kiln/pull/88

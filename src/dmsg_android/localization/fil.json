@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "May nakitang mapanganib o nakatagong attachment: %1$s.",
   "email_guard_alias_unexpected": "Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s.",
   "email_guard_known_name": "Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan.",
-  "email_guard_mail_provider": "Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s."
+  "email_guard_mail_provider": "Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s.",
+  "email_guard_disguised_word": "Pinalitan ang ilang letra ng mga kahawig nito, gaya ng sa “%1$s”, para makalusot sa mga spam filter."
 }

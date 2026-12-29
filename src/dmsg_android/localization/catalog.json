@@ -11392,6 +11392,10 @@
     "en": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.",
     "ios": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay."
   },
+  "email_guard_disguised_word": {
+    "en": "Letters are swapped for lookalikes, as in “%1$s”, to get past spam filters.",
+    "zh-Hans": "邮件把一些字母换成了形近字符，例如“%1$s”，以躲避垃圾邮件过滤。"
+  },
   "email_guard_suspected_spam": {
     "en": "Suspected spam",
     "ios": "Suspected spam"

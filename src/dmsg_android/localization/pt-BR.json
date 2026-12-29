@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Anexo perigoso ou disfarçado detectado: %1$s.",
   "email_guard_alias_unexpected": "O domínio inesperado %2$s enviou e-mail para seu alias dedicado %1$s.",
   "email_guard_known_name": "O remetente usa o nome de alguém que você conhece e que escreve de %1$s. Confirme com essa pessoa por outro meio.",
-  "email_guard_mail_provider": "O remetente afirma administrar sua caixa de correio, mas escreve de %1$s."
+  "email_guard_mail_provider": "O remetente afirma administrar sua caixa de correio, mas escreve de %1$s.",
+  "email_guard_disguised_word": "Letras foram trocadas por caracteres parecidos, como em “%1$s”, para burlar os filtros de spam."
 }

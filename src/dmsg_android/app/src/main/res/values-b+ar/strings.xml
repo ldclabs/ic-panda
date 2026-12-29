@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"يتوسطه خط"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"استُبدلت أحرف بأخرى تشبهها، كما في «%1$s»، لتجاوز مرشّحات البريد المزعج."</string>
     <string name="email_guard_known_name" formatted="true">"يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى."</string>
     <string name="email_guard_link_mismatch" formatted="true">"يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل)."</string>

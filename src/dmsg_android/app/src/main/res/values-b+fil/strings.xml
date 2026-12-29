@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Strikethrough"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Nagpapanggap ang nagpadala bilang %1$s mula sa walang kaugnayang domain na %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Pinalitan ang ilang letra ng mga kahawig nito, gaya ng sa “%1$s”, para makalusot sa mga spam filter."</string>
     <string name="email_guard_known_name" formatted="true">"Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Ipinapakita ng link ang %1$s ngunit aktwal na pumupunta sa %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Ang domain ng nagpadala na %1$s ay kahawig ng domain ng iyong contact na %2$s (posibleng panggagaya)."</string>

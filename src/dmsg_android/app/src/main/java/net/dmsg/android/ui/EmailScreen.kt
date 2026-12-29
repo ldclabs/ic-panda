@@ -1052,6 +1052,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                                 "known_name_other_address" -> str(R.string.email_guard_known_name, p0)
                                 "poses_as_mail_provider" -> str(R.string.email_guard_mail_provider, p0)
                                 "payment_request" -> str(R.string.email_guard_payment)
+                                "disguised_word" -> str(R.string.email_guard_disguised_word, p0)
                                 else -> str(R.string.email_guard_phishing_banner)
                             }
                         )

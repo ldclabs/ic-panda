@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Risicovolle of vermomde bijlage gedetecteerd: %1$s.",
   "email_guard_alias_unexpected": "Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s.",
   "email_guard_known_name": "De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon.",
-  "email_guard_mail_provider": "De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s."
+  "email_guard_mail_provider": "De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s.",
+  "email_guard_disguised_word": "Letters zijn vervangen door tekens die erop lijken, zoals in “%1$s”, om spamfilters te omzeilen."
 }

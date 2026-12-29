@@ -3443,6 +3443,7 @@ const messages = {
     "emailGuardKnownName": "This sender uses the name of someone you know, who writes from {known}. Check with them another way.",
     "emailGuardMailProvider": "The sender claims to manage your mailbox, but writes from {domain}.",
     "emailGuardPayment": "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.",
+    "emailGuardDisguisedWord": "Letters are swapped for lookalikes, as in “{word}”, to get past spam filters.",
     "emailGuardSuspectedSpam": "Suspected spam",
     "emailGuardMarkSpam": "Mark as spam",
     "emailGuardNotSpam": "Not spam"

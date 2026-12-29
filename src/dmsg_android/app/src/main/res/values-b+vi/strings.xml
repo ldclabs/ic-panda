@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Gạch ngang"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Người gửi tự nhận là %1$s từ tên miền không liên quan %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Một số chữ cái được thay bằng ký tự trông giống, như trong “%1$s”, để vượt qua bộ lọc thư rác."</string>
     <string name="email_guard_known_name" formatted="true">"Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Liên kết hiển thị %1$s nhưng thực tế dẫn đến %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Tên miền người gửi %1$s rất giống tên miền liên hệ %2$s của bạn (nghi giả mạo)."</string>

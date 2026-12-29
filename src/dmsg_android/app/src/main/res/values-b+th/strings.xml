@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"ขีดฆ่า"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"โดเมนที่ไม่คาดคิด %2$s ส่งอีเมลมายังนามแฝงเฉพาะ %1$s ของคุณ"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"ผู้ส่งอ้างว่าเป็น %1$s จากโดเมนที่ไม่เกี่ยวข้อง %2$s"</string>
+    <string name="email_guard_disguised_word" formatted="true">"มีการสลับตัวอักษรเป็นตัวที่หน้าตาคล้ายกัน เช่น “%1$s” เพื่อหลบตัวกรองสแปม"</string>
     <string name="email_guard_known_name" formatted="true">"ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %1$s โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น"</string>
     <string name="email_guard_link_mismatch" formatted="true">"ลิงก์แสดงเป็น %1$s แต่ความจริงนำไปสู่ %2$s"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"โดเมนผู้ส่ง %1$s คล้ายกับโดเมนผู้ติดต่อ %2$s ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)"</string>

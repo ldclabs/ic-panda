@@ -1190,5 +1190,6 @@
   "email_guard_risky_attachment": "Riskanter oder getarnter Anhang erkannt: %1$s.",
   "email_guard_alias_unexpected": "Unerwartete Domain %2$s hat an Ihren dedizierten Alias %1$s gesendet.",
   "email_guard_known_name": "Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach.",
-  "email_guard_mail_provider": "Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s."
+  "email_guard_mail_provider": "Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s.",
+  "email_guard_disguised_word": "Buchstaben wurden durch ähnlich aussehende Zeichen ersetzt, etwa in „%1$s“, um Spamfilter zu umgehen."
 }

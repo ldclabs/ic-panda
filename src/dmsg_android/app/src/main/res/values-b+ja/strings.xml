@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"取り消し線"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"想定外のドメイン %2$s から専用エイリアス %1$s 宛てにメールが届きました。"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"送信者は %1$s を名乗っていますが、無関係なドメイン %2$s から送信されています。"</string>
+    <string name="email_guard_disguised_word" formatted="true">"迷惑メールフィルターを避けるため、「%1$s」のように文字が似た形の文字に置き換えられています。"</string>
     <string name="email_guard_known_name" formatted="true">"送信者はあなたの知人の名前を使っていますが、その人のアドレスは %1$s です。別の方法で本人に確認してください。"</string>
     <string name="email_guard_link_mismatch" formatted="true">"リンクの表示は %1$s ですが、実際の遷移先は %2$s です。"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"送信元ドメイン %1$s が連絡先ドメイン %2$s に酷似しています（なりすましの疑い）。"</string>

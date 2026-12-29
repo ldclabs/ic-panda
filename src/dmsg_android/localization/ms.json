@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Lampiran berisiko atau menyamar dikesan: %1$s.",
   "email_guard_alias_unexpected": "Domain tidak dijangka %2$s menghantar e-mel ke alias khusus anda %1$s.",
   "email_guard_known_name": "Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %1$s. Sahkan dengannya melalui cara lain.",
-  "email_guard_mail_provider": "Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s."
+  "email_guard_mail_provider": "Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s.",
+  "email_guard_disguised_word": "Beberapa huruf digantikan dengan aksara yang serupa, seperti dalam “%1$s”, untuk mengelak penapis spam."
 }

@@ -63,13 +63,20 @@ pub struct SampleVerdict {
 impl SampleVerdict {
     /// Join a verdict to its sample.
     pub fn new(file: String, label: SampleLabel, verdict: GuardVerdict) -> Self {
+        // One reason can lead to a warning and to the spam group.
+        let mut reasons = verdict.phishing.reasons;
+        for reason in verdict.spam.reasons {
+            if !reasons.contains(&reason) {
+                reasons.push(reason);
+            }
+        }
         Self {
             file,
             label,
             level: verdict.phishing.level,
             score: verdict.phishing.score,
             flagged: verdict.spam.flagged,
-            reasons: [verdict.phishing.reasons, verdict.spam.reasons].concat(),
+            reasons,
         }
     }
 

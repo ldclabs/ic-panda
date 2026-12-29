@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Coret"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Pengirim mengaku sebagai %1$s dari domain tidak terkait %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Beberapa huruf diganti dengan karakter yang mirip, seperti pada “%1$s”, untuk mengelabui filter spam."</string>
     <string name="email_guard_known_name" formatted="true">"Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Tautan menampilkan %1$s tetapi sebenarnya mengarah ke %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Domain pengirim %1$s sangat mirip dengan domain kontak Anda %2$s (kemungkinan penyamaran)."</string>

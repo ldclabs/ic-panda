@@ -1199,6 +1199,8 @@ private struct EmailDetailView: View {
             return String(format: NSLocalizedString("The sender claims to manage your mailbox, but writes from %@.", comment: ""), p0)
         case "payment_request":
             return String(localized: "The message asks for money, gift cards or new bank details. Confirm in person or by phone before you pay.")
+        case "disguised_word":
+            return String(format: NSLocalizedString("Letters are swapped for lookalikes, as in “%@”, to get past spam filters.", comment: ""), p0)
         default:
             return String(localized: "Suspicious links, forms, or attachments detected. Do not enter passwords or open untrusted files.")
         }

@@ -221,6 +221,8 @@ pub enum GuardReasonCode {
     HtmlHiddenDeception,
     /// Words mix Latin and Cyrillic/Greek scripts inside a single token (homograph evasion).
     MixedScriptHomograph,
+    /// A word swaps a letter for its lookalike within ASCII (`cIaim`, `0nly`, `1OO`) to get past filters.
+    DisguisedWord,
     /// Non-inline executable, script, shortcut, disk image, or macro-enabled attachment.
     RiskyExecutableAttachment,
     /// Attachment masks its true extension behind a double extension (e.g. `invoice.pdf.exe`).

@@ -903,3 +903,77 @@ fn a_link_that_carries_the_readers_address_in_its_fragment_is_a_phishing_kit() {
         assert!(!carries(url), "{url}");
     }
 }
+
+#[test]
+fn swapped_letters_are_told_from_code_names() {
+    let found = |text: &str| analyze_text(text, "", "").disguised_word;
+    for word in [
+        "cIaim",
+        "pIan",
+        "OnIy",
+        "deIivery",
+        "CompIimentary",
+        "SampIer",
+        "VaIued",
+        "compIeteIy",
+        "0nly",
+        "0ffer",
+        "1OO",
+        "5OO",
+        "9OO5",
+    ] {
+        assert_eq!(found(&format!("Today: {word}!")).as_deref(), Some(word));
+    }
+    assert_eq!(found("立即cIaim奖品").as_deref(), Some("cIaim"));
+    assert_eq!(found("Save $1OO.OO now").as_deref(), Some("1OO"));
+    for text in [
+        // Names in code.
+        "RemoteIp groupId busyIcon newInstance TaskInfo nextInt shouldIgnore vmImage LazyIterator checkIndex",
+        "terraformIaC azureIoT webUI GenAI TypeI isIEEE IIa VIIe",
+        // Names of people, companies and places.
+        "McIan MacIntosh McIlroy DiIulio DeIuliis LinkedIn tIarla hIarnród",
+        // Numbers, units and a missing space.
+        "0x1f 0b11 0min 0users 0replies 0days 0wned 10K 2O 100 0 OOO H2OO",
+        // Addresses.
+        "https://go.studio.org/cIaim?x=1OO www.studio.org/deIivery anna.deIi@studio.org",
+        "KızIlay énIa",
+    ] {
+        assert_eq!(found(text), None, "{text}");
+    }
+}
+
+#[test]
+fn a_stranger_who_disguises_words_is_folded_and_warned_about() {
+    let judge = |from: &str, subject: &str, oracle: &dyn CorrespondentOracle| {
+        let msg = GuardMessage {
+            from,
+            subject,
+            auth: proven(),
+            ..GuardMessage::default()
+        };
+        evaluate(&msg, oracle, None, None)
+    };
+    let from = "Rewards <news@rewards-club.net>";
+    let verdict = judge(from, "CIaim your cIaim today", &EmptyOracle);
+    assert_eq!(verdict.phishing.level, RiskLevel::Medium);
+    assert_eq!(verdict.phishing.reasons[0].params, ["cIaim"]);
+    assert!(verdict.spam.flagged);
+    assert_eq!(verdict.spam.reasons[0].code, GuardReasonCode::DisguisedWord);
+    let honest = judge(from, "Claim your reward today", &EmptyOracle);
+    assert_eq!(honest.phishing.level, RiskLevel::None);
+    assert!(!honest.spam.flagged);
+    assert!(
+        judge("VaIued Member <a@rewards-club.net>", "Hello", &EmptyOracle)
+            .spam
+            .flagged
+    );
+
+    // A friend may write as they like.
+    let friends = SampleContacts {
+        trusted: vec!["news@rewards-club.net".into()],
+        ..SampleContacts::default()
+    };
+    let verdict = judge(from, "0nly for you: cIaim it", &friends);
+    assert_eq!(verdict.phishing.level, RiskLevel::None);
+    assert!(!verdict.spam.flagged);
+}

@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Doorhalen"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Afzender beweert %1$s te zijn vanaf het niet-gerelateerde domein %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Letters zijn vervangen door tekens die erop lijken, zoals in “%1$s”, om spamfilters te omzeilen."</string>
     <string name="email_guard_known_name" formatted="true">"De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Een link toont %1$s maar verwijst daadwerkelijk naar %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Afzenderdomein %1$s lijkt sterk op uw contactdomein %2$s (mogelijke imitatie)."</string>

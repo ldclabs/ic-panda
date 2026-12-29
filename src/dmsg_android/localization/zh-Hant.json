@@ -1188,5 +1188,6 @@
   "email_guard_risky_attachment": "偵測到高風險或偽裝副檔名附件：%1$s。",
   "email_guard_alias_unexpected": "未知網域 %2$s 向你的專用隱私別名 %1$s 寄送了可疑郵件。",
   "email_guard_known_name": "寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。",
-  "email_guard_mail_provider": "寄件者自稱管理你的信箱，但郵件來自 %1$s。"
+  "email_guard_mail_provider": "寄件者自稱管理你的信箱，但郵件來自 %1$s。",
+  "email_guard_disguised_word": "郵件把一些字母換成了形近字元，例如「%1$s」，以躲避垃圾郵件過濾。"
 }

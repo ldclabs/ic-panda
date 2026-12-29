@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Зачёркнутый"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Неожиданный домен %2$s отправил письмо на ваш выделенный псевдоним %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Отправитель выдает себя за %1$s с постороннего домена %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Буквы заменены похожими символами, как в «%1$s», чтобы обойти спам-фильтры."</string>
     <string name="email_guard_known_name" formatted="true">"Отправитель использует имя вашего знакомого, который пишет с адреса %1$s. Уточните у него другим способом."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Ссылка отображает %1$s, но фактически ведет на %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Домен отправителя %1$s очень похож на домен вашего контакта %2$s (возможна подмена)."</string>

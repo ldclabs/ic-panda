@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Strikethrough"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Unexpected domain %2$s sent mail to your dedicated alias %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Sender claims to be %1$s from unrelated domain %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Letters are swapped for lookalikes, as in “%1$s”, to get past spam filters."</string>
     <string name="email_guard_known_name" formatted="true">"This sender uses the name of someone you know, who writes from %1$s. Check with them another way."</string>
     <string name="email_guard_link_mismatch" formatted="true">"A link displays %1$s but actually leads to %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Sender domain %1$s closely resembles your contact domain %2$s (possible impersonation)."</string>

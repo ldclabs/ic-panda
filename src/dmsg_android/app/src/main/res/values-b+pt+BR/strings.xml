@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Tachado"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"O domínio inesperado %2$s enviou e-mail para seu alias dedicado %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"O remetente afirma ser %1$s a partir do domínio não relacionado %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Letras foram trocadas por caracteres parecidos, como em “%1$s”, para burlar os filtros de spam."</string>
     <string name="email_guard_known_name" formatted="true">"O remetente usa o nome de alguém que você conhece e que escreve de %1$s. Confirme com essa pessoa por outro meio."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Um link exibe %1$s, mas na verdade leva a %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"O domínio remetente %1$s é muito parecido com o domínio de contato %2$s (possível falsificação)."</string>

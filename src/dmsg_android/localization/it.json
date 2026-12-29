@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Rilevato allegato rischioso o camuffato: %1$s.",
   "email_guard_alias_unexpected": "Il dominio inatteso %2$s ha inviato un’email al tuo alias dedicato %1$s.",
   "email_guard_known_name": "Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo.",
-  "email_guard_mail_provider": "Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s."
+  "email_guard_mail_provider": "Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s.",
+  "email_guard_disguised_word": "Alcune lettere sono state sostituite con caratteri simili, come in “%1$s”, per aggirare i filtri antispam."
 }

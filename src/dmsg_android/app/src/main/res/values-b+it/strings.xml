@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"Barrato"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"Il dominio inatteso %2$s ha inviato un’email al tuo alias dedicato %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Il mittente dichiara di essere %1$s dal dominio non correlato %2$s."</string>
+    <string name="email_guard_disguised_word" formatted="true">"Alcune lettere sono state sostituite con caratteri simili, come in “%1$s”, per aggirare i filtri antispam."</string>
     <string name="email_guard_known_name" formatted="true">"Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo."</string>
     <string name="email_guard_link_mismatch" formatted="true">"Un link mostra %1$s ma conduce in realtà a %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Il dominio mittente %1$s somiglia molto al dominio del contatto %2$s (possibile impersonificazione)."</string>

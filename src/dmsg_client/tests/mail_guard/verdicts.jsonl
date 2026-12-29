@@ -1,5 +1,6 @@
 {"file":"ai-agent-report.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"calendar-invitation.eml","label":"ham","level":"low","score":15,"flagged":false,"reasons":[{"code":"reply_to_unrelated_freemail","params":["gmail.com"]}]}
+{"file":"code-review-names.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"cold-outreach.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"company-safelinks.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"contact-form.eml","label":"ham","level":"low","score":15,"flagged":false,"reasons":[{"code":"reply_to_unrelated_freemail","params":["gmail.com"]}]}
@@ -37,6 +38,7 @@
 {"file":"zh-verify-address.eml","label":"ham","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"advance-fee.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"casino.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
+{"file":"disguised-reward.eml","label":"spam","level":"medium","score":35,"flagged":true,"reasons":[{"code":"disguised_word","params":["VaIued"]}]}
 {"file":"lottery.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"pharmacy.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}
 {"file":"seo-offer.eml","label":"spam","level":"none","score":0,"flagged":false,"reasons":[]}

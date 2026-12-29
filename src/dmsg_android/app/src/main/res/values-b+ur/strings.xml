@@ -201,6 +201,7 @@
     <string name="email_format_strike" formatted="false">"درمیان سے کٹا ہوا"</string>
     <string name="email_guard_alias_unexpected" formatted="true">"غیر متوقع ڈومین %2$s نے آپ کے مخصوص عرفی پتے %1$s پر ای میل بھیجی۔"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"مرسل غیر متعلقہ ڈومین %2$s سے %1$s ہونے کا دعویٰ کر رہا ہے۔"</string>
+    <string name="email_guard_disguised_word" formatted="true">"اسپام فلٹر سے بچنے کے لیے کچھ حروف کو ملتے جلتے حروف سے بدلا گیا ہے، جیسے “%1$s” میں۔"</string>
     <string name="email_guard_known_name" formatted="true">"یہ مرسل آپ کے کسی جاننے والے کا نام استعمال کر رہا ہے، جو %1$s سے لکھتے ہیں۔ کسی اور ذریعے سے ان سے تصدیق کریں۔"</string>
     <string name="email_guard_link_mismatch" formatted="true">"ایک لنک %1$s دکھاتا ہے لیکن درحقیقت %2$s پر لے جاتا ہے۔"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"مرسل کا ڈومین %1$s آپ کے رابطے کے ڈومین %2$s سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔"</string>

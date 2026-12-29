@@ -1187,5 +1187,6 @@
   "email_guard_risky_attachment": "Riskli veya gizlenmiş ek algılandı: %1$s.",
   "email_guard_alias_unexpected": "Beklenmeyen %2$s alan adı, özel takma adınız %1$s adresine e-posta gönderdi.",
   "email_guard_known_name": "Gönderen, %1$s adresinden yazan bir tanıdığınızın adını kullanıyor. Kendisine başka bir yoldan sorun.",
-  "email_guard_mail_provider": "Gönderen, posta kutunuzu yönettiğini iddia ediyor ancak %1$s alan adından yazıyor."
+  "email_guard_mail_provider": "Gönderen, posta kutunuzu yönettiğini iddia ediyor ancak %1$s alan adından yazıyor.",
+  "email_guard_disguised_word": "Spam filtrelerini aşmak için “%1$s” örneğinde olduğu gibi harfler benzer karakterlerle değiştirilmiş."
 }

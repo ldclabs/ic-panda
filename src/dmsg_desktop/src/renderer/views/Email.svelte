@@ -386,6 +386,8 @@
         return t('emailGuardMailProvider', { domain: p0 })
       case 'payment_request':
         return t('emailGuardPayment')
+      case 'disguised_word':
+        return t('emailGuardDisguisedWord', { word: p0 })
       default:
         return t('emailGuardPhishingBanner')
     }
