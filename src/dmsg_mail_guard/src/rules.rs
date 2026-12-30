@@ -34,6 +34,10 @@ const DECOY_INNER_EXTS: &[&str] = &[
 
 const HTML_ATTACHMENT_EXTS: &[&str] = &["htm", "html", "shtml", "svg", "xhtml"];
 
+const ARCHIVE_EXTS: &[&str] = &[
+    "7z", "ace", "arj", "bz2", "gz", "rar", "tar", "tbz2", "tgz", "txz", "xz", "zip",
+];
+
 /// Domains that lead to one another, besides those of the protected brands.
 const SAME_OWNER: &[&[&str]] = &[
     &["discord.com", "discord.gg"],
@@ -71,6 +75,12 @@ pub struct LinkSummary {
     pub first_addressed_host: Option<String>,
     /// Count of links pointing outside the sender's registrable domain.
     pub links_outside_sender: usize,
+    /// Total distinct links inspected across HTML and plain text.
+    pub total_links: usize,
+    /// True when at least one external link uses a high-abuse or promotional snowshoe gTLD.
+    pub has_abuse_or_promo_link: bool,
+    /// True when a link carries snowshoe PHP or base64-JSON tracking payloads (`?id=eyJ`, `oneclick.php`).
+    pub has_b64_or_php_tracker: bool,
 }
 
 /// Collect and cross-check all hyperlinks in a message against the sender identity. `own_address` is the
@@ -115,7 +125,24 @@ pub fn summarize_links(
         let Some((link, destination)) = link_destination(url) else {
             continue;
         };
+        out.total_links += 1;
         let own = same_owner(&link.registrable, &sender.registrable);
+        let low_url = url.to_ascii_lowercase();
+        if low_url.contains("?id=eyj")
+            || low_url.contains("&id=eyj")
+            || low_url.contains("?p=eyj")
+            || low_url.contains("/oneclick.php")
+            || low_url.contains("/return.php?p=")
+            || low_url.contains("/track/open.php")
+        {
+            out.has_b64_or_php_tracker = true;
+        }
+        if !own
+            && (is_high_abuse_gtld(&link.registrable)
+                || crate::links::is_cheap_promo_gtld(&link.registrable))
+        {
+            out.has_abuse_or_promo_link = true;
+        }
         if link.is_ip && !is_private_ip(&link.host) {
             out.first_ip_host.get_or_insert_with(|| link.host.clone());
         }
@@ -351,8 +378,14 @@ pub fn evaluate_phishing_rules(
     // Whether the message poses as someone else, which makes a request for money a warning sign.
     let mut doubtful = false;
 
-    // 1. Attachment checks (executables & double extensions ALWAYS fire; HTML/SVG exempts inline `cid:` parts).
-    check_attachments(msg.attachments, &mut score, &mut reasons);
+    // 1. Attachment checks (executables & double extensions ALWAYS fire; HTML/SVG exempts inline `cid:` parts;
+    // password-locked archives from strangers with an unlock password in the body are classic malware evasion).
+    check_attachments(
+        msg.attachments,
+        !known_sender && text.archive_password_hint,
+        &mut score,
+        &mut reasons,
+    );
 
     // 2. Link text domain mismatch (`<a href="http://evil">https://paypal.com</a>` or `<img alt>`).
     if let Some((claimed, actual)) = &links.first_mismatch {
@@ -502,6 +535,23 @@ pub fn evaluate_phishing_rules(
                 GuardReason::new(GuardReasonCode::LinkCarriesReaderAddress, [host]),
             ));
         }
+        // Inline QR-code credential phishing ("quishing"): an unknown sender embeds an image with zero
+        // normal links and instructs the reader to scan a code with their phone for 2FA/account access.
+        let has_any_image = html.is_some_and(|h| h.images > 0)
+            || msg.attachments.iter().any(|a| {
+                a.is_inline_cid || a.content_type.to_ascii_lowercase().starts_with("image/")
+            });
+        if text.qr_auth_lure
+            && has_any_image
+            && links.unique_domains.is_empty()
+            && text.body_word_count <= 140
+        {
+            score += 45;
+            reasons.push((
+                86,
+                GuardReason::new(GuardReasonCode::HtmlPasswordForm, [] as [&str; 0]),
+            ));
+        }
     }
 
     // 9. External link visually mimicking a brand or the sender's domain (e.g. `metamask-sync.pages.dev`).
@@ -619,8 +669,30 @@ pub fn evaluate_phishing_rules(
         ));
     }
 
-    // 15. Amplify when inbound DMARC explicitly failed or MX reported DNSBL hits alongside risk signals.
+    // 15. Amplify when inbound DMARC explicitly failed or MX reported NRD / DNSBL / URI-DNSBL hits.
     // Mailing lists break the signature of honest mail, so there an urgent word is no such signal.
+    if !known_sender
+        && msg.auth.domain_age_days.is_some_and(|d| d < 14)
+        && (!links.unique_domains.is_empty()
+            || !msg.attachments.is_empty()
+            || has_lure
+            || text.payment_hits > 0)
+    {
+        score += if has_lure || text.payment_hits > 0 {
+            45
+        } else {
+            30
+        };
+        let nrd_dom = if sender.registrable.is_empty() {
+            msg.from
+        } else {
+            &sender.registrable
+        };
+        reasons.push((
+            83,
+            GuardReason::new(GuardReasonCode::NewlyRegisteredDomain, [nrd_dom]),
+        ));
+    }
     if msg.auth.dmarc_pass == Some(false) && (score > 0 || (has_lure && !msg.has_list_headers)) {
         score += 30;
         reasons.push((
@@ -628,8 +700,13 @@ pub fn evaluate_phishing_rules(
             GuardReason::new(GuardReasonCode::DmarcFailed, [&sender.address]),
         ));
     }
-    if msg.auth.mx_dnsbl_hits > 0 {
-        score += u32::from(msg.auth.mx_dnsbl_hits.min(3)) * 20;
+    if msg.auth.mx_dnsbl_hits > 0 || msg.auth.mx_uri_dnsbl_hits > 0 {
+        score += u32::from(msg.auth.mx_dnsbl_hits.min(3)) * 20
+            + if msg.auth.mx_uri_dnsbl_hits > 0 {
+                30 + u32::from(msg.auth.mx_uri_dnsbl_hits.min(2)) * 15
+            } else {
+                0
+            };
         reasons.push((
             72,
             GuardReason::new(GuardReasonCode::MxBlocklistHit, [] as [&str; 0]),
@@ -670,6 +747,7 @@ pub fn evaluate_phishing_rules(
 
 fn check_attachments(
     attachments: &[AttachmentMeta<'_>],
+    locked_archive_lure: bool,
     score: &mut u32,
     reasons: &mut Vec<(u8, GuardReason)>,
 ) {
@@ -728,6 +806,24 @@ fn check_attachments(
                 88,
                 GuardReason::new(GuardReasonCode::HtmlAttachment, [att.filename]),
             ));
+            continue;
+        }
+
+        let is_archive = ARCHIVE_EXTS.binary_search(&ext).is_ok()
+            || matches!(
+                base_mime.as_str(),
+                "application/zip"
+                    | "application/x-zip-compressed"
+                    | "application/x-rar-compressed"
+                    | "application/vnd.rar"
+                    | "application/x-7z-compressed"
+            );
+        if locked_archive_lure && is_archive {
+            *score += 45;
+            reasons.push((
+                88,
+                GuardReason::new(GuardReasonCode::RiskyExecutableAttachment, [att.filename]),
+            ));
         }
     }
 }
@@ -758,5 +854,6 @@ mod tests {
     fn attachment_tables_are_strictly_sorted() {
         assert!(DECOY_INNER_EXTS.windows(2).all(|w| w[0] < w[1]));
         assert!(HTML_ATTACHMENT_EXTS.windows(2).all(|w| w[0] < w[1]));
+        assert!(ARCHIVE_EXTS.windows(2).all(|w| w[0] < w[1]));
     }
 }

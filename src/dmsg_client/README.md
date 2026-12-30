@@ -533,7 +533,7 @@ wording. The current table was made from public mail:
 | Spam, 2024 to September 2026 | [untroubled.org/spam](https://untroubled.org/spam/) |
 | Wanted mail of 2002 | [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/), `20030228_easy_ham`, `20030228_easy_ham_2` (weight 0.7 each) and `20030228_hard_ham` (weight 5) |
 | Mailing lists, October 2025 | [lists.apache.org](https://lists.apache.org/): `announce@apache.org`, `dev@airflow`, `issues@flink`, `notifications@superset`, `users@tomcat` |
-| Account notices in many languages | [Keycloak](https://github.com/keycloak/keycloak) message texts (Apache-2.0) |
+| Account, commerce & newsletter notices in many languages | [Keycloak](https://github.com/keycloak/keycloak) (Apache-2.0), [Gitea](https://github.com/go-gitea/gitea) (`bdbabe428c60`, MIT, weight 2), [Shopware](https://github.com/shopware/shopware) (`8cec64172233`, MIT, weight 3), and [Ghost](https://github.com/TryGhost/Ghost) (`dee96600de51`, MIT, weight 3) |
 
 To reproduce the table, set `CORPUS` to the directory of unpacked public sources and run this in Bash
 from the workspace root. Input order matters. Keep October–December 2026 and the Discourse and Mastodon
@@ -546,6 +546,9 @@ for list in announce@apache.org dev@airflow.apache.org issues@flink.apache.org n
 done
 sa="$CORPUS/extracted/spamassassin"
 args+=(--ham "$CORPUS/rendered/keycloak"
+       --ham "$CORPUS/rendered/gitea" --weight 2
+       --ham "$CORPUS/rendered/shopware" --weight 3
+       --ham "$CORPUS/rendered/ghost" --weight 3
        --ham "$sa/20030228_easy_ham" --weight 0.7
        --ham "$sa/20030228_easy_ham_2" --weight 0.7
        --ham "$sa/20030228_hard_ham" --weight 5)

@@ -7,7 +7,7 @@ use zeroize::Zeroize;
 pub const VERDICT_VERSION: u8 = 1;
 
 /// Monotonic revision of the deterministic rule & policy engine.
-pub const ENGINE_REV: u16 = 2;
+pub const ENGINE_REV: u16 = 3;
 
 /// Origin transport class of a message.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,8 +39,16 @@ pub struct TransportAuth {
     pub outer_from_mismatch: bool,
     /// Surreptitious re-encryption / forwarding detected (`PQMail/1`).
     pub resealed_forward: bool,
-    /// Optional real-time DNSBL hit count sealed by `dmsg-mx` (0 when absent).
+    /// Optional real-time IP DNSBL hit count sealed by `dmsg-mx` (0 when absent).
     pub mx_dnsbl_hits: u8,
+    /// Optional real-time domain/URI blocklist (DBL/SURBL) hit count sealed by `dmsg-mx`.
+    pub mx_uri_dnsbl_hits: u8,
+    /// Optional sender or primary link domain age in days sealed by `dmsg-mx` (`< 14` = NRD).
+    pub domain_age_days: Option<u16>,
+    /// True when the receiving MX observed missing/unverified reverse DNS (`PTR`).
+    pub ptr_missing: bool,
+    /// True when the sending MTA greeted with an IP literal, `localhost`, or single-label `HELO`.
+    pub helo_suspect: bool,
 }
 
 impl TransportAuth {
@@ -98,6 +106,8 @@ pub struct GuardMessage<'a> {
     pub attachments: &'a [AttachmentMeta<'a>],
     /// True when MIME headers include `List-Unsubscribe` or `List-Id`.
     pub has_list_headers: bool,
+    /// True when MIME headers include `In-Reply-To` or `References` thread context.
+    pub has_thread_headers: bool,
     /// True when `PQMail-AI/1` marks the sender as `automated` or `delegated_agent`.
     pub is_ai_origin: bool,
     /// Verified transport & cryptographic authentication facts.
@@ -117,6 +127,7 @@ impl<'a> Default for GuardMessage<'a> {
             body_present: true,
             attachments: &[],
             has_list_headers: false,
+            has_thread_headers: false,
             is_ai_origin: false,
             auth: TransportAuth::default(),
         }
@@ -235,8 +246,10 @@ pub enum GuardReasonCode {
     AliasUnexpectedDomain,
     /// Inbound SMTP message failed strict DMARC alignment while exhibiting risk indicators.
     DmarcFailed,
-    /// Inbound SMTP edge reported real-time DNSBL hits.
+    /// Inbound SMTP edge reported real-time IP or domain/URI blocklist hits.
     MxBlocklistHit,
+    /// Inbound SMTP edge reported a newly registered sender domain (`< 14` days old).
+    NewlyRegisteredDomain,
     /// Account's personal CRDT online learner classified message as unwanted based on user feedback.
     PersonalLearnerSpam,
     /// The words are those of spam in public archives.

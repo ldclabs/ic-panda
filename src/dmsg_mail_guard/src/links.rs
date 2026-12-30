@@ -144,50 +144,81 @@ const COUNTRY_TLDS: &[&str] = &[
     "pt", "ro", "sa", "se", "sg", "th", "tr", "tw", "uk", "vn", "za",
 ];
 
-/// Public freemail domains (global, Chinese, and privacy-focused consumer providers).
+/// Public freemail domains (global, Chinese, European, Asian, and privacy-focused consumer providers).
 const FREEMAIL_DOMAINS: &[&str] = &[
     "126.com",
     "139.com",
     "163.com",
     "189.cn",
+    "abv.bg",
+    "alice.it",
     "aliyun.com",
     "aol.com",
+    "bk.ru",
+    "centrum.cz",
+    "daum.net",
     "dmsg.net",
     "fastmail.com",
     "foxmail.com",
     "free.fr",
+    "freenet.de",
     "gmail.com",
+    "gmx.at",
+    "gmx.ch",
     "gmx.com",
     "gmx.de",
     "gmx.net",
     "googlemail.com",
+    "hanmail.net",
     "hey.com",
     "hotmail.co.uk",
     "hotmail.com",
     "hotmail.fr",
     "icloud.com",
+    "inbox.lv",
+    "inbox.ru",
+    "interia.pl",
+    "laposte.net",
     "libero.it",
+    "list.ru",
     "live.com",
     "mac.com",
+    "mail.bg",
     "mail.com",
+    "mail.ee",
     "mail.ru",
     "me.com",
     "msn.com",
+    "naver.com",
+    "o2.pl",
+    "onet.pl",
     "orange.fr",
     "outlook.com",
     "pm.me",
     "proton.me",
     "protonmail.com",
     "qq.com",
+    "rambler.ru",
     "rediffmail.com",
+    "rocketmail.com",
+    "seznam.cz",
+    "sfr.fr",
     "sina.cn",
     "sina.com",
     "sohu.com",
+    "t-online.de",
+    "tin.it",
+    "tiscali.it",
+    "tut.by",
     "tuta.com",
     "tutanota.com",
+    "ukr.net",
     "vip.163.com",
     "vip.qq.com",
+    "virgilio.it",
+    "wanadoo.fr",
     "web.de",
+    "wp.pl",
     "yahoo.co.jp",
     "yahoo.co.uk",
     "yahoo.com",
@@ -195,6 +226,7 @@ const FREEMAIL_DOMAINS: &[&str] = &[
     "yandex.com",
     "yandex.ru",
     "yeah.net",
+    "ymail.com",
     "zoho.com",
 ];
 
@@ -278,8 +310,59 @@ const BUILTIN_DMARC_TRUSTED_DOMAINS: &[&str] = &[
 
 /// High-abuse disposable gTLDs (note: country-code TLDs like `.cn`, `.jp`, `.de`, `.uk` are NEVER penalized).
 const HIGH_ABUSE_GTLDS: &[&str] = &[
-    "bid", "buzz", "cf", "cfd", "click", "cyou", "ga", "gq", "icu", "link", "loan", "men", "ml",
-    "monster", "mov", "quest", "rest", "sbs", "tk", "top", "win", "xyz", "zip",
+    "beauty",
+    "bid",
+    "boats",
+    "bond",
+    "buzz",
+    "cf",
+    "cfd",
+    "christmas",
+    "click",
+    "country",
+    "cyou",
+    "date",
+    "download",
+    "faith",
+    "ga",
+    "gdn",
+    "gq",
+    "hair",
+    "icu",
+    "kim",
+    "link",
+    "loan",
+    "makeup",
+    "men",
+    "ml",
+    "mom",
+    "monster",
+    "mov",
+    "okinawa",
+    "party",
+    "quest",
+    "racing",
+    "rest",
+    "review",
+    "ryukyu",
+    "sbs",
+    "science",
+    "skin",
+    "stream",
+    "surf",
+    "tk",
+    "top",
+    "trade",
+    "webcam",
+    "win",
+    "xyz",
+    "zip",
+];
+
+/// Low-cost promotional gTLDs heavily used in snowshoe affiliate marketing campaigns.
+const CHEAP_PROMO_GTLDS: &[&str] = &[
+    "biz", "club", "digital", "guru", "info", "life", "live", "living", "online", "pro", "shop",
+    "site", "space", "store", "today", "vip", "website", "work", "world",
 ];
 
 /// Parsed RFC 5322 `From` or `Reply-To` identity.
@@ -514,6 +597,14 @@ pub fn is_high_abuse_gtld(host: &str) -> bool {
         return false;
     };
     HIGH_ABUSE_GTLDS.binary_search(&tld).is_ok()
+}
+
+/// True if `host` uses a low-cost promotional gTLD common in snowshoe marketing bulk mail.
+pub fn is_cheap_promo_gtld(host: &str) -> bool {
+    let Some(tld) = host.rsplit('.').next() else {
+        return false;
+    };
+    CHEAP_PROMO_GTLDS.binary_search(&tld).is_ok()
 }
 
 /// True if a browser reads `host` as an IP address: a bracketed IPv6 literal, or any name whose
@@ -1009,6 +1100,7 @@ mod tests {
                 .all(|w| w[0] < w[1])
         );
         assert!(HIGH_ABUSE_GTLDS.windows(2).all(|w| w[0] < w[1]));
+        assert!(CHEAP_PROMO_GTLDS.windows(2).all(|w| w[0] < w[1]));
         assert!(OPAQUE_REDIRECTORS.windows(2).all(|w| w[0] < w[1]));
     }
 }

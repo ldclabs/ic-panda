@@ -191,6 +191,36 @@ pub const PROTECTED_BRANDS: &[ProtectedBrand] = &[
         domains: &["usps.com"],
     },
     ProtectedBrand {
+        label: "Royal Mail",
+        tokens: &["royalmail"],
+        domains: &["royalmail.com"],
+    },
+    ProtectedBrand {
+        label: "bpost",
+        tokens: &["bpost"],
+        domains: &["bpost.be", "bpost.cloud"],
+    },
+    ProtectedBrand {
+        label: "PostNL",
+        tokens: &["postnl"],
+        domains: &["postnl.nl", "postnl.be"],
+    },
+    ProtectedBrand {
+        label: "Colissimo",
+        tokens: &["colissimo", "chronopost"],
+        domains: &["colissimo.fr", "chronopost.fr", "laposte.fr", "laposte.net"],
+    },
+    ProtectedBrand {
+        label: "Evri",
+        tokens: &["evri"],
+        domains: &["evri.com"],
+    },
+    ProtectedBrand {
+        label: "SF Express",
+        tokens: &["sfexpress", "顺丰速运"],
+        domains: &["sf-express.com"],
+    },
+    ProtectedBrand {
         label: "MetaMask",
         tokens: &["metamask"],
         domains: &["metamask.io"],

@@ -87,6 +87,8 @@ impl SampleVerdict {
                     | LookalikeCorrespondentDomain
                     | LinkCarriesReaderAddress
                     | ReplyToUnrelatedFreemail
+                    | MxBlocklistHit
+                    | NewlyRegisteredDomain
             ) {
                 reason.params.clear();
             }
@@ -160,8 +162,12 @@ impl GuardEval {
     /// The verdict on a received message.
     pub fn judge(&self, raw: &[u8]) -> GuardVerdict {
         let mut mail = parse_mime_email(raw);
+        let in_reply_to = mail.in_reply_to.take();
+        let references = std::mem::take(&mut mail.references);
         let body = CachedEmailBody::from_mime(&mut mail);
         let mut item = external_item("sample", "screener", &mail.from, &make_snippet(&body.text));
+        item.in_reply_to = in_reply_to;
+        item.references = references;
         let summary = &mut item.summary;
         summary.subject = std::mem::take(&mut mail.subject);
         summary.mail_from = header(raw, "return-path").map(|value| parse_sender(&value).address);
@@ -185,8 +191,9 @@ impl GuardEval {
 
 /// What the relay reports about a message whose receiving server left this in its header.
 fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
+    let (helo_suspect, ptr_missing) = receiving_hop_reputation(raw);
     let Some(clauses) = receiving_auth_clauses(raw) else {
-        return match assumed {
+        let mut base = match assumed {
             AssumedAuth::Pass => json!({"dmarc": "pass", "dmarc_pass": true, "author_pass": true}),
             AssumedAuth::None => {
                 json!({"dmarc": "none", "dmarc_pass": false, "author_pass": false})
@@ -195,6 +202,13 @@ fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
                 json!({"dmarc": "fail", "dmarc_pass": false, "author_pass": false})
             }
         };
+        if helo_suspect {
+            base["helo_suspect"] = json!(true);
+        }
+        if ptr_missing {
+            base["ptr_missing"] = json!(true);
+        }
+        return base;
     };
     let dmarc = clauses
         .iter()
@@ -228,11 +242,93 @@ fn auth_results(raw: &[u8], from: &str, assumed: AssumedAuth) -> Value {
                 })
             })
     };
-    json!({
+    let mut out = json!({
         "dmarc": dmarc,
         "dmarc_pass": pass,
         "author_pass": pass || (dmarc == "none" && aligned()),
-    })
+    });
+    if helo_suspect {
+        out["helo_suspect"] = json!(true);
+    }
+    if ptr_missing {
+        out["ptr_missing"] = json!(true);
+    }
+    out
+}
+
+/// Inspect the first external public-IP `Received:` trace written by the receiving MTA (skipping
+/// internal `127.0.0.1` / RFC 1918 fetchmail or MDA hops) for bare-IP/single-label `HELO` greetings
+/// and missing reverse DNS (`PTR`).
+pub fn receiving_hop_reputation(raw: &[u8]) -> (bool, bool) {
+    for hop in headers_named(raw, "received").into_iter().take(6) {
+        let lower = hop.to_ascii_lowercase();
+        let Some(ip_str) = extract_bracketed_ip(&lower) else {
+            continue;
+        };
+        if is_internal_hop_ip(ip_str) {
+            continue;
+        }
+        let ptr_missing = lower.contains("(unknown [") || lower.contains("rdns=none");
+        let helo_suspect = lower
+            .strip_prefix("from ")
+            .and_then(|rest| rest.split_whitespace().next())
+            .map(|tok| tok.trim_matches(['(', ')']))
+            .is_some_and(dmsg_protocol::email::inbound::InboundReputation::is_suspicious_helo);
+        return (helo_suspect, ptr_missing);
+    }
+    (false, false)
+}
+
+fn extract_bracketed_ip(lower_received: &str) -> Option<&str> {
+    let mut rest = lower_received;
+    while let Some((_, after_open)) = rest.split_once('[') {
+        if let Some((inside, after_close)) = after_open.split_once(']') {
+            let candidate = inside.strip_prefix("ipv6:").unwrap_or(inside);
+            if candidate.parse::<std::net::IpAddr>().is_ok() {
+                return Some(candidate);
+            }
+            rest = after_close;
+        } else {
+            break;
+        }
+    }
+    None
+}
+
+fn is_internal_hop_ip(ip_str: &str) -> bool {
+    match ip_str.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => {
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
+        }
+        Ok(std::net::IpAddr::V6(ip)) => ip.is_loopback() || ip.is_unspecified(),
+        Err(_) => true,
+    }
+}
+
+fn headers_named(raw: &[u8], name: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut active = false;
+    for line in raw.split(|&b| b == b'\n') {
+        let line = String::from_utf8_lossy(line);
+        let line = line.trim_end_matches('\r');
+        if line.is_empty() {
+            break;
+        }
+        if line.starts_with([' ', '\t']) {
+            if active && let Some(last) = out.last_mut() {
+                last.push(' ');
+                last.push_str(line.trim());
+            }
+        } else if let Some((key, value)) = line.split_once(':') {
+            active = key.trim().eq_ignore_ascii_case(name);
+            if active {
+                out.push(value.trim().to_owned());
+            }
+        } else {
+            active = false;
+        }
+    }
+    out
 }
 
 /// Clauses from the receiving server's topmost `Authentication-Results` header(s).

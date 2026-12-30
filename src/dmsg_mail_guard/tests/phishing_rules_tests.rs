@@ -1450,3 +1450,105 @@ fn rewritten_links_shorteners_and_empty_or_multiuser_senders_do_not_hide_decepti
         .is_some()
     );
 }
+
+#[test]
+fn locked_archives_quishing_and_edge_reputation_catch_modern_evasion() {
+    // 1. Password-protected archive from an unknown sender with password in prose -> High risk.
+    let zip_att = [AttachmentMeta {
+        filename: "invoice_dec.zip",
+        content_type: "application/zip",
+        size: 12_400,
+        is_inline_cid: false,
+        is_cloud_link: false,
+    }];
+    let locked_zip = GuardMessage {
+        from: "Billing <billing@unknown-vendor.org>",
+        subject: "Overdue invoice",
+        text: "Please review the attached statement. The archive password is 4921.",
+        attachments: &zip_att,
+        auth: proven(),
+        ..GuardMessage::default()
+    };
+    let v_zip = evaluate(&locked_zip, &EmptyOracle, None, None);
+    assert_eq!(v_zip.phishing.level, RiskLevel::High);
+    assert!(
+        reason(
+            &locked_zip,
+            &EmptyOracle,
+            GuardReasonCode::RiskyExecutableAttachment
+        )
+        .is_some()
+    );
+    // Without a password disclosure, an ordinary `.zip` from a proven sender stays unflagged.
+    let ordinary_zip = GuardMessage {
+        text: "Here are the exported build logs from our release run.",
+        ..locked_zip
+    };
+    assert_eq!(
+        evaluate(&ordinary_zip, &EmptyOracle, None, None)
+            .phishing
+            .level,
+        RiskLevel::None
+    );
+
+    // 2. Inline QR-only 2FA/authenticator phishing ("quishing") -> High risk.
+    let qr_img = [AttachmentMeta {
+        filename: "qr.png",
+        content_type: "image/png",
+        size: 2048,
+        is_inline_cid: true,
+        is_cloud_link: false,
+    }];
+    let quish = GuardMessage {
+        from: "HR Portal <hr@unknown-portal.org>",
+        subject: "Renew your authenticator",
+        raw_html: Some(r#"<p>Scan the code with your phone to keep access.</p><img src="cid:qr">"#),
+        attachments: &qr_img,
+        auth: proven(),
+        ..GuardMessage::default()
+    };
+    let v_quish = evaluate(&quish, &EmptyOracle, None, None);
+    assert_eq!(v_quish.phishing.level, RiskLevel::High);
+    assert!(reason(&quish, &EmptyOracle, GuardReasonCode::HtmlPasswordForm).is_some());
+
+    // 3. L3 `dmsg-mx` newly-registered domain (< 14 days) and URI-DNSBL revocations.
+    let nrd_lure = GuardMessage {
+        from: "Support <desk@fresh-tenant.org>",
+        subject: "Urgent account verification",
+        raw_html: Some(
+            r#"<p>Verify your account now:</p><a href="https://fresh-tenant.org/auth">Sign in</a>"#,
+        ),
+        auth: TransportAuth {
+            domain_age_days: Some(3),
+            ..proven()
+        },
+        ..GuardMessage::default()
+    };
+    let v_nrd = evaluate(&nrd_lure, &EmptyOracle, None, None);
+    assert_eq!(v_nrd.phishing.level, RiskLevel::High);
+    assert!(!v_nrd.spam.protected_known_or_transactional);
+    assert!(
+        reason(
+            &nrd_lure,
+            &EmptyOracle,
+            GuardReasonCode::NewlyRegisteredDomain
+        )
+        .is_some()
+    );
+
+    let uri_dbl = GuardMessage {
+        from: "Offers <news@listed-sender.org>",
+        subject: "Hello",
+        raw_html: Some(r#"<p>See details</p><a href="https://listed-sender.org/p">Open</a>"#),
+        auth: TransportAuth {
+            mx_uri_dnsbl_hits: 1,
+            ..proven()
+        },
+        ..GuardMessage::default()
+    };
+    let v_dbl = evaluate(&uri_dbl, &EmptyOracle, None, None);
+    assert_eq!(v_dbl.phishing.level, RiskLevel::High);
+    assert!(v_dbl.spam.flagged);
+    assert!(!v_dbl.spam.protected_known_or_transactional);
+    assert!(reason(&uri_dbl, &EmptyOracle, GuardReasonCode::MxBlocklistHit).is_some());
+}

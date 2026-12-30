@@ -259,3 +259,52 @@ fn the_owners_votes_outweigh_the_wording() {
     }
     assert!(!flagged(&state, &another));
 }
+
+#[test]
+fn padded_long_spam_and_self_hosted_scams_are_caught_without_flagging_invoices() {
+    let proven = TransportAuth {
+        source: MessageSource::SmtpInbound,
+        author_pass: Some(true),
+        dmarc_pass: Some(true),
+        ..TransportAuth::default()
+    };
+
+    // Self-hosted casino / lottery / fake-fapiao / predatory-loan scams no longer hide behind
+    // domain self-consistency, while real e-invoices stay protected.
+    let self_hosted_casino = GuardMessage {
+        from: "Lucky Club <vip@spin-palace.example>",
+        subject: "200 free spins waiting",
+        raw_html: Some(
+            r#"<p>Deposit $10 and claim a 500% casino bonus plus 200 free spins today!</p>
+               <p><a href="https://spin-palace.example/play">PLAY NOW</a></p>"#,
+        ),
+        auth: proven,
+        ..GuardMessage::default()
+    };
+    let v_casino = evaluate(&self_hosted_casino, &EmptyOracle, None, None);
+    assert!(v_casino.spam.flagged);
+    assert!(!v_casino.spam.protected_known_or_transactional);
+
+    let fake_fapiao = GuardMessage {
+        from: "财务经理 <zhang9912@163.com>",
+        subject: "代开发票",
+        text: "您好，本公司可代开各类增值税发票，税点优惠，验证后付款，微信同号 13800000000。",
+        auth: proven,
+        ..GuardMessage::default()
+    };
+    assert!(judge(&fake_fapiao).flagged);
+
+    let real_fapiao = GuardMessage {
+        from: "星河科技 <billing@xinghe-tech.example>",
+        subject: "您的电子发票已开具",
+        raw_html: Some(
+            r#"<p>尊敬的客户，您的电子发票已开具，金额 260.00 元，请于 30 日内下载。</p>
+               <p><a href="https://fapiao.xinghe-tech.example/dl/901">下载电子发票</a></p>"#,
+        ),
+        auth: proven,
+        ..GuardMessage::default()
+    };
+    let v_real = evaluate(&real_fapiao, &EmptyOracle, None, None);
+    assert!(!v_real.spam.flagged);
+    assert!(v_real.spam.protected_known_or_transactional);
+}

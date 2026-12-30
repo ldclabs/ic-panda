@@ -854,12 +854,11 @@ pub(super) fn transport_auth(item: &CachedEmailItem) -> TransportAuth {
     {
         dmarc_pass = None;
     }
-    let mx_dnsbl_hits = item
+    let rep = item
         .auth_results
         .as_ref()
-        .and_then(|a| a["dnsbl_hits"].as_u64())
-        .unwrap_or(0)
-        .min(255) as u8;
+        .map(dmsg_protocol::email::inbound::InboundReputation::from_meta)
+        .unwrap_or_default();
 
     let outer_from_mismatch = s
         .spoof_warnings
@@ -877,7 +876,11 @@ pub(super) fn transport_auth(item: &CachedEmailItem) -> TransportAuth {
         crypto_signature_verified: s.signature_verified,
         outer_from_mismatch,
         resealed_forward,
-        mx_dnsbl_hits,
+        mx_dnsbl_hits: rep.dnsbl_hits,
+        mx_uri_dnsbl_hits: rep.uri_dnsbl_hits,
+        domain_age_days: rep.domain_age_days,
+        ptr_missing: rep.ptr_missing,
+        helo_suspect: rep.helo_suspect,
     }
 }
 
@@ -949,6 +952,7 @@ fn with_guard_message<R>(
         body_present: body.is_some(),
         attachments: &attachments,
         has_list_headers: body.is_some_and(|b| b.has_list_headers),
+        has_thread_headers: item.in_reply_to.is_some() || !item.references.is_empty(),
         is_ai_origin,
         auth: transport_auth(item),
     };

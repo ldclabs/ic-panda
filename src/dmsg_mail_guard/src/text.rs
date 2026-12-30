@@ -187,6 +187,18 @@ pub struct TextFacts {
     pub about_own_mailbox: bool,
     /// Count of extracted visible body words (before deduplication).
     pub body_word_count: u16,
+    /// Ordered informative body unigram slots for sliding-window burst pooling.
+    pub body_unigram_seq: Vec<u32>,
+    /// Off-platform instant-messenger / phone harvesting (`WhatsApp`, `Telegram`, `WeChat`, `微信同号`).
+    pub off_platform_contact: bool,
+    /// Cryptocurrency address or ransom/transfer demand (`BTC`, `bc1q`, `USDT`).
+    pub crypto_demand: bool,
+    /// High-precision multi-term illicit/scam solicitation cluster (419, sextortion, casino, lottery, Rx-free pills, fake fapiao, predatory loan).
+    pub scam_solicitation: bool,
+    /// Body explicitly discloses an unlock password for an encrypted archive attachment.
+    pub archive_password_hint: bool,
+    /// Body instructs the reader to scan a QR code with a phone for authenticator/2FA/account access.
+    pub qr_auth_lure: bool,
     /// Deduplicated canonical token strings for salted CRDT online learning.
     pub online_tokens: Vec<String>,
     /// Slots of the words in the table of spam wording.
@@ -232,10 +244,16 @@ pub fn analyze_text_ignoring(
         && combined_norm
             .lines()
             .any(|line| line.contains(own_address) && count_phrase_hits(line, MAILBOX_PHRASES) > 0);
+    facts.off_platform_contact = detect_off_platform_contact(&combined_norm);
+    facts.crypto_demand = detect_crypto_demand(&combined_norm);
+    facts.scam_solicitation = detect_scam_solicitation(&combined_norm);
+    facts.archive_password_hint = detect_archive_password_hint(&combined_norm);
+    facts.qr_auth_lure = detect_qr_auth_lure(&combined_norm);
 
-    use crate::prior::word_slots_ignoring;
+    use crate::prior::{body_unigram_slots_ignoring, word_slots_ignoring};
     let (subject_words, body_words) = tokenize_for_prior_inner(&norm_subj, &norm_body);
     facts.body_word_count = body_words.len().min(usize::from(u16::MAX)) as u16;
+    facts.body_unigram_seq = body_unigram_slots_ignoring(&body_words, ignore);
     facts.word_slots = word_slots_ignoring(&subject_words, &body_words, ignore);
     let mut online_tokens = Vec::with_capacity(MAX_ONLINE_TOKENS);
     for token in subject_words.into_iter().chain(body_words) {
@@ -503,14 +521,250 @@ fn is_email_token(s: &str) -> bool {
 
 /// How many of `phrases` occur, each starting a word: `locked` is not in `unlocked`.
 fn count_phrase_hits(haystack_lower: &str, phrases: &[&str]) -> u16 {
-    let occurs = |phrase: &str| {
-        haystack_lower.match_indices(phrase).any(|(at, _)| {
-            !phrase.as_bytes()[0].is_ascii_alphabetic()
-                || at == 0
-                || !haystack_lower.as_bytes()[at - 1].is_ascii_alphabetic()
-        })
-    };
+    let occurs = |phrase: &str| has_word_prefix(haystack_lower, phrase);
     phrases.iter().filter(|phrase| occurs(phrase)).count() as u16
+}
+
+fn has_word_prefix(haystack_lower: &str, phrase: &str) -> bool {
+    haystack_lower.match_indices(phrase).any(|(at, _)| {
+        !phrase.as_bytes()[0].is_ascii_alphabetic()
+            || at == 0
+            || !haystack_lower.as_bytes()[at - 1].is_ascii_alphabetic()
+    })
+}
+
+fn any_phrase(haystack_lower: &str, phrases: &[&str]) -> bool {
+    phrases.iter().any(|p| has_word_prefix(haystack_lower, p))
+}
+
+fn detect_off_platform_contact(text: &str) -> bool {
+    any_phrase(
+        text,
+        &[
+            "whatsapp:",
+            "whatsapp :",
+            "whatsapp +",
+            "telegram:",
+            "telegram :",
+            "telegram @",
+            "wechat:",
+            "wechat :",
+            "wa.me/",
+            "t.me/",
+            "微信同号",
+            "加微信",
+            "微信号",
+            "加微",
+            "加v",
+        ],
+    )
+}
+
+fn detect_crypto_demand(text: &str) -> bool {
+    let has_coin = any_phrase(
+        text,
+        &["btc", "bitcoin", "usdt", "trc20", "bc1q", "monero", "xmr"],
+    );
+    let has_demand = any_phrase(
+        text,
+        &[
+            "send ",
+            "transfer ",
+            "wallet",
+            "recorded you",
+            "your camera",
+            "webcam",
+            "within 48 hours",
+            "within 24 hours",
+            "ransom",
+        ],
+    );
+    has_coin && has_demand
+}
+
+/// High-precision multi-term conjunctions identifying unambiguous scam or illicit solicitation copy
+/// that never appears in legitimate transactional notices.
+fn detect_scam_solicitation(text: &str) -> bool {
+    // 1. 419 advance-fee / inheritance / oil-proceeds beneficiary pitch.
+    let advance_fee = any_phrase(
+        text,
+        &[
+            "next of kin",
+            "late client",
+            "deceased client",
+            "unclaimed fund",
+            "transfer the fund",
+            "sales of crude oil",
+        ],
+    ) && any_phrase(
+        text,
+        &[
+            "million",
+            "usd",
+            "% of the",
+            "attorney",
+            "barrister",
+            "beneficiary",
+            "consent to present you",
+        ],
+    );
+    if advance_fee {
+        return true;
+    }
+
+    // 2. Webcam / compromised-device extortion.
+    let sextortion = any_phrase(
+        text,
+        &[
+            "recorded you",
+            "access to your camera",
+            "your webcam",
+            "compromised your device",
+        ],
+    ) && any_phrase(
+        text,
+        &[
+            "btc",
+            "bitcoin",
+            "bc1q",
+            "your contacts",
+            "get the video",
+            "within 48 hours",
+            "within 24 hours",
+            "ransom",
+        ],
+    );
+    if sextortion {
+        return true;
+    }
+
+    // 3. Online casino deposit / free-spins solicitation.
+    let casino = any_phrase(
+        text,
+        &[
+            "free spins",
+            "casino bonus",
+            "deposit bonus",
+            "no deposit bonus",
+        ],
+    ) && any_phrase(
+        text,
+        &["casino", "slot machine", "deposit $", "play now", "jackpot"],
+    );
+    if casino {
+        return true;
+    }
+
+    // 4. Sweepstakes / fake lottery winner notification.
+    let lottery = any_phrase(
+        text,
+        &[
+            "you won $",
+            "you have won $",
+            "congratulations winner",
+            "selected as a winner",
+        ],
+    ) && any_phrase(text, &["claim", "cash prize", "prize", "winner", "million"]);
+    if lottery {
+        return true;
+    }
+
+    // 5. No-prescription illicit online pharmacy.
+    let pharmacy = any_phrase(
+        text,
+        &["viagra", "cialis", "levitra", "sildenafil", "tadalafil"],
+    ) && any_phrase(
+        text,
+        &[
+            "no prescription",
+            "without prescription",
+            "per pill",
+            "discreet shipping",
+            "cheap ",
+        ],
+    );
+    if pharmacy {
+        return true;
+    }
+
+    // 6. Illicit Chinese tax-invoice (`代开发票`) brokerage (never matches real `电子发票已开具`).
+    let fake_fapiao = any_phrase(
+        text,
+        &["代开发票", "代开各类", "代开增值", "代开普票", "代开专票"],
+    ) && any_phrase(
+        text,
+        &["税点", "验证后付款", "保真", "微信同号", "点数优惠"],
+    );
+    if fake_fapiao {
+        return true;
+    }
+
+    // 7. Unlicensed no-collateral loan (`无抵押放款`) solicitation.
+    any_phrase(text, &["无抵押", "免担保", "黑户可贷", "凭身份证贷"])
+        && any_phrase(text, &["当天放款", "极速放款", "放款", "秒批", "下款"])
+}
+
+fn detect_archive_password_hint(text: &str) -> bool {
+    any_phrase(
+        text,
+        &[
+            "archive password",
+            "zip password",
+            "file password",
+            "attachment password",
+            "password is ",
+            "password: ",
+            "passcode is ",
+            "passcode: ",
+            "解压密码",
+            "压缩包密码",
+            "打开密码",
+            "文件密码",
+            "パスワード:",
+            "パスワード：",
+            "パスワードは",
+        ],
+    )
+}
+
+fn detect_qr_auth_lure(text: &str) -> bool {
+    let scan = any_phrase(
+        text,
+        &[
+            "scan the code",
+            "scan this code",
+            "scan the qr",
+            "scan qr",
+            "qr code",
+            "with your phone",
+            "camera to scan",
+            "扫码",
+            "扫描二维码",
+            "识别二维码",
+            "手机扫描",
+            "qrコード",
+        ],
+    );
+    let auth = any_phrase(
+        text,
+        &[
+            "authenticator",
+            "2fa",
+            "mfa",
+            "two-factor",
+            "multi-factor",
+            "keep access",
+            "lose access",
+            "account access",
+            "re-authenticate",
+            "verify your",
+            "身份验证",
+            "双重验证",
+            "验证器",
+            "账号权限",
+        ],
+    );
+    scan && auth
 }
 
 /// Count the Latin words of `text`, as [`normalize`] leaves it, in which Cyrillic or Greek letters pose

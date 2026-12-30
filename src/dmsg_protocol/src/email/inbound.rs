@@ -4,6 +4,7 @@ use aes_gcm::{
     aead::{Aead, KeyInit, Payload},
 };
 use hkdf::Hkdf;
+use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
@@ -174,5 +175,115 @@ impl InboundKeys {
                 aad: &ctx.generation_aad(b"dmsg/email-meta/v2"),
             },
         )
+    }
+}
+
+/// Optional sender and transport infrastructure reputation sealed by `dmsg-mx` in `auth_results`.
+///
+/// Every field defaults to neutral/unknown so older MX nodes and imported archives remain compatible
+/// while zero-network clients still receive edge DNSBL, DBL/URI-DNSBL, NRD, PTR, and HELO telemetry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InboundReputation {
+    /// Real-time IP DNSBL hit count observed by the receiving MX (`0` when clean or unchecked).
+    #[serde(default)]
+    pub dnsbl_hits: u8,
+    /// Real-time domain/URI blocklist (DBL/SURBL) hit count on sender or body domains.
+    #[serde(default)]
+    pub uri_dnsbl_hits: u8,
+    /// Newly-registered sender or primary link domain age in days, when known (`< 14` = NRD).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_age_days: Option<u16>,
+    /// Reverse DNS (`PTR` / `FCrDNS`) missing or unverified at SMTP connect.
+    #[serde(default)]
+    pub ptr_missing: bool,
+    /// `EHLO`/`HELO` presented an IP literal, `localhost`, or single-label non-FQDN host.
+    #[serde(default)]
+    pub helo_suspect: bool,
+}
+
+impl InboundReputation {
+    /// True when an `EHLO`/`HELO` greeting string is an IP literal, `localhost`, or single-label host.
+    pub fn is_suspicious_helo(helo: &str) -> bool {
+        let h = helo.trim().trim_end_matches('.');
+        if h.is_empty() {
+            return false;
+        }
+        if h.starts_with('[') || !h.contains('.') || h.eq_ignore_ascii_case("localhost.localdomain")
+        {
+            return true;
+        }
+        h.split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+    }
+
+    /// Extract edge reputation fields from a `dmsg-mx` sealed `auth_results` JSON object,
+    /// supporting both top-level keys and a nested `"reputation"` sub-object, plus `helo_domain`
+    /// fallback inspection.
+    pub fn from_meta(meta: &serde_json::Value) -> Self {
+        let sub = meta.get("reputation").unwrap_or(meta);
+        let u8_field = |key: &str| -> u8 {
+            sub.get(key)
+                .or_else(|| meta.get(key))
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0)
+                .min(255) as u8
+        };
+        let bool_field = |key: &str| -> bool {
+            sub.get(key)
+                .or_else(|| meta.get(key))
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false)
+        };
+        let domain_age_days = sub
+            .get("domain_age_days")
+            .or_else(|| meta.get("domain_age_days"))
+            .or_else(|| meta.get("sender_domain_age_days"))
+            .and_then(serde_json::Value::as_u64)
+            .map(|d| d.min(u64::from(u16::MAX)) as u16);
+        let helo_from_greeting = meta
+            .get("helo_domain")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(Self::is_suspicious_helo);
+
+        Self {
+            dnsbl_hits: u8_field("dnsbl_hits"),
+            uri_dnsbl_hits: u8_field("uri_dnsbl_hits"),
+            domain_age_days,
+            ptr_missing: bool_field("ptr_missing"),
+            helo_suspect: bool_field("helo_suspect") || helo_from_greeting,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn inbound_reputation_reads_flat_nested_and_helo_fallback() {
+        let clean = InboundReputation::from_meta(&json!({
+            "dmarc_pass": true,
+            "helo_domain": "mail-sor-f41.google.com"
+        }));
+        assert_eq!(clean, InboundReputation::default());
+
+        let edge = InboundReputation::from_meta(&json!({
+            "helo_domain": "[198.51.100.9]",
+            "reputation": {
+                "dnsbl_hits": 2,
+                "uri_dnsbl_hits": 1,
+                "domain_age_days": 4,
+                "ptr_missing": true
+            }
+        }));
+        assert_eq!(edge.dnsbl_hits, 2);
+        assert_eq!(edge.uri_dnsbl_hits, 1);
+        assert_eq!(edge.domain_age_days, Some(4));
+        assert!(edge.ptr_missing);
+        assert!(edge.helo_suspect);
+        assert!(InboundReputation::is_suspicious_helo("198.51.100.9"));
+        assert!(InboundReputation::is_suspicious_helo("WIN-VPS01"));
+        assert!(!InboundReputation::is_suspicious_helo("mta.partner.org"));
     }
 }
