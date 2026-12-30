@@ -1,0 +1,3 @@
+- Add on-device anti-phishing and BEC impersonation detection (`mail_model`): catch deceptive/rewritten links, credential forms, QR auth lures, risky attachments, disguised words, brand/sender lookalikes and privacy-alias mismatches.
+- Combine offline wording filtering, edge reputation signals and encrypted cross-device CRDT spam learning.
+- Unmask external senders, block remote images on warning, fold suspected spam in Screener/Inbox and add Mark as spam / Not spam actions in 23 locales.

@@ -5,17 +5,39 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
-## Unreleased
+## 2.4.0
 
-- Add client-side anti-phishing, correspondent lookalike (BEC) detection and
-  personal spam learning (`mail_model`): detect deceptive link anchor
-  domains, inline credential forms, high-risk double-extension attachments,
-  brand impersonation, UTS-39/edit-distance lookalikes against contacts and Sent
-  correspondents, and unexpected sender domains on single-merchant privacy
-  aliases while exempting domain-self-consistent DMARC transactional mail;
-  sync a privacy-preserving CRDT Naive Bayes sketch (`kind = "mail_guard"`)
-  across devices under `VRK_g` to fold suspected spam into a collapsible group,
-  unmask external sender addresses and block automatic remote images on warning.
+### Build 62 — 2026-12-30
+
+- Add client-side anti-phishing, BEC impersonation detection and personal spam
+  filtering powered by `mail_model` 0.2.1 (`DMG5` + `MMC2`), running offline on
+  device in a single pass with HTML sanitization so the guard judges the exact
+  sanitized copy shown in the reader:
+  - Detect deceptive link anchors (including through multi-layer rewritten
+    tracking URLs), hosted phishing pages in cloud file storage, inline
+    credential forms, zero-link QR authenticator phishing (`QrCodeAuthLure`),
+    password-locked archive and double-extension attachment lures, lookalike
+    letter-swapped words, brand and mailbox-provider impersonation, links
+    carrying the reader's address, payment/bank-detail confirmation prompts,
+    UTS-39/edit-distance lookalike correspondent domains and names against
+    contacts and Sent recipients, and unexpected sender domains on
+    single-merchant privacy aliases, while exempting domain-self-consistent
+    DMARC transactional mail.
+  - Combine a compact offline cold-start wording model with sealed edge
+    reputation signals (`InboundReputation`) and a privacy-preserving,
+    `VRK_g`-synced CRDT Naive Bayes sketch (`kind = "mail_guard"`) trained from
+    Screener decisions and explicit `Mark as spam` / `Not spam` feedback,
+    reconciling offline votes across devices without letting Screener allows
+    dismiss active phishing warnings.
+- Update the iOS email UI (`EmailView`, `MessagesView`) across all 23 locales:
+  unmask external sender addresses and block automatic remote images when
+  phishing warnings fire, show structured phishing and spam banners with
+  one-tap `Not spam` and `Mark as spam` actions, and fold suspected spam into a
+  collapsible group in Screener and open inboxes while excluding collapsed rows
+  from Select All.
+- Keep `mail_guard` verdicts and list/auto-submitted flags in rollback-safe
+  companion records compatible with 2.3.0 clients and refresh cached verdicts
+  automatically when opening messages.
 
 ## 2.3.0
 

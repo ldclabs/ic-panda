@@ -6,19 +6,45 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
-## [Unreleased]
+## [2.4.0] - 2026-12-30
 
-- Add client-side anti-phishing, correspondent lookalike (BEC) detection and
-  personal spam learning (`mail_model`): detect deceptive link anchor
-  domains, inline credential forms, high-risk double-extension attachments,
-  brand impersonation, UTS-39/edit-distance lookalikes against contacts and Sent
-  correspondents, and unexpected sender domains on single-merchant privacy
-  aliases while exempting domain-self-consistent DMARC transactional mail;
-  sync a privacy-preserving CRDT Naive Bayes sketch (`kind = "mail_guard"`)
-  across devices under `VRK_g` to fold suspected spam into a collapsible group,
-  unmask external sender addresses and block automatic remote images on warning,
-  and refuse MCP `dmsg_pqmail_structured_parts` / `dmsg_pqmail_attachment_read`
-  disclosure for unapproved Screener or high-risk phishing mail.
+- Add client-side anti-phishing, BEC impersonation detection and personal spam
+  filtering powered by `mail_model` 0.2.1 (`DMG5` + `MMC2`), running offline on
+  the local device in a single pass with HTML sanitization so the guard judges
+  the exact sanitized copy shown in the reader:
+  - Detect deceptive link anchors (including through multi-layer rewritten
+    tracking URLs), hosted phishing pages in cloud file storage, inline
+    credential forms, zero-link QR authenticator phishing (`QrCodeAuthLure`),
+    password-locked archive and double-extension attachment lures, lookalike
+    letter-swapped words, brand and mailbox-provider impersonation, links
+    carrying the reader's address, payment/bank-detail confirmation prompts,
+    UTS-39/edit-distance lookalike correspondent domains and names against
+    contacts and Sent recipients, and unexpected sender domains on
+    single-merchant privacy aliases, while exempting domain-self-consistent
+    DMARC transactional mail.
+  - Combine a compact offline cold-start wording model with sealed edge
+    reputation signals (`InboundReputation`: newly registered domains and MX
+    blocklist hits) and a privacy-preserving, `VRK_g`-synced CRDT Naive Bayes
+    sketch (`kind = "mail_guard"`, packed canonical CBOR within the 64 KiB
+    inline budget) trained from Screener decisions and explicit
+    `email/guard_feedback` (`spam` / `not_spam` / `clear`) votes, reconciling
+    offline feedback across devices without letting Screener allows dismiss
+    active phishing warnings.
+- Update the Desktop email workspace across all 23 locales: unmask external
+  sender addresses and block automatic remote images whenever phishing warnings
+  fire, show structured localized phishing and spam banners with one-tap
+  `Not spam` and `Mark as spam` actions, fold suspected spam into a collapsible
+  group in Screener and open inboxes (excluding collapsed rows from `Select all`
+  / `Cmd+A` and keeping open or selected rows in place), and allowlist
+  `email/guard_feedback` in the desktop RPC policy.
+- Enforce the MCP security gate: refuse `dmsg_pqmail_structured_parts` and
+  `dmsg_pqmail_attachment_read` for unapproved Screener or high-risk phishing
+  mail unless explicitly marked `not_spam` by the owner, exposing only
+  prose-free reason codes.
+- Keep `mail_guard` verdicts and RFC 2369/2919/3834 list/auto-submitted flags
+  in rollback-safe companion records (`email-meta:<id>`, `email-body-ext:<id>`)
+  compatible with 2.3.0 clients, and add offline `.eml`/mailbox evaluation tools
+  and 70+ regression fixtures.
 
 ## [2.3.0] - 2026-12-27
 
@@ -1604,6 +1630,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.4.0]: https://github.com/ldclabs/ic-panda/compare/2.3.0...2.4.0
 [2.3.0]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0
 [2.3.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0-beta.1
 [2.2.8]: https://github.com/ldclabs/ic-panda/compare/2.2.7...2.2.8
