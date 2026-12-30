@@ -185,13 +185,13 @@ fn refused(error: &Error) -> Value {
 /// Both tools use the verdict from the same local read as the requested parts.
 fn agent_mail_guard(
     summary: &dmsg_client::email::EmailMessageSummary,
-) -> Result<Option<dmsg_mail_guard::RedactedAgentGuard>> {
+) -> Result<Option<mail_model::RedactedAgentGuard>> {
     ensure(summary.folder != "screener", Error::Forbidden)?;
     let guard = summary.mail_guard.as_ref().map(|g| g.redacted_for_agent());
     ensure(
         guard
             .as_ref()
-            .is_none_or(|g| g.phishing_level < dmsg_mail_guard::RiskLevel::High),
+            .is_none_or(|g| g.phishing_level < mail_model::RiskLevel::High),
         Error::Forbidden,
     )?;
     Ok(guard)
@@ -2108,10 +2108,7 @@ mod tests {
                 make_att(),
             )
             .unwrap();
-        assert_eq!(
-            phish_verdict.phishing.level,
-            dmsg_mail_guard::RiskLevel::High
-        );
+        assert_eq!(phish_verdict.phishing.level, mail_model::RiskLevel::High);
         client
             .test_seed_email_for_guard(
                 &clean_id,

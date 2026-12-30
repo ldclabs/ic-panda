@@ -510,10 +510,10 @@ An uncertain send retains its original order and ciphertext for reconciliation.
 
 ### Measuring the mail guard
 
-`dmsg_mail_guard` judges every received message. Its verdicts on the sample mail in `tests/mail_guard` are
+[`mail_model`](https://github.com/ldclabs/mailmodel) (`email/guard.rs`) judges every received message. Its verdicts on the sample mail in `tests/mail_guard` are
 kept in `verdicts.jsonl`, and a unit test fails when one changes. `examples/mail_guard_eval.rs` does the
 same with mail on your own disk, such as an exported mailbox: it counts false alarms and misses for each
-reason, and lists the messages that a change to the rules judges differently.
+reason, and lists the messages that a change to the rules or model version judges differently.
 
 ```sh
 cargo run -p dmsg_client --features testing --example mail_guard_eval -- \
@@ -525,44 +525,10 @@ The evaluator drops words from the message, contact addresses and attachment nam
 Keep reports made from real mail private. For exported messages, authentication is an estimate from the
 first Authentication-Results header. Use `--auth none` to measure missing headers without assuming a pass.
 
-`examples/mail_guard_train.rs` makes `spam_words.bin`, the weights by which the guard knows spam from its
-wording. The current table was made from public mail:
-
-| Mail | Source |
-| --- | --- |
-| Spam, 2024 to September 2026 | [untroubled.org/spam](https://untroubled.org/spam/) |
-| Wanted mail of 2002 | [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/), `20030228_easy_ham`, `20030228_easy_ham_2` (weight 0.7 each) and `20030228_hard_ham` (weight 5) |
-| Mailing lists, October 2025 | [lists.apache.org](https://lists.apache.org/): `announce@apache.org`, `dev@airflow`, `issues@flink`, `notifications@superset`, `users@tomcat` |
-| Account, commerce & newsletter notices in many languages | [Keycloak](https://github.com/keycloak/keycloak) (Apache-2.0), [Gitea](https://github.com/go-gitea/gitea) (`bdbabe428c60`, MIT, weight 2), [Shopware](https://github.com/shopware/shopware) (`8cec64172233`, MIT, weight 3), and [Ghost](https://github.com/TryGhost/Ghost) (`dee96600de51`, MIT, weight 3) |
-
-To reproduce the table, set `CORPUS` to the directory of unpacked public sources and run this in Bash
-from the workspace root. Input order matters. Keep October–December 2026 and the Discourse and Mastodon
-notices out of training.
-
-```bash
-args=()
-for list in announce@apache.org dev@airflow.apache.org issues@flink.apache.org notifications@superset.apache.org users@tomcat.apache.org; do
-  args+=(--ham "$CORPUS/apache/$list.mbox")
-done
-sa="$CORPUS/extracted/spamassassin"
-args+=(--ham "$CORPUS/rendered/keycloak"
-       --ham "$CORPUS/rendered/gitea" --weight 2
-       --ham "$CORPUS/rendered/shopware" --weight 3
-       --ham "$CORPUS/rendered/ghost" --weight 3
-       --ham "$sa/20030228_easy_ham" --weight 0.7
-       --ham "$sa/20030228_easy_ham_2" --weight 0.7
-       --ham "$sa/20030228_hard_ham" --weight 5)
-for period in 2024 2025 2026-0{1..9}; do
-  args+=(--spam "$CORPUS/extracted/untroubled/$period")
-done
-cargo run --locked --profile mobile -p dmsg_client --features testing --example mail_guard_train -- \
-  "${args[@]}" --ignore bruce,bruceg,untroubled,untroubled.org,em,bait,guenter --out target/candidate.bin
-cmp target/candidate.bin src/dmsg_mail_guard/src/spam_words.bin
-```
-
-Never train on private mail, since the table is published. Before replacing it, measure the new one with
-`mail_guard_eval` on mail that it has not seen, including a real mailbox: wrongly folded mail has to stay
-below 0.2%.
+The built-in `DMG5` spam table and `MMC2` six-way category table are trained exclusively on public and
+permissively licensed mail corpora in [`ldclabs/mailmodel`](https://github.com/ldclabs/mailmodel) (`mailmodel train` / `mailmodel train-category`).
+Before upgrading `mail_model`, measure the new release with `mail_guard_eval` on mail that it has not seen,
+including a real mailbox: wrongly folded mail has to stay below 0.2%.
 
 ## Multisig wallets
 

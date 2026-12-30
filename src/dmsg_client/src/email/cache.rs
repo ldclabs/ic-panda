@@ -45,7 +45,7 @@ pub(super) struct EmailItemMeta {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) evicted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) mail_guard: Option<dmsg_mail_guard::GuardVerdict>,
+    pub(super) mail_guard: Option<mail_model::GuardVerdict>,
 }
 
 impl EmailItemMeta {
@@ -74,6 +74,14 @@ pub(super) struct EmailBodyExt {
     pub(super) attachment_chunks: Vec<EmailAttachmentChunk>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) has_list_headers: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) has_list_id: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) has_list_post: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) has_list_unsubscribe: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) is_auto_submitted: bool,
 }
 
 impl EmailMessageSummary {
@@ -435,6 +443,10 @@ impl Client {
             content_ids: std::mem::take(&mut base.content_ids),
             attachment_chunks,
             has_list_headers: std::mem::take(&mut base.has_list_headers),
+            has_list_id: std::mem::take(&mut base.has_list_id),
+            has_list_post: std::mem::take(&mut base.has_list_post),
+            has_list_unsubscribe: std::mem::take(&mut base.has_list_unsubscribe),
+            is_auto_submitted: std::mem::take(&mut base.is_auto_submitted),
         };
         let replaced = self.email_body_chunk_digests(id)?;
         self.workspace.store.atomic(|store| {
@@ -500,6 +512,10 @@ impl Client {
             body.reply_to = ext.reply_to;
             body.content_ids = ext.content_ids;
             body.has_list_headers = ext.has_list_headers;
+            body.has_list_id = ext.has_list_id;
+            body.has_list_post = ext.has_list_post;
+            body.has_list_unsubscribe = ext.has_list_unsubscribe;
+            body.is_auto_submitted = ext.is_auto_submitted;
             let has_cid_html = body
                 .html
                 .as_deref()

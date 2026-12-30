@@ -59,7 +59,6 @@ use crate::pqc::{
     xwing_open_info, xwing_public, xwing_seal_info, xwing_validate_public,
 };
 use crate::search::HighlightSpan;
-use dmsg_mail_guard::html::read_html;
 use dmsg_protocol::email::inbound::{self, InboundContext, InboundKeys};
 use dmsg_protocol::email::{
     DomainRoutingManifestPayload, EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims,
@@ -69,6 +68,7 @@ use dmsg_protocol::email::{
 };
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
 use ed25519_dalek::SigningKey;
+use mail_model::html::read_html;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_bytes::ByteBuf;
 use std::collections::{BTreeMap, BTreeSet};
@@ -383,7 +383,7 @@ pub struct EmailMessageSummary {
     pub bounced: Vec<String>,
     /// Client-side anti-phishing, BEC lookalike, and personal CRDT spam assessment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mail_guard: Option<dmsg_mail_guard::GuardVerdict>,
+    pub mail_guard: Option<mail_model::GuardVerdict>,
 }
 
 /// Full decrypted email view including sanitized HTML, attachments, and security audit details.
@@ -681,6 +681,14 @@ pub(crate) struct CachedEmailBody {
     /// True when MIME headers included `List-Unsubscribe` or `List-Id` (stored in `EmailBodyExt`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) has_list_headers: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) has_list_id: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) has_list_post: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) has_list_unsubscribe: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) is_auto_submitted: bool,
 }
 
 impl CachedEmailBody {
@@ -692,6 +700,10 @@ impl CachedEmailBody {
             html: parsed.html_body.take(),
             reply_to: std::mem::take(&mut parsed.reply_to),
             has_list_headers: parsed.has_list_headers,
+            has_list_id: parsed.has_list_id,
+            has_list_post: parsed.has_list_post,
+            has_list_unsubscribe: parsed.has_list_unsubscribe,
+            is_auto_submitted: parsed.is_auto_submitted,
             ..Self::default()
         };
         for file in files {
@@ -1722,7 +1734,7 @@ impl Client {
             || summary
                 .mail_guard
                 .as_ref()
-                .is_some_and(dmsg_mail_guard::GuardVerdict::has_phishing_warning)
+                .is_some_and(mail_model::GuardVerdict::has_phishing_warning)
         {
             return Ok(false);
         }

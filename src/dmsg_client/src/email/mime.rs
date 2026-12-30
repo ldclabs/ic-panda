@@ -1,8 +1,8 @@
 //! Pure-Rust RFC 5322 / MIME parser, Markdown renderer, and Punycode / display-name spoof detector.
-//! HTML bodies are sanitized by [`dmsg_mail_guard::html::read_html`].
+//! HTML bodies are sanitized by [`mail_model::html::read_html`].
 
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64_STD};
-use dmsg_mail_guard::html::{escape_html, is_safe_link_url, read_html};
+use mail_model::html::{escape_html, is_safe_link_url, read_html};
 use serde::{Deserialize, Serialize};
 
 /// Include cloud links in both alternatives that an external mail reader can display.
@@ -198,6 +198,14 @@ pub struct ParsedMimeEmail {
     pub attachments: Vec<ParsedMimeAttachment>,
     /// True when RFC 2369 / 2919 `List-Unsubscribe` or `List-Id` headers are present.
     pub has_list_headers: bool,
+    /// True when `List-Id`, `Mailing-List`, or `X-Mailing-List` headers are present.
+    pub has_list_id: bool,
+    /// True when `List-Post` (other than `NO`) or `Precedence: list` headers are present.
+    pub has_list_post: bool,
+    /// True when `List-Unsubscribe` header is present.
+    pub has_list_unsubscribe: bool,
+    /// True when `Auto-Submitted` (other than `no`) or `Precedence: bulk` headers are present.
+    pub is_auto_submitted: bool,
 }
 
 /// Anti-spoofing warning attached to external or suspicious email headers.
@@ -283,6 +291,38 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
             }
         })
         .collect();
+    let has_list_unsubscribe = message.headers().get(HeaderName::ListUnsubscribe).is_some();
+    let has_list_id = message.headers().get(HeaderName::ListId).is_some()
+        || message
+            .headers()
+            .get(HeaderName::from("Mailing-List"))
+            .is_some()
+        || message
+            .headers()
+            .get(HeaderName::from("X-Mailing-List"))
+            .is_some();
+    let precedence = header(HeaderName::from("Precedence"))
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let has_list_post = header(HeaderName::ListPost).map_or_else(
+        || precedence == "list",
+        |v| {
+            v.split_whitespace()
+                .next()
+                .is_some_and(|first| !first.eq_ignore_ascii_case("no"))
+        },
+    );
+    let auto_sub = header(HeaderName::from("Auto-Submitted"))
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let is_auto_submitted = (!auto_sub.is_empty() && auto_sub != "no")
+        || message
+            .headers()
+            .get(HeaderName::from("X-Auto-Response-Suppress"))
+            .is_some()
+        || precedence.contains("bulk")
+        || precedence.contains("auto_reply")
+        || precedence.contains("junk");
     ParsedMimeEmail {
         from: addresses(message.from()).join(", "),
         to: addresses(message.to()),
@@ -318,8 +358,11 @@ pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
             .then(|| join_bodies(message.html_bodies()))
             .flatten(),
         attachments,
-        has_list_headers: message.headers().get(HeaderName::ListUnsubscribe).is_some()
-            || message.headers().get(HeaderName::ListId).is_some(),
+        has_list_headers: has_list_unsubscribe || has_list_id,
+        has_list_id,
+        has_list_post,
+        has_list_unsubscribe,
+        is_auto_submitted,
     }
 }
 
@@ -382,7 +425,7 @@ pub(super) fn embedded_images<'a>(
 }
 
 /// A `cid:` URL percent-encodes what its Content-ID holds literally.
-fn decode_percent(value: &str) -> String {
+pub(super) fn decode_percent(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

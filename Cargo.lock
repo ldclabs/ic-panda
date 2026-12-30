@@ -2527,7 +2527,6 @@ dependencies = [
  "dav-server",
  "dmsg_agent",
  "dmsg_client",
- "dmsg_mail_guard",
  "dmsg_types",
  "fuse3",
  "futures-util",
@@ -2536,6 +2535,7 @@ dependencies = [
  "keyring",
  "libc",
  "log",
+ "mail_model",
  "p256",
  "reqwest",
  "rpassword",
@@ -2567,7 +2567,6 @@ dependencies = [
  "candid",
  "cbor2",
  "cose2",
- "dmsg_mail_guard",
  "dmsg_protocol",
  "dmsg_types",
  "ed25519-dalek",
@@ -2595,6 +2594,7 @@ dependencies = [
  "log",
  "mail-builder",
  "mail-parser",
+ "mail_model",
  "p256",
  "pinyin",
  "pqmail_core",
@@ -2755,18 +2755,6 @@ dependencies = [
  "sha2 0.11.3",
  "tokio",
  "tungstenite 0.30.0",
-]
-
-[[package]]
-name = "dmsg_mail_guard"
-version = "0.1.0"
-dependencies = [
- "icu_normalizer",
- "idna",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "zeroize",
 ]
 
 [[package]]
@@ -5611,6 +5599,21 @@ dependencies = [
  "hashify",
  "memchr",
  "simdutf8",
+]
+
+[[package]]
+name = "mail_model"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc68700ee8cb8062c2097dfe29ad0d4a7474807658809ca80e4eca09b1b156a9"
+dependencies = [
+ "aho-corasick",
+ "icu_normalizer",
+ "idna",
+ "mail-parser",
+ "serde",
+ "sha2 0.11.3",
+ "zeroize",
 ]
 
 [[package]]

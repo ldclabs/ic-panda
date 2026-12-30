@@ -27,7 +27,7 @@ const EXAMPLES: usize = 10;
 fn main() -> Result<(), Box<dyn Error>> {
     let mut samples: Vec<(SampleLabel, PathBuf)> = Vec::new();
     let (mut sent, mut out, mut baseline) = (Vec::new(), None, None);
-    let mut auth = AssumedAuth::default();
+    let mut auth = AssumedAuth::Pass;
     let mut args = std::env::args().skip(1);
     while let Some(option) = args.next() {
         let value = args.next().ok_or(format!("{option} needs a value"))?;

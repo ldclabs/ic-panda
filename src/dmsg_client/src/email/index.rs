@@ -59,7 +59,7 @@ impl Header {
         header
     }
 
-    fn incoming_name(&self) -> Option<dmsg_mail_guard::links::ParsedSender> {
+    fn incoming_name(&self) -> Option<mail_model::links::ParsedSender> {
         let s = &self.summary;
         if !self.sender_proven
             || matches!(s.folder.as_str(), "screener" | "trash")
@@ -70,7 +70,7 @@ impl Header {
         {
             return None;
         }
-        let parsed = dmsg_mail_guard::links::parse_sender(&s.from);
+        let parsed = mail_model::links::parse_sender(&s.from);
         (!is_shared_relay_address(&parsed.address)).then_some(parsed)
     }
 
@@ -119,11 +119,11 @@ impl Header {
 struct Names(BTreeMap<String, BTreeMap<String, usize>>);
 
 impl Names {
-    fn update(&mut self, sender: &dmsg_mail_guard::links::ParsedSender, adding: bool) {
+    fn update(&mut self, sender: &mail_model::links::ParsedSender, adding: bool) {
         if sender.address.is_empty() || sender.display_name.is_empty() {
             return;
         }
-        let Some(key) = dmsg_mail_guard::person_key(&sender.display_name) else {
+        let Some(key) = mail_model::person_key(&sender.display_name) else {
             return;
         };
         if adding {
@@ -199,7 +199,7 @@ impl Rows {
         }
         if header.summary.source == "sent" {
             for raw_to in header.summary.to.iter().chain(&header.sent_copies) {
-                let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                let parsed = mail_model::links::parse_sender(raw_to);
                 self.outgoing_names.update(&parsed, true);
                 if !parsed.address.is_empty() {
                     *self.sent_recipients.entry(parsed.address).or_default() += 1;
@@ -224,7 +224,7 @@ impl Rows {
         };
         if old.summary.source == "sent" {
             for raw_to in old.summary.to.iter().chain(&old.sent_copies) {
-                let parsed = dmsg_mail_guard::links::parse_sender(raw_to);
+                let parsed = mail_model::links::parse_sender(raw_to);
                 self.outgoing_names.update(&parsed, false);
                 if !parsed.address.is_empty()
                     && let Some(cnt) = self.sent_recipients.get_mut(&parsed.address)

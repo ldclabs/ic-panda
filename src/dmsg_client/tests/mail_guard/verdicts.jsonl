@@ -50,8 +50,8 @@
 {"file":"zh-fake-invoices.eml","label":"spam","level":"none","score":0,"flagged":true,"reasons":[{"code":"spam_wording"}]}
 {"file":"zh-loan.eml","label":"spam","level":"none","score":0,"flagged":true,"reasons":[{"code":"spam_wording"}]}
 {"file":"address-in-link-fragment.eml","label":"phish","level":"medium","score":30,"flagged":false,"reasons":[{"code":"link_carries_reader_address","params":["paperflow-x.example"]}]}
-{"file":"brand-in-name.eml","label":"phish","level":"high","score":50,"flagged":false,"reasons":[{"code":"brand_impersonation"}]}
-{"file":"contact-name-free-mailbox.eml","label":"phish","level":"medium","score":30,"flagged":false,"reasons":[{"code":"known_name_other_address"}]}
+{"file":"brand-in-name.eml","label":"phish","level":"high","score":50,"flagged":true,"reasons":[{"code":"brand_impersonation"},{"code":"spam_wording"}]}
+{"file":"contact-name-free-mailbox.eml","label":"phish","level":"medium","score":30,"flagged":true,"reasons":[{"code":"known_name_other_address"},{"code":"spam_wording"}]}
 {"file":"contact-name-gift-cards.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"known_name_other_address"},{"code":"payment_request"}]}
 {"file":"contact-name-new-bank-account.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"known_name_other_address"},{"code":"payment_request"}]}
 {"file":"cousin-domain.eml","label":"phish","level":"high","score":90,"flagged":false,"reasons":[{"code":"lookalike_correspondent_domain","params":["acme-billing.example","acme.example"]},{"code":"known_name_other_address"}]}
@@ -62,13 +62,13 @@
 {"file":"html-attachment.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"html_attachment"}]}
 {"file":"link-in-broken-style.eml","label":"phish","level":"high","score":55,"flagged":false,"reasons":[{"code":"link_text_mismatch","params":["paypal.com","quick-panel.example"]}]}
 {"file":"locked-archive.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"risky_executable_attachment"}]}
-{"file":"mailbox-full.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"poses_as_mail_provider"}]}
+{"file":"mailbox-full.eml","label":"phish","level":"high","score":45,"flagged":true,"reasons":[{"code":"poses_as_mail_provider"},{"code":"spam_wording"}]}
 {"file":"own-address-in-name.eml","label":"phish","level":"high","score":70,"flagged":false,"reasons":[{"code":"poses_as_mail_provider"},{"code":"address_in_display_name"}]}
-{"file":"parcel-fee.eml","label":"phish","level":"high","score":50,"flagged":false,"reasons":[{"code":"brand_impersonation"}]}
+{"file":"parcel-fee.eml","label":"phish","level":"high","score":50,"flagged":true,"reasons":[{"code":"brand_impersonation"},{"code":"spam_wording"}]}
 {"file":"password-expires-own-domain-in-name.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"poses_as_mail_provider"}]}
 {"file":"password-form.eml","label":"phish","level":"high","score":60,"flagged":false,"reasons":[{"code":"html_password_form"}]}
 {"file":"percent-encoded-host.eml","label":"phish","level":"high","score":55,"flagged":false,"reasons":[{"code":"link_text_mismatch","params":["paypal.com","quick-panel.example"]}]}
-{"file":"qr-code-only.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"html_password_form"}]}
+{"file":"qr-code-only.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"qr_code_auth_lure"}]}
 {"file":"sharepoint-behind-microsoft-label.eml","label":"phish","level":"high","score":55,"flagged":false,"reasons":[{"code":"link_text_mismatch","params":["microsoftonline.com","sharepoint.com"]}]}
 {"file":"zh-brand-in-name.eml","label":"phish","level":"high","score":50,"flagged":false,"reasons":[{"code":"brand_impersonation"}]}
 {"file":"zh-contact-name-new-account.eml","label":"phish","level":"high","score":45,"flagged":false,"reasons":[{"code":"known_name_other_address"},{"code":"payment_request"}]}

@@ -5,7 +5,7 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 ## Unreleased
 
 - Add client-side anti-phishing, correspondent lookalike (BEC) detection and
-  personal spam learning (`dmsg_mail_guard`): detect deceptive link anchor
+  personal spam learning (`mail_model`): detect deceptive link anchor
   domains, inline credential forms, high-risk double-extension attachments,
   brand impersonation, UTS-39/edit-distance lookalikes against contacts and Sent
   correspondents, and unexpected sender domains on single-merchant privacy

@@ -1,16 +1,19 @@
-//! Client integration for `dmsg_mail_guard`: correspondent trust oracle, `VRK_g`-encrypted
+//! Client integration for `mail_model`: correspondent trust oracle, `VRK_g`-encrypted
 //! CRDT online learner sync (`kind = "mail_guard"`), privacy-alias profiling, and evaluation.
 
 use super::*;
 use crate::content::record as decode_object_row;
-use dmsg_mail_guard::{
-    AttachmentMeta, CorrespondentOracle, DomainLook, FeedbackLabel, FeedbackLookup, GuardMessage,
-    GuardVerdict, MAIL_GUARD_STATE_FORMAT, MailGuardStateV1, MessageSource, TransportAuth,
-    derive_guard_salt, evaluate, extract_message, extract_online_sketch,
+use mail_model::{
+    AliasDomainProfile, AttachmentMeta, CorrespondentOracle, DomainLook, FeedbackLabel,
+    FeedbackLookup, FeedbackRecord, GuardMessage, GuardVerdict, MAIL_GUARD_STATE_FORMAT,
+    MailGuardStateV1, MessageSource, TransportAuth, derive_guard_salt, evaluate, extract_message,
+    extract_online_sketch,
     links::{parse_sender, registrable_domain},
+    online::{MAX_DOMAINS_PER_ALIAS, MAX_RECENT_FEEDBACK, MAX_TRACKED_ALIASES, MAX_VOTES},
     person_key,
 };
 use serde_json::{Value, json};
+use std::collections::HashSet;
 
 /// Synced encrypted content kind for per-account `MailGuardStateV1` in `AccountDO`'s `vault` lane.
 pub const MAIL_GUARD_KIND: &str = "mail_guard";
@@ -213,7 +216,7 @@ impl Client {
             let (mut latest, salt) = self
                 .load_mail_guard_state()
                 .unwrap_or_else(|_| (ctx.state.clone(), ctx.salt));
-            let empty_sketch = dmsg_mail_guard::SketchFeatures::default();
+            let empty_sketch = mail_model::SketchFeatures::default();
             for email_id in &retracted {
                 if latest.lookup_feedback(&salt, email_id)
                     == FeedbackLookup::Active(FeedbackLabel::Allowed)
@@ -257,8 +260,7 @@ impl Client {
         if let Ok(Some(mirror)) = self
             .workspace
             .private::<LocalGuardMirror>(keys, LOCAL_GUARD_MIRROR_KEY)
-            && mirror.state.format == MAIL_GUARD_STATE_FORMAT
-            && mirror.state.v == 1
+            && mirror.state.validate().is_ok()
         {
             return Some(mirror);
         }
@@ -267,7 +269,7 @@ impl Client {
             .private::<MailGuardStateV1>(keys, LOCAL_GUARD_MIRROR_KEY)
             .ok()
             .flatten()
-            .filter(|s| s.format == MAIL_GUARD_STATE_FORMAT && s.v == 1)
+            .filter(|s| s.validate().is_ok())
             .map(|state| LocalGuardMirror {
                 state,
                 pending_sync: false,
@@ -278,12 +280,7 @@ impl Client {
     fn open_guard_state(&self, row: &crate::store::ObjectRow) -> Result<MailGuardStateV1> {
         let object = decode_object_row(row)?;
         let plain = object.open(self.environment(), self.roots()?)?;
-        let state: MailGuardStateV1 = decode(&plain, MAX_RECORD)?;
-        ensure(
-            state.format == MAIL_GUARD_STATE_FORMAT && state.v == 1,
-            Error::UnsupportedProtocol,
-        )?;
-        Ok(state)
+        decode_guard_state(&plain)
     }
 
     /// Read the latest encrypted state. Only unsent local edits participate in the vote merge.
@@ -349,7 +346,7 @@ impl Client {
                 == Some(&state);
             let mut base_rev = head.map(|row| row.revision);
             if !same {
-                let payload = Zeroizing::new(canonical(&state));
+                let payload = Zeroizing::new(encode_guard_state(&state));
                 let (record, _) =
                     self.write(MAIL_GUARD_KIND, id.clone(), base_rev, false, &payload, None)?;
                 base_rev = Some(record.revision);
@@ -457,7 +454,7 @@ impl Client {
         ))
     }
 
-    /// Evaluate `dmsg_mail_guard` on one received email item (`None` for outgoing `sent` copies).
+    /// Evaluate `mail_model` on one received email item (`None` for outgoing `sent` copies).
     /// See [`GuardContext::evaluate`] for `record_passive_alias`.
     pub(super) fn evaluate_item_guard(
         &self,
@@ -485,7 +482,7 @@ impl Client {
         }
         if let Some(existing) = &item.summary.mail_guard
             && existing.body_evaluated
-            && existing.engine_rev == dmsg_mail_guard::ENGINE_REV
+            && existing.engine_rev == mail_model::ENGINE_REV
         {
             // The stored verdict stands while the learner cannot be read. That must not keep mail closed.
             let Ok((state, salt)) = self.load_mail_guard_state() else {
@@ -781,8 +778,8 @@ pub(super) fn evaluate_for_item(
         verdict.user_verdict = effective;
         match effective {
             Some(FeedbackLabel::NotSpam) => {
-                verdict.spam = dmsg_mail_guard::SpamAssessment {
-                    level: dmsg_mail_guard::RiskLevel::None,
+                verdict.spam = mail_model::SpamAssessment {
+                    level: mail_model::RiskLevel::None,
                     probability_bps: 0,
                     flagged: false,
                     protected_known_or_transactional: true,
@@ -790,13 +787,13 @@ pub(super) fn evaluate_for_item(
                 };
             }
             Some(FeedbackLabel::Spam) => {
-                verdict.spam = dmsg_mail_guard::SpamAssessment {
-                    level: dmsg_mail_guard::RiskLevel::High,
+                verdict.spam = mail_model::SpamAssessment {
+                    level: mail_model::RiskLevel::High,
                     probability_bps: 10_000,
                     flagged: true,
                     protected_known_or_transactional: false,
-                    reasons: vec![dmsg_mail_guard::GuardReason::new(
-                        dmsg_mail_guard::GuardReasonCode::PersonalLearnerSpam,
+                    reasons: vec![mail_model::GuardReason::new(
+                        mail_model::GuardReasonCode::PersonalLearnerSpam,
                         [] as [&str; 0],
                     )],
                 };
@@ -822,14 +819,200 @@ fn apply_feedback_for_item(
     })
 }
 
+/// Compact canonical CBOR payload for synced `kind = "mail_guard"` objects.
+///
+/// `MailGuardStateV1::features`, `total_ham`, and `total_spam` are deterministically projected
+/// from the bounded 1,024-entry vote journal, so packing the journal and alias profiles into
+/// binary buffers keeps worst-case payloads under the 64 KiB inline-upload ceiling and ~13 CBOR nodes.
+#[derive(Serialize, Deserialize)]
+struct SyncedGuardRecord {
+    format: String,
+    v: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    reset_epoch: u32,
+    next_seq: u32,
+    #[serde(with = "serde_bytes")]
+    votes: Vec<u8>,
+    #[serde(with = "serde_bytes")]
+    aliases: Vec<u8>,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+fn encode_guard_state(state: &MailGuardStateV1) -> Vec<u8> {
+    if state.legacy.is_some()
+        || !state.archived_tags.is_empty()
+        || state.archived_passive_floor != 0
+        || state.archived_explicit_floor != 0
+    {
+        return canonical(state);
+    }
+    let mut votes = Vec::with_capacity((state.recent_feedback.len() + state.history.len()) * 24);
+    for rec in state.recent_feedback.iter().chain(&state.history) {
+        let label_byte = match rec.label {
+            None => 0u8,
+            Some(FeedbackLabel::Allowed) => 1,
+            Some(FeedbackLabel::NotSpam) => 2,
+            Some(FeedbackLabel::Spam) => 3,
+        };
+        let keys = rec.keys.as_deref().unwrap_or(&[]);
+        let len = keys.len().min(58);
+        votes.extend_from_slice(&rec.email_tag.to_be_bytes());
+        votes.extend_from_slice(&rec.seq.to_be_bytes());
+        votes.extend_from_slice(&rec.day.to_be_bytes());
+        votes.push(label_byte);
+        votes.push(len as u8);
+        for &k in &keys[..len] {
+            votes.extend_from_slice(&k.to_be_bytes());
+        }
+    }
+    let mut aliases = Vec::with_capacity(state.alias_profiles.len() * 32);
+    for prof in &state.alias_profiles {
+        let len = prof.domains.len().min(MAX_DOMAINS_PER_ALIAS);
+        aliases.extend_from_slice(&prof.alias_tag.to_be_bytes());
+        aliases.push(len as u8);
+        for &(dom, count) in &prof.domains[..len] {
+            aliases.extend_from_slice(&dom.to_be_bytes());
+            aliases.extend_from_slice(&count.to_be_bytes());
+        }
+    }
+    canonical(&SyncedGuardRecord {
+        format: state.format.clone(),
+        v: state.v,
+        reset_epoch: state.reset_epoch,
+        next_seq: state.next_seq,
+        votes,
+        aliases,
+    })
+}
+
+fn decode_guard_state(bytes: &[u8]) -> Result<MailGuardStateV1> {
+    if let Ok(rec) = decode::<SyncedGuardRecord>(bytes, MAX_RECORD) {
+        ensure(
+            rec.format == MAIL_GUARD_STATE_FORMAT && rec.v == 1,
+            Error::UnsupportedProtocol,
+        )?;
+        let mut records = Vec::new();
+        let mut seen_tags = HashSet::new();
+        let mut pos = 0usize;
+        let vb = rec.votes.as_slice();
+        while pos < vb.len() {
+            ensure(
+                pos + 16 <= vb.len() && records.len() < MAX_VOTES,
+                Error::IntegrityFailed,
+            )?;
+            let email_tag = u64::from_be_bytes(vb[pos..pos + 8].try_into().unwrap());
+            ensure(seen_tags.insert(email_tag), Error::IntegrityFailed)?;
+            let seq = u32::from_be_bytes(vb[pos + 8..pos + 12].try_into().unwrap());
+            let day = u16::from_be_bytes(vb[pos + 12..pos + 14].try_into().unwrap());
+            let label = match vb[pos + 14] {
+                0 => None,
+                1 => Some(FeedbackLabel::Allowed),
+                2 => Some(FeedbackLabel::NotSpam),
+                3 => Some(FeedbackLabel::Spam),
+                _ => return Err(Error::IntegrityFailed),
+            };
+            let keys_len = usize::from(vb[pos + 15]);
+            ensure(
+                keys_len <= 58 && (label.is_some() || keys_len == 0),
+                Error::IntegrityFailed,
+            )?;
+            pos += 16;
+            let keys_bytes = keys_len * 8;
+            ensure(pos + keys_bytes <= vb.len(), Error::IntegrityFailed)?;
+            let keys = label.map(|_| {
+                vb[pos..pos + keys_bytes]
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
+                    .copied()
+                    .map(u64::from_be_bytes)
+                    .collect::<Vec<_>>()
+            });
+            pos += keys_bytes;
+            records.push(FeedbackRecord {
+                email_tag,
+                label,
+                seq,
+                day,
+                keys,
+            });
+        }
+
+        let mut alias_profiles = Vec::new();
+        let mut pos = 0usize;
+        let ab = rec.aliases.as_slice();
+        while pos < ab.len() {
+            ensure(
+                pos + 9 <= ab.len() && alias_profiles.len() < MAX_TRACKED_ALIASES,
+                Error::IntegrityFailed,
+            )?;
+            let alias_tag = u64::from_be_bytes(ab[pos..pos + 8].try_into().unwrap());
+            let dom_len = usize::from(ab[pos + 8]);
+            pos += 9;
+            let dom_bytes = dom_len * 10;
+            ensure(
+                dom_len <= MAX_DOMAINS_PER_ALIAS && pos + dom_bytes <= ab.len(),
+                Error::IntegrityFailed,
+            )?;
+            let domains = ab[pos..pos + dom_bytes]
+                .as_chunks::<10>()
+                .0
+                .iter()
+                .map(|c| {
+                    (
+                        u64::from_be_bytes(c[..8].try_into().unwrap()),
+                        u16::from_be_bytes(c[8..10].try_into().unwrap()),
+                    )
+                })
+                .collect();
+            pos += dom_bytes;
+            alias_profiles.push(AliasDomainProfile { alias_tag, domains });
+        }
+
+        let mut out = MailGuardStateV1 {
+            format: rec.format,
+            v: rec.v,
+            reset_epoch: rec.reset_epoch,
+            next_seq: rec.next_seq,
+            alias_profiles,
+            ..MailGuardStateV1::default()
+        };
+        if !records.is_empty() {
+            let split = records.len().min(MAX_RECENT_FEEDBACK);
+            let rest = records.split_off(split);
+            let carrier = MailGuardStateV1 {
+                reset_epoch: out.reset_epoch,
+                next_seq: out.next_seq,
+                recent_feedback: records,
+                history: rest,
+                ..MailGuardStateV1::default()
+            };
+            out.merge_crdt(&carrier);
+        }
+        ensure(out.validate().is_ok(), Error::IntegrityFailed)?;
+        return Ok(out);
+    }
+
+    let state: MailGuardStateV1 = decode(bytes, MAX_RECORD)?;
+    ensure(
+        state.format == MAIL_GUARD_STATE_FORMAT && state.v == 1,
+        Error::UnsupportedProtocol,
+    )?;
+    ensure(state.validate().is_ok(), Error::IntegrityFailed)?;
+    Ok(state)
+}
+
 pub(super) fn transport_auth(item: &CachedEmailItem) -> TransportAuth {
     let s = &item.summary;
     let source = if s.wire_format.as_deref() == Some("pqmail/1") {
-        MessageSource::PqmailExternal
+        MessageSource::EndToEndSigned
     } else if s.source == "dmsg_internal" {
-        MessageSource::DmsgInternal
+        MessageSource::InternalAuthenticated
     } else if s.source == "legacy_letter" {
-        MessageSource::LegacyLetter
+        MessageSource::LegacyArchive
     } else {
         MessageSource::SmtpInbound
     };
@@ -896,16 +1079,10 @@ fn with_guard_message<R>(
 
     let mut attachments: Vec<AttachmentMeta<'_>> = Vec::new();
     if let Some(b) = body {
-        let html_lower = b.html.as_deref().map(str::to_ascii_lowercase);
+        let mut cids: Option<HashSet<String>> = None;
         attachments.reserve(b.attachments.len() + b.cloud_attachments.len());
         for (idx, att) in b.attachments.iter().enumerate() {
-            let base_mime = att
-                .content_type
-                .split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .to_ascii_lowercase();
+            let base_mime = att.content_type.split(';').next().unwrap_or("").trim();
             let cid_clean = b
                 .content_ids
                 .get(idx)
@@ -913,11 +1090,12 @@ fn with_guard_message<R>(
                 .unwrap_or_default();
             // Only exempt true inline `cid:` image parts that are actually referenced in the HTML body
             // (prevents bypassing HtmlAttachment by slapping an unused Content-ID header on `login.html`).
-            let is_inline_cid = base_mime.starts_with("image/")
+            let is_inline_cid = starts_with_ignore_ascii_case(base_mime, "image/")
                 && !cid_clean.is_empty()
-                && html_lower
-                    .as_deref()
-                    .is_some_and(|h| h.contains(&format!("cid:{cid_clean}")));
+                && b.html.as_deref().is_some_and(|html| {
+                    cids.get_or_insert_with(|| collect_cid_references(html))
+                        .contains(&cid_clean)
+                });
             attachments.push(AttachmentMeta {
                 filename: &att.filename,
                 content_type: &att.content_type,
@@ -940,6 +1118,12 @@ fn with_guard_message<R>(
     let is_ai_origin = body
         .and_then(|b| b.ai_attribution.as_ref())
         .is_some_and(|ai| ai.subject_kind != "human");
+    let has_list_id = body.is_some_and(|b| b.has_list_id);
+    let has_list_post = body.is_some_and(|b| b.has_list_post);
+    let has_list_unsubscribe = body.is_some_and(|b| b.has_list_unsubscribe);
+    let has_list_headers =
+        body.is_some_and(|b| b.has_list_headers) || has_list_id || has_list_unsubscribe;
+    let is_auto_submitted = body.is_some_and(|b| b.is_auto_submitted);
 
     let msg = GuardMessage {
         subject: &s.subject,
@@ -951,7 +1135,11 @@ fn with_guard_message<R>(
         raw_html: body.and_then(|b| b.html.as_deref()),
         body_present: body.is_some(),
         attachments: &attachments,
-        has_list_headers: body.is_some_and(|b| b.has_list_headers),
+        has_list_headers,
+        has_list_id,
+        has_list_post,
+        has_list_unsubscribe,
+        is_auto_submitted,
         has_thread_headers: item.in_reply_to.is_some() || !item.references.is_empty(),
         is_ai_origin,
         auth: transport_auth(item),
@@ -960,11 +1148,57 @@ fn with_guard_message<R>(
     run(&msg)
 }
 
+fn starts_with_ignore_ascii_case(haystack: &str, prefix: &str) -> bool {
+    haystack
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+fn collect_cid_references(html: &str) -> HashSet<String> {
+    let bytes = html.as_bytes();
+    let mut out = HashSet::new();
+    let mut i = 0;
+    while i + 4 <= bytes.len() {
+        let Some(rel) = bytes[i..bytes.len() - 3]
+            .iter()
+            .position(|&b| b == b'c' || b == b'C')
+        else {
+            break;
+        };
+        let at = i + rel;
+        if !bytes[at..at + 4].eq_ignore_ascii_case(b"cid:") {
+            i = at + 1;
+            continue;
+        }
+        let start = at + 4;
+        let rest = &html[start..];
+        let end = rest
+            .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>'))
+            .unwrap_or(rest.len());
+        let reference = rest[..end].to_ascii_lowercase();
+        let in_css = reference
+            .split([')', '&'])
+            .next()
+            .unwrap_or(reference.as_str())
+            .to_owned();
+        for id in [reference, in_css] {
+            if !id.is_empty() {
+                if id.contains('%') {
+                    out.insert(super::mime::decode_percent(&id).to_ascii_lowercase());
+                }
+                out.insert(id);
+            }
+        }
+        i = start + end;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::email::tests::sample_email;
-    use dmsg_mail_guard::{GuardReasonCode, RiskLevel};
+    use mail_model::{GuardReasonCode, RiskLevel};
 
     #[test]
     fn guard_verdict_persists_in_rollback_safe_companion_without_mutating_dmarc_truth() {
@@ -1132,7 +1366,7 @@ mod tests {
         c.delete_cached_email(&"92".repeat(32)).unwrap();
         assert_eq!(known("Alex Chen"), [address]);
         incoming.summary.mail_guard = Some(GuardVerdict {
-            spam: dmsg_mail_guard::SpamAssessment {
+            spam: mail_model::SpamAssessment {
                 level: RiskLevel::Medium,
                 probability_bps: 9_000,
                 flagged: true,
@@ -1527,7 +1761,7 @@ mod tests {
         assert_eq!(refreshed["blocked_remote_images"], 1);
         assert_eq!(
             refreshed["summary"]["mail_guard"]["engine_rev"],
-            dmsg_mail_guard::ENGINE_REV
+            mail_model::ENGINE_REV
         );
         c.email_guard_feedback(&id, "not_spam").unwrap();
         assert_eq!(read()["contact_images_allowed"], true);
@@ -1545,10 +1779,15 @@ mod tests {
         let styled = |style: &str| {
             format!(r#"<a href="https://evil.org/x"><i style="{style}">https://paypal.com</i></a>"#)
         };
+        assert!(
+            !read_html(&styled("opacity:0"), || true, |_| None)
+                .html
+                .contains("https://pay")
+        );
         for html in [
             link.into(),
             styled("font-size:0"),
-            styled("opacity:0"),
+            styled("opacity:0.01"),
             styled("max-height:0"),
             styled("color:#fff;background:#fff"),
             format!("<style><!--</style>{link}"),
@@ -1644,7 +1883,7 @@ mod tests {
             mail_guard_object(&c.mail_guard_identity().unwrap().0),
             None,
             false,
-            &canonical(&json!({"format": "dmsg-mail-guard/2"})),
+            &canonical(&json!({"format": "mailmodel-state/2"})),
             None,
         )
         .unwrap();
@@ -1698,13 +1937,8 @@ mod tests {
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         let (account, salt) = c.mail_guard_identity().unwrap();
         let id = mail_guard_object(&account);
-        let sketch = dmsg_mail_guard::build_sketch_features(
-            &salt,
-            "offers@vendor.org",
-            "vendor.org",
-            &[],
-            &[],
-        );
+        let sketch =
+            mail_model::build_sketch_features(&salt, "offers@vendor.org", "vendor.org", &[], &[]);
         for name in ["mail-a", "mail-b"] {
             let mut state = MailGuardStateV1::default();
             state.apply_feedback(&salt, name, 1, Some(FeedbackLabel::Spam), &sketch);
@@ -1713,7 +1947,7 @@ mod tests {
                 id.clone(),
                 None,
                 false,
-                &canonical(&state),
+                &encode_guard_state(&state),
                 None,
             )
             .unwrap();
@@ -1748,7 +1982,7 @@ mod tests {
         let mut state = MailGuardStateV1::default();
         let salt = [3; 16];
         for i in 0..900u64 {
-            let sketch = dmsg_mail_guard::SketchFeatures {
+            let sketch = mail_model::SketchFeatures {
                 weighted_keys: (0..58).map(|k| (u64::MAX - i * 58 - k, 2)).collect(),
                 ..Default::default()
             };
@@ -1760,13 +1994,10 @@ mod tests {
                 &sketch,
             );
         }
+        assert_eq!(state.recent_feedback.len(), MAX_RECENT_FEEDBACK);
         assert_eq!(
-            state.recent_feedback.len(),
-            dmsg_mail_guard::online::MAX_RECENT_FEEDBACK
-        );
-        assert_eq!(
-            state.archived_tags.len(),
-            dmsg_mail_guard::MAX_ARCHIVED_TAGS
+            state.recent_feedback.len() + state.history.len(),
+            900usize.min(MAX_VOTES)
         );
         for i in 0..64 {
             for j in 0..16 {
@@ -1777,16 +2008,13 @@ mod tests {
                 );
             }
         }
-        let encoded = canonical(&state);
+        let encoded = encode_guard_state(&state);
         assert!(
             encoded.len() <= 64 * 1024,
             "encoded len = {}",
             encoded.len()
         );
-        assert_eq!(
-            decode::<MailGuardStateV1>(&encoded, MAX_RECORD).unwrap(),
-            state
-        );
+        assert_eq!(decode_guard_state(&encoded).unwrap(), state);
     }
 
     #[test]
@@ -1821,13 +2049,8 @@ mod tests {
 
         // Simulate Device A syncing `NotSpam` for `id` in `kind = "mail_guard"` without touching Device B's cached email item.
         let (mut synced_state, salt) = c.load_mail_guard_state().unwrap();
-        let sketch = dmsg_mail_guard::build_sketch_features(
-            &salt,
-            "team@partner.org",
-            "partner.org",
-            &[],
-            &[],
-        );
+        let sketch =
+            mail_model::build_sketch_features(&salt, "team@partner.org", "partner.org", &[], &[]);
         assert!(synced_state.apply_feedback(
             &salt,
             &id,

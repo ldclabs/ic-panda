@@ -1,7 +1,6 @@
 [workspace]
 members = [
   "src/pqmail_core",
-  "src/dmsg_mail_guard",
   "src/dmsg_types",
   "src/dmsg_protocol",
   "src/dmsg_client",
@@ -192,6 +191,7 @@ zeroize = "1"
 num-bigint = "0.5"
 num-traits = "0.2"
 mime = "0.3"
+mail_model = "0.2.1"
 pulldown-cmark = { version = "0.13", default-features = false }
 ic-agent = "0.51"
 ic-cdk = "0.20"
