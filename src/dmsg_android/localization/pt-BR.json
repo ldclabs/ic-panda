@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "O remetente usa o nome de alguém que você conhece e que escreve de %1$s. Confirme com essa pessoa por outro meio.",
   "email_guard_mail_provider": "O remetente afirma administrar sua caixa de correio, mas escreve de %1$s.",
   "email_guard_disguised_word": "Letras foram trocadas por caracteres parecidos, como em “%1$s”, para burlar os filtros de spam.",
-  "email_guard_stored_page": "Um link abre uma página em um armazenamento de arquivos on-line (%1$s), e não no site de uma empresa."
+  "email_guard_stored_page": "Um link abre uma página em um armazenamento de arquivos on-line (%1$s), e não no site de uma empresa.",
+  "email_category_moved": "Movido para %1$s",
+  "email_category_rule_saved": "Próximos e-mails deste remetente irão para %1$s.",
+  "email_guard_learned_stats": "%1$d spam · %2$d legítimos aprendidos"
 }

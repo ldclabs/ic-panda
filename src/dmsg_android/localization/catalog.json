@@ -11411,5 +11411,153 @@
   "email_guard_not_spam": {
     "en": "Not spam",
     "ios": "Not spam"
+  },
+  "email_categories_title": {
+    "en": "Inbox categories",
+    "ios": "Inbox categories"
+  },
+  "email_categories_hint": {
+    "en": "Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.",
+    "ios": "Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary."
+  },
+  "email_categories_enable": {
+    "en": "Categorize Inbox",
+    "ios": "Categorize Inbox"
+  },
+  "email_categories_manage": {
+    "en": "Categories and rules",
+    "ios": "Categories and rules"
+  },
+  "email_category_all": {
+    "en": "All",
+    "ios": "All"
+  },
+  "email_category_primary": {
+    "en": "Primary",
+    "ios": "Primary"
+  },
+  "email_category_updates": {
+    "en": "Updates",
+    "ios": "Updates"
+  },
+  "email_category_purchases": {
+    "en": "Purchases",
+    "ios": "Purchases"
+  },
+  "email_category_promotions": {
+    "en": "Promotions",
+    "ios": "Promotions"
+  },
+  "email_category_social": {
+    "en": "Social",
+    "ios": "Social"
+  },
+  "email_category_forums": {
+    "en": "Forums",
+    "ios": "Forums"
+  },
+  "email_category_primary_hint": {
+    "en": "Direct personal and work correspondence.",
+    "ios": "Direct personal and work correspondence."
+  },
+  "email_category_updates_hint": {
+    "en": "Verification codes, security alerts, bills and automated notices.",
+    "ios": "Verification codes, security alerts, bills and automated notices."
+  },
+  "email_category_purchases_hint": {
+    "en": "Orders, shipping tracking and purchase receipts.",
+    "ios": "Orders, shipping tracking and purchase receipts."
+  },
+  "email_category_promotions_hint": {
+    "en": "Deals, newsletters, coupons and product announcements.",
+    "ios": "Deals, newsletters, coupons and product announcements."
+  },
+  "email_category_social_hint": {
+    "en": "Social networks, mentions and community notifications.",
+    "ios": "Social networks, mentions and community notifications."
+  },
+  "email_category_forums_hint": {
+    "en": "Mailing lists, groups and discussion threads.",
+    "ios": "Mailing lists, groups and discussion threads."
+  },
+  "email_category_label": {
+    "en": "Category",
+    "ios": "Category"
+  },
+  "email_category_change": {
+    "en": "Change category",
+    "ios": "Change category"
+  },
+  "email_category_reset_auto": {
+    "en": "Reset to automatic",
+    "ios": "Reset to automatic"
+  },
+  "email_category_source_manual": {
+    "en": "Manual",
+    "ios": "Manual"
+  },
+  "email_category_source_rule": {
+    "en": "Sender rule",
+    "ios": "Sender rule"
+  },
+  "email_category_source_model": {
+    "en": "Automatic",
+    "ios": "Automatic"
+  },
+  "email_category_moved": {
+    "en": "Moved to %1$s",
+    "zh-Hans": "已移至「%1$s」"
+  },
+  "email_category_always_sender": {
+    "en": "Always for this sender",
+    "ios": "Always for this sender"
+  },
+  "email_category_rule_saved": {
+    "en": "Future emails from this sender will go to %1$s.",
+    "zh-Hans": "来自此发件人的后续邮件将归入「%1$s」。"
+  },
+  "email_category_rule_removed": {
+    "en": "Sender rule removed",
+    "ios": "Sender rule removed"
+  },
+  "email_category_rules_title": {
+    "en": "Sender rules",
+    "ios": "Sender rules"
+  },
+  "email_category_rules_empty": {
+    "en": "No custom sender rules yet.",
+    "ios": "No custom sender rules yet."
+  },
+  "email_guard_section_title": {
+    "en": "Spam filtering",
+    "ios": "Spam filtering"
+  },
+  "email_guard_fold_spam": {
+    "en": "Fold suspected spam",
+    "ios": "Fold suspected spam"
+  },
+  "email_guard_fold_spam_hint": {
+    "en": "Group suspected spam at the bottom of Inbox and Screener.",
+    "ios": "Group suspected spam at the bottom of Inbox and Screener."
+  },
+  "email_guard_learned_stats": {
+    "en": "%1$d spam · %2$d legitimate learned",
+    "zh-Hans": "已学习 %1$d 封垃圾 · %2$d 封正常"
+  },
+  "email_guard_reset_learned": {
+    "en": "Reset learned filter",
+    "ios": "Reset learned filter"
+  },
+  "email_guard_reset_confirm_title": {
+    "en": "Reset learned spam filter?",
+    "ios": "Reset learned spam filter?"
+  },
+  "email_guard_reset_confirm_body": {
+    "en": "Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.",
+    "ios": "Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active."
+  },
+  "email_guard_reset_done": {
+    "en": "Spam filter reset",
+    "ios": "Spam filter reset"
   }
 }

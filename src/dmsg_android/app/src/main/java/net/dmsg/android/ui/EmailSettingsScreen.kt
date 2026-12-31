@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -28,14 +29,17 @@ private fun generateRandomAliasName(): String {
 }
 
 @Composable
-fun EmailSettingsScreen(client: ClientController, state: UiState) {
+fun EmailSettingsScreen(client: ClientController, state: UiState, openCategories: () -> Unit = {}) {
     val publication by client.email.keyPublication.state.collectAsStateWithLifecycle()
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
+    val categoryConfigState by client.email.categoryConfig.state.collectAsStateWithLifecycle()
+    val guardConfigState by client.email.guardConfig.state.collectAsStateWithLifecycle()
     var showAddDomain by remember { mutableStateOf(false) }
     var resumeDomain by remember { mutableStateOf<ClaimedDomainResponse?>(null) }
     var rotate by remember { mutableStateOf(false) }
     var showAddAlias by remember { mutableStateOf(false) }
     var showOutboundDialog by remember { mutableStateOf(false) }
+    var confirmResetGuard by remember { mutableStateOf(false) }
     var unbindDomainTarget by remember { mutableStateOf<String?>(null) }
     var assignDomainTarget by remember { mutableStateOf<String?>(null) }
     var revokePrefixTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -46,6 +50,8 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
     LaunchedEffect(state.epoch) {
         client.email.loadSettings()
         client.email.readKeyPublication()
+        client.email.loadCategoryConfig()
+        client.email.loadGuardConfig()
         client.email.browse()
     }
 
@@ -331,6 +337,49 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                 else -> LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
+        categoryConfigState.valueOrNull()?.let { catConfig ->
+            val catReady = !state.working("email:category-config")
+            Section(title = str(R.string.email_categories_title), footer = str(R.string.email_categories_hint)) {
+                SettingToggle(
+                    title = str(R.string.email_categories_enable),
+                    checked = catConfig.enabled,
+                    change = { enabled -> client.email.updateCategoryConfig(enabled = enabled) },
+                    enabled = catReady,
+                )
+                if (catConfig.enabled) {
+                    ListRow(
+                        headline = str(R.string.email_categories_manage),
+                        supporting = "${catConfig.enabledCategories.size} / ${EmailCategory.entries.size}",
+                        icon = Icons.AutoMirrored.Outlined.Label,
+                    ) {
+                        openCategories()
+                    }
+                }
+            }
+        }
+        guardConfigState.valueOrNull()?.let { guardConfig ->
+            val guardReady = !state.working("email:guard-config")
+            Section(title = str(R.string.email_guard_section_title), footer = str(R.string.email_guard_fold_spam_hint)) {
+                SettingToggle(
+                    title = str(R.string.email_guard_fold_spam),
+                    checked = guardConfig.foldSuspectedSpam,
+                    change = { fold -> client.email.updateGuardConfig(foldSuspectedSpam = fold) },
+                    enabled = guardReady,
+                )
+                InfoRow(
+                    label = str(R.string.email_guard_section_title),
+                    value = str(R.string.email_guard_learned_stats, guardConfig.learnedSpam, guardConfig.learnedHam),
+                )
+                ListRow(
+                    headline = str(R.string.email_guard_reset_learned),
+                    icon = Icons.Outlined.Restore,
+                    destructive = true,
+                    enabled = guardReady && (guardConfig.learnedSpam > 0 || guardConfig.learnedHam > 0),
+                ) {
+                    confirmResetGuard = true
+                }
+            }
+        }
         // A local setting: it works offline, and what waits goes as soon as it is allowed.
         counts.automation?.let { flags ->
             val ready = !state.working("account:mail-automation")
@@ -340,6 +389,20 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
             }
         }
     }
+
+    if (confirmResetGuard) ConfirmDialog(
+        title = str(R.string.email_guard_reset_confirm_title),
+        text = str(R.string.email_guard_reset_confirm_body),
+        confirmLabel = str(R.string.email_guard_reset_learned),
+        destructive = true,
+        onDismiss = { confirmResetGuard = false },
+        onConfirm = {
+            confirmResetGuard = false
+            client.email.updateGuardConfig(resetLearned = true) {
+                client.noticeText(str(R.string.email_guard_reset_done))
+            }
+        },
+    )
 
     if (rotate) ConfirmDialog(
         title = str(R.string.email_rotate_key),
@@ -683,7 +746,6 @@ private fun SelectOutboundDialog(client: ClientController, settings: EmailSettin
     )
 }
 
-
 private fun domainStatusLabel(status: String?): Int = when (status) {
     "active_full" -> R.string.email_domain_verified
     "active_inbound_only" -> R.string.email_inbound_only
@@ -764,4 +826,68 @@ private fun AssignDomainMemberDialog(
             TextButton(enabled = !busy, onClick = onDismiss) { Text(str(R.string.text_cancel_998b9c4)) }
         },
     )
+}
+
+@Composable
+fun EmailCategoriesSettingsScreen(client: ClientController, state: UiState) {
+    val configState by client.email.categoryConfig.state.collectAsStateWithLifecycle()
+    val busy = state.working("email:category-config") || state.working("email:category-rules")
+    LaunchedEffect(state.epoch) {
+        client.email.loadCategoryConfig()
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(pagePadding())
+            .testTag("email-categories-settings"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ReadFeedback(configState) { client.email.loadCategoryConfig() }
+        val config = configState.valueOrNull()
+        if (config != null) {
+            Section(title = str(R.string.email_categories_title), footer = str(R.string.email_categories_hint)) {
+                SelectionRow(
+                    title = str(R.string.email_category_primary),
+                    checked = true,
+                    enabled = false,
+                    subtitle = str(R.string.email_category_primary_hint),
+                ) {}
+                EmailCategory.OPTIONAL.forEach { cat ->
+                    val enabled = cat in config.enabledCategories
+                    SelectionRow(
+                        title = str(emailCategoryLabelRes(cat)),
+                        checked = enabled,
+                        enabled = !busy,
+                        subtitle = str(emailCategoryHintRes(cat)),
+                    ) { checked ->
+                        val next = config.enabledCategories.toMutableSet()
+                        next.add(EmailCategory.PRIMARY)
+                        if (checked) next.add(cat) else next.remove(cat)
+                        val ordered = EmailCategory.entries.filter { it in next }.map { it.key }
+                        client.email.updateCategoryConfig(enabledCategories = ordered)
+                    }
+                }
+            }
+            Section(title = str(R.string.email_category_rules_title)) {
+                if (config.rules.isEmpty()) {
+                    InfoRow(label = str(R.string.email_category_rules_empty), value = "")
+                } else {
+                    config.rules.forEach { rule ->
+                        ListRow(
+                            headline = rule.sender,
+                            supporting = str(emailCategoryLabelRes(rule.category)),
+                            icon = Icons.Outlined.DeleteOutline,
+                            destructive = true,
+                            enabled = !busy,
+                        ) {
+                            client.email.removeCategoryRule(rule.sender) {
+                                client.noticeText(str(R.string.email_category_rule_removed))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -104,6 +104,10 @@ test('windows never decide or grant, and never send human', () => {
   const feedback = { email_id: '11'.repeat(32), verdict: 'not_spam' }
   assert.deepEqual(windowParams('email/guard_feedback', feedback), feedback)
   assert.equal(isRead('email/guard_feedback'), false)
+  for (const method of ['email/guard_config', 'email/category_set', 'email/category_set_batch', 'email/category_config', 'email/category_rules']) {
+    assert.equal(WINDOW_METHODS.has(method), true, method)
+    assert.equal(isRead(method), false, method)
+  }
   assert.equal(WINDOW_METHODS.has('email/render_markdown'), true)
   assert.equal(isRead('email/render_markdown'), true)
   assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })

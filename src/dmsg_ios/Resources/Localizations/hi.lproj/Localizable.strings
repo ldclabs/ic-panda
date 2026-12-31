@@ -22,6 +22,8 @@
 	<string>%lld में से %lld डिवाइस सक्रिय</string>
 	<key>%lld selected</key>
 	<string>%lld चयनित</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld स्पैम · %lld वैध सीखे गए</string>
 	<key>%lld updated</key>
 	<string>%lld अपडेट हुए</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>पहले ही आयात किया जा चुका है</string>
 	<key>Already present</key>
 	<string>पहले से ही मौजूद है</string>
+	<key>Always for this sender</key>
+	<string>इस प्रेषक के लिए हमेशा</string>
 	<key>Amount</key>
 	<string>रकम</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>स्वतः भरण स्नैपशॉट अद्यतन किया गया</string>
 	<key>Automated sender</key>
 	<string>स्वचालित प्रेषक</string>
+	<key>Automatic</key>
+	<string>स्वचालित</string>
 	<key>Automatic foreground sync</key>
 	<string>स्वचालित अग्रभूमि समन्वयन</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>कार्डधारक</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>श्रेणियां और नियम</string>
+	<key>Categorize Inbox</key>
+	<string>इनबॉक्स को श्रेणीबद्ध करें</string>
+	<key>Category</key>
+	<string>श्रेणी</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>डिवाइस गुप्त नीति बदलें</string>
 	<key>Change account security</key>
 	<string>खाता सुरक्षा बदलें</string>
+	<key>Change category</key>
+	<string>श्रेणी बदलें</string>
 	<key>Change device permissions</key>
 	<string>डिवाइस अनुमतियाँ बदलें</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>हटाने योग्य</string>
 	<key>Cleared</key>
 	<string>हटाया गया</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>सिंक किए गए डिवाइसों पर आपका व्यक्तिगत स्पैम फ़ीडबैक इतिहास साफ़ करता है। अंतर्निहित फ़िशिंग जांच सक्रिय रहती है।</string>
 	<key>Close</key>
 	<string>बंद करें</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>दिनांक</string>
 	<key>Days before removal</key>
 	<string>रखने की अवधि (दिन)</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>ऑफ़र, न्यूज़लेटर, कूपन और उत्पाद घोषणाएं।</string>
 	<key>Decline</key>
 	<string>अस्वीकार करें</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>उपकरण</string>
 	<key>Different content · save a copy</key>
 	<string>अलग सामग्री · प्रति सहेजें</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>सीधे व्यक्तिगत और कार्य संबंधी ईमेल।</string>
 	<key>Disabled</key>
 	<string>निष्क्रिय</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>पहला सिंक</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>संदिग्ध स्पैम को समेटें</string>
 	<key>Folder</key>
 	<string>फ़ोल्डर</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>कुंजी भूलें और सामान्य ईमेल भेजें</string>
 	<key>Format</key>
 	<string>प्रारूप</string>
+	<key>Forums</key>
+	<string>फ़ोरम</string>
 	<key>Freeze this wallet?</key>
 	<string>इस बटुए को फ़्रीज़ करें?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>ब्लॉक %llu से</string>
 	<key>Full</key>
 	<string>भरा हुआ</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>इस प्रेषक के भविष्य के ईमेल %@ में जाएंगे।</string>
 	<key>Generate paper card</key>
 	<string>पेपर कार्ड जनरेट करें</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>शुरू करें</string>
 	<key>Grant delegation</key>
 	<string>अनुमति प्रतिनिधिमंडल</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>संदिग्ध स्पैम को इनबॉक्स और स्क्रीनर के नीचे समूहित करता है।</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>इनबॉक्स</string>
+	<key>Inbox categories</key>
+	<string>इनबॉक्स श्रेणियां</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>मेलिंग सूचियां, समूह और चर्चा थ्रेड।</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple सदस्यताएँ प्रबंधित करें</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>सदस्यताएँ प्रबंधित करें</string>
 	<key>Managed by dMsg</key>
 	<string>dMsg द्वारा प्रबंधित</string>
+	<key>Manual</key>
+	<string>मैनुअल</string>
 	<key>Mark as read</key>
 	<string>पढ़ा गया के रूप में चिह्नित करें</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>इस उपकरण पर ले जाएँ</string>
 	<key>Moved</key>
 	<string>ले जाया गया</string>
+	<key>Moved to %@</key>
+	<string>%@ में ले जाया गया</string>
 	<key>Moved to Trash</key>
 	<string>ट्रैश में भेज दिया गया</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>कोई प्रमाण पत्र नहीं</string>
+	<key>No custom sender rules yet.</key>
+	<string>अभी कोई कस्टम प्रेषक नियम नहीं है।</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>इस डिवाइस पर कोई निर्भरता दर्ज नहीं की गई.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>वैकल्पिक पासवर्ड</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>वैकल्पिक। केवल तब, जब दूसरा उपकरण अपने आप न मिले, जैसे 192.168.1.20:52000।</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>ऑर्डर, शिपिंग ट्रैकिंग और खरीदारी की रसीदें।</string>
 	<key>Original folder</key>
 	<string>मूल फ़ोल्डर</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>पहले इस्तेमाल किए गए खाते</string>
 	<key>Price unavailable</key>
 	<string>कीमत उपलब्ध नहीं</string>
+	<key>Primary</key>
+	<string>मुख्य</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>निजी कार्यस्थान छिपा हुआ</string>
 	<key>Promotional membership</key>
 	<string>प्रचार सदस्यता</string>
+	<key>Promotions</key>
+	<string>प्रमोशन</string>
 	<key>Proposal</key>
 	<string>प्रस्ताव</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>चैनल की कुंजियाँ अपडेट होने तक प्रकाशन रुका हुआ है।</string>
 	<key>Purchased</key>
 	<string>खरीदा गया</string>
+	<key>Purchases</key>
+	<string>खरीदारी</string>
 	<key>Purchases are not currently available.</key>
 	<string>खरीदारी फिलहाल उपलब्ध नहीं है.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>अपलोड के लिए आरक्षित</string>
 	<key>Reset content root</key>
 	<string>सामग्री रूट रीसेट करें</string>
+	<key>Reset learned filter</key>
+	<string>सीखा हुआ फ़िल्टर रीसेट करें</string>
+	<key>Reset learned spam filter?</key>
+	<string>सीखा हुआ स्पैम फ़िल्टर रीसेट करें?</string>
+	<key>Reset to automatic</key>
+	<string>स्वचालित पर रीसेट करें</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>इस खाते को हटाने से पहले लंबित खाता संचालन का समाधान करें।</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>प्रेषक असंबंधित डोमेन %2$@ से %1$@ होने का दावा करता है।</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>प्रेषक डोमेन %1$@ आपके संपर्क डोमेन %2$@ से बहुत मिलता-जुलता है (संभावित प्रतिरूपण)।</string>
+	<key>Sender rule</key>
+	<string>प्रेषक नियम</string>
+	<key>Sender rule removed</key>
+	<string>प्रेषक नियम हटाया गया</string>
+	<key>Sender rules</key>
+	<string>प्रेषक नियम</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>स्नैपशॉट</string>
 	<key>Snapshot link</key>
 	<string>स्नैपशॉट लिंक</string>
+	<key>Social</key>
+	<string>सोशल</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>सोशल नेटवर्क, मेंशन और समुदाय सूचनाएं।</string>
 	<key>Software</key>
 	<string>सॉफ़्टवेयर</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>कुछ वॉलेट अभी पूरे नहीं हुए। पूरा करने के लिए चरण फिर से चलाएँ।</string>
 	<key>Sort</key>
 	<string>क्रमबद्ध करें</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>स्थानीय मॉडल से इस डिवाइस पर इनबॉक्स मेल छांटता है। अचयनित श्रेणियां मुख्य में रहती हैं।</string>
 	<key>Sort by</key>
 	<string>क्रम में लगाएँ</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>स्रोत डिवाइस</string>
 	<key>Spam</key>
 	<string>स्पैम</string>
+	<key>Spam filter reset</key>
+	<string>स्पैम फ़िल्टर रीसेट किया गया</string>
+	<key>Spam filtering</key>
+	<string>स्पैम फ़िल्टरिंग</string>
 	<key>Spendable now</key>
 	<string>अभी खर्च योग्य</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>%@ में अपडेट करें</string>
 	<key>Updated</key>
 	<string>अद्यतन किया गया</string>
+	<key>Updates</key>
+	<string>अपडेट</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>सामग्री रूट को पोस्ट-क्वांटम में अपग्रेड करें</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>तिजोरी उपकरण</string>
 	<key>Verification code</key>
 	<string>सत्यापन कोड</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>सत्यापन कोड, सुरक्षा अलर्ट, बिल और स्वचालित सूचनाएं।</string>
 	<key>Verified</key>
 	<string>सत्यापित</string>
 	<key>Verified attachment saved to Files.</key>

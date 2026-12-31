@@ -12,6 +12,7 @@ mod automation;
 pub(crate) mod bodies;
 pub use automation::MailAutomation;
 mod cache;
+pub mod categories;
 #[cfg(test)]
 mod delivery_tests;
 mod drafts;
@@ -28,6 +29,12 @@ use operations::outbox;
 pub mod pqmail;
 mod thread;
 
+pub(crate) use categories::MAIL_CATEGORIES_STAGED;
+pub use categories::{
+    CategorySource, EmailCategoryConfig, EmailCategoryCount, EmailCategoryRule,
+    INBOX_CATEGORY_ORDER, MAIL_CATEGORIES_FORMAT, MAIL_CATEGORIES_KIND, MailCategoryPrefsV1,
+    OPTIONAL_INBOX_CATEGORIES, mail_categories_object,
+};
 pub(crate) use guard::MAIL_GUARD_STAGED;
 pub use guard::{MAIL_GUARD_KIND, mail_guard_object};
 pub use lanes::{MailPass, run_mail};
@@ -384,6 +391,15 @@ pub struct EmailMessageSummary {
     /// Client-side anti-phishing, BEC lookalike, and personal CRDT spam assessment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mail_guard: Option<mail_model::GuardVerdict>,
+    /// Effective Inbox category after applying manual overrides, sender rules, and disabled-category folding.
+    #[serde(default)]
+    pub effective_category: mail_model::MailCategory,
+    /// Resolved category before folding disabled categories into `Primary`.
+    #[serde(default)]
+    pub raw_category: mail_model::MailCategory,
+    /// Provenance of `raw_category` (`"model"`, `"sender_rule"`, or `"manual"`).
+    #[serde(default)]
+    pub category_source: CategorySource,
 }
 
 /// Full decrypted email view including sanitized HTML, attachments, and security audit details.
@@ -462,6 +478,18 @@ pub struct EmailFolderCounts {
     pub archive: usize,
     /// Messages in `trash`.
     pub trash: usize,
+    /// Whether Inbox categorization is enabled in account preferences.
+    #[serde(default)]
+    pub categories_enabled: bool,
+    /// Enabled Inbox categories in canonical UI order (`Primary` always included).
+    #[serde(default)]
+    pub enabled_categories: Vec<mail_model::MailCategory>,
+    /// Number of active custom sender → category rules.
+    #[serde(default)]
+    pub category_rules_count: usize,
+    /// Per-category Inbox totals and unread counts keyed by canonical category name.
+    #[serde(default)]
+    pub inbox_categories: BTreeMap<String, EmailCategoryCount>,
 }
 
 /// Search hit returned by [`Client::search_emails`].
@@ -1451,6 +1479,9 @@ impl Client {
                     is_bcc_copy: false,
                     bounced: Vec::new(),
                     mail_guard: None,
+                    effective_category: mail_model::MailCategory::Primary,
+                    raw_category: mail_model::MailCategory::Primary,
+                    category_source: CategorySource::Model,
                 });
             }
         }
@@ -1502,6 +1533,9 @@ impl Client {
                     is_bcc_copy: false,
                     bounced: Vec::new(),
                     mail_guard: None,
+                    effective_category: mail_model::MailCategory::Primary,
+                    raw_category: mail_model::MailCategory::Primary,
+                    category_source: CategorySource::Model,
                 });
             }
         }
@@ -1697,6 +1731,9 @@ impl Client {
             .or(cached.summary.mail_from.as_deref())
             .and_then(|addr| self.pqmail_get_pin(addr).ok().flatten())
             .is_some();
+        let cat_prefs = self.mail_category_prefs_or_default();
+        let sender_proven = guard::transport_auth(&cached).proves_author();
+        categories::decorate_summary(&mut cached.summary, sender_proven, &cat_prefs);
         Ok((
             EmailMessageDetail {
                 reply_to: reply_recipients(&cached.summary, body.reply_to),
@@ -2250,6 +2287,9 @@ mod tests {
             is_bcc_copy: false,
             bounced: Vec::new(),
             mail_guard: None,
+            effective_category: mail_model::MailCategory::Primary,
+            raw_category: mail_model::MailCategory::Primary,
+            category_source: CategorySource::Model,
         };
         c.save_cached_email(&CachedEmailItem {
             summary,
@@ -3925,6 +3965,9 @@ mod tests {
                 is_bcc_copy: false,
                 bounced: Vec::new(),
                 mail_guard: None,
+                effective_category: mail_model::MailCategory::Primary,
+                raw_category: mail_model::MailCategory::Primary,
+                category_source: CategorySource::Model,
             },
             upload_id: None,
             email_key_gen: None,

@@ -278,7 +278,12 @@ import kotlinx.coroutines.launch
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()
                                     }
-                                    "email-settings" -> WithScopedState(client, "email:", "account:mail-automation") { live -> EmailSettingsScreen(client, live) }
+                                    "email-settings" -> WithScopedState(client, "email:", "account:mail-automation") { live ->
+                                        EmailSettingsScreen(client, live, openCategories = { go("email-categories") })
+                                    }
+                                    "email-categories" -> WithScopedState(client, "email:") { live ->
+                                        EmailCategoriesSettingsScreen(client, live)
+                                    }
                                     "contacts" -> {
                                         if (selected.isEmpty()) WithScopedState(client, "contacts:") { live -> ContactsScreen(client, live, ::select, null) }
                                         else WithScopedState(client, "contacts:") { live -> ContactDetailScreen(client, live, selected) }
@@ -710,6 +715,7 @@ private fun title(route: String) = when (route) {
     "email-draft" -> str(R.string.email_compose)
     "email" -> str(R.string.email_title)
     "email-settings" -> str(R.string.email_and_domains)
+    "email-categories" -> str(R.string.email_categories_manage)
     "contacts" -> str(R.string.contacts_title)
     "hardware" -> str(R.string.text_hardware_security_04e42f4); "recovery-policy" -> str(R.string.text_on_chain_recovery_dcf7d3f)
     "file-transfers" -> str(R.string.text_transfers_6fdfd95)

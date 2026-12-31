@@ -3,17 +3,21 @@ import { test } from 'node:test'
 import {
   canArchive,
   canAutoMarkRead,
+  canCategorize,
   canGuardFeedback,
   canMarkRead,
   canStar,
   canTrash,
+  categorySenderKey,
   displayedEmailRows,
+  effectiveCategoryOf,
   hasGuardPhishing,
   hasSecurityWarning,
   isSelectable,
   isSuspectedSpam,
   nextSelectionAfterRemoval,
   selectionRange,
+  shouldShowCategoryBar,
   summarizeSelection,
   undoFolderFor,
   type EmailRowLike
@@ -238,5 +242,55 @@ test('suspected spam folds below ordinary mail and its rows stay put while the g
       regularInbox.email_id
     ),
     regularRead.email_id
+  )
+})
+
+test('email category helpers gate visibility, resolve sender keys, and respect progressive disclosure', () => {
+  assert.equal(canCategorize(regularInbox), true)
+  assert.equal(canCategorize(regularRead), true)
+  assert.equal(canCategorize(legacyReceived), false)
+  assert.equal(canCategorize(legacySent), false)
+  assert.equal(canCategorize(screenerItem), false)
+
+  assert.equal(
+    effectiveCategoryOf({ ...regularRead, effective_category: 'updates' }),
+    'updates'
+  )
+  assert.equal(
+    effectiveCategoryOf({ ...regularRead, mail_guard: { category: { category: 'purchases', confidence_bps: 8100 } } }),
+    'purchases'
+  )
+  assert.equal(effectiveCategoryOf(regularInbox), 'primary')
+
+  assert.equal(
+    categorySenderKey({ source: 'smtp_inbound', from: 'Billing <Billing@Vendor.Example>' }),
+    'billing@vendor.example'
+  )
+  assert.equal(
+    categorySenderKey({ source: 'dmsg_internal', sender_account: 'dbejn3uu97gecq800000' }),
+    'account:dbejn3uu97gecq800000'
+  )
+
+  assert.equal(
+    shouldShowCategoryBar({ categories_enabled: true, inbox_categories: { primary: { total: 5, unread: 1 } } }),
+    false
+  )
+  assert.equal(
+    shouldShowCategoryBar({
+      categories_enabled: true,
+      inbox_categories: { primary: { total: 5, unread: 1 }, updates: { total: 1, unread: 1 } }
+    }),
+    true
+  )
+  assert.equal(
+    shouldShowCategoryBar({
+      categories_enabled: false,
+      inbox_categories: { primary: { total: 5, unread: 1 }, updates: { total: 3, unread: 2 } }
+    }),
+    false
+  )
+  assert.equal(
+    shouldShowCategoryBar({ categories_enabled: true, category_rules_count: 1, inbox_categories: {} }),
+    true
   )
 })

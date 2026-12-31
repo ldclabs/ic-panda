@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Isi pesan dihapus. Sambungkan kembali untuk mengunduhnya lagi."</string>
     <string name="email_body_too_long" formatted="false">"Konten terlalu panjang."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Kategorikan kotak masuk"</string>
+    <string name="email_categories_hint" formatted="false">"Menyortir surat kotak masuk di perangkat ini dengan model lokal. Kategori yang tidak dipilih tetap di Utama."</string>
+    <string name="email_categories_manage" formatted="false">"Kategori dan aturan"</string>
+    <string name="email_categories_title" formatted="false">"Kategori kotak masuk"</string>
+    <string name="email_category_all" formatted="false">"Semua"</string>
+    <string name="email_category_always_sender" formatted="false">"Selalu untuk pengirim ini"</string>
+    <string name="email_category_change" formatted="false">"Ubah kategori"</string>
+    <string name="email_category_forums" formatted="false">"Forum"</string>
+    <string name="email_category_forums_hint" formatted="false">"Milis, grup, dan utas diskusi."</string>
+    <string name="email_category_label" formatted="false">"Kategori"</string>
+    <string name="email_category_moved" formatted="true">"Dipindahkan ke %1$s"</string>
+    <string name="email_category_primary" formatted="false">"Utama"</string>
+    <string name="email_category_primary_hint" formatted="false">"Korespondensi pribadi dan kerja langsung."</string>
+    <string name="email_category_promotions" formatted="false">"Promosi"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Penawaran, buletin, kupon, dan pengumuman produk."</string>
+    <string name="email_category_purchases" formatted="false">"Pembelian"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Pesanan, pelacakan pengiriman, dan tanda terima pembelian."</string>
+    <string name="email_category_reset_auto" formatted="false">"Kembalikan ke otomatis"</string>
+    <string name="email_category_rule_removed" formatted="false">"Aturan pengirim dihapus"</string>
+    <string name="email_category_rule_saved" formatted="true">"Email mendatang dari pengirim ini akan masuk ke %1$s."</string>
+    <string name="email_category_rules_empty" formatted="false">"Belum ada aturan pengirim khusus."</string>
+    <string name="email_category_rules_title" formatted="false">"Aturan pengirim"</string>
+    <string name="email_category_social" formatted="false">"Sosial"</string>
+    <string name="email_category_social_hint" formatted="false">"Jejaring sosial, sebutan, dan notifikasi komunitas."</string>
+    <string name="email_category_source_manual" formatted="false">"Manual"</string>
+    <string name="email_category_source_model" formatted="false">"Otomatis"</string>
+    <string name="email_category_source_rule" formatted="false">"Aturan pengirim"</string>
+    <string name="email_category_updates" formatted="false">"Update"</string>
+    <string name="email_category_updates_hint" formatted="false">"Kode verifikasi, peringatan keamanan, tagihan, dan pemberitahuan otomatis."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 hari"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Domain tak terduga %2$s mengirim email ke alias khusus Anda %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Pengirim mengaku sebagai %1$s dari domain tidak terkait %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Beberapa huruf diganti dengan karakter yang mirip, seperti pada “%1$s”, untuk mengelabui filter spam."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Lipat dugaan spam"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Mengelompokkan dugaan spam di bagian bawah Kotak Masuk dan Penyaring."</string>
     <string name="email_guard_known_name" formatted="true">"Pengirim memakai nama seseorang yang Anda kenal, yang biasa menulis dari %1$s. Pastikan kepadanya lewat cara lain."</string>
+    <string name="email_guard_learned_stats" formatted="true">"%1$d spam · %2$d sah dipelajari"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Tautan menampilkan %1$s tetapi sebenarnya mengarah ke %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Domain pengirim %1$s sangat mirip dengan domain kontak Anda %2$s (kemungkinan penyamaran)."</string>
     <string name="email_guard_mail_provider" formatted="true">"Pengirim mengaku mengelola kotak surat Anda, tetapi menulis dari %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Pesan ini menyematkan formulir kata sandi atau kredensial."</string>
     <string name="email_guard_payment" formatted="false">"Pesan ini meminta uang, kartu hadiah, atau perubahan rekening bank. Pastikan secara langsung atau lewat telepon sebelum membayar."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Tautan, formulir, atau lampiran mencurigakan terdeteksi. Jangan masukkan kata sandi atau membuka file yang tidak tepercaya."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Menghapus riwayat masukan spam pribadi Anda di perangkat tersinkronisasi. Pemeriksaan phishing bawaan tetap aktif."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"Setel ulang filter spam yang dipelajari?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Filter spam disetel ulang"</string>
+    <string name="email_guard_reset_learned" formatted="false">"Setel ulang filter yang dipelajari"</string>
     <string name="email_guard_risky_attachment" formatted="true">"Lampiran berisiko atau tersamar terdeteksi: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Penyaringan spam"</string>
     <string name="email_guard_stored_page" formatted="true">"Sebuah tautan membuka halaman web di penyimpanan file online (%1$s), bukan di situs web milik perusahaan."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Diduga spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

@@ -1190,5 +1190,8 @@
   "email_guard_known_name": "寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。",
   "email_guard_mail_provider": "寄件者自稱管理你的信箱，但郵件來自 %1$s。",
   "email_guard_disguised_word": "郵件把一些字母換成了形近字元，例如「%1$s」，以躲避垃圾郵件過濾。",
-  "email_guard_stored_page": "有連結開啟的是網路檔案儲存（%1$s）裡的網頁，不是公司自己的網站。"
+  "email_guard_stored_page": "有連結開啟的是網路檔案儲存（%1$s）裡的網頁，不是公司自己的網站。",
+  "email_category_moved": "已移至「%1$s」",
+  "email_category_rule_saved": "來自此寄件人的後續郵件將歸入「%1$s」。",
+  "email_guard_learned_stats": "已學習 %1$d 封垃圾 · %2$d 封正常"
 }

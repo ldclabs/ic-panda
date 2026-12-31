@@ -17,7 +17,7 @@ use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 27] = [
+pub(crate) const METHODS: [&str; 31] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -45,6 +45,10 @@ pub(crate) const METHODS: [&str; 27] = [
     "email/outbound_status",
     "email/guard_feedback",
     "email/guard_config",
+    "email/category_set",
+    "email/category_set_batch",
+    "email/category_config",
+    "email/category_rules",
 ];
 
 /// The events a method's success announces to connected desktop windows.
@@ -58,13 +62,18 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/empty_trash"
         | "email/empty_sent"
         | "email/pqmail_forget_pin"
-        | "email/guard_feedback" => &["email/changed"],
+        | "email/guard_feedback"
+        | "email/category_set"
+        | "email/category_set_batch" => &["email/changed"],
         "email/settings_update"
         | "email/alias"
         | "email/domain"
         | "email/domain_member"
         | "email/publish_key"
         | "email/guard_config" => &["email/settings_changed"],
+        "email/category_config" | "email/category_rules" => {
+            &["email/settings_changed", "email/changed"]
+        }
         _ => &[],
     }
 }
@@ -93,12 +102,14 @@ impl Daemon {
         match method {
             "email/list" => {
                 let folder = optional(params, "folder", text)?;
+                let category = optional(params, "category", text)?;
                 // Views ask for as many rows as they show.
                 let limit = optional(params, "limit", number::<usize>)?.unwrap_or(usize::MAX);
                 let selected = optional(params, "selected", text)?;
                 hold.with(|c| {
-                    Ok(to_json(&c.emails_list_including(
+                    Ok(to_json(&c.emails_list_filtered(
                         folder.as_deref(),
+                        category.as_deref(),
                         limit,
                         selected.as_deref(),
                     )?))
@@ -302,6 +313,65 @@ impl Daemon {
                         .await
                 } else {
                     hold.with(|c| c.email_guard_config()).await
+                }
+            }
+            "email/category_set" => {
+                let email_id = text(params, "email_id")?;
+                let category = optional(params, "category", text)?;
+                hold.with(|c| {
+                    Ok(to_json(
+                        &c.email_category_set(&email_id, category.as_deref())?,
+                    ))
+                })
+                .await
+            }
+            "email/category_set_batch" => {
+                let email_ids = optional_string_vec(params, "email_ids")?
+                    .ok_or_else(|| Error::InvalidInput("email_ids is required".into()))?;
+                let category = optional(params, "category", text)?;
+                hold.with(|c| {
+                    Ok(to_json(&c.email_category_set_batch(
+                        &email_ids,
+                        category.as_deref(),
+                    )?))
+                })
+                .await
+            }
+            "email/category_config" => {
+                let enabled = params["enabled"].as_bool();
+                let enabled_categories = optional_string_vec(params, "enabled_categories")?;
+                if enabled.is_some() || enabled_categories.is_some() {
+                    hold.with(|c| {
+                        Ok(to_json(&c.update_email_category_config(
+                            enabled,
+                            enabled_categories,
+                        )?))
+                    })
+                    .await
+                } else {
+                    hold.with(|c| Ok(to_json(&c.email_category_config()?)))
+                        .await
+                }
+            }
+            "email/category_rules" => {
+                let action = optional(params, "action", text)?.unwrap_or_else(|| "list".into());
+                match action.as_str() {
+                    "list" => {
+                        hold.with(|c| Ok(to_json(&c.email_category_config()?)))
+                            .await
+                    }
+                    "set" => {
+                        let sender = text(params, "sender")?;
+                        let category = text(params, "category")?;
+                        hold.with(|c| Ok(to_json(&c.email_category_rule_set(&sender, &category)?)))
+                            .await
+                    }
+                    "remove" => {
+                        let sender = text(params, "sender")?;
+                        hold.with(|c| Ok(to_json(&c.email_category_rule_remove(&sender)?)))
+                            .await
+                    }
+                    _ => Err(dmsg_types::invalid("action")),
                 }
             }
             _ => Err(Error::NotFound),

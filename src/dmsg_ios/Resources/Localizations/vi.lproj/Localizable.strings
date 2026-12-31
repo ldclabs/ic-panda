@@ -22,6 +22,8 @@
 	<string>Đang hoạt động %lld/%lld thiết bị</string>
 	<key>%lld selected</key>
 	<string>Đã chọn %lld</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>Đã học %lld thư rác · %lld hợp lệ</string>
 	<key>%lld updated</key>
 	<string>Đã cập nhật %lld</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Đã nhập</string>
 	<key>Already present</key>
 	<string>Đã có mặt</string>
+	<key>Always for this sender</key>
+	<string>Luôn áp dụng cho người gửi này</string>
 	<key>Amount</key>
 	<string>Số tiền</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Đã cập nhật ảnh chụp nhanh Tự động điền</string>
 	<key>Automated sender</key>
 	<string>Người gửi tự động</string>
+	<key>Automatic</key>
+	<string>Tự động</string>
 	<key>Automatic foreground sync</key>
 	<string>Đồng bộ hóa tiền cảnh tự động</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Chủ thẻ</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Danh mục và quy tắc</string>
+	<key>Categorize Inbox</key>
+	<string>Phân loại hộp thư đến</string>
+	<key>Category</key>
+	<string>Danh mục</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Thay đổi chính sách bí mật của thiết bị</string>
 	<key>Change account security</key>
 	<string>Thay đổi bảo mật tài khoản</string>
+	<key>Change category</key>
+	<string>Đổi danh mục</string>
 	<key>Change device permissions</key>
 	<string>Thay đổi quyền của thiết bị</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Có thể xóa</string>
 	<key>Cleared</key>
 	<string>Đã xóa</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Xóa lịch sử phản hồi thư rác cá nhân trên các thiết bị đã đồng bộ. Kiểm tra lừa đảo tích hợp vẫn hoạt động.</string>
 	<key>Close</key>
 	<string>Đóng</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Ngày</string>
 	<key>Days before removal</key>
 	<string>Số ngày lưu giữ</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Ưu đãi, bản tin, mã giảm giá và thông báo sản phẩm.</string>
 	<key>Decline</key>
 	<string>Từ chối</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Thiết bị</string>
 	<key>Different content · save a copy</key>
 	<string>Nội dung khác · lưu bản sao</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Thư trao đổi trực tiếp cá nhân và công việc.</string>
 	<key>Disabled</key>
 	<string>Đã tắt</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Đồng bộ lần đầu</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Thu gọn thư rác nghi ngờ</string>
 	<key>Folder</key>
 	<string>Thư mục</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Quên khóa và gửi email thông thường</string>
 	<key>Format</key>
 	<string>Định dạng</string>
+	<key>Forums</key>
+	<string>Diễn đàn</string>
 	<key>Freeze this wallet?</key>
 	<string>Đóng băng ví này?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>Từ khối %llu</string>
 	<key>Full</key>
 	<string>Đã đầy</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Các email sau từ người gửi này sẽ vào mục %@.</string>
 	<key>Generate paper card</key>
 	<string>Tạo thẻ giấy</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Bắt đầu</string>
 	<key>Grant delegation</key>
 	<string>Ủy quyền ủy quyền</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Nhóm thư rác nghi ngờ ở cuối Hộp thư đến và Bộ lọc.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Hộp thư đến</string>
+	<key>Inbox categories</key>
+	<string>Danh mục hộp thư đến</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Danh sách thư, nhóm và chủ đề thảo luận.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Quản lý đăng ký Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Quản lý đăng ký</string>
 	<key>Managed by dMsg</key>
 	<string>Do dMsg quản lý</string>
+	<key>Manual</key>
+	<string>Thủ công</string>
 	<key>Mark as read</key>
 	<string>Đánh dấu là đã đọc</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Chuyển sang thiết bị này</string>
 	<key>Moved</key>
 	<string>Đã chuyển</string>
+	<key>Moved to %@</key>
+	<string>Đã chuyển sang %@</string>
 	<key>Moved to Trash</key>
 	<string>Đã chuyển vào Thùng rác</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Không có thông tin xác thực</string>
+	<key>No custom sender rules yet.</key>
+	<string>Chưa có quy tắc người gửi tùy chỉnh nào.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Không có sự phụ thuộc nào được ghi lại trên thiết bị này.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Mật khẩu tùy chọn</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Tùy chọn. Chỉ khi không tự động tìm thấy thiết bị kia, ví dụ 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Đơn hàng, theo dõi vận chuyển và biên lai mua hàng.</string>
 	<key>Original folder</key>
 	<string>Thư mục gốc</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Tài khoản đã dùng</string>
 	<key>Price unavailable</key>
 	<string>Không có thông tin giá</string>
+	<key>Primary</key>
+	<string>Chính</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Không gian làm việc riêng tư bị ẩn</string>
 	<key>Promotional membership</key>
 	<string>Gói thành viên khuyến mãi</string>
+	<key>Promotions</key>
+	<string>Quảng cáo</string>
 	<key>Proposal</key>
 	<string>Đề xuất</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Việc gửi bị tạm dừng trong khi khóa kênh đang được cập nhật.</string>
 	<key>Purchased</key>
 	<string>Đã mua</string>
+	<key>Purchases</key>
+	<string>Mua sắm</string>
 	<key>Purchases are not currently available.</key>
 	<string>Giao dịch mua hiện không có sẵn.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Dành riêng cho tải lên</string>
 	<key>Reset content root</key>
 	<string>Đặt lại gốc nội dung</string>
+	<key>Reset learned filter</key>
+	<string>Đặt lại bộ lọc đã học</string>
+	<key>Reset learned spam filter?</key>
+	<string>Đặt lại bộ lọc thư rác đã học?</string>
+	<key>Reset to automatic</key>
+	<string>Đặt lại về tự động</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Giải quyết thao tác tài khoản đang chờ xử lý trước khi xóa tài khoản này.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Người gửi tự nhận là %1$@ từ tên miền không liên quan %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Tên miền người gửi %1$@ rất giống tên miền liên hệ %2$@ của bạn (nghi giả mạo).</string>
+	<key>Sender rule</key>
+	<string>Quy tắc người gửi</string>
+	<key>Sender rule removed</key>
+	<string>Đã xóa quy tắc người gửi</string>
+	<key>Sender rules</key>
+	<string>Quy tắc người gửi</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Người gửi không đáp ứng yêu cầu này sẽ không thể chuyển thư.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Ảnh chụp nhanh</string>
 	<key>Snapshot link</key>
 	<string>Liên kết ảnh chụp nhanh</string>
+	<key>Social</key>
+	<string>Mạng xã hội</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Mạng xã hội, lượt nhắc và thông báo cộng đồng.</string>
 	<key>Software</key>
 	<string>Phần mềm</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Một số ví chưa xong. Chạy lại bước này để hoàn tất.</string>
 	<key>Sort</key>
 	<string>Sắp xếp</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Phân loại thư hộp thư đến trên thiết bị này bằng mô hình cục bộ. Các danh mục không chọn sẽ ở lại Chính.</string>
 	<key>Sort by</key>
 	<string>Sắp xếp theo</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Thiết bị nguồn</string>
 	<key>Spam</key>
 	<string>Thư rác</string>
+	<key>Spam filter reset</key>
+	<string>Đã đặt lại bộ lọc thư rác</string>
+	<key>Spam filtering</key>
+	<string>Lọc thư rác</string>
 	<key>Spendable now</key>
 	<string>Có thể chi tiêu ngay</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Cập nhật lên %@</string>
 	<key>Updated</key>
 	<string>Đã cập nhật</string>
+	<key>Updates</key>
+	<string>Cập nhật</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Nâng cấp gốc nội dung lên hậu lượng tử</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Công cụ Vault</string>
 	<key>Verification code</key>
 	<string>Mã xác minh</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Mã xác minh, cảnh báo bảo mật, hóa đơn và thông báo tự động.</string>
 	<key>Verified</key>
 	<string>đã xác minh</string>
 	<key>Verified attachment saved to Files.</key>

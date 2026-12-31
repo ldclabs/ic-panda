@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"ล้างเนื้อหาข้อความแล้ว เชื่อมต่ออีกครั้งเพื่อดาวน์โหลดใหม่"</string>
     <string name="email_body_too_long" formatted="false">"เนื้อหายาวเกินไป"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"จัดหมวดหมู่กล่องจดหมาย"</string>
+    <string name="email_categories_hint" formatted="false">"จัดหมวดหมู่จดหมายในกล่องขาเข้าบนอุปกรณ์นี้ด้วยโมเดลในเครื่อง หมวดที่ไม่ได้เลือกจะอยู่ในหลัก"</string>
+    <string name="email_categories_manage" formatted="false">"หมวดหมู่และกฎ"</string>
+    <string name="email_categories_title" formatted="false">"หมวดหมู่กล่องจดหมาย"</string>
+    <string name="email_category_all" formatted="false">"ทั้งหมด"</string>
+    <string name="email_category_always_sender" formatted="false">"ใช้กับผู้ส่งนี้เสมอ"</string>
+    <string name="email_category_change" formatted="false">"เปลี่ยนหมวดหมู่"</string>
+    <string name="email_category_forums" formatted="false">"ฟอรัม"</string>
+    <string name="email_category_forums_hint" formatted="false">"รายชื่อส่งจดหมาย กลุ่ม และกระทู้สนทนา"</string>
+    <string name="email_category_label" formatted="false">"หมวดหมู่"</string>
+    <string name="email_category_moved" formatted="true">"ย้ายไปยัง %1$s แล้ว"</string>
+    <string name="email_category_primary" formatted="false">"หลัก"</string>
+    <string name="email_category_primary_hint" formatted="false">"จดหมายส่วนตัวและงานที่ติดต่อโดยตรง"</string>
+    <string name="email_category_promotions" formatted="false">"โปรโมชัน"</string>
+    <string name="email_category_promotions_hint" formatted="false">"ข้อเสนอ จดหมายข่าว คูปอง และประกาศผลิตภัณฑ์"</string>
+    <string name="email_category_purchases" formatted="false">"การซื้อ"</string>
+    <string name="email_category_purchases_hint" formatted="false">"คำสั่งซื้อ การติดตามพัสดุ และใบเสร็จการซื้อ"</string>
+    <string name="email_category_reset_auto" formatted="false">"รีเซ็ตเป็นอัตโนมัติ"</string>
+    <string name="email_category_rule_removed" formatted="false">"ลบกฎผู้ส่งแล้ว"</string>
+    <string name="email_category_rule_saved" formatted="true">"อีเมลในอนาคตจากผู้ส่งนี้จะไปที่ %1$s"</string>
+    <string name="email_category_rules_empty" formatted="false">"ยังไม่มีกฎผู้ส่งที่กำหนดเอง"</string>
+    <string name="email_category_rules_title" formatted="false">"กฎผู้ส่ง"</string>
+    <string name="email_category_social" formatted="false">"โซเชียล"</string>
+    <string name="email_category_social_hint" formatted="false">"โซเชียลเน็ตเวิร์ก การกล่าวถึง และการแจ้งเตือนชุมชน"</string>
+    <string name="email_category_source_manual" formatted="false">"กำหนดเอง"</string>
+    <string name="email_category_source_model" formatted="false">"อัตโนมัติ"</string>
+    <string name="email_category_source_rule" formatted="false">"กฎผู้ส่ง"</string>
+    <string name="email_category_updates" formatted="false">"อัปเดต"</string>
+    <string name="email_category_updates_hint" formatted="false">"รหัสยืนยัน การแจ้งเตือนความปลอดภัย ใบแจ้งหนี้ และประกาศอัตโนมัติ"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 วัน"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"โดเมนที่ไม่คาดคิด %2$s ส่งอีเมลมายังนามแฝงเฉพาะ %1$s ของคุณ"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"ผู้ส่งอ้างว่าเป็น %1$s จากโดเมนที่ไม่เกี่ยวข้อง %2$s"</string>
     <string name="email_guard_disguised_word" formatted="true">"มีการสลับตัวอักษรเป็นตัวที่หน้าตาคล้ายกัน เช่น “%1$s” เพื่อหลบตัวกรองสแปม"</string>
+    <string name="email_guard_fold_spam" formatted="false">"พับเก็บสแปมที่ต้องสงสัย"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"รวมสแปมที่ต้องสงสัยไว้ด้านล่างของกล่องจดหมายและตัวคัดกรอง"</string>
     <string name="email_guard_known_name" formatted="true">"ผู้ส่งใช้ชื่อของคนที่คุณรู้จัก ซึ่งปกติส่งจาก %1$s โปรดยืนยันกับเจ้าตัวด้วยวิธีอื่น"</string>
+    <string name="email_guard_learned_stats" formatted="true">"เรียนรู้แล้ว %1$d สแปม · %2$d ปกติ"</string>
     <string name="email_guard_link_mismatch" formatted="true">"ลิงก์แสดงเป็น %1$s แต่ความจริงนำไปสู่ %2$s"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"โดเมนผู้ส่ง %1$s คล้ายกับโดเมนผู้ติดต่อ %2$s ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)"</string>
     <string name="email_guard_mail_provider" formatted="true">"ผู้ส่งอ้างว่าเป็นผู้ดูแลกล่องจดหมายของคุณ แต่ส่งมาจาก %1$s"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"ข้อความนี้ฝังแบบฟอร์มรหัสผ่านหรือข้อมูลรับรอง"</string>
     <string name="email_guard_payment" formatted="false">"ข้อความนี้ขอเงิน บัตรของขวัญ หรือแจ้งเปลี่ยนบัญชีธนาคาร โปรดยืนยันต่อหน้าหรือทางโทรศัพท์ก่อนจ่ายเงิน"</string>
     <string name="email_guard_phishing_banner" formatted="false">"ตรวจพบลิงก์ แบบฟอร์ม หรือไฟล์แนบที่น่าสงสัย โปรดอย่ากรอกรหัสผ่านหรือเปิดไฟล์ที่ไม่น่าเชื่อถือ"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"ล้างประวัติการให้คะแนนสแปมส่วนตัวบนอุปกรณ์ที่ซิงค์ทั้งหมด การตรวจจับฟิชชิงในตัวยังคงทำงาน"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"รีเซ็ตตัวกรองสแปมที่เรียนรู้ไว้หรือไม่?"</string>
+    <string name="email_guard_reset_done" formatted="false">"รีเซ็ตตัวกรองสแปมแล้ว"</string>
+    <string name="email_guard_reset_learned" formatted="false">"รีเซ็ตตัวกรองที่เรียนรู้ไว้"</string>
     <string name="email_guard_risky_attachment" formatted="true">"ตรวจพบไฟล์แนบที่มีความเสี่ยงหรืออำพรางนามสกุล: %1$s"</string>
+    <string name="email_guard_section_title" formatted="false">"การกรองสแปม"</string>
     <string name="email_guard_stored_page" formatted="true">"มีลิงก์ที่เปิดหน้าเว็บในบริการจัดเก็บไฟล์ออนไลน์ (%1$s) ไม่ใช่เว็บไซต์ของบริษัทเอง"</string>
     <string name="email_guard_suspected_spam" formatted="false">"สงสัยว่าเป็นสแปม"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

@@ -22,6 +22,8 @@
 	<string>Активно устройств: %lld из %lld</string>
 	<key>%lld selected</key>
 	<string>Выбрано: %lld</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>Обучено: %lld спам · %lld обычных</string>
 	<key>%lld updated</key>
 	<string>Обновлено: %lld</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Уже импортировано</string>
 	<key>Already present</key>
 	<string>Уже существует</string>
+	<key>Always for this sender</key>
+	<string>Всегда для этого отправителя</string>
 	<key>Amount</key>
 	<string>Сумма</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Снимок автозаполнения обновлён</string>
 	<key>Automated sender</key>
 	<string>Автоматический отправитель</string>
+	<key>Automatic</key>
+	<string>Автоматически</string>
 	<key>Automatic foreground sync</key>
 	<string>Автосинхронизация в открытом приложении</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Владелец карты</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Категории и правила</string>
+	<key>Categorize Inbox</key>
+	<string>Разделять входящие по категориям</string>
+	<key>Category</key>
+	<string>Категория</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Изменить правило доступа к секретам на устройстве</string>
 	<key>Change account security</key>
 	<string>Изменить безопасность аккаунта</string>
+	<key>Change category</key>
+	<string>Изменить категорию</string>
 	<key>Change device permissions</key>
 	<string>Изменить права устройства</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Можно очистить</string>
 	<key>Cleared</key>
 	<string>Очищено</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Очищает личную историю оценок спама на синхронизированных устройствах. Встроенная защита от фишинга останется включённой.</string>
 	<key>Close</key>
 	<string>Закрыть</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Дата</string>
 	<key>Days before removal</key>
 	<string>Срок хранения в днях</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Скидки, рассылки, купоны и анонсы продуктов.</string>
 	<key>Decline</key>
 	<string>Отклонить</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Устройства</string>
 	<key>Different content · save a copy</key>
 	<string>Содержимое отличается · сохранить копию</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Личная и рабочая переписка напрямую.</string>
 	<key>Disabled</key>
 	<string>Отключено</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Первая синхронизация</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Сворачивать вероятный спам</string>
 	<key>Folder</key>
 	<string>Папки</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Забыть ключ и отправить обычно</string>
 	<key>Format</key>
 	<string>Формат</string>
+	<key>Forums</key>
+	<string>Форумы</string>
 	<key>Freeze this wallet?</key>
 	<string>Заморозить этот кошелёк?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>С блока %llu</string>
 	<key>Full</key>
 	<string>Заполнена</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Новые письма от этого отправителя будут попадать в «%@».</string>
 	<key>Generate paper card</key>
 	<string>Создать бумажную карту</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Начать</string>
 	<key>Grant delegation</key>
 	<string>Выдать делегирование</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Группирует вероятный спам внизу «Входящих» и «Отбора».</string>
 	<key>Groups</key>
 	<string>Группы</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Входящие</string>
+	<key>Inbox categories</key>
+	<string>Категории входящих</string>
 	<key>Inbox policy</key>
 	<string>Политика входящих</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Почтовые рассылки, группы и ветки обсуждений.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Управлять подписками Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Управлять подписками</string>
 	<key>Managed by dMsg</key>
 	<string>Под управлением dMsg</string>
+	<key>Manual</key>
+	<string>Вручную</string>
 	<key>Mark as read</key>
 	<string>Отметить как прочитанное</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Перенести на это устройство</string>
 	<key>Moved</key>
 	<string>Перенесено</string>
+	<key>Moved to %@</key>
+	<string>Перемещено в «%@»</string>
 	<key>Moved to Trash</key>
 	<string>Перемещено в корзину</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>Нет контактов</string>
 	<key>No credentials</key>
 	<string>Учётных данных нет</string>
+	<key>No custom sender rules yet.</key>
+	<string>Пользовательских правил отправителей пока нет.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>На этом устройстве нет записанных зависимостей.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Пароль (необязательно)</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Необязательно. Только если другое устройство не находится автоматически, например 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Заказы, отслеживание доставки и чеки о покупках.</string>
 	<key>Original folder</key>
 	<string>Исходная папка</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Ранее использованные аккаунты</string>
 	<key>Price unavailable</key>
 	<string>Цена недоступна</string>
+	<key>Primary</key>
+	<string>Основные</string>
 	<key>Principal</key>
 	<string>Принципал</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Частное пространство скрыто</string>
 	<key>Promotional membership</key>
 	<string>Подарочная подписка</string>
+	<key>Promotions</key>
+	<string>Промоакции</string>
 	<key>Proposal</key>
 	<string>Предложение</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Публикация приостановлена, пока обновляются ключи канала.</string>
 	<key>Purchased</key>
 	<string>Дата покупки</string>
+	<key>Purchases</key>
+	<string>Покупки</string>
 	<key>Purchases are not currently available.</key>
 	<string>Покупки сейчас недоступны.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Зарезервировано для загрузки</string>
 	<key>Reset content root</key>
 	<string>Сбросить корень содержимого</string>
+	<key>Reset learned filter</key>
+	<string>Сбросить обучение фильтра</string>
+	<key>Reset learned spam filter?</key>
+	<string>Сбросить обучение спам-фильтра?</string>
+	<key>Reset to automatic</key>
+	<string>Вернуть автоопределение</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Завершите ожидающую операцию аккаунта перед его удалением.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Отправитель выдает себя за %1$@ с постороннего домена %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Домен отправителя %1$@ очень похож на домен вашего контакта %2$@ (возможна подмена).</string>
+	<key>Sender rule</key>
+	<string>Правило отправителя</string>
+	<key>Sender rule removed</key>
+	<string>Правило отправителя удалено</string>
+	<key>Sender rules</key>
+	<string>Правила отправителей</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Отправители, не отвечающие этому требованию, не смогут доставить почту.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Снимок</string>
 	<key>Snapshot link</key>
 	<string>Ссылка на снимок</string>
+	<key>Social</key>
+	<string>Соцсети</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Соцсети, упоминания и уведомления сообществ.</string>
 	<key>Software</key>
 	<string>Программный</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Часть кошельков ещё не готова. Выполните шаг ещё раз.</string>
 	<key>Sort</key>
 	<string>Сортировка</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Сортирует входящие на этом устройстве с помощью локальной модели. Отключённые категории остаются в «Основных».</string>
 	<key>Sort by</key>
 	<string>Сортировка</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Исходное устройство</string>
 	<key>Spam</key>
 	<string>Спам</string>
+	<key>Spam filter reset</key>
+	<string>Спам-фильтр сброшен</string>
+	<key>Spam filtering</key>
+	<string>Защита от спама</string>
 	<key>Spendable now</key>
 	<string>Доступно сейчас</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Обновить до %@</string>
 	<key>Updated</key>
 	<string>Изменено</string>
+	<key>Updates</key>
+	<string>Оповещения</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Обновить корень до постквантового</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Инструменты хранилища</string>
 	<key>Verification code</key>
 	<string>Код проверки</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Коды подтверждения, предупреждения безопасности, счета и автоуведомления.</string>
 	<key>Verified</key>
 	<string>проверено</string>
 	<key>Verified attachment saved to Files.</key>

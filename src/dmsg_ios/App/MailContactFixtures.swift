@@ -30,6 +30,34 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         func decide(_ id: String) { dismissed.insert(id) }
         var automation = ["send": false, "replay": true, "evict": false]
         func setAutomation(_ feature: String, _ enabled: Bool) { automation[feature] = enabled }
+        var categoriesEnabled = true
+        var enabledCategories = ["primary", "updates", "purchases", "promotions", "social", "forums"]
+        var categoryOverrides: [String: String] = [:]
+        var categoryRules: [String: String] = [:]
+        var foldSuspectedSpam = true
+        var learnedSpam = 3
+        var learnedHam = 12
+        var resetEpoch = 0
+        func setCategoryConfig(enabled: Bool?, categories: [String]?) {
+            if let enabled { categoriesEnabled = enabled }
+            if let categories {
+                let order = ["primary", "updates", "purchases", "promotions", "social", "forums"]
+                enabledCategories = order.filter { $0 == "primary" || categories.contains($0) }
+            }
+        }
+        func setCategoryOverride(_ id: String, _ cat: String?) {
+            if let cat { categoryOverrides[id] = cat } else { categoryOverrides.removeValue(forKey: id) }
+        }
+        func setCategoryRule(_ sender: String, _ cat: String) {
+            categoryRules[sender.lowercased()] = cat
+        }
+        func removeCategoryRule(_ sender: String) {
+            categoryRules.removeValue(forKey: sender.lowercased())
+        }
+        func updateGuard(fold: Bool?, reset: Bool) {
+            if let fold { foldSuspectedSpam = fold; automation["fold_suspected_spam"] = fold }
+            if reset { learnedSpam = 0; learnedHam = 0; resetEpoch += 1 }
+        }
         var emailKeyGeneration: UInt64 = ProcessInfo.processInfo.arguments.contains("--ui-mail-key-missing") ? 0 : 1
         func publish(rotate: Bool) { emailKeyGeneration = rotate ? emailKeyGeneration + 1 : max(1, emailKeyGeneration) }
         var read = false
@@ -121,6 +149,57 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
                 rows.append(history)
             }
         }
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-categories") {
+            rows.append([
+                "email_id": "mail-updates", "folder": "inbox", "source": "smtp_inbound",
+                "from": "Cloud Monitor <alerts@infra.example>", "mail_from": "alerts@infra.example",
+                "rcpt_to": "studio-7c@dmsg.net", "to": ["studio-7c@dmsg.net"],
+                "subject": "Certificate renewed for studio.example",
+                "snippet": "Your TLS certificate was renewed automatically.",
+                "date_ms": 1796255500000, "read": false, "has_attachments": false,
+                "security_tier": "external_tls", "legacy_body_unrecoverable": false,
+                "raw_category": "updates", "effective_category": "updates", "category_source": "model",
+                "mail_guard": ["v": 1, "engine_rev": 9, "body_evaluated": true,
+                               "category": ["category": "updates", "confidence_bps": 8900]]
+            ])
+            rows.append([
+                "email_id": "mail-purchases", "folder": "inbox", "source": "smtp_inbound",
+                "from": "Paper Mill <receipts@shop.example>", "mail_from": "receipts@shop.example",
+                "rcpt_to": "studio-7c@dmsg.net", "to": ["studio-7c@dmsg.net"],
+                "subject": "Order #4821 shipped",
+                "snippet": "Archival cotton rag paper is on the way.",
+                "date_ms": 1796255200000, "read": false, "has_attachments": false,
+                "security_tier": "external_tls", "legacy_body_unrecoverable": false,
+                "raw_category": "purchases", "effective_category": "purchases", "category_source": "model",
+                "mail_guard": ["v": 1, "engine_rev": 9, "body_evaluated": true,
+                               "category": ["category": "purchases", "confidence_bps": 9300]]
+            ])
+            rows.append([
+                "email_id": "mail-promo", "folder": "inbox", "source": "smtp_inbound",
+                "from": "Frame Co <offers@frames.example>", "mail_from": "offers@frames.example",
+                "rcpt_to": "studio-7c@dmsg.net", "to": ["studio-7c@dmsg.net"],
+                "subject": "Autumn framing sale — 20% off",
+                "snippet": "Limited seasonal pricing on oak gallery frames.",
+                "date_ms": 1796254900000, "read": true, "has_attachments": false,
+                "security_tier": "external_tls", "legacy_body_unrecoverable": false,
+                "raw_category": "promotions", "effective_category": "promotions", "category_source": "model",
+                "mail_guard": ["v": 1, "engine_rev": 9, "body_evaluated": true,
+                               "category": ["category": "promotions", "confidence_bps": 8500]]
+            ])
+        }
+        let (catsEnabled, enabledCats, overrides) = await (
+            mailbox.categoriesEnabled, mailbox.enabledCategories, mailbox.categoryOverrides
+        )
+        rows = rows.map { row in
+            var copy = row
+            guard let id = copy["email_id"] as? String else { return copy }
+            let raw = overrides[id] ?? (copy["raw_category"] as? String) ?? "primary"
+            let eff = (!catsEnabled || !enabledCats.contains(raw)) ? "primary" : raw
+            copy["raw_category"] = raw
+            copy["effective_category"] = eff
+            if overrides[id] != nil { copy["category_source"] = "manual" }
+            return copy
+        }
         return rows
     }
 
@@ -139,7 +218,17 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     }
 
     override func emailsList(folder: String?, limit: UInt32) async throws -> ObjectSnapshot {
-        try snapshot(Array(await summaries().filter { $0["folder"] as? String == folder }.prefix(Int(limit))))
+        try await emailsListFiltered(folder: folder, category: nil, limit: limit)
+    }
+    override func emailsListFiltered(folder: String?, category: String?, limit: UInt32) async throws -> ObjectSnapshot {
+        let filtered = await summaries().filter { row in
+            guard row["folder"] as? String == folder else { return false }
+            if folder == "inbox", let category, !category.isEmpty {
+                return (row["effective_category"] as? String ?? "primary") == category
+            }
+            return true
+        }
+        return try snapshot(Array(filtered.prefix(Int(limit))))
     }
     override func pendingWork() async throws -> ObjectSnapshot {
         guard ProcessInfo.processInfo.arguments.contains("--ui-mail-pending") else { return try snapshot([Any]()) }
@@ -174,8 +263,30 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         return try snapshot([:])
     }
     override func emailCounts() async throws -> ObjectSnapshot {
-        try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0,
-                      "automation": await mailbox.automation])
+        let rows = await summaries()
+        let inboxRows = rows.filter { $0["folder"] as? String == "inbox" }
+        let inboxUnread = inboxRows.filter { ($0["read"] as? Bool) == false }.count
+        let (catsEnabled, enabledCats, rules) = await (
+            mailbox.categoriesEnabled, mailbox.enabledCategories, mailbox.categoryRules
+        )
+        var byCat: [String: [String: Int]] = [:]
+        for cat in enabledCats {
+            let matching = inboxRows.filter { ($0["effective_category"] as? String ?? "primary") == cat }
+            byCat[cat] = ["total": matching.count, "unread": matching.filter { ($0["read"] as? Bool) == false }.count]
+        }
+        return try snapshot([
+            "inbox": inboxRows.count,
+            "inbox_unread": inboxUnread,
+            "archive": rows.filter { $0["folder"] as? String == "archive" }.count,
+            "screener": rows.filter { $0["folder"] as? String == "screener" }.count,
+            "sent": rows.filter { $0["folder"] as? String == "sent" }.count,
+            "trash": rows.filter { $0["folder"] as? String == "trash" }.count,
+            "automation": await mailbox.automation,
+            "categories_enabled": catsEnabled,
+            "enabled_categories": enabledCats,
+            "category_rules_count": rules.count,
+            "inbox_categories": byCat,
+        ] as [String: Any])
     }
     override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
     override func emailReaderView(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
@@ -253,11 +364,50 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         try snapshot(["v": 1, "engine_rev": 1, "body_evaluated": true, "phishing": ["level": "none", "score": 0, "reasons": []], "spam": ["level": verdict == "spam" ? "high" : "none", "flagged": verdict == "spam", "probability_bps": verdict == "spam" ? 10000 : 0], "user_verdict": verdict == "clear" ? NSNull() : verdict] as [String: Any])
     }
     override func emailGuardConfig() async throws -> ObjectSnapshot {
-        try snapshot(["fold_suspected_spam": true, "learned_spam": 0, "learned_ham": 0, "learned_features": 0, "reset_epoch": 0])
+        try snapshot([
+            "fold_suspected_spam": await mailbox.foldSuspectedSpam,
+            "learned_spam": await mailbox.learnedSpam,
+            "learned_ham": await mailbox.learnedHam,
+            "learned_features": (await mailbox.learnedSpam + mailbox.learnedHam) * 4,
+            "reset_epoch": await mailbox.resetEpoch,
+        ] as [String: Any])
     }
     override func updateEmailGuardConfig(foldSuspectedSpam: Bool?, resetLearned: Bool) async throws -> ObjectSnapshot {
-        if let fold = foldSuspectedSpam { await mailbox.setAutomation("fold_suspected_spam", fold) }
+        await mailbox.updateGuard(fold: foldSuspectedSpam, reset: resetLearned)
         return try await emailGuardConfig()
+    }
+    override func emailCategorySet(emailId: String, category: String?) async throws -> ObjectSnapshot {
+        await mailbox.setCategoryOverride(emailId, category)
+        guard let row = await summaries().first(where: { $0["email_id"] as? String == emailId }) else {
+            throw MobileError.Failure(code: "NOT_FOUND")
+        }
+        return try snapshot(row)
+    }
+    override func emailCategorySetBatch(emailIds: [String], category: String?) async throws -> ObjectSnapshot {
+        for id in emailIds { await mailbox.setCategoryOverride(id, category) }
+        return try snapshot(["requested": emailIds.count, "succeeded": emailIds, "skipped": [], "failed": []] as [String: Any])
+    }
+    override func emailCategoryConfig() async throws -> ObjectSnapshot {
+        let rules = await mailbox.categoryRules.sorted(by: { $0.key < $1.key }).map { sender, category in
+            ["sender": sender, "category": category, "updated_at": 1796256000000] as [String: Any]
+        }
+        return try snapshot([
+            "enabled": await mailbox.categoriesEnabled,
+            "enabled_categories": await mailbox.enabledCategories,
+            "rules": rules,
+        ] as [String: Any])
+    }
+    override func updateEmailCategoryConfig(enabled: Bool?, enabledCategories: [String]?) async throws -> ObjectSnapshot {
+        await mailbox.setCategoryConfig(enabled: enabled, categories: enabledCategories)
+        return try await emailCategoryConfig()
+    }
+    override func emailCategoryRuleSet(sender: String, category: String) async throws -> ObjectSnapshot {
+        await mailbox.setCategoryRule(sender, category)
+        return try await emailCategoryConfig()
+    }
+    override func emailCategoryRuleRemove(sender: String) async throws -> ObjectSnapshot {
+        await mailbox.removeCategoryRule(sender)
+        return try await emailCategoryConfig()
     }
     override func emailSendJson(inputJson: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "OFFLINE") }
     override func emailSettingsGet() async throws -> ObjectSnapshot {

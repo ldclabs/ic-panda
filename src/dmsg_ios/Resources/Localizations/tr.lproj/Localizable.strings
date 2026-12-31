@@ -22,6 +22,8 @@
 	<string>%lld/%lld cihaz etkin</string>
 	<key>%lld selected</key>
 	<string>%lld seçildi</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld normal öğrenildi</string>
 	<key>%lld updated</key>
 	<string>%lld güncellendi</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Zaten içe aktarıldı</string>
 	<key>Already present</key>
 	<string>Zaten mevcut</string>
+	<key>Always for this sender</key>
+	<string>Bu gönderen için her zaman</string>
 	<key>Amount</key>
 	<string>Tutar</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Otomatik Doldurma anlık görüntüsü güncellendi</string>
 	<key>Automated sender</key>
 	<string>Otomatik gönderen</string>
+	<key>Automatic</key>
+	<string>Otomatik</string>
 	<key>Automatic foreground sync</key>
 	<string>Otomatik ön plan senkronizasyonu</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Kart sahibi</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Kategoriler ve kurallar</string>
+	<key>Categorize Inbox</key>
+	<string>Gelen kutusunu kategorilere ayır</string>
+	<key>Category</key>
+	<string>Kategori</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Cihazın gizli politikasını değiştirme</string>
 	<key>Change account security</key>
 	<string>Hesap güvenliğini değiştir</string>
+	<key>Change category</key>
+	<string>Kategoriyi değiştir</string>
 	<key>Change device permissions</key>
 	<string>Cihaz izinlerini değiştir</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Temizlenebilir</string>
 	<key>Cleared</key>
 	<string>Temizlendi</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Eşitlenen cihazlardaki kişisel spam geri bildirim geçmişini temizler. Yerleşik kimlik avı denetimleri etkin kalır.</string>
 	<key>Close</key>
 	<string>Kapat</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Tarih</string>
 	<key>Days before removal</key>
 	<string>Saklama süresi (gün)</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Fırsatlar, bültenler, kuponlar ve ürün duyuruları.</string>
 	<key>Decline</key>
 	<string>Reddet</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Cihazlar</string>
 	<key>Different content · save a copy</key>
 	<string>İçerik farklı · kopya kaydet</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Doğrudan kişisel ve iş yazışmaları.</string>
 	<key>Disabled</key>
 	<string>Devre dışı</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>İlk eşitleme</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Şüpheli spamları daralt</string>
 	<key>Folder</key>
 	<string>Klasörler</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Anahtarı unut ve standart e-posta gönder</string>
 	<key>Format</key>
 	<string>Biçim</string>
+	<key>Forums</key>
+	<string>Forumlar</string>
 	<key>Freeze this wallet?</key>
 	<string>Bu cüzdan dondurulsun mu?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>%llu numaralı bloktan itibaren</string>
 	<key>Full</key>
 	<string>Dolu</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Bu gönderenden gelecek e-postalar %@ kategorisine gidecek.</string>
 	<key>Generate paper card</key>
 	<string>Kağıt kart oluştur</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Başlayın</string>
 	<key>Grant delegation</key>
 	<string>Yetki heyeti</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Şüpheli spamları Gelen Kutusu ve Tarayıcı altında gruplar.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Gelen kutusu</string>
+	<key>Inbox categories</key>
+	<string>Gelen kutusu kategorileri</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>E-posta listeleri, gruplar ve tartışma dizileri.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple aboneliklerini yönetin</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Abonelikleri yönet</string>
 	<key>Managed by dMsg</key>
 	<string>dMsg tarafından yönetilen öğeler</string>
+	<key>Manual</key>
+	<string>Manuel</string>
 	<key>Mark as read</key>
 	<string>Okundu olarak işaretle</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Bu cihaza taşı</string>
 	<key>Moved</key>
 	<string>Taşındı</string>
+	<key>Moved to %@</key>
+	<string>%@ kategorisine taşındı</string>
 	<key>Moved to Trash</key>
 	<string>Çöp kutusuna taşındı</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Kimlik bilgisi yok</string>
+	<key>No custom sender rules yet.</key>
+	<string>Henüz özel gönderen kuralı yok.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Bu cihazda kayıtlı bağımlılık yok.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>İsteğe bağlı şifre</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>İsteğe bağlı. Yalnızca diğer cihaz otomatik bulunamazsa; örneğin 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Siparişler, kargo takibi ve alışveriş makbuzları.</string>
 	<key>Original folder</key>
 	<string>Asıl klasör</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Daha önce kullanılan hesaplar</string>
 	<key>Price unavailable</key>
 	<string>Fiyat alınamıyor</string>
+	<key>Primary</key>
+	<string>Birincil</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Özel çalışma alanı gizlendi</string>
 	<key>Promotional membership</key>
 	<string>Promosyon üyeliği</string>
+	<key>Promotions</key>
+	<string>Tanıtımlar</string>
 	<key>Proposal</key>
 	<string>Teklif</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Kanal anahtarları güncellenirken yayınlama duraklatıldı.</string>
 	<key>Purchased</key>
 	<string>Satın alındı</string>
+	<key>Purchases</key>
+	<string>Alışveriş</string>
 	<key>Purchases are not currently available.</key>
 	<string>Şu anda satın alma işlemi yapılamıyor.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Yüklemeler için ayrılan</string>
 	<key>Reset content root</key>
 	<string>İçerik kökünü sıfırla</string>
+	<key>Reset learned filter</key>
+	<string>Öğrenilen filtreyi sıfırla</string>
+	<key>Reset learned spam filter?</key>
+	<string>Öğrenilen spam filtresi sıfırlansın mı?</string>
+	<key>Reset to automatic</key>
+	<string>Otomatiğe sıfırla</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Bu hesabı silmeden önce bekleyen hesap işlemini çözümleyin.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Gönderen, ilgisiz %2$@ alan adından %1$@ olduğunu iddia ediyor.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Gönderen alan adı %1$@, kişi alan adınız %2$@ ile çok benziyor (olası taklit).</string>
+	<key>Sender rule</key>
+	<string>Gönderen kuralı</string>
+	<key>Sender rule removed</key>
+	<string>Gönderen kuralı kaldırıldı</string>
+	<key>Sender rules</key>
+	<string>Gönderen kuralları</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Bu koşulu karşılamayan gönderenlerin iletileri teslim edilemez.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Anlık Görüntü</string>
 	<key>Snapshot link</key>
 	<string>Anlık görüntü bağlantısı</string>
+	<key>Social</key>
+	<string>Sosyal</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Sosyal ağlar, bahsetmeler ve topluluk bildirimleri.</string>
 	<key>Software</key>
 	<string>Yazılım</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Bazı cüzdanlar henüz bitmedi. Tamamlamak için adımı yeniden çalıştırın.</string>
 	<key>Sort</key>
 	<string>Sırala</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Gelen kutusu postalarını bu cihazdaki yerel modelle sınıflandırır. Seçilmeyen kategoriler Birincil içinde kalır.</string>
 	<key>Sort by</key>
 	<string>Sıralama ölçütü</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Kaynak cihaz</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Spam filtresi sıfırlandı</string>
+	<key>Spam filtering</key>
+	<string>Spam filtreleme</string>
 	<key>Spendable now</key>
 	<string>Şimdi harcanabilir</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>%@ sürümüne güncelle</string>
 	<key>Updated</key>
 	<string>Güncellendi</string>
+	<key>Updates</key>
+	<string>Güncellemeler</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>İçerik kökünü kuantum sonrasına yükselt</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Kasa araçları</string>
 	<key>Verification code</key>
 	<string>Doğrulama kodu</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Doğrulama kodları, güvenlik uyarıları, faturalar ve otomatik bildirimler.</string>
 	<key>Verified</key>
 	<string>doğrulandı</string>
 	<key>Verified attachment saved to Files.</key>

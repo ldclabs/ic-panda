@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"正文已清理，联网后可重新下载。"</string>
     <string name="email_body_too_long" formatted="false">"内容过长。"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
+    <string name="email_categories_enable" formatted="false">"启用收件箱自动分类"</string>
+    <string name="email_categories_hint" formatted="false">"在本机使用本地模型对收件箱邮件自动分类。未勾选的类别将保留在「主要」中。"</string>
+    <string name="email_categories_manage" formatted="false">"分类与发件人规则"</string>
+    <string name="email_categories_title" formatted="false">"收件箱分类"</string>
+    <string name="email_category_all" formatted="false">"全部"</string>
+    <string name="email_category_always_sender" formatted="false">"始终应用于此发件人"</string>
+    <string name="email_category_change" formatted="false">"更改分类"</string>
+    <string name="email_category_forums" formatted="false">"论坛"</string>
+    <string name="email_category_forums_hint" formatted="false">"邮件列表、讨论组与社区论坛。"</string>
+    <string name="email_category_label" formatted="false">"分类"</string>
+    <string name="email_category_moved" formatted="true">"已移至「%1$s」"</string>
+    <string name="email_category_primary" formatted="false">"主要"</string>
+    <string name="email_category_primary_hint" formatted="false">"个人与工作的一对一往来邮件。"</string>
+    <string name="email_category_promotions" formatted="false">"推广"</string>
+    <string name="email_category_promotions_hint" formatted="false">"优惠活动、订阅简报与产品推广。"</string>
+    <string name="email_category_purchases" formatted="false">"购物"</string>
+    <string name="email_category_purchases_hint" formatted="false">"电商订单、物流追踪与购物收据。"</string>
+    <string name="email_category_reset_auto" formatted="false">"恢复自动分类"</string>
+    <string name="email_category_rule_removed" formatted="false">"已移除发件人规则"</string>
+    <string name="email_category_rule_saved" formatted="true">"来自此发件人的后续邮件将归入「%1$s」。"</string>
+    <string name="email_category_rules_empty" formatted="false">"暂无自定义发件人规则。"</string>
+    <string name="email_category_rules_title" formatted="false">"发件人规则"</string>
+    <string name="email_category_social" formatted="false">"社交"</string>
+    <string name="email_category_social_hint" formatted="false">"社交网络、提及与社区动态。"</string>
+    <string name="email_category_source_manual" formatted="false">"手动"</string>
+    <string name="email_category_source_model" formatted="false">"自动"</string>
+    <string name="email_category_source_rule" formatted="false">"发件人规则"</string>
+    <string name="email_category_updates" formatted="false">"动态"</string>
+    <string name="email_category_updates_hint" formatted="false">"验证码、安全告警、账单与自动通知。"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
     <string name="email_choose_outbound" formatted="false">"选择保留发件的地址"</string>
     <string name="email_cloud_30_days" formatted="false">"30 天"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"未知域名 %2$s 向你的专用隐私别名 %1$s 发送了可疑邮件。"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"发件人声称为 %1$s，但实际来自无关域名 %2$s。"</string>
     <string name="email_guard_disguised_word" formatted="true">"邮件把一些字母换成了形近字符，例如“%1$s”，以躲避垃圾邮件过滤。"</string>
+    <string name="email_guard_fold_spam" formatted="false">"折叠疑似垃圾邮件"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"在收件箱与筛查箱底部折叠归类疑似垃圾邮件。"</string>
     <string name="email_guard_known_name" formatted="true">"发件人使用了你认识的人的名字，但那个人的地址是 %1$s。请用其他方式向本人核实。"</string>
+    <string name="email_guard_learned_stats" formatted="true">"已学习 %1$d 封垃圾 · %2$d 封正常"</string>
     <string name="email_guard_link_mismatch" formatted="true">"链接表面显示为 %1$s，实际指向 %2$s。"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"发件域名 %1$s 与你的往来联系人域名 %2$s 高度相似（疑似仿冒诈骗）。"</string>
     <string name="email_guard_mail_provider" formatted="true">"发件人自称管理你的邮箱，但邮件来自 %1$s。"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"此邮件内嵌了密码或凭据采集表单。"</string>
     <string name="email_guard_payment" formatted="false">"邮件要求付款、购买礼品卡或更换收款账户。付款前请当面或电话核实。"</string>
     <string name="email_guard_phishing_banner" formatted="false">"检测到可疑链接、表单或高危附件。请勿输入密码或打开不受信任的文件。"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"清除跨设备同步的个人垃圾邮件反馈记录。内置防钓鱼检查仍保持开启。"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"重置已学习的垃圾邮件过滤记录？"</string>
+    <string name="email_guard_reset_done" formatted="false">"已重置垃圾邮件过滤记录"</string>
+    <string name="email_guard_reset_learned" formatted="false">"重置已学习的过滤记录"</string>
     <string name="email_guard_risky_attachment" formatted="true">"检测到高危或伪装后缀附件：%1$s。"</string>
+    <string name="email_guard_section_title" formatted="false">"垃圾邮件防护"</string>
     <string name="email_guard_stored_page" formatted="true">"有链接打开的是网络文件存储（%1$s）里的网页，不是公司自己的网站。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾邮件"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>

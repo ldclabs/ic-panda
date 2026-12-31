@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
@@ -46,6 +47,24 @@ import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
+internal fun emailCategoryLabelRes(category: EmailCategory): Int = when (category) {
+    EmailCategory.PRIMARY -> R.string.email_category_primary
+    EmailCategory.UPDATES -> R.string.email_category_updates
+    EmailCategory.PURCHASES -> R.string.email_category_purchases
+    EmailCategory.PROMOTIONS -> R.string.email_category_promotions
+    EmailCategory.SOCIAL -> R.string.email_category_social
+    EmailCategory.FORUMS -> R.string.email_category_forums
+}
+
+internal fun emailCategoryHintRes(category: EmailCategory): Int = when (category) {
+    EmailCategory.PRIMARY -> R.string.email_category_primary_hint
+    EmailCategory.UPDATES -> R.string.email_category_updates_hint
+    EmailCategory.PURCHASES -> R.string.email_category_purchases_hint
+    EmailCategory.PROMOTIONS -> R.string.email_category_promotions_hint
+    EmailCategory.SOCIAL -> R.string.email_category_social_hint
+    EmailCategory.FORUMS -> R.string.email_category_forums_hint
+}
+
 internal enum class EmailFolderTab(val key: String, val label: Int, val icon: ImageVector) {
     INBOX("inbox", R.string.text_inbox_2cd8ee3, Icons.Outlined.Inbox),
     SCREENER("screener", R.string.email_screener, Icons.Outlined.FilterAlt),
@@ -73,6 +92,7 @@ fun EmailScreen(
     val screenerPool by client.email.screenerStatus.collectAsStateWithLifecycle()
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
     var folder by remember { mutableStateOf(EmailFolderTab.entries.first { it.key == client.email.lastFolder }) }
+    var category by remember { mutableStateOf(client.email.lastCategory) }
     var query by remember { mutableStateOf(client.email.lastQuery) }
     LaunchedEffect(folderHint) {
         EmailFolderTab.entries.firstOrNull { it.key == folderHint }?.let {
@@ -83,23 +103,32 @@ fun EmailScreen(
     var confirmBatchDelete by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var batchMoreOpen by remember { mutableStateOf(false) }
+    var batchCategorySheetOpen by remember { mutableStateOf(false) }
     var searchAll by remember { mutableStateOf(false) }
-    var selectMode by remember(folder, query, searchAll, state.epoch) { mutableStateOf(false) }
-    var selection by remember(folder, query, searchAll, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
-    var revealedId by remember(folder, query, state.epoch) { mutableStateOf<String?>(null) }
-    var showSuspectedSpam by remember(folder, state.epoch) { mutableStateOf(false) }
+    val enabledCategories = counts.activeCategories
+    val showCategoryBar = folder == EmailFolderTab.INBOX && counts.shouldShowCategoryBar
+    val activeCategory = if (
+        folder == EmailFolderTab.INBOX &&
+        showCategoryBar &&
+        category != null &&
+        enabledCategories.any { it.key == category }
+    ) category else null
+    var selectMode by remember(folder, activeCategory, query, searchAll, state.epoch) { mutableStateOf(false) }
+    var selection by remember(folder, activeCategory, query, searchAll, state.epoch) { mutableStateOf<Set<String>>(emptySet()) }
+    var revealedId by remember(folder, activeCategory, query, state.epoch) { mutableStateOf<String?>(null) }
+    var showSuspectedSpam by remember(folder, activeCategory, state.epoch) { mutableStateOf(false) }
     val selecting = selectMode || selection.isNotEmpty()
     val batchBusy = state.working("email:batch")
     val haptics = LocalHapticFeedback.current
     val global by client.search.global.state.collectAsStateWithLifecycle()
     LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
-    val listState = key(folder, query) { rememberLazyListState() }
+    val listState = key(folder, activeCategory, query) { rememberLazyListState() }
     val unreadConversations = remember(channelsState) { unreadConversationCount(channelsState.valueOrNull().orEmpty()) }
 
     val syncError by client.email.syncError.collectAsStateWithLifecycle()
     var firstRead by remember { mutableStateOf(true) }
-    LaunchedEffect(state.epoch, folder, query) {
-        client.email.browse(folder.key, query, syncRemote = firstRead)
+    LaunchedEffect(state.epoch, folder, activeCategory, query) {
+        client.email.browse(folder.key, query, category = activeCategory, syncRemote = firstRead)
         firstRead = false
     }
 
@@ -112,6 +141,7 @@ fun EmailScreen(
     val canBatchRestore = selectedItems.any { it.canArchive && it.folder in setOf("archive", "trash") }
     val canBatchTrash = selectedItems.any { it.canTrash }
     val canBatchStar = selectedItems.any { it.canStar }
+    val canBatchCategorize = counts.isCategoriesEnabled && selectedItems.any { it.canCategorize }
     val preferBatchStar = selectedItems.any { it.canStar && !it.starred }
     val undoFolder = when (folder) {
         EmailFolderTab.INBOX, EmailFolderTab.SENT -> "inbox"
@@ -288,6 +318,22 @@ fun EmailScreen(
         }
     }
 
+    fun runBatchCategory(target: EmailCategory?) {
+        val ids = selectedItems.filter { it.canCategorize }.map { it.emailId }
+        if (ids.isEmpty() || batchBusy) return
+        val scopeFolder = folder
+        val scopeQuery = query
+        val scopeSearchAll = searchAll
+        val scopeEpoch = state.epoch
+        val singleLabel = target?.let { str(R.string.email_category_moved, str(emailCategoryLabelRes(it))) }
+            ?: str(R.string.email_category_reset_auto)
+        client.email.setCategoryBatch(ids, target?.key) { report ->
+            if (liveEpoch != scopeEpoch) return@setCategoryBatch
+            val sameScope = liveFolder == scopeFolder && liveQuery == scopeQuery && liveSearchAll == scopeSearchAll && liveSelecting
+            reportBatchResult(report, sameScope = sameScope, singleLabel = singleLabel)
+        }
+    }
+
     WorkspaceBrowser(
         title = str(R.string.email_title),
         query = query,
@@ -437,20 +483,32 @@ fun EmailScreen(
                                         Icon(Icons.Outlined.Delete, str(R.string.text_move_to_trash_c4056f9))
                                     }
                                 }
-                                if (canBatchStar) {
+                                if (canBatchStar || canBatchCategorize) {
                                     Box {
                                         IconButton(enabled = !batchBusy, onClick = { batchMoreOpen = true }) {
                                             Icon(Icons.Outlined.MoreVert, str(R.string.more))
                                         }
                                         DropdownMenu(expanded = batchMoreOpen, onDismissRequest = { batchMoreOpen = false }) {
-                                            DropdownMenuItem(
-                                                text = { Text(str(if (preferBatchStar) R.string.email_star else R.string.email_remove_star)) },
-                                                leadingIcon = { Icon(Icons.Outlined.StarOutline, null) },
-                                                onClick = {
-                                                    batchMoreOpen = false
-                                                    runBatchMark(targetStarred = preferBatchStar)
-                                                },
-                                            )
+                                            if (canBatchStar) {
+                                                DropdownMenuItem(
+                                                    text = { Text(str(if (preferBatchStar) R.string.email_star else R.string.email_remove_star)) },
+                                                    leadingIcon = { Icon(Icons.Outlined.StarOutline, null) },
+                                                    onClick = {
+                                                        batchMoreOpen = false
+                                                        runBatchMark(targetStarred = preferBatchStar)
+                                                    },
+                                                )
+                                            }
+                                            if (canBatchCategorize) {
+                                                DropdownMenuItem(
+                                                    text = { Text(str(R.string.email_category_change)) },
+                                                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Label, null) },
+                                                    onClick = {
+                                                        batchMoreOpen = false
+                                                        batchCategorySheetOpen = true
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -478,6 +536,24 @@ fun EmailScreen(
                 }) {
                     BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = openMessages)
                     BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
+                }
+            }
+            if (!searching && !selecting && showCategoryBar) {
+                item(key = "inbox-categories") {
+                    BrowseScopes {
+                        BrowseChoice(str(R.string.email_category_all), activeCategory == null) {
+                            category = null
+                        }
+                        enabledCategories.forEach { cat ->
+                            BrowseChoice(
+                                label = str(emailCategoryLabelRes(cat)),
+                                selected = activeCategory == cat.key,
+                                badge = counts.unreadCount(cat),
+                            ) {
+                                category = cat.key
+                            }
+                        }
+                    }
                 }
             }
             val waitingMarks = counts.pendingMarks - counts.conflictingMarks
@@ -672,6 +748,19 @@ fun EmailScreen(
                                         maxLines = if (largeText) Int.MAX_VALUE else 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                    val showCategoryTag = counts.isCategoriesEnabled &&
+                                        item.canCategorize &&
+                                        item.resolvedCategory != EmailCategory.PRIMARY &&
+                                        ((folder == EmailFolderTab.INBOX && activeCategory == null) || searching)
+                                    if (showCategoryTag) {
+                                        Text(
+                                            text = str(emailCategoryLabelRes(item.resolvedCategory)),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                     if (snippet.isNotBlank()) Text(
                                         text = snippet,
                                         style = MaterialTheme.typography.bodySmall,
@@ -758,6 +847,67 @@ fun EmailScreen(
         onDismiss = { confirmEmptyTrash = false },
         onConfirm = { confirmEmptyTrash = false; client.email.emptyTrash() },
     )
+
+    if (batchCategorySheetOpen) {
+        EmailCategoryPickerSheet(
+            categories = enabledCategories,
+            current = null,
+            showReset = selectedItems.any { it.categorySource == "manual" },
+            onDismiss = { batchCategorySheetOpen = false },
+            onSelect = { target ->
+                batchCategorySheetOpen = false
+                runBatchCategory(target)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EmailCategoryPickerSheet(
+    categories: List<EmailCategory>,
+    current: EmailCategory?,
+    showReset: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (EmailCategory?) -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        OnCard {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp)
+                    .testTag("email-category-picker"),
+            ) {
+                Text(
+                    text = str(R.string.email_category_change),
+                    modifier = Modifier.padding(horizontal = pageMargin(), vertical = 8.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                categories.forEach { cat ->
+                    RadioChoiceRow(
+                        title = str(emailCategoryLabelRes(cat)),
+                        selected = current == cat,
+                        subtitle = str(emailCategoryHintRes(cat)),
+                    ) {
+                        onSelect(cat)
+                    }
+                }
+                if (showReset) {
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    ListRow(
+                        headline = str(R.string.email_category_reset_auto),
+                        icon = Icons.Outlined.Restore,
+                    ) {
+                        onSelect(null)
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun filingLabel(item: EmailSummary, restore: Boolean): Int = when {
@@ -818,6 +968,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     select: (String) -> Unit, showAll: Boolean, expand: () -> Unit) {
     val threadState by client.email.thread.state.collectAsStateWithLifecycle()
     val detailState by client.email.detail.state.collectAsStateWithLifecycle()
+    val counts by client.email.counts.collectAsStateWithLifecycle()
     var allowRemoteImages by remember(emailId) { mutableStateOf(false) }
     var expandSecurity by remember(emailId) { mutableStateOf(false) }
     var recipientsOpen by remember(emailId) { mutableStateOf(false) }
@@ -825,6 +976,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
     var confirmBccReplyAll by remember(emailId) { mutableStateOf(false) }
     var confirmForgetPqmailKey by remember(emailId) { mutableStateOf<String?>(null) }
+    var categoryPickerOpen by remember(emailId) { mutableStateOf(false) }
     val mailbox by client.email.emails.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.epoch, emailId) {
@@ -857,7 +1009,29 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     val anchorIndex = rows.indexOfFirst { it.emailId == anchorId }
     val previous = rows.getOrNull(anchorIndex - 1)
     val next = if (anchorIndex >= 0) rows.getOrNull(anchorIndex + 1) else null
-    val busy = state.working("email:mark:$emailId") || state.working("email:screener:$emailId")
+    val busy = state.working("email:mark:$emailId") || state.working("email:screener:$emailId") || state.working("email:category:$emailId")
+    fun applyCategory(target: EmailCategory?) {
+        val summary = detail?.summary ?: return
+        val senderKey = summary.categorySenderKey
+        val scopeEpoch = state.epoch
+        val catLabel = target?.let { str(emailCategoryLabelRes(it)) }
+        val movedMsg = catLabel?.let { str(R.string.email_category_moved, it) } ?: str(R.string.email_category_reset_auto)
+        val alwaysLabel = str(R.string.email_category_always_sender)
+        val ruleSavedMsg = catLabel?.let { str(R.string.email_category_rule_saved, it) }
+        client.email.setCategory(summary.emailId, target?.key) {
+            if (client.state.value.epoch != scopeEpoch) return@setCategory
+            if (target != null && senderKey != null && ruleSavedMsg != null) {
+                client.noticeText(movedMsg, actionLabel = alwaysLabel) {
+                    if (client.state.value.epoch != scopeEpoch) return@noticeText
+                    client.email.setCategoryRule(senderKey, target.key) {
+                        if (client.state.value.epoch == scopeEpoch) client.noticeText(ruleSavedMsg)
+                    }
+                }
+            } else {
+                client.noticeText(movedMsg)
+            }
+        }
+    }
     fun leaveMessage() {
         val current = client.navigation.state.value.current
         if (current.page == "email" && current.id == anchorId) client.navigation.back()
@@ -906,7 +1080,16 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     )
 
     EmailReaderLayout(bottomBar = {
-        EmailReaderActions(client, detail, busy, ::reply, ::replyAll, ::leaveMessage)
+        EmailReaderActions(
+            client = client,
+            detail = detail,
+            categoriesEnabled = counts.isCategoriesEnabled,
+            busy = busy,
+            reply = ::reply,
+            replyAll = ::replyAll,
+            leaveMessage = ::leaveMessage,
+            openCategoryPicker = { categoryPickerOpen = true },
+        )
     }) {
         if (threaded) {
             Text(subject ?: members[position].displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
@@ -996,6 +1179,28 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                         summary.dmarcPass?.let { pass -> LabelValue("DMARC", if (pass) "pass" else "fail") }
                     } else {
                         detail.authentication.forEach { (name, result) -> LabelValue(name, result) }
+                    }
+                    if (summary.canCategorize && counts.isCategoriesEnabled) {
+                        val catName = str(emailCategoryLabelRes(summary.resolvedCategory))
+                        val sourceName = when (summary.categorySource) {
+                            "manual" -> str(R.string.email_category_source_manual)
+                            "sender_rule" -> str(R.string.email_category_source_rule)
+                            else -> {
+                                val conf = summary.mailGuard?.categoryConfidenceBps
+                                if (conf != null) "${str(R.string.email_category_source_model)} · ${(conf + 50) / 100}%"
+                                else str(R.string.email_category_source_model)
+                            }
+                        }
+                        LabelValue(str(R.string.email_category_label), "$catName · $sourceName")
+                        if (summary.categorySource == "manual") {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { applyCategory(null) },
+                                modifier = Modifier.testTag("email-category-reset"),
+                            ) {
+                                Text(str(R.string.email_category_reset_auto))
+                            }
+                        }
                     }
                     if (detail.pqmailSenderPinned) {
                         val pinnedAddr = summary.authorMailbox ?: summary.mailFrom
@@ -1213,6 +1418,19 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
         )
     }
 
+    if (categoryPickerOpen && detail != null) {
+        EmailCategoryPickerSheet(
+            categories = counts.activeCategories,
+            current = detail.summary.resolvedCategory,
+            showReset = detail.summary.categorySource == "manual",
+            onDismiss = { categoryPickerOpen = false },
+            onSelect = { target ->
+                categoryPickerOpen = false
+                applyCategory(target)
+            },
+        )
+    }
+
     confirmDecision?.let { decision ->
         val label = when (decision) { "allow" -> R.string.mail_allow_future; "block" -> R.string.email_screener_block; else -> R.string.mail_delete_one }
         ConfirmDialog(
@@ -1238,14 +1456,24 @@ private fun EmailReaderLayout(bottomBar: @Composable () -> Unit, content: @Compo
 }
 
 @Composable
-private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, busy: Boolean,
-    reply: (EmailDetail) -> Unit, replyAll: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
+private fun EmailReaderActions(
+    client: ClientController,
+    detail: EmailDetail?,
+    categoriesEnabled: Boolean,
+    busy: Boolean,
+    reply: (EmailDetail) -> Unit,
+    replyAll: (EmailDetail) -> Unit,
+    leaveMessage: () -> Unit,
+    openCategoryPicker: () -> Unit,
+) {
     val summary = detail?.summary
     val canReply = summary != null && summary.folder != "screener" && detail.replyTo.isNotEmpty()
+    val canCategorize = summary != null && summary.canCategorize && categoriesEnabled
     val hasMore = summary != null && (
         (canReply && (detail.cc.isNotEmpty() || summary.to.size > 1 || summary.isBccCopy)) ||
         summary.canStar ||
         summary.canMarkRead ||
+        canCategorize ||
         summary.canGuardFeedback
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp),
@@ -1285,6 +1513,15 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
                                         open = false
                                         client.email.mark(summary.emailId, read = !summary.read) { if (summary.read) leaveMessage() }
                                     })
+                            }
+                            if (canCategorize) {
+                                DropdownMenuItem(
+                                    text = { Text(str(R.string.email_category_change)) },
+                                    onClick = {
+                                        open = false
+                                        openCategoryPicker()
+                                    },
+                                )
                             }
                             if (summary.canGuardFeedback) {
                                 val clearWarn = summary.hasPhishingWarning || summary.isSuspectedSpam

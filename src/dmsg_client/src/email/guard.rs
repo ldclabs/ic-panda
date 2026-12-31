@@ -499,6 +499,57 @@ impl Client {
         self.save_cached_email(item)
     }
 
+    /// Incrementally re-evaluate up to `max_items` cached Inbox messages whose `mail_guard`
+    /// is absent or produced by an older `mail_model::ENGINE_REV`.
+    /// Returns `(updated_count, has_more)`.
+    pub(crate) fn refresh_stale_mail_guard_batch(&self, max_items: usize) -> Result<(usize, bool)> {
+        if max_items == 0 {
+            return Ok((0, false));
+        }
+        let mut stale_ids: Vec<String> = self.with_headers(|rows| {
+            rows.values()
+                .filter(|row| {
+                    let s = &row.summary;
+                    s.folder == "inbox"
+                        && is_received(s)
+                        && s.mail_guard
+                            .as_ref()
+                            .is_none_or(|g| g.engine_rev < mail_model::ENGINE_REV)
+                })
+                .map(|row| row.summary.email_id.clone())
+                .take(max_items + 1)
+                .collect()
+        })?;
+        let has_more = stale_ids.len() > max_items;
+        stale_ids.truncate(max_items);
+        if stale_ids.is_empty() {
+            return Ok((0, false));
+        }
+        let mut ctx = self.guard_context()?;
+        let mut updated = 0usize;
+        for id in &stale_ids {
+            let Some(mut item) = self.known_email(id)? else {
+                continue;
+            };
+            let body = if item.body_cached {
+                self.load_cached_email_body_selective(id, Some(false))
+                    .ok()
+                    .flatten()
+                    .map(|(b, _)| b)
+            } else {
+                None
+            };
+            let verdict = ctx.evaluate(&item, body.as_ref(), false);
+            if item.summary.mail_guard != verdict {
+                item.summary.mail_guard = verdict;
+                self.save_cached_email(&item)?;
+                updated += 1;
+            }
+        }
+        self.save_guard_context(&mut ctx);
+        Ok((updated, has_more))
+    }
+
     /// Learn from a Screener decision that the relay has already carried out, and return the verdict to
     /// keep. A learner or body that cannot be read costs the lesson, not the decision.
     pub(super) fn learn_screener_decision(
@@ -727,6 +778,9 @@ pub(super) fn external_item(
             bounced: Vec::new(),
             legacy_body_unrecoverable: false,
             mail_guard: None,
+            effective_category: mail_model::MailCategory::Primary,
+            raw_category: mail_model::MailCategory::Primary,
+            category_source: CategorySource::Model,
         },
         upload_id: None,
         email_key_gen: None,

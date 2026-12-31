@@ -22,6 +22,8 @@
 	<string>%lld de %lld dispositivos ativos</string>
 	<key>%lld selected</key>
 	<string>%lld selecionados</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld legítimos aprendidos</string>
 	<key>%lld updated</key>
 	<string>%lld atualizados</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Já importado</string>
 	<key>Already present</key>
 	<string>Já presente</string>
+	<key>Always for this sender</key>
+	<string>Sempre para este remetente</string>
 	<key>Amount</key>
 	<string>Quantidade</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Instantâneo de preenchimento automático atualizado</string>
 	<key>Automated sender</key>
 	<string>Remetente automatizado</string>
+	<key>Automatic</key>
+	<string>Automático</string>
 	<key>Automatic foreground sync</key>
 	<string>Sincronização automática em primeiro plano</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Titular do cartão</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Categorias e regras</string>
+	<key>Categorize Inbox</key>
+	<string>Categorizar caixa de entrada</string>
+	<key>Category</key>
+	<string>Categoria</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Alterar uma política secreta de dispositivo</string>
 	<key>Change account security</key>
 	<string>Alterar a segurança da conta</string>
+	<key>Change category</key>
+	<string>Alterar categoria</string>
 	<key>Change device permissions</key>
 	<string>Alterar permissões do dispositivo</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Pode ser limpo</string>
 	<key>Cleared</key>
 	<string>Limpo</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Limpa seu histórico pessoal de feedback de spam nos dispositivos sincronizados. As verificações integradas de phishing continuam ativas.</string>
 	<key>Close</key>
 	<string>Fechar</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Data</string>
 	<key>Days before removal</key>
 	<string>Dias de retenção</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Ofertas, newsletters, cupons e anúncios de produtos.</string>
 	<key>Decline</key>
 	<string>Recusar</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Dispositivos</string>
 	<key>Different content · save a copy</key>
 	<string>Conteúdo diferente · salvar cópia</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Correspondência direta pessoal e de trabalho.</string>
 	<key>Disabled</key>
 	<string>Desativado</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Primeira sincronização</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Recolher suspeita de spam</string>
 	<key>Folder</key>
 	<string>Pastas</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Esquecer chave e enviar e-mail padrão</string>
 	<key>Format</key>
 	<string>Formato</string>
+	<key>Forums</key>
+	<string>Fóruns</string>
 	<key>Freeze this wallet?</key>
 	<string>Congelar esta carteira?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>A partir do bloco %llu</string>
 	<key>Full</key>
 	<string>Cheio</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Próximos e-mails deste remetente irão para %@.</string>
 	<key>Generate paper card</key>
 	<string>Gerar cartão em papel</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Começar</string>
 	<key>Grant delegation</key>
 	<string>Delegação de concessão</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Agrupa suspeitas de spam na parte inferior da Caixa de entrada e da Triagem.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Caixa de entrada</string>
+	<key>Inbox categories</key>
+	<string>Categorias da caixa de entrada</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Listas de discussão, grupos e tópicos de fórum.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Gerenciar assinaturas da Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Gerenciar assinaturas</string>
 	<key>Managed by dMsg</key>
 	<string>Itens gerenciados pelo dMsg</string>
+	<key>Manual</key>
+	<string>Manual</string>
 	<key>Mark as read</key>
 	<string>Marcar como lido</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Mover para este dispositivo</string>
 	<key>Moved</key>
 	<string>Movido</string>
+	<key>Moved to %@</key>
+	<string>Movido para %@</string>
 	<key>Moved to Trash</key>
 	<string>Movido para a lixeira</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Sem credenciais</string>
+	<key>No custom sender rules yet.</key>
+	<string>Ainda não há regras personalizadas de remetente.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Nenhuma dependência registrada neste dispositivo.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Senha opcional</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Opcional. Só se o outro dispositivo não for encontrado automaticamente, por exemplo 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Pedidos, rastreamento de entregas e recibos de compras.</string>
 	<key>Original folder</key>
 	<string>Pasta original</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Contas usadas anteriormente</string>
 	<key>Price unavailable</key>
 	<string>Preço indisponível</string>
+	<key>Primary</key>
+	<string>Principal</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Espaço de trabalho privado oculto</string>
 	<key>Promotional membership</key>
 	<string>Assinatura promocional</string>
+	<key>Promotions</key>
+	<string>Promoções</string>
 	<key>Proposal</key>
 	<string>Proposta</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>A publicação fica pausada enquanto as chaves do canal são atualizadas.</string>
 	<key>Purchased</key>
 	<string>Comprado</string>
+	<key>Purchases</key>
+	<string>Compras</string>
 	<key>Purchases are not currently available.</key>
 	<string>As compras não estão disponíveis no momento.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Reservado para uploads</string>
 	<key>Reset content root</key>
 	<string>Redefinir raiz de conteúdo</string>
+	<key>Reset learned filter</key>
+	<string>Redefinir filtro aprendido</string>
+	<key>Reset learned spam filter?</key>
+	<string>Redefinir o filtro de spam aprendido?</string>
+	<key>Reset to automatic</key>
+	<string>Restaurar automático</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Resolva a operação pendente da conta antes de excluir esta conta.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>O remetente afirma ser %1$@ a partir do domínio não relacionado %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>O domínio remetente %1$@ é muito parecido com o domínio de contato %2$@ (possível falsificação).</string>
+	<key>Sender rule</key>
+	<string>Regra de remetente</string>
+	<key>Sender rule removed</key>
+	<string>Regra de remetente removida</string>
+	<key>Sender rules</key>
+	<string>Regras de remetentes</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Remetentes que não atendem a esse requisito não conseguem entregar mensagens.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Instantâneo</string>
 	<key>Snapshot link</key>
 	<string>Link para instantâneo</string>
+	<key>Social</key>
+	<string>Social</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Redes sociais, menções e notificações de comunidades.</string>
 	<key>Software</key>
 	<string>Software</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Algumas carteiras ainda não terminaram. Execute a etapa de novo para concluir.</string>
 	<key>Sort</key>
 	<string>Classificar</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Organiza e-mails da caixa de entrada neste dispositivo com o modelo local. Categorias desmarcadas ficam em Principal.</string>
 	<key>Sort by</key>
 	<string>Ordenar por</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Dispositivo de origem</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Filtro de spam redefinido</string>
+	<key>Spam filtering</key>
+	<string>Filtro de spam</string>
 	<key>Spendable now</key>
 	<string>Disponível agora</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Atualizar para %@</string>
 	<key>Updated</key>
 	<string>Atualizado</string>
+	<key>Updates</key>
+	<string>Atualizações</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Atualizar raiz de conteúdo para pós-quântica</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Ferramentas do cofre</string>
 	<key>Verification code</key>
 	<string>Código de verificação</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Códigos de verificação, alertas de segurança, faturas e avisos automáticos.</string>
 	<key>Verified</key>
 	<string>verificado</string>
 	<key>Verified attachment saved to Files.</key>

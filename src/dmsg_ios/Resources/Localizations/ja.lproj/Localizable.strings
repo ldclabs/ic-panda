@@ -22,6 +22,8 @@
 	<string>%lld / %lld 台のデバイスが有効</string>
 	<key>%lld selected</key>
 	<string>%lld 件選択中</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>学習済み：迷惑 %lld 件 · 通常 %lld 件</string>
 	<key>%lld updated</key>
 	<string>%lld 件を更新しました</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>すでにインポートされています</string>
 	<key>Already present</key>
 	<string>すでに存在します</string>
+	<key>Always for this sender</key>
+	<string>この送信者に常時適用</string>
 	<key>Amount</key>
 	<string>金額</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>自動入力スナップショットが更新されました</string>
 	<key>Automated sender</key>
 	<string>自動送信</string>
+	<key>Automatic</key>
+	<string>自動</string>
 	<key>Automatic foreground sync</key>
 	<string>自動フォアグラウンド同期</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>カード所有者</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>カテゴリとルール</string>
+	<key>Categorize Inbox</key>
+	<string>受信トレイを自動分類</string>
+	<key>Category</key>
+	<string>カテゴリ</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>デバイス シークレット ポリシーを変更する</string>
 	<key>Change account security</key>
 	<string>アカウントのセキュリティを変更する</string>
+	<key>Change category</key>
+	<string>カテゴリを変更</string>
 	<key>Change device permissions</key>
 	<string>デバイスの権限を変更する</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>削除可能</string>
 	<key>Cleared</key>
 	<string>削除済み</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>同期された端末の迷惑メール学習履歴を消去します。組み込みのフィッシング検知は有効なままです。</string>
 	<key>Close</key>
 	<string>閉じる</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>日付</string>
 	<key>Days before removal</key>
 	<string>保持日数</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>セール、ニュースレター、クーポン、新製品案内。</string>
 	<key>Decline</key>
 	<string>辞退</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>デバイス</string>
 	<key>Different content · save a copy</key>
 	<string>内容が異なります・コピーを保存</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>個人や仕事の直接のやり取り。</string>
 	<key>Disabled</key>
 	<string>無効</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>初回同期</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>迷惑メールの疑いを折りたたむ</string>
 	<key>Folder</key>
 	<string>フォルダー</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>キーを削除して通常メールで送信</string>
 	<key>Format</key>
 	<string>形式</string>
+	<key>Forums</key>
+	<string>フォーラム</string>
 	<key>Freeze this wallet?</key>
 	<string>このウォレットを凍結しますか?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>ブロック %llu から</string>
 	<key>Full</key>
 	<string>満杯</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>この送信者からの今後のメールは「%@」に分類されます。</string>
 	<key>Generate paper card</key>
 	<string>紙カードを生成</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>はじめる</string>
 	<key>Grant delegation</key>
 	<string>補助金代表団</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>迷惑メールの疑いを受信トレイとスクリーナーの下部にまとめます。</string>
 	<key>Groups</key>
 	<string>グループ</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>受信箱</string>
+	<key>Inbox categories</key>
+	<string>受信トレイのカテゴリ</string>
 	<key>Inbox policy</key>
 	<string>受信ポリシー</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>メーリングリスト、グループ、ディスカッション。</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple のサブスクリプションを管理する</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>サブスクリプションを管理する</string>
 	<key>Managed by dMsg</key>
 	<string>dMsg が管理する項目</string>
+	<key>Manual</key>
+	<string>手動</string>
 	<key>Mark as read</key>
 	<string>既読としてマークする</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>このデバイスへ移す</string>
 	<key>Moved</key>
 	<string>移動済み</string>
+	<key>Moved to %@</key>
+	<string>「%@」に移動しました</string>
 	<key>Moved to Trash</key>
 	<string>ゴミ箱に移動しました</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>連絡先がありません</string>
 	<key>No credentials</key>
 	<string>資格情報がありません</string>
+	<key>No custom sender rules yet.</key>
+	<string>カスタム送信者ルールはまだありません。</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>このデバイスには依存関係が記録されていません。</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>オプションのパスワード</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>任意。相手のデバイスが自動で見つからない場合のみ入力します（例：192.168.1.20:52000）。</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>注文確認、配送状況、購入レシート。</string>
 	<key>Original folder</key>
 	<string>元のフォルダ</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>以前使用したアカウント</string>
 	<key>Price unavailable</key>
 	<string>価格を取得できません</string>
+	<key>Primary</key>
+	<string>メイン</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>非表示のプライベートワークスペース</string>
 	<key>Promotional membership</key>
 	<string>特典による会員資格</string>
+	<key>Promotions</key>
+	<string>プロモーション</string>
 	<key>Proposal</key>
 	<string>提案</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>チャンネル鍵の更新中は投稿が一時停止されます。</string>
 	<key>Purchased</key>
 	<string>購入済み</string>
+	<key>Purchases</key>
+	<string>購入</string>
 	<key>Purchases are not currently available.</key>
 	<string>現在、購入はできません。</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>アップロード予約分</string>
 	<key>Reset content root</key>
 	<string>コンテンツルートをリセット</string>
+	<key>Reset learned filter</key>
+	<string>学習済みフィルタをリセット</string>
+	<key>Reset learned spam filter?</key>
+	<string>学習済みの迷惑メールフィルタをリセットしますか？</string>
+	<key>Reset to automatic</key>
+	<string>自動分類に戻す</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>このアカウントを削除する前に、保留中のアカウント操作を解決してください。</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>送信者は %1$@ を名乗っていますが、無関係なドメイン %2$@ から送信されています。</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>送信元ドメイン %1$@ が連絡先ドメイン %2$@ に酷似しています（なりすましの疑い）。</string>
+	<key>Sender rule</key>
+	<string>送信者ルール</string>
+	<key>Sender rule removed</key>
+	<string>送信者ルールを削除しました</string>
+	<key>Sender rules</key>
+	<string>送信者ルール</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>条件を満たさない送信元からのメールは届きません。</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>スナップショット</string>
 	<key>Snapshot link</key>
 	<string>スナップショットリンク</string>
+	<key>Social</key>
+	<string>ソーシャル</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>SNS、メンション、コミュニティ通知。</string>
 	<key>Software</key>
 	<string>ソフトウェア</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>まだ完了していないウォレットがあります。もう一度この手順を実行してください。</string>
 	<key>Sort</key>
 	<string>並べ替え</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>ローカルモデルを使ってこの端末上で受信トレイを自動分類します。オフにしたカテゴリは「メイン」に残ります。</string>
 	<key>Sort by</key>
 	<string>並べ替え</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>元のデバイス</string>
 	<key>Spam</key>
 	<string>スパムメール</string>
+	<key>Spam filter reset</key>
+	<string>迷惑メールフィルタをリセットしました</string>
+	<key>Spam filtering</key>
+	<string>迷惑メールフィルタ</string>
 	<key>Spendable now</key>
 	<string>今すぐ使用可能</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>%@ にアップデート</string>
 	<key>Updated</key>
 	<string>更新されました</string>
+	<key>Updates</key>
+	<string>新着</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>コンテンツルートを耐量子へアップグレード</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>ボールトツール</string>
 	<key>Verification code</key>
 	<string>確認コード</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>確認コード、セキュリティ通知、請求書、自動通知。</string>
 	<key>Verified</key>
 	<string>検証済み</string>
 	<key>Verified attachment saved to Files.</key>

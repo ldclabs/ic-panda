@@ -22,6 +22,8 @@
 	<string>已启用 %lld / %lld 台设备</string>
 	<key>%lld selected</key>
 	<string>已选 %lld 封</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>已学习 %lld 封垃圾 · %lld 封正常</string>
 	<key>%lld updated</key>
 	<string>已更新 %lld 封</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>已导入</string>
 	<key>Already present</key>
 	<string>已存在</string>
+	<key>Always for this sender</key>
+	<string>始终应用于此发件人</string>
 	<key>Amount</key>
 	<string>金额</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>自动填充快照已更新</string>
 	<key>Automated sender</key>
 	<string>自动化发送</string>
+	<key>Automatic</key>
+	<string>自动</string>
 	<key>Automatic foreground sync</key>
 	<string>前台自动同步</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>持卡人</string>
 	<key>Catch-all (*@domain)</key>
 	<string>全局捕获 (*@域名)</string>
+	<key>Categories and rules</key>
+	<string>分类与发件人规则</string>
+	<key>Categorize Inbox</key>
+	<string>启用收件箱自动分类</string>
+	<key>Category</key>
+	<string>分类</string>
 	<key>Cc</key>
 	<string>抄送</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>变更设备秘密策略</string>
 	<key>Change account security</key>
 	<string>变更账号安全设置</string>
+	<key>Change category</key>
+	<string>更改分类</string>
 	<key>Change device permissions</key>
 	<string>修改设备权限</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>预计可清理</string>
 	<key>Cleared</key>
 	<string>已清理</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>清除跨设备同步的个人垃圾邮件反馈记录。内置防钓鱼检查仍保持开启。</string>
 	<key>Close</key>
 	<string>关闭</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>日期</string>
 	<key>Days before removal</key>
 	<string>保留天数</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>优惠活动、订阅简报与产品推广。</string>
 	<key>Decline</key>
 	<string>拒绝</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>设备</string>
 	<key>Different content · save a copy</key>
 	<string>内容不同，可另存副本</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>个人与工作的一对一往来邮件。</string>
 	<key>Disabled</key>
 	<string>已停用</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>首次同步</string>
 	<key>First-time external sender</key>
 	<string>首次来信的外部发件人</string>
+	<key>Fold suspected spam</key>
+	<string>折叠疑似垃圾邮件</string>
 	<key>Folder</key>
 	<string>文件夹</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>忘记公钥并按普通邮件发送</string>
 	<key>Format</key>
 	<string>格式</string>
+	<key>Forums</key>
+	<string>论坛</string>
 	<key>Freeze this wallet?</key>
 	<string>冻结此钱包？</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>自区块 %llu 起</string>
 	<key>Full</key>
 	<string>已满</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>来自此发件人的后续邮件将归入「%@」。</string>
 	<key>Generate paper card</key>
 	<string>生成纸卡</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>开始使用</string>
 	<key>Grant delegation</key>
 	<string>授予委托</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>在收件箱与筛查箱底部折叠归类疑似垃圾邮件。</string>
 	<key>Groups</key>
 	<string>分组</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>仅收信</string>
 	<key>Inbox</key>
 	<string>收件箱</string>
+	<key>Inbox categories</key>
+	<string>收件箱分类</string>
 	<key>Inbox policy</key>
 	<string>收件策略</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>邮件列表、讨论组与社区论坛。</string>
 	<key>Manage Apple subscriptions</key>
 	<string>管理 Apple 订阅</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>管理订阅</string>
 	<key>Managed by dMsg</key>
 	<string>由 dMsg 管理</string>
+	<key>Manual</key>
+	<string>手动</string>
 	<key>Mark as read</key>
 	<string>标记为已读</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>迁移到本设备</string>
 	<key>Moved</key>
 	<string>已迁移</string>
+	<key>Moved to %@</key>
+	<string>已移至「%@」</string>
 	<key>Moved to Trash</key>
 	<string>已移入回收站</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>暂无联系人</string>
 	<key>No credentials</key>
 	<string>没有凭证</string>
+	<key>No custom sender rules yet.</key>
+	<string>暂无自定义发件人规则。</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>此设备尚未记录依赖。</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>密码（可选）</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>可选。仅在无法自动找到另一台设备时填写，例如 192.168.1.20:52000。</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>电商订单、物流追踪与购物收据。</string>
 	<key>Original folder</key>
 	<string>原文件夹</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>以前用过的账号</string>
 	<key>Price unavailable</key>
 	<string>价格暂不可用</string>
+	<key>Primary</key>
+	<string>主要</string>
 	<key>Principal</key>
 	<string>主体</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>私密内容已遮挡</string>
 	<key>Promotional membership</key>
 	<string>赠予会员</string>
+	<key>Promotions</key>
+	<string>推广</string>
 	<key>Proposal</key>
 	<string>提案</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>频道密钥更新期间暂停发布。</string>
 	<key>Purchased</key>
 	<string>购买日期</string>
+	<key>Purchases</key>
+	<string>购物</string>
 	<key>Purchases are not currently available.</key>
 	<string>购买暂不可用。</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>上传预留</string>
 	<key>Reset content root</key>
 	<string>重置内容根（放弃旧历史）</string>
+	<key>Reset learned filter</key>
+	<string>重置已学习的过滤记录</string>
+	<key>Reset learned spam filter?</key>
+	<string>重置已学习的垃圾邮件过滤记录？</string>
+	<key>Reset to automatic</key>
+	<string>恢复自动分类</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>请先处理待定账号操作，再删除此账号。</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>发件人声称为 %1$@，但实际来自无关域名 %2$@。</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>发件域名 %1$@ 与你的往来联系人域名 %2$@ 高度相似（疑似仿冒诈骗）。</string>
+	<key>Sender rule</key>
+	<string>发件人规则</string>
+	<key>Sender rule removed</key>
+	<string>已移除发件人规则</string>
+	<key>Sender rules</key>
+	<string>发件人规则</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>不满足此条件的发件服务器将无法投递邮件。</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>快照</string>
 	<key>Snapshot link</key>
 	<string>快照链接</string>
+	<key>Social</key>
+	<string>社交</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>社交网络、提及与社区动态。</string>
 	<key>Software</key>
 	<string>软件</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>还有钱包未完成。请再执行一次此步骤。</string>
 	<key>Sort</key>
 	<string>排序</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>在本机使用本地模型对收件箱邮件自动分类。未勾选的类别将保留在「主要」中。</string>
 	<key>Sort by</key>
 	<string>排序方式</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>来源设备</string>
 	<key>Spam</key>
 	<string>垃圾信息</string>
+	<key>Spam filter reset</key>
+	<string>已重置垃圾邮件过滤记录</string>
+	<key>Spam filtering</key>
+	<string>垃圾邮件防护</string>
 	<key>Spendable now</key>
 	<string>现在可花费</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>更新至 %@</string>
 	<key>Updated</key>
 	<string>更新于</string>
+	<key>Updates</key>
+	<string>动态</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>升级内容根至后量子</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>保险库工具</string>
 	<key>Verification code</key>
 	<string>6 位核对码</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>验证码、安全告警、账单与自动通知。</string>
 	<key>Verified</key>
 	<string>已校验</string>
 	<key>Verified attachment saved to Files.</key>

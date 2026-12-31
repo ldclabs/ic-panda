@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Nabura ang nilalaman ng mensahe. Kumonekta para ma-download itong muli."</string>
     <string name="email_body_too_long" formatted="false">"Masyadong mahaba ang nilalaman."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Ikategorya ang inbox"</string>
+    <string name="email_categories_hint" formatted="false">"Inaayos ang inbox sa device na ito gamit ang lokal na modelo. Mananatili sa Pangunahin ang mga hindi piniling kategorya."</string>
+    <string name="email_categories_manage" formatted="false">"Mga kategorya at panuntunan"</string>
+    <string name="email_categories_title" formatted="false">"Mga kategorya ng inbox"</string>
+    <string name="email_category_all" formatted="false">"Lahat"</string>
+    <string name="email_category_always_sender" formatted="false">"Palagi para sa nagpadalang ito"</string>
+    <string name="email_category_change" formatted="false">"Palitan ang kategorya"</string>
+    <string name="email_category_forums" formatted="false">"Mga forum"</string>
+    <string name="email_category_forums_hint" formatted="false">"Mga mailing list, grupo, at talakayan."</string>
+    <string name="email_category_label" formatted="false">"Kategorya"</string>
+    <string name="email_category_moved" formatted="true">"Inilipat sa %1$s"</string>
+    <string name="email_category_primary" formatted="false">"Pangunahin"</string>
+    <string name="email_category_primary_hint" formatted="false">"Direktang personal at pantrabahong sulat."</string>
+    <string name="email_category_promotions" formatted="false">"Mga promo"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Mga deal, newsletter, kupon, at anunsyo ng produkto."</string>
+    <string name="email_category_purchases" formatted="false">"Mga binili"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Mga order, pagsubaybay sa padala, at resibo ng binili."</string>
+    <string name="email_category_reset_auto" formatted="false">"I-reset sa awtomatiko"</string>
+    <string name="email_category_rule_removed" formatted="false">"Inalis ang panuntunan ng nagpadala"</string>
+    <string name="email_category_rule_saved" formatted="true">"Pupunta sa %1$s ang mga susunod na email mula sa nagpadalang ito."</string>
+    <string name="email_category_rules_empty" formatted="false">"Wala pang custom na panuntunan ng nagpadala."</string>
+    <string name="email_category_rules_title" formatted="false">"Mga panuntunan ng nagpadala"</string>
+    <string name="email_category_social" formatted="false">"Sosyal"</string>
+    <string name="email_category_social_hint" formatted="false">"Mga social network, pagbanggit, at abiso ng komunidad."</string>
+    <string name="email_category_source_manual" formatted="false">"Manwal"</string>
+    <string name="email_category_source_model" formatted="false">"Awtomatiko"</string>
+    <string name="email_category_source_rule" formatted="false">"Panuntunan ng nagpadala"</string>
+    <string name="email_category_updates" formatted="false">"Mga update"</string>
+    <string name="email_category_updates_hint" formatted="false">"Mga verification code, alerto sa seguridad, bill, at awtomatikong abiso."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 araw"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Nagpadala ng email ang hindi inaasahang domain na %2$s sa iyong nakalaang alias na %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Nagpapanggap ang nagpadala bilang %1$s mula sa walang kaugnayang domain na %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Pinalitan ang ilang letra ng mga kahawig nito, gaya ng sa “%1$s”, para makalusot sa mga spam filter."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Itiklop ang hinihinalang spam"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Pinagsasama ang hinihinalang spam sa ibaba ng Inbox at Screener."</string>
     <string name="email_guard_known_name" formatted="true">"Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan."</string>
+    <string name="email_guard_learned_stats" formatted="true">"%1$d spam · %2$d lehitimo ang natutunan"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Ipinapakita ng link ang %1$s ngunit aktwal na pumupunta sa %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Ang domain ng nagpadala na %1$s ay kahawig ng domain ng iyong contact na %2$s (posibleng panggagaya)."</string>
     <string name="email_guard_mail_provider" formatted="true">"Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Naglalaman ang mensaheng ito ng form para sa password o kredensyal."</string>
     <string name="email_guard_payment" formatted="false">"Humihingi ang mensahe ng pera, gift card, o bagong detalye ng bangko. Kumpirmahin nang harapan o sa telepono bago magbayad."</string>
     <string name="email_guard_phishing_banner" formatted="false">"May nakitang kahina-hinalang link, form, o attachment. Huwag maglagay ng password o magbukas ng hindi pinagkakatiwalaang file."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Binubura ang iyong personal na kasaysayan ng feedback sa spam sa mga naka-sync na device. Mananatiling aktibo ang built-in na pagsusuri sa phishing."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"I-reset ang natutunang spam filter?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Na-reset ang spam filter"</string>
+    <string name="email_guard_reset_learned" formatted="false">"I-reset ang natutunang filter"</string>
     <string name="email_guard_risky_attachment" formatted="true">"May nakitang mapanganib o nakatagong attachment: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Pag-filter ng spam"</string>
     <string name="email_guard_stored_page" formatted="true">"May link na nagbubukas ng web page na nasa online file storage (%1$s), hindi sa sariling website ng isang kumpanya."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Pinaghihinalaang spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

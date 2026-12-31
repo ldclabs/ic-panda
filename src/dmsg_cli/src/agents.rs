@@ -187,7 +187,11 @@ fn agent_mail_guard(
     summary: &dmsg_client::email::EmailMessageSummary,
 ) -> Result<Option<mail_model::RedactedAgentGuard>> {
     ensure(summary.folder != "screener", Error::Forbidden)?;
-    let guard = summary.mail_guard.as_ref().map(|g| g.redacted_for_agent());
+    let guard = summary.mail_guard.as_ref().map(|g| {
+        let mut redacted = g.redacted_for_agent();
+        redacted.category = summary.effective_category;
+        redacted
+    });
     ensure(
         guard
             .as_ref()
@@ -2213,6 +2217,23 @@ mod tests {
             "none"
         );
         assert!(!ok_override.to_string().contains("SECRET_HUMAN_BODY_MARKER"));
+
+        // 4b. Manual category override reflects in the redacted agent mail_guard output.
+        daemon
+            .client()
+            .lock()
+            .await
+            .email_category_set(&phish_id, Some("purchases"))
+            .unwrap();
+        let ok_cat = daemon
+            .call_agent(
+                &agent,
+                "mcp/call",
+                &json!({"tool": "dmsg_pqmail_structured_parts", "input": {"email_id": phish_id}}),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ok_cat["result"]["mail_guard"]["category"], "purchases");
 
         // 5. Pre-upgrade cached phishing email with `mail_guard == None` is still evaluated and blocked.
         let legacy_cache_id = "44".repeat(32);

@@ -22,6 +22,8 @@
 	<string>%lld of %lld devices active</string>
 	<key>%lld selected</key>
 	<string>%lld selected</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld legitimate learned</string>
 	<key>%lld updated</key>
 	<string>%lld updated</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Already imported</string>
 	<key>Already present</key>
 	<string>Already present</string>
+	<key>Always for this sender</key>
+	<string>Always for this sender</string>
 	<key>Amount</key>
 	<string>Amount</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>AutoFill snapshot updated</string>
 	<key>Automated sender</key>
 	<string>Automated sender</string>
+	<key>Automatic</key>
+	<string>Automatic</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatic foreground sync</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Cardholder</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Categories and rules</string>
+	<key>Categorize Inbox</key>
+	<string>Categorize Inbox</string>
+	<key>Category</key>
+	<string>Category</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Change a device secret policy</string>
 	<key>Change account security</key>
 	<string>Change account security</string>
+	<key>Change category</key>
+	<string>Change category</string>
 	<key>Change device permissions</key>
 	<string>Change device permissions</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Clearable</string>
 	<key>Cleared</key>
 	<string>Cleared</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</string>
 	<key>Close</key>
 	<string>Close</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Date</string>
 	<key>Days before removal</key>
 	<string>Days before removal</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Deals, newsletters, coupons and product announcements.</string>
 	<key>Decline</key>
 	<string>Decline</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Devices</string>
 	<key>Different content · save a copy</key>
 	<string>Different content · save a copy</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Direct personal and work correspondence.</string>
 	<key>Disabled</key>
 	<string>Disabled</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>First sync</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Fold suspected spam</string>
 	<key>Folder</key>
 	<string>Folder</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Forget key &amp; send standard email</string>
 	<key>Format</key>
 	<string>Format</string>
+	<key>Forums</key>
+	<string>Forums</string>
 	<key>Freeze this wallet?</key>
 	<string>Freeze this wallet?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>From block %llu</string>
 	<key>Full</key>
 	<string>Full</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Future emails from this sender will go to %@.</string>
 	<key>Generate paper card</key>
 	<string>Generate paper card</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Get started</string>
 	<key>Grant delegation</key>
 	<string>Grant delegation</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Group suspected spam at the bottom of Inbox and Screener.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Inbox</string>
+	<key>Inbox categories</key>
+	<string>Inbox categories</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Mailing lists, groups and discussion threads.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Manage Apple subscriptions</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Manage subscriptions</string>
 	<key>Managed by dMsg</key>
 	<string>Managed by dMsg</string>
+	<key>Manual</key>
+	<string>Manual</string>
 	<key>Mark as read</key>
 	<string>Mark as read</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Move to this device</string>
 	<key>Moved</key>
 	<string>Moved</string>
+	<key>Moved to %@</key>
+	<string>Moved to %@</string>
 	<key>Moved to Trash</key>
 	<string>Moved to Trash</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>No credentials</string>
+	<key>No custom sender rules yet.</key>
+	<string>No custom sender rules yet.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>No dependencies recorded on this device.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Optional password</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Orders, shipping tracking and purchase receipts.</string>
 	<key>Original folder</key>
 	<string>Original folder</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Previously used</string>
 	<key>Price unavailable</key>
 	<string>Price unavailable</string>
+	<key>Primary</key>
+	<string>Primary</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Private workspace hidden</string>
 	<key>Promotional membership</key>
 	<string>Promotional membership</string>
+	<key>Promotions</key>
+	<string>Promotions</string>
 	<key>Proposal</key>
 	<string>Proposal</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Publishing is paused while channel keys are updated.</string>
 	<key>Purchased</key>
 	<string>Purchased</string>
+	<key>Purchases</key>
+	<string>Purchases</string>
 	<key>Purchases are not currently available.</key>
 	<string>Purchases are not currently available.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Reserved for uploads</string>
 	<key>Reset content root</key>
 	<string>Reset content root</string>
+	<key>Reset learned filter</key>
+	<string>Reset learned filter</string>
+	<key>Reset learned spam filter?</key>
+	<string>Reset learned spam filter?</string>
+	<key>Reset to automatic</key>
+	<string>Reset to automatic</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Resolve the pending account operation before deleting this account.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Sender claims to be %1$@ from unrelated domain %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</string>
+	<key>Sender rule</key>
+	<string>Sender rule</string>
+	<key>Sender rule removed</key>
+	<string>Sender rule removed</string>
+	<key>Sender rules</key>
+	<string>Sender rules</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Senders that cannot meet this requirement cannot deliver mail.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Snapshot</string>
 	<key>Snapshot link</key>
 	<string>Snapshot link</string>
+	<key>Social</key>
+	<string>Social</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Social networks, mentions and community notifications.</string>
 	<key>Software</key>
 	<string>Software</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Some wallets are not done yet. Run the step again to finish.</string>
 	<key>Sort</key>
 	<string>Sort</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</string>
 	<key>Sort by</key>
 	<string>Sort by</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Source device</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Spam filter reset</string>
+	<key>Spam filtering</key>
+	<string>Spam filtering</string>
 	<key>Spendable now</key>
 	<string>Spendable now</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Update to %@</string>
 	<key>Updated</key>
 	<string>Updated</string>
+	<key>Updates</key>
+	<string>Updates</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Upgrade content root to post-quantum</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Vault tools</string>
 	<key>Verification code</key>
 	<string>Verification code</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Verification codes, security alerts, bills and automated notices.</string>
 	<key>Verified</key>
 	<string>verified</string>
 	<key>Verified attachment saved to Files.</key>

@@ -2251,6 +2251,13 @@ pub async fn receive_mail<H: Hold>(raw_h: &H) -> Result<Json> {
     if should_sync_legacy && let Ok(report) = crate::inbox::sync_all(&h).await {
         changed |= !report.changed.is_empty();
     }
+    if !more
+        && let Ok((updated, has_more)) = h.with(|c| c.refresh_stale_mail_guard_batch(64)).await
+        && updated > 0
+    {
+        changed = true;
+        more |= has_more;
+    }
     Ok(
         json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed, "more": more}),
     )
@@ -2793,6 +2800,9 @@ fn apply_incoming_row(
         is_bcc_copy,
         bounced: Vec::new(),
         mail_guard: None,
+        effective_category: mail_model::MailCategory::Primary,
+        raw_category: mail_model::MailCategory::Primary,
+        category_source: CategorySource::Model,
     };
     if resealed {
         flag_resealed_forward(&mut summary);
@@ -2932,6 +2942,14 @@ fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
         existing.summary.to = idx.to;
         existing.summary.has_attachments = idx.has_attachments;
         existing.summary.thread_id = idx.thread_id;
+        if existing
+            .summary
+            .mail_guard
+            .as_ref()
+            .is_none_or(|g| !g.body_evaluated)
+        {
+            existing.summary.mail_guard = c.evaluate_item_guard(&existing, None, false)?;
+        }
         c.save_cached_email(&existing)?;
     }
     Ok(())
@@ -3037,6 +3055,9 @@ fn sent_cache_item(
         is_bcc_copy: false,
         bounced: Vec::new(),
         mail_guard: None,
+        effective_category: mail_model::MailCategory::Primary,
+        raw_category: mail_model::MailCategory::Primary,
+        category_source: CategorySource::Model,
     };
     Ok(CachedEmailItem {
         summary,

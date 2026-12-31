@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "L’expéditeur utilise le nom d’une personne que vous connaissez et qui écrit depuis %1$s. Vérifiez auprès d’elle par un autre moyen.",
   "email_guard_mail_provider": "L’expéditeur prétend gérer votre boîte mail, mais écrit depuis %1$s.",
   "email_guard_disguised_word": "Des lettres ont été remplacées par des caractères ressemblants, comme dans « %1$s », pour échapper aux filtres anti-spam.",
-  "email_guard_stored_page": "Un lien ouvre une page web placée dans un stockage de fichiers en ligne (%1$s), et non sur le site d’une entreprise."
+  "email_guard_stored_page": "Un lien ouvre une page web placée dans un stockage de fichiers en ligne (%1$s), et non sur le site d’une entreprise.",
+  "email_category_moved": "Déplacé vers %1$s",
+  "email_category_rule_saved": "Les prochains messages de cet expéditeur iront dans %1$s.",
+  "email_guard_learned_stats": "%1$d spam · %2$d légitimes appris"
 }

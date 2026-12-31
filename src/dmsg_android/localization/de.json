@@ -1192,5 +1192,8 @@
   "email_guard_known_name": "Der Absender verwendet den Namen einer Person, die Sie kennen und die von %1$s schreibt. Fragen Sie auf anderem Weg nach.",
   "email_guard_mail_provider": "Der Absender gibt vor, Ihr Postfach zu verwalten, schreibt aber von %1$s.",
   "email_guard_disguised_word": "Buchstaben wurden durch ähnlich aussehende Zeichen ersetzt, etwa in „%1$s“, um Spamfilter zu umgehen.",
-  "email_guard_stored_page": "Ein Link öffnet eine Webseite in einem Online-Dateispeicher (%1$s), nicht auf der eigenen Website eines Unternehmens."
+  "email_guard_stored_page": "Ein Link öffnet eine Webseite in einem Online-Dateispeicher (%1$s), nicht auf der eigenen Website eines Unternehmens.",
+  "email_category_moved": "Nach %1$s verschoben",
+  "email_category_rule_saved": "Künftige E-Mails dieses Absenders landen unter %1$s.",
+  "email_guard_learned_stats": "%1$d Spam · %2$d erwünscht gelernt"
 }

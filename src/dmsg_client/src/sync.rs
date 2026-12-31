@@ -668,15 +668,22 @@ impl Client {
         flush(&self.hold()).await
     }
 
-    /// Count of local vault revisions and staged mail-guard edits waiting to upload.
+    /// Count of local vault revisions and staged mail-guard/category edits waiting to upload.
     pub(crate) fn pending_sync_count(&self) -> Result<u64> {
         let store = &self.workspace.store;
-        let staged = u64::from(
-            !self.is_local()
-                && store
+        let staged = if self.is_local() {
+            0
+        } else {
+            u64::from(
+                store
                     .meta::<u64>(crate::email::MAIL_GUARD_STAGED)?
                     .is_some(),
-        );
+            ) + u64::from(
+                store
+                    .meta::<u64>(crate::email::MAIL_CATEGORIES_STAGED)?
+                    .is_some(),
+            )
+        };
         Ok(store.count_in(LOCAL)? + staged)
     }
 
@@ -687,6 +694,7 @@ impl Client {
         for key in [
             crate::contacts::PROJECTION_CHANGE,
             crate::email::MAIL_GUARD_STAGED,
+            crate::email::MAIL_CATEGORIES_STAGED,
         ] {
             change = change.wrapping_add(store.meta::<u64>(key)?.unwrap_or_default());
         }
@@ -1299,6 +1307,9 @@ async fn sync_once<H: Hold>(
     let inbox = if unlocked && !receive_only && paused.is_none() {
         let _ = h.with(|c| c.flush_pending_device_meta()).await;
         if let Err(error) = h.with(|c| c.flush_pending_mail_guard()).await {
+            crate::diagnostic::Diagnostic::error(&error).emit();
+        }
+        if let Err(error) = h.with(|c| c.flush_pending_mail_categories()).await {
             crate::diagnostic::Diagnostic::error(&error).emit();
         }
         crate::inbox::maintenance::prepare(h).await?

@@ -87,9 +87,61 @@ struct EmailMailGuardSpamData: Decodable, Equatable, Sendable {
     }
 }
 
+enum EmailCategoryKind: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case primary, updates, purchases, promotions, social, forums
+    static let optionalCases: [EmailCategoryKind] = [.updates, .purchases, .promotions, .social, .forums]
+    var id: String { rawValue }
+    var title: LocalizedStringKey {
+        switch self {
+        case .primary: "Primary"
+        case .updates: "Updates"
+        case .purchases: "Purchases"
+        case .promotions: "Promotions"
+        case .social: "Social"
+        case .forums: "Forums"
+        }
+    }
+    var localizedTitle: String {
+        switch self {
+        case .primary: String(localized: "Primary")
+        case .updates: String(localized: "Updates")
+        case .purchases: String(localized: "Purchases")
+        case .promotions: String(localized: "Promotions")
+        case .social: String(localized: "Social")
+        case .forums: String(localized: "Forums")
+        }
+    }
+    var hint: LocalizedStringKey {
+        switch self {
+        case .primary: "Direct personal and work correspondence."
+        case .updates: "Verification codes, security alerts, bills and automated notices."
+        case .purchases: "Orders, shipping tracking and purchase receipts."
+        case .promotions: "Deals, newsletters, coupons and product announcements."
+        case .social: "Social networks, mentions and community notifications."
+        case .forums: "Mailing lists, groups and discussion threads."
+        }
+    }
+    var systemImage: String {
+        switch self {
+        case .primary: "person"
+        case .updates: "bell"
+        case .purchases: "bag"
+        case .promotions: "tag"
+        case .social: "person.2"
+        case .forums: "bubble.left.and.bubble.right"
+        }
+    }
+}
+
+struct EmailMailGuardCategoryData: Decodable, Equatable, Sendable {
+    let category: String
+    let confidenceBps: UInt16?
+}
+
 struct EmailMailGuardData: Decodable, Equatable, Sendable {
     let phishing: EmailMailGuardPhishingData?
     let spam: EmailMailGuardSpamData?
+    let category: EmailMailGuardCategoryData?
     let userVerdict: String?
 
     var hasPhishingWarning: Bool {
@@ -101,6 +153,74 @@ struct EmailMailGuardData: Decodable, Equatable, Sendable {
     var isSuspectedSpam: Bool {
         guard userVerdict != "not_spam" else { return false }
         return userVerdict == "spam" || (spam?.flagged == true)
+    }
+}
+
+struct EmailCategoryCountData: Decodable, Equatable, Sendable {
+    let total: Int
+    let unread: Int
+}
+
+struct EmailCategoryRuleData: Decodable, Equatable, Identifiable, Sendable {
+    let sender: String
+    let category: EmailCategoryKind
+    let updatedAt: UInt64
+    var id: String { sender }
+
+    private enum CodingKeys: String, CodingKey {
+        case sender, category, updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sender = try c.decode(String.self, forKey: .sender)
+        let raw = try c.decodeIfPresent(String.self, forKey: .category) ?? "primary"
+        category = EmailCategoryKind(rawValue: raw) ?? .primary
+        updatedAt = try c.decodeIfPresent(UInt64.self, forKey: .updatedAt) ?? 0
+    }
+}
+
+struct EmailCategoryConfigData: Decodable, Equatable, Sendable {
+    let enabled: Bool
+    let enabledCategories: [EmailCategoryKind]
+    let rules: [EmailCategoryRuleData]
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, enabledCategories, rules
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        let rawList = try c.decodeIfPresent([String].self, forKey: .enabledCategories)
+        if let rawList, !rawList.isEmpty {
+            let parsed = Set(rawList.compactMap(EmailCategoryKind.init(rawValue:)))
+            enabledCategories = EmailCategoryKind.allCases.filter { $0 == .primary || parsed.contains($0) }
+        } else {
+            enabledCategories = EmailCategoryKind.allCases
+        }
+        rules = try c.decodeIfPresent([EmailCategoryRuleData].self, forKey: .rules) ?? []
+    }
+}
+
+struct EmailGuardConfigData: Decodable, Equatable, Sendable {
+    let foldSuspectedSpam: Bool
+    let learnedSpam: Int
+    let learnedHam: Int
+    let learnedFeatures: Int
+    let resetEpoch: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case foldSuspectedSpam, learnedSpam, learnedHam, learnedFeatures, resetEpoch
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        foldSuspectedSpam = try c.decodeIfPresent(Bool.self, forKey: .foldSuspectedSpam) ?? true
+        learnedSpam = try c.decodeIfPresent(Int.self, forKey: .learnedSpam) ?? 0
+        learnedHam = try c.decodeIfPresent(Int.self, forKey: .learnedHam) ?? 0
+        learnedFeatures = try c.decodeIfPresent(Int.self, forKey: .learnedFeatures) ?? 0
+        resetEpoch = try c.decodeIfPresent(Int.self, forKey: .resetEpoch) ?? 0
     }
 }
 
@@ -158,6 +278,9 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     /// External recipients whose mail service returned this sent message.
     let bounced: [String]
     let mailGuard: EmailMailGuardData?
+    let effectiveCategory: EmailCategoryKind?
+    let rawCategory: EmailCategoryKind?
+    let categorySource: String?
     var id: String { emailId }
 
     private enum CodingKeys: String, CodingKey {
@@ -165,6 +288,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         case subject, snippet, dateMs, read, starred, hasAttachments
         case securityTier, signatureVerified, postQuantumSigned, dmarcPass
         case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy, bounced, mailGuard
+        case effectiveCategory, rawCategory, categorySource
     }
 
     init(from decoder: Decoder) throws {
@@ -195,6 +319,9 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         isBccCopy = try c.decodeIfPresent(Bool.self, forKey: .isBccCopy) ?? false
         bounced = try c.decodeIfPresent([String].self, forKey: .bounced) ?? []
         mailGuard = try c.decodeIfPresent(EmailMailGuardData.self, forKey: .mailGuard)
+        effectiveCategory = try c.decodeIfPresent(String.self, forKey: .effectiveCategory).flatMap(EmailCategoryKind.init(rawValue:))
+        rawCategory = try c.decodeIfPresent(String.self, forKey: .rawCategory).flatMap(EmailCategoryKind.init(rawValue:))
+        categorySource = try c.decodeIfPresent(String.self, forKey: .categorySource)
     }
 
     var outgoing: Bool { source == "sent" || folder == "sent" }
@@ -210,6 +337,22 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     var legacySent: Bool { emailId.hasPrefix("legacy-sent:") || (securityTier == "legacy_letter" && !legacyReceived) }
     var legacy: Bool { securityTier == "legacy_letter" || legacyReceived || legacySent }
     var canGuardFeedback: Bool { !outgoing && !legacy }
+    var canCategorize: Bool { !outgoing && !legacy && folder != "screener" }
+    var resolvedCategory: EmailCategoryKind {
+        effectiveCategory
+            ?? rawCategory
+            ?? mailGuard?.category.flatMap { EmailCategoryKind(rawValue: $0.category) }
+            ?? .primary
+    }
+    var categorySenderKey: String? {
+        guard canCategorize, !hasSecurityWarning else { return nil }
+        if source == "dmsg_internal" {
+            let acct = (senderAccount ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return acct.isEmpty ? nil : acct
+        }
+        let addr = (authorMailbox ?? mailFrom ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return addr.isEmpty ? nil : addr
+    }
     var canMarkRead: Bool { folder != "screener" && !legacySent }
     var canArchive: Bool { folder != "screener" && !legacySent }
     var canTrash: Bool { folder != "screener" && !legacyReceived && !legacySent && folder != "trash" }
@@ -286,6 +429,82 @@ struct EmailCountsData: Decodable, Equatable, Sendable {
     let sent: Int
     let archive: Int
     let trash: Int
+    var categoriesEnabled: Bool? = nil
+    var enabledCategories: [EmailCategoryKind]? = nil
+    var categoryRulesCount: Int? = nil
+    var inboxCategories: [String: EmailCategoryCountData]? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case automation, pendingMarks, conflictingMarks, inbox, inboxUnread, screener, sent, archive, trash
+        case categoriesEnabled, enabledCategories, categoryRulesCount, inboxCategories
+    }
+
+    init(
+        automation: MailAutomation? = nil,
+        pendingMarks: Int? = nil,
+        conflictingMarks: Int? = nil,
+        inbox: Int,
+        inboxUnread: Int,
+        screener: Int,
+        sent: Int,
+        archive: Int,
+        trash: Int,
+        categoriesEnabled: Bool? = nil,
+        enabledCategories: [EmailCategoryKind]? = nil,
+        categoryRulesCount: Int? = nil,
+        inboxCategories: [String: EmailCategoryCountData]? = nil
+    ) {
+        self.automation = automation
+        self.pendingMarks = pendingMarks
+        self.conflictingMarks = conflictingMarks
+        self.inbox = inbox
+        self.inboxUnread = inboxUnread
+        self.screener = screener
+        self.sent = sent
+        self.archive = archive
+        self.trash = trash
+        self.categoriesEnabled = categoriesEnabled
+        self.enabledCategories = enabledCategories
+        self.categoryRulesCount = categoryRulesCount
+        self.inboxCategories = inboxCategories
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        automation = try c.decodeIfPresent(MailAutomation.self, forKey: .automation)
+        pendingMarks = try c.decodeIfPresent(Int.self, forKey: .pendingMarks)
+        conflictingMarks = try c.decodeIfPresent(Int.self, forKey: .conflictingMarks)
+        inbox = try c.decodeIfPresent(Int.self, forKey: .inbox) ?? 0
+        inboxUnread = try c.decodeIfPresent(Int.self, forKey: .inboxUnread) ?? 0
+        screener = try c.decodeIfPresent(Int.self, forKey: .screener) ?? 0
+        sent = try c.decodeIfPresent(Int.self, forKey: .sent) ?? 0
+        archive = try c.decodeIfPresent(Int.self, forKey: .archive) ?? 0
+        trash = try c.decodeIfPresent(Int.self, forKey: .trash) ?? 0
+        categoriesEnabled = try c.decodeIfPresent(Bool.self, forKey: .categoriesEnabled)
+        enabledCategories = try c.decodeIfPresent([String].self, forKey: .enabledCategories).map { raw in
+            let parsed = Set(raw.compactMap(EmailCategoryKind.init(rawValue:)))
+            return EmailCategoryKind.allCases.filter { $0 == .primary || parsed.contains($0) }
+        }
+        categoryRulesCount = try c.decodeIfPresent(Int.self, forKey: .categoryRulesCount)
+        inboxCategories = try c.decodeIfPresent([String: EmailCategoryCountData].self, forKey: .inboxCategories)
+    }
+
+    var isCategoriesEnabled: Bool { categoriesEnabled ?? true }
+
+    var activeCategories: [EmailCategoryKind] {
+        guard let list = enabledCategories, !list.isEmpty else { return EmailCategoryKind.allCases }
+        return EmailCategoryKind.allCases.filter { $0 == .primary || list.contains($0) }
+    }
+
+    var shouldShowCategoryBar: Bool {
+        guard isCategoriesEnabled else { return false }
+        if (categoryRulesCount ?? 0) > 0 { return true }
+        return EmailCategoryKind.optionalCases.contains { (inboxCategories?[$0.rawValue]?.total ?? 0) > 0 }
+    }
+
+    func unreadCount(for category: EmailCategoryKind) -> Int {
+        inboxCategories?[category.rawValue]?.unread ?? 0
+    }
 }
 
 struct EmailBatchSkipData: Decodable, Equatable, Sendable {
@@ -598,6 +817,7 @@ struct EmailSecurityDescriptor {
 
 struct EmailRowView: View {
     let item: EmailSummaryData
+    var showCategoryBadge: Bool = false
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -639,6 +859,13 @@ struct EmailRowView: View {
                             .padding(.vertical, 2)
                             .background(Theme.fill, in: Capsule())
                             .foregroundStyle(Theme.forest)
+                    } else if showCategoryBadge && item.canCategorize && item.resolvedCategory != .primary {
+                        Text(item.resolvedCategory.title)
+                            .font(.caption2.weight(.medium))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Theme.fill, in: Capsule())
+                            .foregroundStyle(.secondary)
                     }
                 }
                 HStack(spacing: 6) {
@@ -870,6 +1097,27 @@ private struct EmailDetailView: View {
                             LabeledContent("DMARC", value: dmarc ? "pass" : "fail")
                                 .font(.footnote)
                         }
+                        if summary.canCategorize && (model.emailCounts?.isCategoriesEnabled ?? true) {
+                            let sourceText: String = switch summary.categorySource {
+                            case "manual": String(localized: "Manual")
+                            case "sender_rule": String(localized: "Sender rule")
+                            default:
+                                if let bps = summary.mailGuard?.category?.confidenceBps {
+                                    "\(String(localized: "Automatic")) · \(Int((Double(bps) / 100.0).rounded()))%"
+                                } else {
+                                    String(localized: "Automatic")
+                                }
+                            }
+                            LabeledContent("Category") {
+                                Text(verbatim: "\(summary.resolvedCategory.localizedTitle) · \(sourceText)")
+                                    .font(.footnote)
+                            }
+                            if summary.categorySource == "manual" {
+                                Button("Reset to automatic") { Task { await setCategory(nil) } }
+                                    .disabled(busy)
+                                    .accessibilityIdentifier("email.category.reset")
+                            }
+                        }
                         if detail.pqmailSenderPinned,
                            let pinnedAddr = summary.authorMailbox ?? summary.mailFrom,
                            !pinnedAddr.isEmpty {
@@ -1058,7 +1306,8 @@ private struct EmailDetailView: View {
             if let summary = detail?.summary, summary.folder != "screener" {
                 let canReply = detail?.replyTo.isEmpty == false
                 let canReplyAll = canReply && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy)
-                let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead || summary.canGuardFeedback
+                let canCategorize = summary.canCategorize && (model.emailCounts?.isCategoriesEnabled ?? true)
+                let hasMoreActions = canReplyAll || summary.canStar || summary.canMarkRead || summary.canGuardFeedback || canCategorize
                 ToolbarItemGroup(placement: .bottomBar) {
                     if summary.canTrash {
                         Button("Delete", systemImage: "trash") { Task { await mark(folder: "trash", read: nil, starred: nil) } }
@@ -1100,6 +1349,27 @@ private struct EmailDetailView: View {
                             if summary.canMarkRead {
                                 Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
                                     Task { await mark(folder: nil, read: !summary.read, starred: nil) }
+                                }
+                            }
+                            if canCategorize {
+                                Menu("Category", systemImage: "tag") {
+                                    ForEach(model.emailCounts?.activeCategories ?? EmailCategoryKind.allCases) { cat in
+                                        Button {
+                                            Task { await setCategory(cat) }
+                                        } label: {
+                                            if summary.resolvedCategory == cat {
+                                                Label(cat.title, systemImage: "checkmark")
+                                            } else {
+                                                Label(cat.title, systemImage: cat.systemImage)
+                                            }
+                                        }
+                                    }
+                                    if summary.categorySource == "manual" {
+                                        Divider()
+                                        Button("Reset to automatic", systemImage: "arrow.counterclockwise") {
+                                            Task { await setCategory(nil) }
+                                        }
+                                    }
                                 }
                             }
                             if summary.canGuardFeedback {
@@ -1218,6 +1488,46 @@ private struct EmailDetailView: View {
             await onChanged()
         } catch {
             model.report(error)
+        }
+    }
+
+    private func setCategory(_ target: EmailCategoryKind?) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        let senderKey = detail?.summary.categorySenderKey
+        let epoch = model.epoch
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await engine.emailCategorySet(emailId: emailId, category: target?.rawValue)
+            guard epoch == model.epoch, !model.concealed else { return }
+            if let target {
+                let moved = String(format: NSLocalizedString("Moved to %@", comment: ""), target.localizedTitle)
+                if let senderKey {
+                    model.showNotice(moved, actionLabel: String(localized: "Always for this sender")) {
+                        Task {
+                            guard let currentEngine = model.mailContactsEngine, model.epoch == epoch else { return }
+                            do {
+                                _ = try await currentEngine.emailCategoryRuleSet(sender: senderKey, category: target.rawValue)
+                                model.notice = String(
+                                    format: NSLocalizedString("Future emails from this sender will go to %@.", comment: ""),
+                                    target.localizedTitle
+                                )
+                                await onChanged()
+                            } catch {
+                                model.report(error)
+                            }
+                        }
+                    }
+                } else {
+                    model.notice = moved
+                }
+            } else {
+                model.notice = String(localized: "Reset to automatic")
+            }
+            await load()
+            await onChanged()
+        } catch {
+            if epoch == model.epoch { model.report(error) }
         }
     }
 

@@ -70,6 +70,29 @@ impl MobileEngine {
         .await
     }
 
+    /// The newest `limit` locally cached emails filtered by folder and optional Inbox category (`"all"` or `None` for unfiltered).
+    pub async fn emails_list_filtered(
+        &self,
+        folder: Option<String>,
+        category: Option<String>,
+        limit: u32,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    c.emails_list_filtered(
+                        folder.as_deref(),
+                        category.as_deref(),
+                        limit as usize,
+                        None,
+                    )
+                })
+                .await
+            })
+        })
+        .await
+    }
+
     /// Resolve cached headers for the selected conversation without fetching remote bodies.
     pub async fn email_thread(&self, email_id: String) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
@@ -554,6 +577,82 @@ impl MobileEngine {
                 h.with(|c| c.update_email_guard_config(fold_suspected_spam, reset_learned))
                     .await
             })
+        })
+        .await
+    }
+
+    /// Set or clear (`None`) a manual Inbox category override on a single email.
+    pub async fn email_category_set(
+        &self,
+        email_id: String,
+        category: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.email_category_set(&email_id, category.as_deref()))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Set or clear (`None`) a manual Inbox category override across a batch of emails.
+    pub async fn email_category_set_batch(
+        &self,
+        email_ids: Vec<String>,
+        category: Option<String>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.email_category_set_batch(&email_ids, category.as_deref()))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Read the account's Inbox categorization configuration and active sender rules.
+    pub async fn email_category_config(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.email_category_config()).await })
+        })
+        .await
+    }
+
+    /// Update Inbox categorization toggle and/or enabled categories.
+    pub async fn update_email_category_config(
+        &self,
+        enabled: Option<bool>,
+        enabled_categories: Option<Vec<String>>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.update_email_category_config(enabled, enabled_categories))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Set a permanent sender → category rule.
+    pub async fn email_category_rule_set(
+        &self,
+        sender: String,
+        category: String,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.email_category_rule_set(&sender, &category))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Remove a sender → category rule.
+    pub async fn email_category_rule_remove(&self, sender: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.email_category_rule_remove(&sender)).await })
         })
         .await
     }

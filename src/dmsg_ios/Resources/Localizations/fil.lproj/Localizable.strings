@@ -22,6 +22,8 @@
 	<string>%lld sa %lld device ang aktibo</string>
 	<key>%lld selected</key>
 	<string>%lld napili</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld lehitimo ang natutunan</string>
 	<key>%lld updated</key>
 	<string>%lld na-update</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Na-import na</string>
 	<key>Already present</key>
 	<string>Naroroon na</string>
+	<key>Always for this sender</key>
+	<string>Palagi para sa nagpadalang ito</string>
 	<key>Amount</key>
 	<string>Halaga</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Na-update ang snapshot ng AutoFill</string>
 	<key>Automated sender</key>
 	<string>Awtomatikong nagpadala</string>
+	<key>Automatic</key>
+	<string>Awtomatiko</string>
 	<key>Automatic foreground sync</key>
 	<string>Awtomatikong foreground sync</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Cardholder</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Mga kategorya at panuntunan</string>
+	<key>Categorize Inbox</key>
+	<string>Ikategorya ang inbox</string>
+	<key>Category</key>
+	<string>Kategorya</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Baguhin ang isang lihim na patakaran ng device</string>
 	<key>Change account security</key>
 	<string>Baguhin ang seguridad ng account</string>
+	<key>Change category</key>
+	<string>Palitan ang kategorya</string>
 	<key>Change device permissions</key>
 	<string>Baguhin ang mga pahintulot ng device</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Maaaring burahin</string>
 	<key>Cleared</key>
 	<string>Nabura</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Binubura ang iyong personal na kasaysayan ng feedback sa spam sa mga naka-sync na device. Mananatiling aktibo ang built-in na pagsusuri sa phishing.</string>
 	<key>Close</key>
 	<string>Isara</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Petsa</string>
 	<key>Days before removal</key>
 	<string>Mga araw ng pagpapanatili</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Mga deal, newsletter, kupon, at anunsyo ng produkto.</string>
 	<key>Decline</key>
 	<string>Tanggihan</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Mga device</string>
 	<key>Different content · save a copy</key>
 	<string>Magkaibang nilalaman · mag-save ng kopya</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Direktang personal at pantrabahong sulat.</string>
 	<key>Disabled</key>
 	<string>Naka-disable</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Unang pag-sync</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Itiklop ang hinihinalang spam</string>
 	<key>Folder</key>
 	<string>Mga folder</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Kalimutan ang key at magpadala ng karaniwang email</string>
 	<key>Format</key>
 	<string>Format</string>
+	<key>Forums</key>
+	<string>Mga forum</string>
 	<key>Freeze this wallet?</key>
 	<string>I-freeze ang wallet na ito?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>Mula block %llu</string>
 	<key>Full</key>
 	<string>Puno</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Pupunta sa %@ ang mga susunod na email mula sa nagpadalang ito.</string>
 	<key>Generate paper card</key>
 	<string>Bumuo ng papel na card</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Magsimula</string>
 	<key>Grant delegation</key>
 	<string>Pahintulutan ang delegasyon</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Pinagsasama ang hinihinalang spam sa ibaba ng Inbox at Screener.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Inbox</string>
+	<key>Inbox categories</key>
+	<string>Mga kategorya ng inbox</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Mga mailing list, grupo, at talakayan.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Pamahalaan ang mga subscription sa Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Pamahalaan ang mga subscription</string>
 	<key>Managed by dMsg</key>
 	<string>Pinamamahalaan ng dMsg</string>
+	<key>Manual</key>
+	<string>Manwal</string>
 	<key>Mark as read</key>
 	<string>Markahan bilang nabasa</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Ilipat sa device na ito</string>
 	<key>Moved</key>
 	<string>Nailipat na</string>
+	<key>Moved to %@</key>
+	<string>Inilipat sa %@</string>
 	<key>Moved to Trash</key>
 	<string>Inilipat sa Basurahan</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Walang mga kredensyal</string>
+	<key>No custom sender rules yet.</key>
+	<string>Wala pang custom na panuntunan ng nagpadala.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Walang mga dependency na naitala sa device na ito.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Opsyonal na password</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Opsyonal. Kapag hindi awtomatikong nakita ang kabilang device, halimbawa 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Mga order, pagsubaybay sa padala, at resibo ng binili.</string>
 	<key>Original folder</key>
 	<string>Orihinal na folder</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Mga dating ginamit</string>
 	<key>Price unavailable</key>
 	<string>Hindi available ang presyo</string>
+	<key>Primary</key>
+	<string>Pangunahin</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Nakatago ang pribadong workspace</string>
 	<key>Promotional membership</key>
 	<string>Promosyonal na membership</string>
+	<key>Promotions</key>
+	<string>Mga promo</string>
 	<key>Proposal</key>
 	<string>Panukala</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Naka-pause ang pag-publish habang ina-update ang mga key ng channel.</string>
 	<key>Purchased</key>
 	<string>Binili</string>
+	<key>Purchases</key>
+	<string>Mga binili</string>
 	<key>Purchases are not currently available.</key>
 	<string>Kasalukuyang hindi available ang mga pagbili.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Nakalaan para sa mga upload</string>
 	<key>Reset content root</key>
 	<string>I-reset ang content root</string>
+	<key>Reset learned filter</key>
+	<string>I-reset ang natutunang filter</string>
+	<key>Reset learned spam filter?</key>
+	<string>I-reset ang natutunang spam filter?</string>
+	<key>Reset to automatic</key>
+	<string>I-reset sa awtomatiko</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Resolbahin ang nakabinbing pagpapatakbo ng account bago tanggalin ang account na ito.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Nagpapanggap ang nagpadala bilang %1$@ mula sa walang kaugnayang domain na %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Ang domain ng nagpadala na %1$@ ay kahawig ng domain ng iyong contact na %2$@ (posibleng panggagaya).</string>
+	<key>Sender rule</key>
+	<string>Panuntunan ng nagpadala</string>
+	<key>Sender rule removed</key>
+	<string>Inalis ang panuntunan ng nagpadala</string>
+	<key>Sender rules</key>
+	<string>Mga panuntunan ng nagpadala</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Hindi makapaghahatid ng email ang mga sender na hindi nakatutugon sa kinakailangang ito.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Snapshot</string>
 	<key>Snapshot link</key>
 	<string>Link ng snapshot</string>
+	<key>Social</key>
+	<string>Sosyal</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Mga social network, pagbanggit, at abiso ng komunidad.</string>
 	<key>Software</key>
 	<string>Software</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Hindi pa tapos ang ilang wallet. Patakbuhin muli ang hakbang para matapos.</string>
 	<key>Sort</key>
 	<string>Pagbukud-bukurin</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Inaayos ang inbox sa device na ito gamit ang lokal na modelo. Mananatili sa Pangunahin ang mga hindi piniling kategorya.</string>
 	<key>Sort by</key>
 	<string>Ayusin ayon sa</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Pinagmulang device</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Na-reset ang spam filter</string>
+	<key>Spam filtering</key>
+	<string>Pag-filter ng spam</string>
 	<key>Spendable now</key>
 	<string>Magagastos na ngayon</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Mag-update sa %@</string>
 	<key>Updated</key>
 	<string>Na-update</string>
+	<key>Updates</key>
+	<string>Mga update</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>I-upgrade ang content root sa post-quantum</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Mga tool sa Vault</string>
 	<key>Verification code</key>
 	<string>Code ng pag-verify</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Mga verification code, alerto sa seguridad, bill, at awtomatikong abiso.</string>
 	<key>Verified</key>
 	<string>napatunayan</string>
 	<key>Verified attachment saved to Files.</key>

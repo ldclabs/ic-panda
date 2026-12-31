@@ -513,4 +513,89 @@ class EmailModelsTest {
         assertEquals(open, shown(mixed, expanded = true, selected = spam.emailId, chosen = setOf(spam.emailId)))
         assertEquals(listOf(spam.emailId, spam2.emailId), shown(listOf(spam, spam2), expanded = false, selected = spam2.emailId))
     }
+
+    @Test fun parsesEmailCategoryFieldsCountsAndConfig() {
+        val summary = parseEmailSummary(
+            Json.parseToJsonElement(
+                """
+                {
+                  "email_id": "6666666666666666666666666666666666666666666666666666666666666666",
+                  "folder": "inbox",
+                  "source": "smtp_inbound",
+                  "from": "Shop <receipts@shop.example>",
+                  "mail_from": "receipts@shop.example",
+                  "subject": "Order #4821 shipped",
+                  "effective_category": "purchases",
+                  "raw_category": "purchases",
+                  "category_source": "sender_rule",
+                  "mail_guard": {
+                    "v": 1,
+                    "engine_rev": 9,
+                    "body_evaluated": true,
+                    "category": {"category": "purchases", "confidence_bps": 9400}
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals("purchases", summary.effectiveCategory)
+        assertEquals("purchases", summary.rawCategory)
+        assertEquals("sender_rule", summary.categorySource)
+        assertEquals(EmailCategory.PURCHASES, summary.resolvedCategory)
+        assertEquals(9400, summary.mailGuard?.categoryConfidenceBps)
+        assertTrue(summary.canCategorize)
+        assertEquals("receipts@shop.example", summary.categorySenderKey)
+
+        val counts = parseEmailCounts(
+            Json.parseToJsonElement(
+                """
+                {
+                  "inbox": 3,
+                  "inbox_unread": 2,
+                  "screener": 0,
+                  "sent": 0,
+                  "archive": 0,
+                  "trash": 0,
+                  "categories_enabled": true,
+                  "enabled_categories": ["primary", "updates", "purchases"],
+                  "category_rules_count": 1,
+                  "inbox_categories": {
+                    "primary": {"total": 2, "unread": 1},
+                    "purchases": {"total": 1, "unread": 1}
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(counts.shouldShowCategoryBar)
+        assertEquals(listOf(EmailCategory.PRIMARY, EmailCategory.UPDATES, EmailCategory.PURCHASES), counts.activeCategories)
+        assertEquals(1, counts.unreadCount(EmailCategory.PURCHASES))
+        assertEquals(0, counts.unreadCount(EmailCategory.UPDATES))
+
+        val config = parseEmailCategoryConfig(
+            Json.parseToJsonElement(
+                """
+                {
+                  "enabled": true,
+                  "enabled_categories": ["primary", "updates", "forums"],
+                  "rules": [{"sender": "news@list.example", "category": "forums", "updated_at": 1760000000000}]
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(config.enabled)
+        assertEquals(listOf(EmailCategory.PRIMARY, EmailCategory.UPDATES, EmailCategory.FORUMS), config.enabledCategories)
+        assertEquals("news@list.example", config.rules.first().sender)
+        assertEquals(EmailCategory.FORUMS, config.rules.first().category)
+
+        val guardCfg = parseEmailGuardConfig(
+            Json.parseToJsonElement(
+                """{"fold_suspected_spam": false, "learned_spam": 5, "learned_ham": 9, "learned_features": 42, "reset_epoch": 2}""",
+            ),
+        )
+        assertFalse(guardCfg.foldSuspectedSpam)
+        assertEquals(5, guardCfg.learnedSpam)
+        assertEquals(9, guardCfg.learnedHam)
+        assertEquals(2, guardCfg.resetEpoch)
+    }
 }

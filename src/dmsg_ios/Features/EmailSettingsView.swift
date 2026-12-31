@@ -100,6 +100,11 @@ struct EmailSettingsView: View {
     @State private var keyRead = 0
     @State private var publishingKey: Bool?
     @State private var settingAutomation = false
+    @State private var categoryConfig: EmailCategoryConfigData?
+    @State private var categoryBusy = false
+    @State private var guardConfig: EmailGuardConfigData?
+    @State private var guardBusy = false
+    @State private var confirmingResetGuard = false
     @State private var showAddDomain = false
     @State private var resumeDomain: ClaimedDomainResponseData?
     @State private var rotate = false
@@ -451,6 +456,63 @@ struct EmailSettingsView: View {
             } header: { Text("Email encryption key") } footer: {
                 Text("During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.")
             }
+            if let categoryConfig {
+                Section {
+                    Toggle("Categorize Inbox", isOn: Binding(
+                        get: { categoryConfig.enabled },
+                        set: { next in Task { await updateCategoryConfig(enabled: next, enabledCategories: nil) } }
+                    ))
+                    .disabled(categoryBusy)
+                    .accessibilityIdentifier("email.categories.enable")
+                    if categoryConfig.enabled {
+                        NavigationLink {
+                            EmailCategoriesSettingsView(
+                                config: $categoryConfig,
+                                onReload: { await loadCategoryAndGuardConfig() }
+                            )
+                        } label: {
+                            LabeledContent("Categories and rules") {
+                                Text(verbatim: "\(categoryConfig.enabledCategories.count) / \(EmailCategoryKind.allCases.count)")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityIdentifier("email.categories.details")
+                    }
+                } header: { Text("Inbox categories") } footer: {
+                    Text("Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.")
+                }
+            }
+            if let guardConfig {
+                Section {
+                    Toggle("Fold suspected spam", isOn: Binding(
+                        get: { guardConfig.foldSuspectedSpam },
+                        set: { next in Task { await updateGuardConfig(foldSuspectedSpam: next, resetLearned: false) } }
+                    ))
+                    .disabled(guardBusy)
+                    .accessibilityIdentifier("email.guard.foldSpam")
+                    Text(verbatim: String(
+                        format: NSLocalizedString("%lld spam · %lld legitimate learned", comment: ""),
+                        guardConfig.learnedSpam,
+                        guardConfig.learnedHam
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    SettingsAction("Reset learned filter", systemImage: "arrow.counterclockwise", role: .destructive) {
+                        confirmingResetGuard = true
+                    }
+                    .disabled(guardBusy || (guardConfig.learnedSpam == 0 && guardConfig.learnedHam == 0))
+                    .accessibilityIdentifier("email.guard.reset")
+                    .confirmationDialog("Reset learned spam filter?", isPresented: $confirmingResetGuard, titleVisibility: .visible) {
+                        Button("Reset learned filter", role: .destructive) {
+                            Task { await updateGuardConfig(foldSuspectedSpam: nil, resetLearned: true) }
+                        }
+                    } message: {
+                        Text("Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.")
+                    }
+                } header: { Text("Spam filtering") } footer: {
+                    Text("Group suspected spam at the bottom of Inbox and Screener.")
+                }
+            }
             if let automation = model.emailCounts?.automation {
                 Section {
                     Toggle("Automatically send queued email", isOn: automatic("send", automation.send)).accessibilityIdentifier("email.automation.send")
@@ -460,14 +522,19 @@ struct EmailSettingsView: View {
                 }.disabled(settingAutomation)
             }
         }
-        .task(id: "automation:\(model.epoch):\(model.concealed)") { await model.loadEmailCounts() }
+        .task(id: "automation:\(model.epoch):\(model.concealed)") {
+            await model.loadEmailCounts()
+            await loadCategoryAndGuardConfig()
+        }
         .privateScreen()
         .navigationTitle("Email and domains")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.settings")
         .refreshable {
             async let settings: Void = refresh()
+            async let localPrefs: Void = loadCategoryAndGuardConfig()
             await readKey()
+            await localPrefs
             await settings
         }
         .task(id: "key:\(model.epoch):\(model.concealed)") { await readKey(force: false) }
@@ -773,6 +840,171 @@ struct EmailSettingsView: View {
             if model.epoch == epoch { model.report(error) }
         }
         if model.epoch == epoch { await readKey() }
+    }
+
+    private func loadCategoryAndGuardConfig() async {
+        guard let engine = model.mailContactsEngine, !model.concealed else { return }
+        let epoch = model.epoch
+        let catSnap = try? await engine.emailCategoryConfig()
+        let guardSnap = try? await engine.emailGuardConfig()
+        guard epoch == model.epoch, !Task.isCancelled else { return }
+        if let catSnap, let decoded: EmailCategoryConfigData = try? model.decode(catSnap) {
+            categoryConfig = decoded
+        }
+        if let guardSnap, let decoded: EmailGuardConfigData = try? model.decode(guardSnap) {
+            guardConfig = decoded
+        }
+    }
+
+    private func updateCategoryConfig(enabled: Bool?, enabledCategories: [String]?) async {
+        guard let engine = model.mailContactsEngine, !categoryBusy else { return }
+        let epoch = model.epoch
+        categoryBusy = true
+        defer { categoryBusy = false }
+        do {
+            let snap = try await engine.updateEmailCategoryConfig(enabled: enabled, enabledCategories: enabledCategories)
+            guard epoch == model.epoch, !model.concealed else { return }
+            categoryConfig = try model.decode(snap)
+            model.emailRevision &+= 1
+            await model.loadEmailCounts()
+        } catch {
+            if epoch == model.epoch { model.report(error) }
+        }
+    }
+
+    private func updateGuardConfig(foldSuspectedSpam: Bool?, resetLearned: Bool) async {
+        guard let engine = model.mailContactsEngine, !guardBusy else { return }
+        let epoch = model.epoch
+        guardBusy = true
+        defer { guardBusy = false }
+        do {
+            let snap = try await engine.updateEmailGuardConfig(foldSuspectedSpam: foldSuspectedSpam, resetLearned: resetLearned)
+            guard epoch == model.epoch, !model.concealed else { return }
+            guardConfig = try model.decode(snap)
+            model.emailRevision &+= 1
+            await model.loadEmailCounts()
+            if resetLearned { model.notice = String(localized: "Spam filter reset") }
+        } catch {
+            if epoch == model.epoch { model.report(error) }
+        }
+    }
+}
+
+private struct EmailCategoriesSettingsView: View {
+    @Binding var config: EmailCategoryConfigData?
+    let onReload: () async -> Void
+    @Environment(SessionModel.self) private var model
+    @State private var busy = false
+
+    var body: some View {
+        List {
+            if let current = config {
+                Section {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Label(EmailCategoryKind.primary.title, systemImage: EmailCategoryKind.primary.systemImage)
+                            Spacer()
+                            Image(systemName: "checkmark").foregroundStyle(Theme.forest)
+                        }
+                        Text(EmailCategoryKind.primary.hint)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(EmailCategoryKind.optionalCases) { cat in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Toggle(isOn: Binding(
+                                get: { current.enabledCategories.contains(cat) },
+                                set: { checked in Task { await toggle(cat, checked: checked) } }
+                            )) {
+                                Label(cat.title, systemImage: cat.systemImage)
+                            }
+                            .disabled(busy)
+                            .accessibilityIdentifier("email.category.opt.\(cat.rawValue)")
+                            Text(cat.hint)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text("Inbox categories") } footer: {
+                    Text("Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.")
+                }
+
+                Section {
+                    if current.rules.isEmpty {
+                        Text("No custom sender rules yet.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(current.rules) { rule in
+                            HStack {
+                                Text(verbatim: rule.sender)
+                                    .font(.footnote.monospaced())
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Spacer()
+                                Text(rule.category.title)
+                                    .font(.caption2.weight(.medium))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.fill, in: Capsule())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("Remove", role: .destructive) {
+                                    Task { await removeRule(rule.sender) }
+                                }
+                                .disabled(busy)
+                            }
+                        }
+                    }
+                } header: { Text("Sender rules") }
+            }
+        }
+        .privateScreen()
+        .navigationTitle("Categories and rules")
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("email.categories.settings")
+        .task(id: "\(model.epoch):\(model.concealed)") {
+            await onReload()
+        }
+    }
+
+    private func toggle(_ category: EmailCategoryKind, checked: Bool) async {
+        guard let engine = model.mailContactsEngine, let current = config, !busy else { return }
+        let epoch = model.epoch
+        busy = true
+        defer { busy = false }
+        var next = Set(current.enabledCategories)
+        next.insert(.primary)
+        if checked { next.insert(category) } else { next.remove(category) }
+        let ordered = EmailCategoryKind.allCases.filter { next.contains($0) }.map(\.rawValue)
+        do {
+            let snap = try await engine.updateEmailCategoryConfig(enabled: nil, enabledCategories: ordered)
+            guard epoch == model.epoch, !model.concealed else { return }
+            config = try model.decode(snap)
+            model.emailRevision &+= 1
+            await model.loadEmailCounts()
+        } catch {
+            if epoch == model.epoch { model.report(error) }
+        }
+    }
+
+    private func removeRule(_ sender: String) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        let epoch = model.epoch
+        busy = true
+        defer { busy = false }
+        do {
+            let snap = try await engine.emailCategoryRuleRemove(sender: sender)
+            guard epoch == model.epoch, !model.concealed else { return }
+            config = try model.decode(snap)
+            model.emailRevision &+= 1
+            await model.loadEmailCounts()
+            model.notice = String(localized: "Sender rule removed")
+        } catch {
+            if epoch == model.epoch { model.report(error) }
+        }
     }
 }
 

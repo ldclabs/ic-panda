@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"內文已清理，連線後可重新下載。"</string>
     <string name="email_body_too_long" formatted="false">"內容過長。"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
+    <string name="email_categories_enable" formatted="false">"啟用收件匣自動分類"</string>
+    <string name="email_categories_hint" formatted="false">"在本機使用本地模型對收件匣郵件自動分類。未勾選的類別將保留在「主要」中。"</string>
+    <string name="email_categories_manage" formatted="false">"分類與寄件人規則"</string>
+    <string name="email_categories_title" formatted="false">"收件匣分類"</string>
+    <string name="email_category_all" formatted="false">"全部"</string>
+    <string name="email_category_always_sender" formatted="false">"一律套用於此寄件人"</string>
+    <string name="email_category_change" formatted="false">"變更分類"</string>
+    <string name="email_category_forums" formatted="false">"論壇"</string>
+    <string name="email_category_forums_hint" formatted="false">"郵件列表、討論組與社群論壇。"</string>
+    <string name="email_category_label" formatted="false">"分類"</string>
+    <string name="email_category_moved" formatted="true">"已移至「%1$s」"</string>
+    <string name="email_category_primary" formatted="false">"主要"</string>
+    <string name="email_category_primary_hint" formatted="false">"個人與工作的一對一往來郵件。"</string>
+    <string name="email_category_promotions" formatted="false">"推廣"</string>
+    <string name="email_category_promotions_hint" formatted="false">"優惠活動、訂閱簡報與產品推廣。"</string>
+    <string name="email_category_purchases" formatted="false">"購物"</string>
+    <string name="email_category_purchases_hint" formatted="false">"電商訂單、物流追蹤與購物收據。"</string>
+    <string name="email_category_reset_auto" formatted="false">"恢復自動分類"</string>
+    <string name="email_category_rule_removed" formatted="false">"已移除寄件人規則"</string>
+    <string name="email_category_rule_saved" formatted="true">"來自此寄件人的後續郵件將歸入「%1$s」。"</string>
+    <string name="email_category_rules_empty" formatted="false">"尚無自訂寄件人規則。"</string>
+    <string name="email_category_rules_title" formatted="false">"寄件人規則"</string>
+    <string name="email_category_social" formatted="false">"社交"</string>
+    <string name="email_category_social_hint" formatted="false">"社交網路、提及與社群動態。"</string>
+    <string name="email_category_source_manual" formatted="false">"手動"</string>
+    <string name="email_category_source_model" formatted="false">"自動"</string>
+    <string name="email_category_source_rule" formatted="false">"寄件人規則"</string>
+    <string name="email_category_updates" formatted="false">"動態"</string>
+    <string name="email_category_updates_hint" formatted="false">"驗證碼、安全警示、帳單與自動通知。"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
     <string name="email_choose_outbound" formatted="false">"选择保留发件的地址"</string>
     <string name="email_cloud_30_days" formatted="false">"30 天"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"未知網域 %2$s 向你的專用隱私別名 %1$s 寄送了可疑郵件。"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"寄件者聲稱為 %1$s，但實際來自無關網域 %2$s。"</string>
     <string name="email_guard_disguised_word" formatted="true">"郵件把一些字母換成了形近字元，例如「%1$s」，以躲避垃圾郵件過濾。"</string>
+    <string name="email_guard_fold_spam" formatted="false">"摺疊疑似垃圾郵件"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"在收件匣與篩查箱底部摺疊歸類疑似垃圾郵件。"</string>
     <string name="email_guard_known_name" formatted="true">"寄件者使用了你認識的人的名字，但那個人的地址是 %1$s。請用其他方式向本人確認。"</string>
+    <string name="email_guard_learned_stats" formatted="true">"已學習 %1$d 封垃圾 · %2$d 封正常"</string>
     <string name="email_guard_link_mismatch" formatted="true">"連結表面顯示為 %1$s，實際指向 %2$s。"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"寄件網域 %1$s 與你的往來聯絡人網域 %2$s 高度相似（疑似仿冒詐騙）。"</string>
     <string name="email_guard_mail_provider" formatted="true">"寄件者自稱管理你的信箱，但郵件來自 %1$s。"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"此郵件內嵌了密碼或憑證擷取表單。"</string>
     <string name="email_guard_payment" formatted="false">"郵件要求付款、購買禮物卡或更換收款帳戶。付款前請當面或以電話確認。"</string>
     <string name="email_guard_phishing_banner" formatted="false">"偵測到可疑連結、表單或高風險附件。請勿輸入密碼或開啟不受信任的檔案。"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"清除跨裝置同步的個人垃圾郵件回饋記錄。內建防釣魚檢查仍保持開啟。"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"重設已學習的垃圾郵件過濾記錄？"</string>
+    <string name="email_guard_reset_done" formatted="false">"已重設垃圾郵件過濾記錄"</string>
+    <string name="email_guard_reset_learned" formatted="false">"重設已學習的過濾記錄"</string>
     <string name="email_guard_risky_attachment" formatted="true">"偵測到高風險或偽裝副檔名附件：%1$s。"</string>
+    <string name="email_guard_section_title" formatted="false">"垃圾郵件防護"</string>
     <string name="email_guard_stored_page" formatted="true">"有連結開啟的是網路檔案儲存（%1$s）裡的網頁，不是公司自己的網站。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"疑似垃圾郵件"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>

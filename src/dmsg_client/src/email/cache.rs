@@ -278,6 +278,9 @@ impl Client {
             .ok_or(Error::IntegrityFailed)?;
         summary_obj.remove("is_bcc_copy");
         summary_obj.remove("mail_guard");
+        summary_obj.remove("effective_category");
+        summary_obj.remove("raw_category");
+        summary_obj.remove("category_source");
         self.workspace.store.atomic(|store| {
             store.note_mail_write();
             self.update_email_unread(id, Some(&item.summary))?;

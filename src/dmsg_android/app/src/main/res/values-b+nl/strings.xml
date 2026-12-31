@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Berichtinhoud gewist. Maak opnieuw verbinding om deze te downloaden."</string>
     <string name="email_body_too_long" formatted="false">"De inhoud is te lang."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Postvak IN categoriseren"</string>
+    <string name="email_categories_hint" formatted="false">"Sorteert berichten op dit apparaat met het lokale model. Uitgeschakelde categorieën blijven in Primair."</string>
+    <string name="email_categories_manage" formatted="false">"Categorieën en regels"</string>
+    <string name="email_categories_title" formatted="false">"Postvak-categorieën"</string>
+    <string name="email_category_all" formatted="false">"Alles"</string>
+    <string name="email_category_always_sender" formatted="false">"Altijd voor deze afzender"</string>
+    <string name="email_category_change" formatted="false">"Categorie wijzigen"</string>
+    <string name="email_category_forums" formatted="false">"Forums"</string>
+    <string name="email_category_forums_hint" formatted="false">"Mailinglijsten, groepen en discussiefora."</string>
+    <string name="email_category_label" formatted="false">"Categorie"</string>
+    <string name="email_category_moved" formatted="true">"Verplaatst naar %1$s"</string>
+    <string name="email_category_primary" formatted="false">"Primair"</string>
+    <string name="email_category_primary_hint" formatted="false">"Directe persoonlijke en zakelijke berichten."</string>
+    <string name="email_category_promotions" formatted="false">"Reclame"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Aanbiedingen, nieuwsbrieven, kortingsbonnen en productaankondigingen."</string>
+    <string name="email_category_purchases" formatted="false">"Aankopen"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Bestellingen, verzendtracking en aankoopbewijzen."</string>
+    <string name="email_category_reset_auto" formatted="false">"Herstellen naar automatisch"</string>
+    <string name="email_category_rule_removed" formatted="false">"Afzenderregel verwijderd"</string>
+    <string name="email_category_rule_saved" formatted="true">"Toekomstige e-mails van deze afzender gaan naar %1$s."</string>
+    <string name="email_category_rules_empty" formatted="false">"Nog geen aangepaste afzenderregels."</string>
+    <string name="email_category_rules_title" formatted="false">"Afzenderregels"</string>
+    <string name="email_category_social" formatted="false">"Sociaal"</string>
+    <string name="email_category_social_hint" formatted="false">"Sociale netwerken, vermeldingen en communitymeldingen."</string>
+    <string name="email_category_source_manual" formatted="false">"Handmatig"</string>
+    <string name="email_category_source_model" formatted="false">"Automatisch"</string>
+    <string name="email_category_source_rule" formatted="false">"Afzenderregel"</string>
+    <string name="email_category_updates" formatted="false">"Updates"</string>
+    <string name="email_category_updates_hint" formatted="false">"Verificatiecodes, beveiligingsmeldingen, facturen en automatische berichten."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 dagen"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Onverwacht domein %2$s stuurde e-mail naar uw specifieke alias %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Afzender beweert %1$s te zijn vanaf het niet-gerelateerde domein %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Letters zijn vervangen door tekens die erop lijken, zoals in “%1$s”, om spamfilters te omzeilen."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Vermoedelijke spam samenvouwen"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Groepeert vermoedelijke spam onderaan Postvak IN en Filter."</string>
     <string name="email_guard_known_name" formatted="true">"De afzender gebruikt de naam van iemand die u kent en die schrijft vanaf %1$s. Controleer het op een andere manier bij die persoon."</string>
+    <string name="email_guard_learned_stats" formatted="true">"%1$d spam · %2$d legitiem geleerd"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Een link toont %1$s maar verwijst daadwerkelijk naar %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Afzenderdomein %1$s lijkt sterk op uw contactdomein %2$s (mogelijke imitatie)."</string>
     <string name="email_guard_mail_provider" formatted="true">"De afzender zegt uw mailbox te beheren, maar schrijft vanaf %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Dit bericht bevat een ingesloten wachtwoord- of inlogformulier."</string>
     <string name="email_guard_payment" formatted="false">"Het bericht vraagt om geld, cadeaubonnen of nieuwe bankgegevens. Controleer dit persoonlijk of telefonisch voordat u betaalt."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Verdachte links, formulieren of bijlagen gedetecteerd. Voer geen wachtwoorden in en open geen onvertrouwde bestanden."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Wist je persoonlijke spamfeedback op gesynchroniseerde apparaten. Ingebouwde phishingcontroles blijven actief."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"Geleerde spamfilter resetten?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Spamfilter gereset"</string>
+    <string name="email_guard_reset_learned" formatted="false">"Geleerde filter resetten"</string>
     <string name="email_guard_risky_attachment" formatted="true">"Risicovolle of vermomde bijlage gedetecteerd: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Spamfiltering"</string>
     <string name="email_guard_stored_page" formatted="true">"Een link opent een webpagina in online bestandsopslag (%1$s), niet op de eigen website van een bedrijf."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Vermoedelijke spam"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

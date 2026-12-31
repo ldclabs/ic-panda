@@ -22,6 +22,8 @@
 	<string>%lld van %lld apparaten actief</string>
 	<key>%lld selected</key>
 	<string>%lld geselecteerd</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld legitiem geleerd</string>
 	<key>%lld updated</key>
 	<string>%lld bijgewerkt</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Al geïmporteerd</string>
 	<key>Already present</key>
 	<string>Reeds aanwezig</string>
+	<key>Always for this sender</key>
+	<string>Altijd voor deze afzender</string>
 	<key>Amount</key>
 	<string>Bedrag</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Momentopname van Automatisch aanvullen bijgewerkt</string>
 	<key>Automated sender</key>
 	<string>Geautomatiseerde afzender</string>
+	<key>Automatic</key>
+	<string>Automatisch</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatische voorgrondsynchronisatie</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Kaarthouder</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Categorieën en regels</string>
+	<key>Categorize Inbox</key>
+	<string>Postvak IN categoriseren</string>
+	<key>Category</key>
+	<string>Categorie</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Wijzig een apparaatgeheimbeleid</string>
 	<key>Change account security</key>
 	<string>Wijzig de accountbeveiliging</string>
+	<key>Change category</key>
+	<string>Categorie wijzigen</string>
 	<key>Change device permissions</key>
 	<string>Wijzig apparaatmachtigingen</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Wisbaar</string>
 	<key>Cleared</key>
 	<string>Gewist</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Wist je persoonlijke spamfeedback op gesynchroniseerde apparaten. Ingebouwde phishingcontroles blijven actief.</string>
 	<key>Close</key>
 	<string>Sluiten</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Datum</string>
 	<key>Days before removal</key>
 	<string>Bewaartermijn in dagen</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Aanbiedingen, nieuwsbrieven, kortingsbonnen en productaankondigingen.</string>
 	<key>Decline</key>
 	<string>Weigeren</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Apparaten</string>
 	<key>Different content · save a copy</key>
 	<string>Andere inhoud · kopie opslaan</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Directe persoonlijke en zakelijke berichten.</string>
 	<key>Disabled</key>
 	<string>Uitgeschakeld</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Eerste synchronisatie</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Vermoedelijke spam samenvouwen</string>
 	<key>Folder</key>
 	<string>Mappen</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Sleutel vergeten &amp; gewoon verzenden</string>
 	<key>Format</key>
 	<string>Indeling</string>
+	<key>Forums</key>
+	<string>Forums</string>
 	<key>Freeze this wallet?</key>
 	<string>Deze portemonnee bevriezen?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>Vanaf blok %llu</string>
 	<key>Full</key>
 	<string>Vol</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>Toekomstige e-mails van deze afzender gaan naar %@.</string>
 	<key>Generate paper card</key>
 	<string>Papieren kaart genereren</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Aan de slag</string>
 	<key>Grant delegation</key>
 	<string>Delegatie autoriseren</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Groepeert vermoedelijke spam onderaan Postvak IN en Filter.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Postvak IN</string>
+	<key>Inbox categories</key>
+	<string>Postvak-categorieën</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Mailinglijsten, groepen en discussiefora.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Beheer Apple-abonnementen</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Beheer abonnementen</string>
 	<key>Managed by dMsg</key>
 	<string>Beheerd door dMsg</string>
+	<key>Manual</key>
+	<string>Handmatig</string>
 	<key>Mark as read</key>
 	<string>Markeer als gelezen</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Naar dit apparaat verplaatsen</string>
 	<key>Moved</key>
 	<string>Verplaatst</string>
+	<key>Moved to %@</key>
+	<string>Verplaatst naar %@</string>
 	<key>Moved to Trash</key>
 	<string>Verplaatst naar prullenmand</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Geen inloggegevens</string>
+	<key>No custom sender rules yet.</key>
+	<string>Nog geen aangepaste afzenderregels.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Er zijn geen afhankelijkheden geregistreerd op dit apparaat.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Optioneel wachtwoord</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Optioneel. Alleen als het andere apparaat niet automatisch wordt gevonden, bijvoorbeeld 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Bestellingen, verzendtracking en aankoopbewijzen.</string>
 	<key>Original folder</key>
 	<string>Oorspronkelijke map</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Eerder gebruikte accounts</string>
 	<key>Price unavailable</key>
 	<string>Prijs niet beschikbaar</string>
+	<key>Primary</key>
+	<string>Primair</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Privéwerkruimte verborgen</string>
 	<key>Promotional membership</key>
 	<string>Promotioneel lidmaatschap</string>
+	<key>Promotions</key>
+	<string>Reclame</string>
 	<key>Proposal</key>
 	<string>Voorstel</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Publiceren is gepauzeerd terwijl kanaalsleutels worden bijgewerkt.</string>
 	<key>Purchased</key>
 	<string>Gekocht</string>
+	<key>Purchases</key>
+	<string>Aankopen</string>
 	<key>Purchases are not currently available.</key>
 	<string>Aankopen zijn momenteel niet beschikbaar.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Gereserveerd voor uploads</string>
 	<key>Reset content root</key>
 	<string>Inhoudsroot opnieuw instellen</string>
+	<key>Reset learned filter</key>
+	<string>Geleerde filter resetten</string>
+	<key>Reset learned spam filter?</key>
+	<string>Geleerde spamfilter resetten?</string>
+	<key>Reset to automatic</key>
+	<string>Herstellen naar automatisch</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Los de lopende accountbewerking op voordat je dit account verwijdert.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Afzender beweert %1$@ te zijn vanaf het niet-gerelateerde domein %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Afzenderdomein %1$@ lijkt sterk op uw contactdomein %2$@ (mogelijke imitatie).</string>
+	<key>Sender rule</key>
+	<string>Afzenderregel</string>
+	<key>Sender rule removed</key>
+	<string>Afzenderregel verwijderd</string>
+	<key>Sender rules</key>
+	<string>Afzenderregels</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Afzenders die niet aan deze eis voldoen kunnen geen e-mail afleveren.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Momentopname</string>
 	<key>Snapshot link</key>
 	<string>Momentopname-link</string>
+	<key>Social</key>
+	<string>Sociaal</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Sociale netwerken, vermeldingen en communitymeldingen.</string>
 	<key>Software</key>
 	<string>Software</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Sommige wallets zijn nog niet klaar. Voer de stap opnieuw uit om af te ronden.</string>
 	<key>Sort</key>
 	<string>Sorteren</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Sorteert berichten op dit apparaat met het lokale model. Uitgeschakelde categorieën blijven in Primair.</string>
 	<key>Sort by</key>
 	<string>Sorteren op</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Bronapparaat</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Spamfilter gereset</string>
+	<key>Spam filtering</key>
+	<string>Spamfiltering</string>
 	<key>Spendable now</key>
 	<string>Nu besteedbaar</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Bijwerken naar %@</string>
 	<key>Updated</key>
 	<string>Bijgewerkt</string>
+	<key>Updates</key>
+	<string>Updates</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Inhoudsroot upgraden naar post-kwantum</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Kluishulpmiddelen</string>
 	<key>Verification code</key>
 	<string>Verificatiecode</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Verificatiecodes, beveiligingsmeldingen, facturen en automatische berichten.</string>
 	<key>Verified</key>
 	<string>geverifieerd</string>
 	<key>Verified attachment saved to Files.</key>

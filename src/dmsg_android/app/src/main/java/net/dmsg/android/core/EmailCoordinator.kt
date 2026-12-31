@@ -20,6 +20,45 @@ data class EmailMailGuardReason(
     val params: List<String> = emptyList(),
 )
 
+enum class EmailCategory(val key: String) {
+    PRIMARY("primary"),
+    UPDATES("updates"),
+    PURCHASES("purchases"),
+    PROMOTIONS("promotions"),
+    SOCIAL("social"),
+    FORUMS("forums");
+
+    companion object {
+        val OPTIONAL: List<EmailCategory> = listOf(UPDATES, PURCHASES, PROMOTIONS, SOCIAL, FORUMS)
+        fun fromKey(raw: String?): EmailCategory? = entries.firstOrNull { it.key == raw }
+    }
+}
+
+data class EmailCategoryCount(
+    val total: Int = 0,
+    val unread: Int = 0,
+)
+
+data class EmailCategoryRule(
+    val sender: String,
+    val category: EmailCategory,
+    val updatedAt: ULong = 0uL,
+)
+
+data class EmailCategoryConfig(
+    val enabled: Boolean = true,
+    val enabledCategories: List<EmailCategory> = EmailCategory.entries,
+    val rules: List<EmailCategoryRule> = emptyList(),
+)
+
+data class EmailGuardConfig(
+    val foldSuspectedSpam: Boolean = true,
+    val learnedSpam: Int = 0,
+    val learnedHam: Int = 0,
+    val learnedFeatures: Int = 0,
+    val resetEpoch: Int = 0,
+)
+
 data class EmailMailGuard(
     val phishingLevel: String = "none",
     val phishingScore: Int = 0,
@@ -27,6 +66,8 @@ data class EmailMailGuard(
     val spamFlagged: Boolean = false,
     val spamProbabilityBps: Int = 0,
     val protectedKnownOrTransactional: Boolean = false,
+    val category: String? = null,
+    val categoryConfidenceBps: Int? = null,
     val userVerdict: String? = null,
 ) {
     val hasPhishingWarning: Boolean
@@ -110,6 +151,9 @@ data class EmailSummary(
     /** External recipients whose mail service returned this sent message. */
     val bounced: List<String> = emptyList(),
     val mailGuard: EmailMailGuard? = null,
+    val effectiveCategory: String? = null,
+    val rawCategory: String? = null,
+    val categorySource: String? = null,
 ) {
     val outgoing: Boolean get() = source == "sent" || folder == "sent"
     val hasPhishingWarning: Boolean get() = mailGuard?.hasPhishingWarning == true
@@ -119,6 +163,20 @@ data class EmailSummary(
     val legacySent: Boolean get() = emailId.startsWith("legacy-sent:")
     val legacy: Boolean get() = securityTier == "legacy_letter" || legacyReceived || legacySent
     val canGuardFeedback: Boolean get() = !outgoing && !legacy
+    val canCategorize: Boolean get() = !outgoing && !legacy && folder != "screener"
+    val resolvedCategory: EmailCategory
+        get() = EmailCategory.fromKey(effectiveCategory)
+            ?: EmailCategory.fromKey(rawCategory)
+            ?: EmailCategory.fromKey(mailGuard?.category)
+            ?: EmailCategory.PRIMARY
+    val categorySenderKey: String?
+        get() {
+            if (!canCategorize || hasSecurityWarning) return null
+            if (source == "dmsg_internal") {
+                return senderAccount?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+            }
+            return (authorMailbox ?: mailFrom)?.trim()?.lowercase()?.takeIf(String::isNotBlank)
+        }
     val canMarkRead: Boolean get() = folder != "screener" && !legacySent
     val canArchive: Boolean get() = folder != "screener" && !legacySent
     val canTrash: Boolean get() = folder != "screener" && !legacyReceived && !legacySent && folder != "trash"
@@ -161,7 +219,27 @@ data class EmailCounts(
     val sent: Int = 0,
     val archive: Int = 0,
     val trash: Int = 0,
-)
+    val categoriesEnabled: Boolean? = null,
+    val enabledCategories: List<EmailCategory>? = null,
+    val categoryRulesCount: Int = 0,
+    val inboxCategories: Map<String, EmailCategoryCount> = emptyMap(),
+) {
+    val isCategoriesEnabled: Boolean get() = categoriesEnabled != false
+    val activeCategories: List<EmailCategory>
+        get() {
+            val list = enabledCategories
+            if (list.isNullOrEmpty()) return EmailCategory.entries
+            val set = list.toSet()
+            return EmailCategory.entries.filter { it == EmailCategory.PRIMARY || it in set }
+        }
+    val shouldShowCategoryBar: Boolean
+        get() = isCategoriesEnabled && (
+            categoryRulesCount > 0 ||
+                EmailCategory.OPTIONAL.any { (inboxCategories[it.key]?.total ?: 0) > 0 }
+        )
+
+    fun unreadCount(category: EmailCategory): Int = inboxCategories[category.key]?.unread ?: 0
+}
 
 data class EmailBatchSkip(
     val emailId: String,
@@ -498,12 +576,16 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
         isBccCopy = row.flag("is_bcc_copy", false),
         bounced = (row["bounced"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
         mailGuard = (row["mail_guard"] as? JsonObject)?.let(::parseEmailMailGuard),
+        effectiveCategory = row.text("effective_category"),
+        rawCategory = row.text("raw_category"),
+        categorySource = row.text("category_source"),
     )
 }
 
 fun parseEmailMailGuard(obj: JsonObject): EmailMailGuard {
     val phishing = obj["phishing"] as? JsonObject
     val spam = obj["spam"] as? JsonObject
+    val categoryObj = obj["category"] as? JsonObject
     val reasons = (phishing?.get("reasons") as? JsonArray).orEmpty().mapNotNull { item ->
         val r = item as? JsonObject ?: return@mapNotNull null
         r.text("code")?.let { code ->
@@ -520,6 +602,8 @@ fun parseEmailMailGuard(obj: JsonObject): EmailMailGuard {
         spamFlagged = spam?.flag("flagged", false) ?: false,
         spamProbabilityBps = spam?.int("probability_bps") ?: 0,
         protectedKnownOrTransactional = spam?.flag("protected_known_or_transactional", false) ?: false,
+        category = categoryObj?.text("category"),
+        categoryConfidenceBps = categoryObj?.get("confidence_bps")?.let { (it as? JsonPrimitive)?.intOrNull },
         userVerdict = obj.text("user_verdict"),
     )
 }
@@ -548,6 +632,17 @@ fun parseEmailSendResult(value: JsonElement): EmailSendResult {
 }
 
 fun parseEmailCounts(value: JsonElement): EmailCounts = value.objectValue().let { row ->
+    val enabledCats = (row["enabled_categories"] as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(EmailCategory::fromKey) }
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { parsed ->
+            val set = parsed.toSet()
+            EmailCategory.entries.filter { it == EmailCategory.PRIMARY || it in set }
+        }
+    val byCat = (row["inbox_categories"] as? JsonObject)?.mapNotNull { (k, v) ->
+        val obj = v as? JsonObject ?: return@mapNotNull null
+        k to EmailCategoryCount(total = obj.int("total"), unread = obj.int("unread"))
+    }?.toMap().orEmpty()
     EmailCounts(
         automation = row.objOrNull("automation")?.let(::parseMailAutomation),
         pendingMarks = row.int("pending_marks"),
@@ -558,6 +653,40 @@ fun parseEmailCounts(value: JsonElement): EmailCounts = value.objectValue().let 
         sent = row.int("sent"),
         archive = row.int("archive"),
         trash = row.int("trash"),
+        categoriesEnabled = (row["categories_enabled"] as? JsonPrimitive)?.booleanOrNull,
+        enabledCategories = enabledCats,
+        categoryRulesCount = row.int("category_rules_count"),
+        inboxCategories = byCat,
+    )
+}
+
+fun parseEmailCategoryConfig(value: JsonElement): EmailCategoryConfig = value.objectValue().let { row ->
+    val enabledCats = (row["enabled_categories"] as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(EmailCategory::fromKey) }
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { parsed ->
+            val set = parsed.toSet()
+            EmailCategory.entries.filter { it == EmailCategory.PRIMARY || it in set }
+        } ?: EmailCategory.entries
+    val rules = row.optionalRows("rules").mapNotNull { obj ->
+        val sender = obj.text("sender")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val cat = EmailCategory.fromKey(obj.text("category")) ?: EmailCategory.PRIMARY
+        EmailCategoryRule(sender = sender, category = cat, updatedAt = obj.unsigned("updated_at") ?: 0uL)
+    }
+    EmailCategoryConfig(
+        enabled = row.flag("enabled", true),
+        enabledCategories = enabledCats,
+        rules = rules,
+    )
+}
+
+fun parseEmailGuardConfig(value: JsonElement): EmailGuardConfig = value.objectValue().let { row ->
+    EmailGuardConfig(
+        foldSuspectedSpam = row.flag("fold_suspected_spam", true),
+        learnedSpam = row.int("learned_spam"),
+        learnedHam = row.int("learned_ham"),
+        learnedFeatures = row.int("learned_features"),
+        resetEpoch = row.int("reset_epoch"),
     )
 }
 
@@ -818,6 +947,8 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     val thread = ReadStore<List<EmailSummary>>()
     val settings = ReadStore<EmailSettings>()
     val keyPublication = ReadStore<EmailKeyPublication>()
+    val categoryConfig = ReadStore<EmailCategoryConfig>()
+    val guardConfig = ReadStore<EmailGuardConfig>()
 
     private val countsValue = MutableStateFlow(EmailCounts())
     val counts = countsValue.asStateFlow()
@@ -827,6 +958,8 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     val screenerStatus = screenerValue.asStateFlow()
 
     internal var lastFolder = "inbox"
+        private set
+    internal var lastCategory: String? = null
         private set
     internal var lastQuery = ""
         private set
@@ -842,17 +975,28 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
     /** [requested]: the person asked, so nothing waits for its next automatic time. */
-    fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false, requested: Boolean = false) {
+    fun browse(
+        folder: String = lastFolder,
+        query: String = lastQuery,
+        category: String? = lastCategory,
+        syncRemote: Boolean = false,
+        requested: Boolean = false,
+    ) {
         readPending()
-        val same = folder == lastFolder && query == lastQuery
+        val effectiveCategory = if (folder == "inbox" && query.isBlank()) category else null
+        val same = folder == lastFolder && query == lastQuery && effectiveCategory == lastCategory
         if (!same) pageSize = PAGE
         val limit = pageSize
         val request = emails.begin(keep = same)
         lastFolder = folder
+        if (folder == "inbox" && query.isBlank()) lastCategory = category
         lastQuery = query
         client.perform({ core ->
-            val list = if (query.isBlank()) parseEmailSummaries(core.emailsList(folder, limit + 1u).decode())
-                else parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, limit + 1u).decode())
+            val list = if (query.isBlank()) {
+                parseEmailSummaries(core.emailsListFiltered(folder, effectiveCategory, limit + 1u).decode())
+            } else {
+                parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, limit + 1u).decode())
+            }
             list to parseEmailCounts(core.emailCounts().decode())
         }, key = "email:browse", replace = true, quiet = true, refreshSession = false, onError = { emails.fail(request, it) }) { (list, counts) ->
             if (emails.accept(request, list.take(limit.toInt()))) {
@@ -982,6 +1126,90 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
             detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
                 detail.accept(detail.begin(), current.copy(summary = current.summary.copy(mailGuard = updated)))
             }
+            onDone()
+        }
+    }
+
+    fun setCategory(emailId: String, category: String?, onDone: (EmailSummary) -> Unit = {}) {
+        client.perform({ core ->
+            parseEmailSummary(core.emailCategorySet(emailId, category).decode())
+        }, key = "email:category:$emailId") { updated ->
+            browse(lastFolder, lastQuery, syncRemote = false)
+            detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
+                detail.accept(detail.begin(), current.copy(summary = updated))
+            }
+            onDone(updated)
+        }
+    }
+
+    fun setCategoryBatch(
+        emailIds: List<String>,
+        category: String?,
+        onDone: (EmailBatchReport) -> Unit = {},
+    ) {
+        if (emailIds.isEmpty()) return
+        client.perform({ core ->
+            parseEmailBatchReport(core.emailCategorySetBatch(emailIds, category).decode())
+        }, key = "email:batch") { report ->
+            browse(lastFolder, lastQuery, syncRemote = false)
+            onDone(report)
+        }
+    }
+
+    fun loadCategoryConfig() = client.read(
+        categoryConfig, "email:category-config", keep = categoryConfig.value() != null,
+        work = { core -> parseEmailCategoryConfig(core.emailCategoryConfig().decode()) },
+    )
+
+    fun updateCategoryConfig(
+        enabled: Boolean? = null,
+        enabledCategories: List<String>? = null,
+        onDone: () -> Unit = {},
+    ) {
+        client.perform({ core ->
+            parseEmailCategoryConfig(core.updateEmailCategoryConfig(enabled, enabledCategories).decode())
+        }, key = "email:category-config") { updated ->
+            categoryConfig.accept(categoryConfig.begin(keep = true), updated)
+            browse(lastFolder, lastQuery, syncRemote = false)
+            onDone()
+        }
+    }
+
+    fun setCategoryRule(sender: String, category: String, onDone: () -> Unit = {}) {
+        client.perform({ core ->
+            parseEmailCategoryConfig(core.emailCategoryRuleSet(sender, category).decode())
+        }, key = "email:category-rules") { updated ->
+            categoryConfig.accept(categoryConfig.begin(keep = true), updated)
+            browse(lastFolder, lastQuery, syncRemote = false)
+            onDone()
+        }
+    }
+
+    fun removeCategoryRule(sender: String, onDone: () -> Unit = {}) {
+        client.perform({ core ->
+            parseEmailCategoryConfig(core.emailCategoryRuleRemove(sender).decode())
+        }, key = "email:category-rules") { updated ->
+            categoryConfig.accept(categoryConfig.begin(keep = true), updated)
+            browse(lastFolder, lastQuery, syncRemote = false)
+            onDone()
+        }
+    }
+
+    fun loadGuardConfig() = client.read(
+        guardConfig, "email:guard-config", keep = guardConfig.value() != null,
+        work = { core -> parseEmailGuardConfig(core.emailGuardConfig().decode()) },
+    )
+
+    fun updateGuardConfig(
+        foldSuspectedSpam: Boolean? = null,
+        resetLearned: Boolean = false,
+        onDone: () -> Unit = {},
+    ) {
+        client.perform({ core ->
+            parseEmailGuardConfig(core.updateEmailGuardConfig(foldSuspectedSpam, resetLearned).decode())
+        }, key = "email:guard-config") { updated ->
+            guardConfig.accept(guardConfig.begin(keep = true), updated)
+            browse(lastFolder, lastQuery, syncRemote = false)
             onDone()
         }
     }
@@ -1259,12 +1487,15 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
         pageSize = PAGE
         moreValue.value = false
         lastFolder = "inbox"
+        lastCategory = null
         lastQuery = ""
         pending.value = emptyList()
         emails.reset()
         detail.reset()
         thread.reset()
         settings.reset()
+        categoryConfig.reset()
+        guardConfig.reset()
         pool.reset()
         keyPublication.reset()
         countsValue.value = EmailCounts()

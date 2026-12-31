@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "Ginagamit ng nagpadala ang pangalan ng kakilala mo na sumusulat mula sa %1$s. Kumpirmahin ito sa kanya sa ibang paraan.",
   "email_guard_mail_provider": "Sinasabi ng nagpadala na siya ang namamahala sa iyong mailbox, pero sumusulat siya mula sa %1$s.",
   "email_guard_disguised_word": "Pinalitan ang ilang letra ng mga kahawig nito, gaya ng sa “%1$s”, para makalusot sa mga spam filter.",
-  "email_guard_stored_page": "May link na nagbubukas ng web page na nasa online file storage (%1$s), hindi sa sariling website ng isang kumpanya."
+  "email_guard_stored_page": "May link na nagbubukas ng web page na nasa online file storage (%1$s), hindi sa sariling website ng isang kumpanya.",
+  "email_category_moved": "Inilipat sa %1$s",
+  "email_category_rule_saved": "Pupunta sa %1$s ang mga susunod na email mula sa nagpadalang ito.",
+  "email_guard_learned_stats": "%1$d spam · %2$d lehitimo ang natutunan"
 }

@@ -6,6 +6,7 @@ impl Client {
     /// Oldest first. Only ordinary mail participates; a screener decision or trash move
     /// applies to the selected message independently of any claimed reply headers.
     pub fn email_thread(&self, email_id: &str) -> Result<Vec<EmailMessageSummary>> {
+        let prefs = self.mail_category_prefs_or_default();
         let ordinary =
             |row: &&Header| matches!(row.summary.folder.as_str(), "inbox" | "sent" | "archive");
         self.with_links(|rows| {
@@ -14,7 +15,10 @@ impl Client {
             let mut found = BTreeMap::new();
             while let Some(row) = pending.pop() {
                 let s = &row.summary;
-                if found.insert((s.date_ms, &s.email_id), s).is_none() {
+                if found
+                    .insert((s.date_ms, &s.email_id), (s, row.sender_proven))
+                    .is_none()
+                {
                     for link in &row.links {
                         if followed.insert(link.as_str()) {
                             pending.extend(rows.carrying(link).filter(ordinary));
@@ -22,7 +26,14 @@ impl Client {
                     }
                 }
             }
-            found.into_values().cloned().collect()
+            found
+                .into_values()
+                .map(|(s, proven)| {
+                    let mut out = s.clone();
+                    categories::decorate_summary(&mut out, proven, &prefs);
+                    out
+                })
+                .collect()
         })
     }
 }

@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Nội dung thư đã bị xóa. Kết nối lại để tải xuống."</string>
     <string name="email_body_too_long" formatted="false">"Nội dung quá dài."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Phân loại hộp thư đến"</string>
+    <string name="email_categories_hint" formatted="false">"Phân loại thư hộp thư đến trên thiết bị này bằng mô hình cục bộ. Các danh mục không chọn sẽ ở lại Chính."</string>
+    <string name="email_categories_manage" formatted="false">"Danh mục và quy tắc"</string>
+    <string name="email_categories_title" formatted="false">"Danh mục hộp thư đến"</string>
+    <string name="email_category_all" formatted="false">"Tất cả"</string>
+    <string name="email_category_always_sender" formatted="false">"Luôn áp dụng cho người gửi này"</string>
+    <string name="email_category_change" formatted="false">"Đổi danh mục"</string>
+    <string name="email_category_forums" formatted="false">"Diễn đàn"</string>
+    <string name="email_category_forums_hint" formatted="false">"Danh sách thư, nhóm và chủ đề thảo luận."</string>
+    <string name="email_category_label" formatted="false">"Danh mục"</string>
+    <string name="email_category_moved" formatted="true">"Đã chuyển sang %1$s"</string>
+    <string name="email_category_primary" formatted="false">"Chính"</string>
+    <string name="email_category_primary_hint" formatted="false">"Thư trao đổi trực tiếp cá nhân và công việc."</string>
+    <string name="email_category_promotions" formatted="false">"Quảng cáo"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Ưu đãi, bản tin, mã giảm giá và thông báo sản phẩm."</string>
+    <string name="email_category_purchases" formatted="false">"Mua sắm"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Đơn hàng, theo dõi vận chuyển và biên lai mua hàng."</string>
+    <string name="email_category_reset_auto" formatted="false">"Đặt lại về tự động"</string>
+    <string name="email_category_rule_removed" formatted="false">"Đã xóa quy tắc người gửi"</string>
+    <string name="email_category_rule_saved" formatted="true">"Các email sau từ người gửi này sẽ vào mục %1$s."</string>
+    <string name="email_category_rules_empty" formatted="false">"Chưa có quy tắc người gửi tùy chỉnh nào."</string>
+    <string name="email_category_rules_title" formatted="false">"Quy tắc người gửi"</string>
+    <string name="email_category_social" formatted="false">"Mạng xã hội"</string>
+    <string name="email_category_social_hint" formatted="false">"Mạng xã hội, lượt nhắc và thông báo cộng đồng."</string>
+    <string name="email_category_source_manual" formatted="false">"Thủ công"</string>
+    <string name="email_category_source_model" formatted="false">"Tự động"</string>
+    <string name="email_category_source_rule" formatted="false">"Quy tắc người gửi"</string>
+    <string name="email_category_updates" formatted="false">"Cập nhật"</string>
+    <string name="email_category_updates_hint" formatted="false">"Mã xác minh, cảnh báo bảo mật, hóa đơn và thông báo tự động."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 ngày"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Tên miền lạ %2$s đã gửi thư tới bí danh riêng %1$s của bạn."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Người gửi tự nhận là %1$s từ tên miền không liên quan %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Một số chữ cái được thay bằng ký tự trông giống, như trong “%1$s”, để vượt qua bộ lọc thư rác."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Thu gọn thư rác nghi ngờ"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Nhóm thư rác nghi ngờ ở cuối Hộp thư đến và Bộ lọc."</string>
     <string name="email_guard_known_name" formatted="true">"Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác."</string>
+    <string name="email_guard_learned_stats" formatted="true">"Đã học %1$d thư rác · %2$d hợp lệ"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Liên kết hiển thị %1$s nhưng thực tế dẫn đến %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Tên miền người gửi %1$s rất giống tên miền liên hệ %2$s của bạn (nghi giả mạo)."</string>
     <string name="email_guard_mail_provider" formatted="true">"Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Email này nhúng biểu mẫu thu thập mật khẩu hoặc thông tin đăng nhập."</string>
     <string name="email_guard_payment" formatted="false">"Thư yêu cầu tiền, thẻ quà tặng hoặc thay đổi tài khoản ngân hàng. Hãy xác nhận trực tiếp hoặc qua điện thoại trước khi trả tiền."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Phát hiện liên kết, biểu mẫu hoặc tệp đính kèm đáng ngờ. Không nhập mật khẩu hoặc mở tệp không đáng tin cậy."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Xóa lịch sử phản hồi thư rác cá nhân trên các thiết bị đã đồng bộ. Kiểm tra lừa đảo tích hợp vẫn hoạt động."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"Đặt lại bộ lọc thư rác đã học?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Đã đặt lại bộ lọc thư rác"</string>
+    <string name="email_guard_reset_learned" formatted="false">"Đặt lại bộ lọc đã học"</string>
     <string name="email_guard_risky_attachment" formatted="true">"Phát hiện tệp đính kèm nguy hiểm hoặc ngụy trang: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Lọc thư rác"</string>
     <string name="email_guard_stored_page" formatted="true">"Một liên kết mở trang web nằm trong dịch vụ lưu trữ tệp trực tuyến (%1$s), không phải trang web riêng của công ty."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Nghi là thư rác"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

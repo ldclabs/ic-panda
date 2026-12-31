@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"تم مسح نص الرسالة. اتصل بالإنترنت لتنزيله مجددًا."</string>
     <string name="email_body_too_long" formatted="false">"المحتوى طويل جدًا."</string>
     <string name="email_catch_all" formatted="false">"استلام جميع عناوين النطاق"</string>
+    <string name="email_categories_enable" formatted="false">"تصنيف البريد الوارد"</string>
+    <string name="email_categories_hint" formatted="false">"يفرز البريد الوارد على هذا الجهاز باستخدام النموذج المحلي. تبقى الفئات غير المحددة في الأساسية."</string>
+    <string name="email_categories_manage" formatted="false">"الفئات والقواعد"</string>
+    <string name="email_categories_title" formatted="false">"فئات البريد الوارد"</string>
+    <string name="email_category_all" formatted="false">"الكل"</string>
+    <string name="email_category_always_sender" formatted="false">"دائما لهذا المرسل"</string>
+    <string name="email_category_change" formatted="false">"تغيير الفئة"</string>
+    <string name="email_category_forums" formatted="false">"المنتديات"</string>
+    <string name="email_category_forums_hint" formatted="false">"القوائم البريدية والمجموعات وسلاسل النقاش."</string>
+    <string name="email_category_label" formatted="false">"الفئة"</string>
+    <string name="email_category_moved" formatted="true">"تم النقل إلى %1$s"</string>
+    <string name="email_category_primary" formatted="false">"الأساسية"</string>
+    <string name="email_category_primary_hint" formatted="false">"المراسلات الشخصية والعملية المباشرة."</string>
+    <string name="email_category_promotions" formatted="false">"العروض"</string>
+    <string name="email_category_promotions_hint" formatted="false">"العروض والنشرات البريدية والقسائم وإعلانات المنتجات."</string>
+    <string name="email_category_purchases" formatted="false">"المشتريات"</string>
+    <string name="email_category_purchases_hint" formatted="false">"الطلبات وتتبع الشحن وإيصالات الشراء."</string>
+    <string name="email_category_reset_auto" formatted="false">"إعادة للتصنيف التلقائي"</string>
+    <string name="email_category_rule_removed" formatted="false">"تمت إزالة قاعدة المرسل"</string>
+    <string name="email_category_rule_saved" formatted="true">"ستذهب الرسائل المستقبلية من هذا المرسل إلى %1$s."</string>
+    <string name="email_category_rules_empty" formatted="false">"لا توجد قواعد مخصصة للمرسلين بعد."</string>
+    <string name="email_category_rules_title" formatted="false">"قواعد المرسلين"</string>
+    <string name="email_category_social" formatted="false">"اجتماعي"</string>
+    <string name="email_category_social_hint" formatted="false">"الشبكات الاجتماعية والإشارات وإشعارات المجتمع."</string>
+    <string name="email_category_source_manual" formatted="false">"يدوي"</string>
+    <string name="email_category_source_model" formatted="false">"تلقائي"</string>
+    <string name="email_category_source_rule" formatted="false">"قاعدة المرسل"</string>
+    <string name="email_category_updates" formatted="false">"التحديثات"</string>
+    <string name="email_category_updates_hint" formatted="false">"رموز التحقق وتنبيهات الأمان والفواتير والإشعارات التلقائية."</string>
     <string name="email_cc" formatted="false">"نسخة"</string>
     <string name="email_choose_outbound" formatted="false">"اختيار عناوين الإرسال"</string>
     <string name="email_cloud_30_days" formatted="false">"30 يومًا"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"أرسل النطاق غير المتوقع %2$s بريدًا إلى عنوانك المستعار المخصص %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"يدّعي المرسل أنه %1$s من نطاق غير مرتبط %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"استُبدلت أحرف بأخرى تشبهها، كما في «%1$s»، لتجاوز مرشّحات البريد المزعج."</string>
+    <string name="email_guard_fold_spam" formatted="false">"طي البريد المزعج المشتبه به"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"يجمع البريد المزعج المشتبه به أسفل البريد الوارد والفرز."</string>
     <string name="email_guard_known_name" formatted="true">"يستخدم هذا المرسل اسم شخص تعرفه، لكن ذلك الشخص يراسلك من %1$s. تحقق منه بطريقة أخرى."</string>
+    <string name="email_guard_learned_stats" formatted="true">"تم تعلم %1$d مزعج · %2$d سليم"</string>
     <string name="email_guard_link_mismatch" formatted="true">"يعرض الرابط %1$s لكنه يؤدي فعليًا إلى %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"يشبه نطاق المرسل %1$s إلى حد كبير نطاق جهة الاتصال %2$s (انتحال محتمل)."</string>
     <string name="email_guard_mail_provider" formatted="true">"يدّعي المرسل أنه يدير صندوق بريدك، لكنه يراسلك من %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"تتضمن هذه الرسالة نموذجًا لطلب كلمة مرور أو بيانات اعتماد."</string>
     <string name="email_guard_payment" formatted="false">"تطلب الرسالة مالاً أو بطاقات هدايا أو تغيير بيانات الحساب المصرفي. تأكد شخصيًا أو عبر الهاتف قبل الدفع."</string>
     <string name="email_guard_phishing_banner" formatted="false">"تم اكتشاف روابط أو نماذج أو مرفقات مشبوهة. لا تُدخل كلمات مرور ولا تفتح ملفات غير موثوقة."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"يمسح سجل ملاحظاتك الشخصية حول البريد المزعج عبر الأجهزة المتزامنة. تبقى فحوصات التصيد المدمجة نشطة."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"إعادة تعيين فلتر البريد المزعج المتعلم؟"</string>
+    <string name="email_guard_reset_done" formatted="false">"تمت إعادة تعيين فلتر البريد المزعج"</string>
+    <string name="email_guard_reset_learned" formatted="false">"إعادة تعيين الفلتر المتعلم"</string>
     <string name="email_guard_risky_attachment" formatted="true">"تم اكتشاف مرفق خطير أو مموّه: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"تصفية البريد المزعج"</string>
     <string name="email_guard_stored_page" formatted="true">"يفتح أحد الروابط صفحة ويب في خدمة تخزين ملفات عبر الإنترنت (%1$s)، وليس على موقع شركة خاص بها."</string>
     <string name="email_guard_suspected_spam" formatted="false">"بريد مزعج مشتبه به"</string>
     <string name="email_inbound_only" formatted="false">"للاستلام فقط"</string>

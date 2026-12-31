@@ -22,6 +22,8 @@
 	<string>%lld من %lld أجهزة نشطة</string>
 	<key>%lld selected</key>
 	<string>تم تحديد %lld</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>تم تعلم %lld مزعج · %lld سليم</string>
 	<key>%lld updated</key>
 	<string>تم تحديث %lld</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>مستورد بالفعل</string>
 	<key>Already present</key>
 	<string>موجود بالفعل</string>
+	<key>Always for this sender</key>
+	<string>دائما لهذا المرسل</string>
 	<key>Amount</key>
 	<string>المبلغ</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>تم تحديث لقطة الملء التلقائي</string>
 	<key>Automated sender</key>
 	<string>مرسل آلي</string>
+	<key>Automatic</key>
+	<string>تلقائي</string>
 	<key>Automatic foreground sync</key>
 	<string>مزامنة تلقائية في الواجهة</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>حامل البطاقة</string>
 	<key>Catch-all (*@domain)</key>
 	<string>استلام جميع عناوين النطاق</string>
+	<key>Categories and rules</key>
+	<string>الفئات والقواعد</string>
+	<key>Categorize Inbox</key>
+	<string>تصنيف البريد الوارد</string>
+	<key>Category</key>
+	<string>الفئة</string>
 	<key>Cc</key>
 	<string>نسخة</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>تغيير سياسة أسرار الجهاز</string>
 	<key>Change account security</key>
 	<string>تغيير أمان الحساب</string>
+	<key>Change category</key>
+	<string>تغيير الفئة</string>
 	<key>Change device permissions</key>
 	<string>تغيير أذونات الجهاز</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>يمكن مسحه</string>
 	<key>Cleared</key>
 	<string>تم مسحه</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>يمسح سجل ملاحظاتك الشخصية حول البريد المزعج عبر الأجهزة المتزامنة. تبقى فحوصات التصيد المدمجة نشطة.</string>
 	<key>Close</key>
 	<string>إغلاق</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>تاريخ</string>
 	<key>Days before removal</key>
 	<string>أيام الاحتفاظ</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>العروض والنشرات البريدية والقسائم وإعلانات المنتجات.</string>
 	<key>Decline</key>
 	<string>رفض</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>الأجهزة</string>
 	<key>Different content · save a copy</key>
 	<string>محتوى مختلف · حفظ نسخة</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>المراسلات الشخصية والعملية المباشرة.</string>
 	<key>Disabled</key>
 	<string>معطّل</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>المزامنة الأولى</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>طي البريد المزعج المشتبه به</string>
 	<key>Folder</key>
 	<string>المجلدات</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>نسيان المفتاح والإرسال كبريد عادي</string>
 	<key>Format</key>
 	<string>التنسيق</string>
+	<key>Forums</key>
+	<string>المنتديات</string>
 	<key>Freeze this wallet?</key>
 	<string>هل تريد تجميد هذه المحفظة؟</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>من الكتلة %llu</string>
 	<key>Full</key>
 	<string>ممتلئ</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>ستذهب الرسائل المستقبلية من هذا المرسل إلى %@.</string>
 	<key>Generate paper card</key>
 	<string>إنشاء البطاقة الورقية</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>ابدأ الآن</string>
 	<key>Grant delegation</key>
 	<string>منح تفويض</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>يجمع البريد المزعج المشتبه به أسفل البريد الوارد والفرز.</string>
 	<key>Groups</key>
 	<string>المجموعات</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>للاستلام فقط</string>
 	<key>Inbox</key>
 	<string>صندوق الوارد</string>
+	<key>Inbox categories</key>
+	<string>فئات البريد الوارد</string>
 	<key>Inbox policy</key>
 	<string>سياسة البريد</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>القوائم البريدية والمجموعات وسلاسل النقاش.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>إدارة اشتراكات Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>إدارة الاشتراكات</string>
 	<key>Managed by dMsg</key>
 	<string>عناصر بإدارة dMsg</string>
+	<key>Manual</key>
+	<string>يدوي</string>
 	<key>Mark as read</key>
 	<string>وضع علامة كمقروءة</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>النقل إلى هذا الجهاز</string>
 	<key>Moved</key>
 	<string>نُقل</string>
+	<key>Moved to %@</key>
+	<string>تم النقل إلى %@</string>
 	<key>Moved to Trash</key>
 	<string>تم النقل إلى سلة المهملات</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>لا توجد جهات اتصال</string>
 	<key>No credentials</key>
 	<string>لا توجد بيانات اعتماد</string>
+	<key>No custom sender rules yet.</key>
+	<string>لا توجد قواعد مخصصة للمرسلين بعد.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>لا توجد اعتماديات مسجلة على هذا الجهاز.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>كلمة مرور اختيارية</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>اختياري. فقط إذا لم يُعثر على الجهاز الآخر تلقائيًا، مثل 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>الطلبات وتتبع الشحن وإيصالات الشراء.</string>
 	<key>Original folder</key>
 	<string>المجلد الأصلي</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>حسابات استُخدمت سابقًا</string>
 	<key>Price unavailable</key>
 	<string>السعر غير متاح</string>
+	<key>Primary</key>
+	<string>الأساسية</string>
 	<key>Principal</key>
 	<string>الجهة الأساسية</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>مساحة العمل الخاصة مخفية</string>
 	<key>Promotional membership</key>
 	<string>عضوية ترويجية</string>
+	<key>Promotions</key>
+	<string>العروض</string>
 	<key>Proposal</key>
 	<string>مقترح</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>توقف النشر مؤقتًا أثناء تحديث مفاتيح القناة.</string>
 	<key>Purchased</key>
 	<string>تاريخ الشراء</string>
+	<key>Purchases</key>
+	<string>المشتريات</string>
 	<key>Purchases are not currently available.</key>
 	<string>المشتريات غير متاحة حاليًا.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>محجوز للرفع</string>
 	<key>Reset content root</key>
 	<string>إعادة تعيين جذر المحتوى</string>
+	<key>Reset learned filter</key>
+	<string>إعادة تعيين الفلتر المتعلم</string>
+	<key>Reset learned spam filter?</key>
+	<string>إعادة تعيين فلتر البريد المزعج المتعلم؟</string>
+	<key>Reset to automatic</key>
+	<string>إعادة للتصنيف التلقائي</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>عالج عملية الحساب المعلّقة قبل حذفه.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>يدّعي المرسل أنه %1$@ من نطاق غير مرتبط %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>يشبه نطاق المرسل %1$@ إلى حد كبير نطاق جهة الاتصال %2$@ (انتحال محتمل).</string>
+	<key>Sender rule</key>
+	<string>قاعدة المرسل</string>
+	<key>Sender rule removed</key>
+	<string>تمت إزالة قاعدة المرسل</string>
+	<key>Sender rules</key>
+	<string>قواعد المرسلين</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>لقطة</string>
 	<key>Snapshot link</key>
 	<string>رابط اللقطة</string>
+	<key>Social</key>
+	<string>اجتماعي</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>الشبكات الاجتماعية والإشارات وإشعارات المجتمع.</string>
 	<key>Software</key>
 	<string>برمجي</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>بعض المحافظ لم تكتمل بعد. نفّذ الخطوة مرة أخرى لإنهائها.</string>
 	<key>Sort</key>
 	<string>ترتيب</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>يفرز البريد الوارد على هذا الجهاز باستخدام النموذج المحلي. تبقى الفئات غير المحددة في الأساسية.</string>
 	<key>Sort by</key>
 	<string>ترتيب حسب</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>الجهاز المصدر</string>
 	<key>Spam</key>
 	<string>رسائل مزعجة</string>
+	<key>Spam filter reset</key>
+	<string>تمت إعادة تعيين فلتر البريد المزعج</string>
+	<key>Spam filtering</key>
+	<string>تصفية البريد المزعج</string>
 	<key>Spendable now</key>
 	<string>قابل للإنفاق الآن</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>التحديث إلى %@</string>
 	<key>Updated</key>
 	<string>آخر تحديث</string>
+	<key>Updates</key>
+	<string>التحديثات</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>ترقية جذر المحتوى إلى ما بعد الكمّي</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>أدوات الخزنة</string>
 	<key>Verification code</key>
 	<string>رمز التحقق</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>رموز التحقق وتنبيهات الأمان والفواتير والإشعارات التلقائية.</string>
 	<key>Verified</key>
 	<string>تم التحقق</string>
 	<key>Verified attachment saved to Files.</key>

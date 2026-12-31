@@ -22,6 +22,8 @@
 	<string>%lld daripada %lld peranti aktif</string>
 	<key>%lld selected</key>
 	<string>%lld dipilih</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld spam · %lld sah dipelajari</string>
 	<key>%lld updated</key>
 	<string>%lld dikemas kini</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>Sudah diimport</string>
 	<key>Already present</key>
 	<string>Sudah hadir</string>
+	<key>Always for this sender</key>
+	<string>Sentiasa untuk penghantar ini</string>
 	<key>Amount</key>
 	<string>Jumlah</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>Petikan AutoIsi dikemas kini</string>
 	<key>Automated sender</key>
 	<string>Pengirim automatik</string>
+	<key>Automatic</key>
+	<string>Automatik</string>
 	<key>Automatic foreground sync</key>
 	<string>Penyegerakan latar depan automatik</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>Pemegang kad</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>Kategori dan peraturan</string>
+	<key>Categorize Inbox</key>
+	<string>Kategorikan peti masuk</string>
+	<key>Category</key>
+	<string>Kategori</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>Tukar dasar rahsia peranti</string>
 	<key>Change account security</key>
 	<string>Tukar keselamatan akaun</string>
+	<key>Change category</key>
+	<string>Tukar kategori</string>
 	<key>Change device permissions</key>
 	<string>Tukar kebenaran peranti</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>Boleh dikosongkan</string>
 	<key>Cleared</key>
 	<string>Dikosongkan</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>Memadam sejarah maklum balas spam peribadi anda merentas peranti disegerakkan. Semakan pancingan data terbina kekal aktif.</string>
 	<key>Close</key>
 	<string>Tutup</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>Tarikh</string>
 	<key>Days before removal</key>
 	<string>Tempoh simpanan (hari)</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>Tawaran, surat berita, kupon dan pengumuman produk.</string>
 	<key>Decline</key>
 	<string>Tolak</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>Peranti</string>
 	<key>Different content · save a copy</key>
 	<string>Kandungan berlainan · simpan salinan</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>Surat-menyurat peribadi dan kerja secara langsung.</string>
 	<key>Disabled</key>
 	<string>Dinyahaktifkan</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>Penyegerakan pertama</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>Lipat spam disyaki</string>
 	<key>Folder</key>
 	<string>Folder</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>Lupakan kunci &amp; hantar e-mel biasa</string>
 	<key>Format</key>
 	<string>Format</string>
+	<key>Forums</key>
+	<string>Forum</string>
 	<key>Freeze this wallet?</key>
 	<string>Bekukan dompet ini?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>Mulai blok %llu</string>
 	<key>Full</key>
 	<string>Penuh</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>E-mel akan datang daripada penghantar ini akan masuk ke %@.</string>
 	<key>Generate paper card</key>
 	<string>Jana kad kertas</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>Mula</string>
 	<key>Grant delegation</key>
 	<string>Memberi kuasa kepada perwakilan</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>Mengumpulkan spam disyaki di bahagian bawah Peti Masuk dan Penyaring.</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Peti masuk</string>
+	<key>Inbox categories</key>
+	<string>Kategori peti masuk</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>Senarai mel, kumpulan dan utas perbincangan.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Urus langganan Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>Urus langganan</string>
 	<key>Managed by dMsg</key>
 	<string>Diurus oleh dMsg</string>
+	<key>Manual</key>
+	<string>Manual</string>
 	<key>Mark as read</key>
 	<string>Tandakan sebagai dibaca</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>Pindahkan ke peranti ini</string>
 	<key>Moved</key>
 	<string>Dipindahkan</string>
+	<key>Moved to %@</key>
+	<string>Dialihkan ke %@</string>
 	<key>Moved to Trash</key>
 	<string>Dialihkan ke Sampah</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>Tiada bukti kelayakan</string>
+	<key>No custom sender rules yet.</key>
+	<string>Belum ada peraturan penghantar tersuai.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>Tiada kebergantungan direkodkan pada peranti ini.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>Kata laluan pilihan</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>Pilihan. Hanya jika peranti lain tidak ditemui secara automatik, contohnya 192.168.1.20:52000.</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>Pesanan, penjejakan penghantaran dan resit pembelian.</string>
 	<key>Original folder</key>
 	<string>Folder asal</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>Pernah digunakan</string>
 	<key>Price unavailable</key>
 	<string>Harga tidak tersedia</string>
+	<key>Primary</key>
+	<string>Utama</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>Ruang kerja peribadi disembunyikan</string>
 	<key>Promotional membership</key>
 	<string>Keahlian promosi</string>
+	<key>Promotions</key>
+	<string>Promosi</string>
 	<key>Proposal</key>
 	<string>Cadangan</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>Penerbitan dijeda semasa kunci saluran dikemas kini.</string>
 	<key>Purchased</key>
 	<string>Dibeli</string>
+	<key>Purchases</key>
+	<string>Pembelian</string>
 	<key>Purchases are not currently available.</key>
 	<string>Pembelian tidak tersedia pada masa ini.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>Dikhaskan untuk muat naik</string>
 	<key>Reset content root</key>
 	<string>Tetapkan semula akar kandungan</string>
+	<key>Reset learned filter</key>
+	<string>Tetapkan semula penapis dipelajari</string>
+	<key>Reset learned spam filter?</key>
+	<string>Tetapkan semula penapis spam yang dipelajari?</string>
+	<key>Reset to automatic</key>
+	<string>Tetapkan semula ke automatik</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Selesaikan operasi akaun yang belum selesai sebelum memadamkan akaun ini.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>Penghantar mendakwa sebagai %1$@ daripada domain tidak berkaitan %2$@.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>Domain penghantar %1$@ sangat menyerupai domain kenalan anda %2$@ (kemungkinan penyamaran).</string>
+	<key>Sender rule</key>
+	<string>Peraturan penghantar</string>
+	<key>Sender rule removed</key>
+	<string>Peraturan penghantar dibuang</string>
+	<key>Sender rules</key>
+	<string>Peraturan penghantar</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>Syot kilat</string>
 	<key>Snapshot link</key>
 	<string>Pautan syot kilat</string>
+	<key>Social</key>
+	<string>Sosial</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>Rangkaian sosial, sebutan dan pemberitahuan komuniti.</string>
 	<key>Software</key>
 	<string>Perisian</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>Sesetengah dompet belum selesai. Jalankan langkah ini sekali lagi untuk menyelesaikannya.</string>
 	<key>Sort</key>
 	<string>Isih</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>Mengisih mel peti masuk pada peranti ini menggunakan model setempat. Kategori tidak dipilih kekal dalam Utama.</string>
 	<key>Sort by</key>
 	<string>Isih mengikut</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>Peranti sumber</string>
 	<key>Spam</key>
 	<string>Spam</string>
+	<key>Spam filter reset</key>
+	<string>Penapis spam ditetapkan semula</string>
+	<key>Spam filtering</key>
+	<string>Penapisan spam</string>
 	<key>Spendable now</key>
 	<string>Boleh dibelanjakan sekarang</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>Kemas kini ke %@</string>
 	<key>Updated</key>
 	<string>Dikemas kini</string>
+	<key>Updates</key>
+	<string>Kemas kini</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>Naik taraf akar kandungan kepada pascakuantum</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Alat peti besi</string>
 	<key>Verification code</key>
 	<string>Kod pengesahan</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>Kod pengesahan, amaran keselamatan, bil dan notis automatik.</string>
 	<key>Verified</key>
 	<string>disahkan</string>
 	<key>Verified attachment saved to Files.</key>

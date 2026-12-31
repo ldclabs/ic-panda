@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"संदेश का मुख्य भाग हटा दिया गया है। दोबारा डाउनलोड करने के लिए कनेक्ट करें।"</string>
     <string name="email_body_too_long" formatted="false">"सामग्री बहुत लंबी है।"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"इनबॉक्स को श्रेणीबद्ध करें"</string>
+    <string name="email_categories_hint" formatted="false">"स्थानीय मॉडल से इस डिवाइस पर इनबॉक्स मेल छांटता है। अचयनित श्रेणियां मुख्य में रहती हैं।"</string>
+    <string name="email_categories_manage" formatted="false">"श्रेणियां और नियम"</string>
+    <string name="email_categories_title" formatted="false">"इनबॉक्स श्रेणियां"</string>
+    <string name="email_category_all" formatted="false">"सब"</string>
+    <string name="email_category_always_sender" formatted="false">"इस प्रेषक के लिए हमेशा"</string>
+    <string name="email_category_change" formatted="false">"श्रेणी बदलें"</string>
+    <string name="email_category_forums" formatted="false">"फ़ोरम"</string>
+    <string name="email_category_forums_hint" formatted="false">"मेलिंग सूचियां, समूह और चर्चा थ्रेड।"</string>
+    <string name="email_category_label" formatted="false">"श्रेणी"</string>
+    <string name="email_category_moved" formatted="true">"%1$s में ले जाया गया"</string>
+    <string name="email_category_primary" formatted="false">"मुख्य"</string>
+    <string name="email_category_primary_hint" formatted="false">"सीधे व्यक्तिगत और कार्य संबंधी ईमेल।"</string>
+    <string name="email_category_promotions" formatted="false">"प्रमोशन"</string>
+    <string name="email_category_promotions_hint" formatted="false">"ऑफ़र, न्यूज़लेटर, कूपन और उत्पाद घोषणाएं।"</string>
+    <string name="email_category_purchases" formatted="false">"खरीदारी"</string>
+    <string name="email_category_purchases_hint" formatted="false">"ऑर्डर, शिपिंग ट्रैकिंग और खरीदारी की रसीदें।"</string>
+    <string name="email_category_reset_auto" formatted="false">"स्वचालित पर रीसेट करें"</string>
+    <string name="email_category_rule_removed" formatted="false">"प्रेषक नियम हटाया गया"</string>
+    <string name="email_category_rule_saved" formatted="true">"इस प्रेषक के भविष्य के ईमेल %1$s में जाएंगे।"</string>
+    <string name="email_category_rules_empty" formatted="false">"अभी कोई कस्टम प्रेषक नियम नहीं है।"</string>
+    <string name="email_category_rules_title" formatted="false">"प्रेषक नियम"</string>
+    <string name="email_category_social" formatted="false">"सोशल"</string>
+    <string name="email_category_social_hint" formatted="false">"सोशल नेटवर्क, मेंशन और समुदाय सूचनाएं।"</string>
+    <string name="email_category_source_manual" formatted="false">"मैनुअल"</string>
+    <string name="email_category_source_model" formatted="false">"स्वचालित"</string>
+    <string name="email_category_source_rule" formatted="false">"प्रेषक नियम"</string>
+    <string name="email_category_updates" formatted="false">"अपडेट"</string>
+    <string name="email_category_updates_hint" formatted="false">"सत्यापन कोड, सुरक्षा अलर्ट, बिल और स्वचालित सूचनाएं।"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 दिन"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"अनपेक्षित डोमेन %2$s ने आपके समर्पित उपनाम %1$s पर मेल भेजा है।"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"प्रेषक असंबंधित डोमेन %2$s से %1$s होने का दावा करता है।"</string>
     <string name="email_guard_disguised_word" formatted="true">"स्पैम फ़िल्टर से बचने के लिए कुछ अक्षरों को मिलते-जुलते अक्षरों से बदला गया है, जैसे “%1$s” में।"</string>
+    <string name="email_guard_fold_spam" formatted="false">"संदिग्ध स्पैम को समेटें"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"संदिग्ध स्पैम को इनबॉक्स और स्क्रीनर के नीचे समूहित करता है।"</string>
     <string name="email_guard_known_name" formatted="true">"यह प्रेषक आपके किसी परिचित का नाम इस्तेमाल कर रहा है, जो %1$s से लिखते हैं। किसी और तरीके से उनसे पुष्टि करें।"</string>
+    <string name="email_guard_learned_stats" formatted="true">"%1$d स्पैम · %2$d वैध सीखे गए"</string>
     <string name="email_guard_link_mismatch" formatted="true">"एक लिंक %1$s दिखाता है लेकिन वास्तव में %2$s पर ले जाता है।"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"प्रेषक डोमेन %1$s आपके संपर्क डोमेन %2$s से बहुत मिलता-जुलता है (संभावित प्रतिरूपण)।"</string>
     <string name="email_guard_mail_provider" formatted="true">"प्रेषक आपके मेलबॉक्स का प्रबंधक होने का दावा करता है, लेकिन %1$s से लिख रहा है।"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"इस संदेश में पासवर्ड या क्रेडेंशियल फ़ॉर्म एम्बेड किया गया है।"</string>
     <string name="email_guard_payment" formatted="false">"संदेश में पैसे, गिफ़्ट कार्ड या नए बैंक विवरण मांगे गए हैं। भुगतान से पहले मिलकर या फ़ोन पर पुष्टि करें।"</string>
     <string name="email_guard_phishing_banner" formatted="false">"संदिग्ध लिंक, फ़ॉर्म या अटैचमेंट मिले हैं। पासवर्ड दर्ज न करें और अविश्वसनीय फ़ाइलें न खोलें।"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"सिंक किए गए डिवाइसों पर आपका व्यक्तिगत स्पैम फ़ीडबैक इतिहास साफ़ करता है। अंतर्निहित फ़िशिंग जांच सक्रिय रहती है।"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"सीखा हुआ स्पैम फ़िल्टर रीसेट करें?"</string>
+    <string name="email_guard_reset_done" formatted="false">"स्पैम फ़िल्टर रीसेट किया गया"</string>
+    <string name="email_guard_reset_learned" formatted="false">"सीखा हुआ फ़िल्टर रीसेट करें"</string>
     <string name="email_guard_risky_attachment" formatted="true">"जोखिम भरा या छद्म अटैचमेंट मिला: %1$s।"</string>
+    <string name="email_guard_section_title" formatted="false">"स्पैम फ़िल्टरिंग"</string>
     <string name="email_guard_stored_page" formatted="true">"एक लिंक किसी कंपनी की अपनी वेबसाइट के बजाय ऑनलाइन फ़ाइल स्टोरेज (%1$s) में रखा वेब पेज खोलता है।"</string>
     <string name="email_guard_suspected_spam" formatted="false">"संदिग्ध स्पैम"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

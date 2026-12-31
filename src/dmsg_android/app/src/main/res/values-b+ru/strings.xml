@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Текст письма удалён. Подключитесь к сети, чтобы скачать его снова."</string>
     <string name="email_body_too_long" formatted="false">"Слишком длинный текст."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Разделять входящие по категориям"</string>
+    <string name="email_categories_hint" formatted="false">"Сортирует входящие на этом устройстве с помощью локальной модели. Отключённые категории остаются в «Основных»."</string>
+    <string name="email_categories_manage" formatted="false">"Категории и правила"</string>
+    <string name="email_categories_title" formatted="false">"Категории входящих"</string>
+    <string name="email_category_all" formatted="false">"Все"</string>
+    <string name="email_category_always_sender" formatted="false">"Всегда для этого отправителя"</string>
+    <string name="email_category_change" formatted="false">"Изменить категорию"</string>
+    <string name="email_category_forums" formatted="false">"Форумы"</string>
+    <string name="email_category_forums_hint" formatted="false">"Почтовые рассылки, группы и ветки обсуждений."</string>
+    <string name="email_category_label" formatted="false">"Категория"</string>
+    <string name="email_category_moved" formatted="true">"Перемещено в «%1$s»"</string>
+    <string name="email_category_primary" formatted="false">"Основные"</string>
+    <string name="email_category_primary_hint" formatted="false">"Личная и рабочая переписка напрямую."</string>
+    <string name="email_category_promotions" formatted="false">"Промоакции"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Скидки, рассылки, купоны и анонсы продуктов."</string>
+    <string name="email_category_purchases" formatted="false">"Покупки"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Заказы, отслеживание доставки и чеки о покупках."</string>
+    <string name="email_category_reset_auto" formatted="false">"Вернуть автоопределение"</string>
+    <string name="email_category_rule_removed" formatted="false">"Правило отправителя удалено"</string>
+    <string name="email_category_rule_saved" formatted="true">"Новые письма от этого отправителя будут попадать в «%1$s»."</string>
+    <string name="email_category_rules_empty" formatted="false">"Пользовательских правил отправителей пока нет."</string>
+    <string name="email_category_rules_title" formatted="false">"Правила отправителей"</string>
+    <string name="email_category_social" formatted="false">"Соцсети"</string>
+    <string name="email_category_social_hint" formatted="false">"Соцсети, упоминания и уведомления сообществ."</string>
+    <string name="email_category_source_manual" formatted="false">"Вручную"</string>
+    <string name="email_category_source_model" formatted="false">"Автоматически"</string>
+    <string name="email_category_source_rule" formatted="false">"Правило отправителя"</string>
+    <string name="email_category_updates" formatted="false">"Оповещения"</string>
+    <string name="email_category_updates_hint" formatted="false">"Коды подтверждения, предупреждения безопасности, счета и автоуведомления."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 дней"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Неожиданный домен %2$s отправил письмо на ваш выделенный псевдоним %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Отправитель выдает себя за %1$s с постороннего домена %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Буквы заменены похожими символами, как в «%1$s», чтобы обойти спам-фильтры."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Сворачивать вероятный спам"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Группирует вероятный спам внизу «Входящих» и «Отбора»."</string>
     <string name="email_guard_known_name" formatted="true">"Отправитель использует имя вашего знакомого, который пишет с адреса %1$s. Уточните у него другим способом."</string>
+    <string name="email_guard_learned_stats" formatted="true">"Обучено: %1$d спам · %2$d обычных"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Ссылка отображает %1$s, но фактически ведет на %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Домен отправителя %1$s очень похож на домен вашего контакта %2$s (возможна подмена)."</string>
     <string name="email_guard_mail_provider" formatted="true">"Отправитель утверждает, что управляет вашим почтовым ящиком, но пишет с домена %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Это письмо содержит встроенную форму ввода пароля или учетных данных."</string>
     <string name="email_guard_payment" formatted="false">"В письме просят деньги, подарочные карты или сообщают новые банковские реквизиты. Перед оплатой уточните лично или по телефону."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Обнаружены подозрительные ссылки, формы или вложения. Не вводите пароли и не открывайте ненадежные файлы."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Очищает личную историю оценок спама на синхронизированных устройствах. Встроенная защита от фишинга останется включённой."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"Сбросить обучение спам-фильтра?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Спам-фильтр сброшен"</string>
+    <string name="email_guard_reset_learned" formatted="false">"Сбросить обучение фильтра"</string>
     <string name="email_guard_risky_attachment" formatted="true">"Обнаружено опасное или замаскированное вложение: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Защита от спама"</string>
     <string name="email_guard_stored_page" formatted="true">"Одна из ссылок открывает страницу в онлайн-хранилище файлов (%1$s), а не на сайте компании."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Подозрение на спам"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

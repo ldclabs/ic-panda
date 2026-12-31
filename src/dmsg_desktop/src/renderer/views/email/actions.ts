@@ -1,4 +1,41 @@
 export type EmailFolder = 'inbox' | 'screener' | 'sent' | 'archive' | 'trash'
+export type EmailCategory = 'primary' | 'updates' | 'purchases' | 'promotions' | 'social' | 'forums'
+export type EmailCategoryFilter = 'all' | EmailCategory
+export type EmailCategorySource = 'model' | 'sender_rule' | 'manual'
+
+export const EMAIL_CATEGORY_ORDER: readonly EmailCategory[] = [
+  'primary',
+  'updates',
+  'purchases',
+  'promotions',
+  'social',
+  'forums'
+]
+
+export const OPTIONAL_EMAIL_CATEGORIES: readonly EmailCategory[] = [
+  'updates',
+  'purchases',
+  'promotions',
+  'social',
+  'forums'
+]
+
+export interface EmailCategoryCount {
+  total: number
+  unread: number
+}
+
+export interface EmailCategoryRule {
+  sender: string
+  category: EmailCategory
+  updated_at: number
+}
+
+export interface EmailCategoryConfig {
+  enabled: boolean
+  enabled_categories: EmailCategory[]
+  rules: EmailCategoryRule[]
+}
 
 export interface MailGuardReason {
   code: string
@@ -21,6 +58,10 @@ export interface MailGuardVerdict {
     protected_known_or_transactional?: boolean
     reasons?: MailGuardReason[]
   }
+  category?: {
+    category?: EmailCategory
+    confidence_bps?: number
+  }
   user_verdict?: 'spam' | 'not_spam' | null
 }
 
@@ -28,10 +69,16 @@ export interface EmailRowLike {
   email_id: string
   folder: string
   source?: string
+  from?: string
+  mail_from?: string | null
+  sender_account?: string | null
   read: boolean
   starred: boolean
   spoof_warnings?: unknown[]
   mail_guard?: MailGuardVerdict | null
+  effective_category?: EmailCategory
+  raw_category?: EmailCategory
+  category_source?: EmailCategorySource
 }
 
 export interface EmailBatchSkip {
@@ -102,6 +149,47 @@ export const isSuspectedSpam = (item: Pick<EmailRowLike, 'mail_guard'> | null | 
 export const canGuardFeedback = (item: Pick<EmailRowLike, 'email_id' | 'folder' | 'source'>): boolean =>
   !isOutgoing(item) && !isLegacyAny(item)
 
+export const canCategorize = (item: Pick<EmailRowLike, 'email_id' | 'folder' | 'source'>): boolean =>
+  !isOutgoing(item) && !isLegacyAny(item) && !isScreener(item)
+
+export const effectiveCategoryOf = (
+  item: Pick<EmailRowLike, 'effective_category' | 'mail_guard'> | null | undefined
+): EmailCategory => item?.effective_category ?? item?.mail_guard?.category?.category ?? 'primary'
+
+export const rawCategoryOf = (
+  item: Pick<EmailRowLike, 'raw_category' | 'effective_category' | 'mail_guard'> | null | undefined
+): EmailCategory => item?.raw_category ?? item?.effective_category ?? item?.mail_guard?.category?.category ?? 'primary'
+
+export function categorySenderKey(
+  item: Pick<EmailRowLike, 'source' | 'sender_account' | 'from' | 'mail_from'> | null | undefined
+): string | null {
+  if (!item) return null
+  if (item.source === 'dmsg_internal') {
+    const acct = (item.sender_account ?? '').trim()
+    return acct ? `account:${acct}` : null
+  }
+  for (const raw of [item.from, item.mail_from]) {
+    const trimmed = (raw ?? '').trim()
+    if (!trimmed) continue
+    const bracket = trimmed.match(/<([^<>\s]+@[^<>\s]+)>/)
+    if (bracket?.[1]) return bracket[1].trim().toLowerCase()
+    if (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(trimmed)) return trimmed.toLowerCase()
+  }
+  return null
+}
+
+export function shouldShowCategoryBar(counts: {
+  categories_enabled?: boolean
+  category_rules_count?: number
+  inbox_categories?: Record<string, EmailCategoryCount>
+}): boolean {
+  if (counts.categories_enabled === false) return false
+  if ((counts.category_rules_count ?? 0) > 0) return true
+  const buckets = counts.inbox_categories
+  if (!buckets) return false
+  return OPTIONAL_EMAIL_CATEGORIES.some((cat) => (buckets[cat]?.total ?? 0) > 0)
+}
+
 /**
  * Rows in the order shown: ordinary mail first, then suspected spam in a group of its own. While that
  * group is collapsed, its selected and chosen rows stay in view among the others. Once it is open every
@@ -149,6 +237,7 @@ export interface SelectionSummary<T extends EmailRowLike = EmailRowLike> {
   canTrash: boolean
   canStar: boolean
   preferStar: boolean
+  canCategorize: boolean
   canScreenerAllow: boolean
   canScreenerDelete: boolean
 }
@@ -177,6 +266,7 @@ export function summarizeSelection<T extends EmailRowLike>(
     canTrash: items.some(canTrash),
     canStar: starable.length > 0,
     preferStar: anyUnstarred,
+    canCategorize: items.some(canCategorize),
     canScreenerAllow: screenerItems.length > 0,
     canScreenerDelete: screenerItems.length > 0
   }

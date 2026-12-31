@@ -76,12 +76,67 @@ export function emailContactsFixture(methods, peer) {
   const ownerAccount = '0123456789abcdefghig'
   const settings = { aliases: [{ alias_norm: 'design-studio', status: 'active', outbound_enabled: true }], domains: [], domain_bindings: [],
     external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, domain_member_limit: 5, domain_prefix_limit: 20, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
+  const guardConfig = { fold_suspected_spam: true, learned_spam: 3, learned_ham: 12, learned_features: 84, reset_epoch: 0 }
+  const categoryConfig = {
+    enabled: true,
+    enabled_categories: ['primary', 'updates', 'purchases', 'promotions', 'social', 'forums'],
+    rules: []
+  }
   const projection = { effective_blocked_accounts: [], blocked_accounts: {}, allowed_external: [], blocked_external: [], standalone_blocked_external: [] }
   Object.assign(methods, {
     'email/guard_feedback': ({ email_id, verdict }) => {
       const { summary } = messages.find(m => m.summary.email_id === email_id)
       summary.mail_guard = { ...summary.mail_guard, user_verdict: verdict, spam: { flagged: verdict === 'spam' } }
       return summary.mail_guard
+    },
+    'email/guard_config': ({ fold_suspected_spam, reset_learned } = {}) => {
+      if (typeof fold_suspected_spam === 'boolean') guardConfig.fold_suspected_spam = fold_suspected_spam
+      if (reset_learned) {
+        guardConfig.learned_spam = 0
+        guardConfig.learned_ham = 0
+        guardConfig.learned_features = 0
+        guardConfig.reset_epoch += 1
+      }
+      return { ...guardConfig }
+    },
+    'email/category_config': ({ enabled, enabled_categories } = {}) => {
+      if (typeof enabled === 'boolean') categoryConfig.enabled = enabled
+      if (Array.isArray(enabled_categories)) {
+        const order = ['primary', 'updates', 'purchases', 'promotions', 'social', 'forums']
+        categoryConfig.enabled_categories = order.filter(c => c === 'primary' || enabled_categories.includes(c))
+      }
+      return { ...categoryConfig, rules: [...categoryConfig.rules] }
+    },
+    'email/category_set': ({ email_id, category }) => {
+      const entry = messages.find(m => m.summary.email_id === email_id)
+      if (!entry) throw { code: 'NOT_FOUND', message: 'missing' }
+      entry.summary.raw_category = category ?? 'primary'
+      entry.summary.effective_category = category ?? 'primary'
+      entry.summary.category_source = category ? 'manual' : 'model'
+      return entry.summary
+    },
+    'email/category_set_batch': ({ email_ids, category }) => {
+      const succeeded = []
+      for (const email_id of email_ids ?? []) {
+        const entry = messages.find(m => m.summary.email_id === email_id)
+        if (!entry) continue
+        entry.summary.raw_category = category ?? 'primary'
+        entry.summary.effective_category = category ?? 'primary'
+        entry.summary.category_source = category ? 'manual' : 'model'
+        succeeded.push(email_id)
+      }
+      return { requested: (email_ids ?? []).length, succeeded, skipped: [], failed: [] }
+    },
+    'email/category_rules': ({ action, sender, category } = {}) => {
+      if (action === 'set' && sender && category) {
+        const norm = sender.trim().toLowerCase()
+        categoryConfig.rules = categoryConfig.rules.filter(r => r.sender !== norm)
+        categoryConfig.rules.push({ sender: norm, category, updated_at: Date.now() })
+      } else if (action === 'remove' && sender) {
+        const norm = sender.trim().toLowerCase()
+        categoryConfig.rules = categoryConfig.rules.filter(r => r.sender !== norm)
+      }
+      return { ...categoryConfig, rules: [...categoryConfig.rules] }
     },
     'email/screener_decide': ({email_id, decision}) => {
       const i = messages.findIndex(m => m.summary.email_id === email_id)
@@ -397,7 +452,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   const settingsPage = id('email-settings-view')
   await settingsPage.getByRole('heading', {name:'Receive Policy & Keys'}).waitFor()
   assert.deepEqual(await settingsPage.getByRole('heading', {level:2}).allTextContents(),
-    ['Custom Domains (BYOD)', 'Privacy Aliases', 'Receive Policy & Keys', 'Sending and mailbox changes'])
+    ['Custom Domains (BYOD)', 'Privacy Aliases', 'Receive Policy & Keys', 'Inbox categories', 'Spam filtering', 'Sending and mailbox changes'])
   await id('email-add-domain-btn').click()
   await capture('11-domain', id('email-domain-input'))
   await main.keyboard.press('Escape')
@@ -574,7 +629,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-external-policy-select').press('Enter')
   await id('email-external-policy-select-menu').locator('[data-value="external_screener"]').press('Enter')
   await waitFor(() => latest('email/settings_update')?.external_policy === 'external_screener')
-  assert.equal(await settingsPage.getByRole('heading', {level:2}).count(), 4)
+  assert.equal(await settingsPage.getByRole('heading', {level:2}).count(), 6)
   await size(1180, 760)
   await id('email-settings-view').getByRole('button', {name:'Publish key'}).click()
   await waitFor(() => latest('email/publish_key')?.rotate === false)
@@ -1343,6 +1398,220 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       methods['email/mark'] = prevMark
       methods['email/mark_batch'] = prevMarkBatch
       methods['email/screener_decide_batch'] = prevScreenerBatch
+    }
+  }
+
+  // Inbox categorization, keyboard navigation, recategorize + sender rule toast, and EmailSettings.
+  {
+    const nowMs = Date.now()
+    const catOrder = ['primary', 'updates', 'purchases', 'promotions', 'social', 'forums']
+    const catConfig = {
+      enabled: true,
+      enabled_categories: [...catOrder],
+      rules: [{ sender: 'receipts@shop.example', category: 'purchases', updated_at: nowMs - 86_400_000 }]
+    }
+    const guardCfg = { fold_suspected_spam: true, learned_spam: 4, learned_ham: 18, learned_features: 112, reset_epoch: 0 }
+    const catItems = [
+      {
+        summary: {
+          email_id: 'cat-primary', folder: 'inbox', source: 'dmsg_internal', security_tier: 'dmsg_e2ee_pq',
+          signature_verified: true, post_quantum_signed: true,
+          from: 'Mira Chen <mira@studio.example>', sender_account: 'mira-studio-peer-01', to: ['me@dmsg.net'],
+          subject: 'Studio layout sign-off', snippet: 'Can we finalize the north gallery elevation today?',
+          read: false, starred: false, date_ms: nowMs - 60_000,
+          raw_category: 'primary', effective_category: 'primary', category_source: 'model',
+          mail_guard: { v: 1, engine_rev: 9, body_evaluated: true, category: { category: 'primary', confidence_bps: 9100 } }
+        },
+        text: 'Can we finalize the north gallery elevation today?', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'cat-updates', folder: 'inbox', source: 'smtp_inbound', security_tier: 'external_tls',
+          from: 'Cloud Monitor <alerts@infra.example>', mail_from: 'alerts@infra.example', to: ['me@dmsg.net'],
+          subject: 'Certificate renewed for studio.example', snippet: 'Your TLS certificate was renewed automatically.',
+          read: false, starred: false, date_ms: nowMs - 120_000,
+          raw_category: 'updates', effective_category: 'updates', category_source: 'model',
+          mail_guard: { v: 1, engine_rev: 9, body_evaluated: true, category: { category: 'updates', confidence_bps: 8800 } }
+        },
+        text: 'Your TLS certificate was renewed automatically.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'cat-purchases', folder: 'inbox', source: 'smtp_inbound', security_tier: 'external_tls',
+          from: 'Paper Mill <receipts@shop.example>', mail_from: 'receipts@shop.example', to: ['me@dmsg.net'],
+          subject: 'Order #4821 shipped', snippet: 'Archival cotton rag paper is on the way.',
+          read: false, starred: false, date_ms: nowMs - 180_000,
+          raw_category: 'purchases', effective_category: 'purchases', category_source: 'sender_rule',
+          mail_guard: { v: 1, engine_rev: 9, body_evaluated: true, category: { category: 'purchases', confidence_bps: 9400 } }
+        },
+        text: 'Archival cotton rag paper is on the way.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      },
+      {
+        summary: {
+          email_id: 'cat-promo', folder: 'inbox', source: 'smtp_inbound', security_tier: 'external_tls',
+          from: 'Frame Co <offers@frames.example>', mail_from: 'offers@frames.example', to: ['me@dmsg.net'],
+          subject: 'Autumn framing sale — 20% off', snippet: 'Limited seasonal pricing on oak gallery frames.',
+          read: true, starred: false, date_ms: nowMs - 240_000,
+          raw_category: 'promotions', effective_category: 'promotions', category_source: 'model',
+          mail_guard: { v: 1, engine_rev: 9, body_evaluated: true, category: { category: 'promotions', confidence_bps: 8600 } }
+        },
+        text: 'Limited seasonal pricing on oak gallery frames.', cc: [], bcc: [], attachments: [], cloud_attachments: []
+      }
+    ]
+    const recompute = () => {
+      for (const item of catItems) {
+        const s = item.summary
+        const raw = s.raw_category ?? 'primary'
+        s.effective_category = !catConfig.enabled || !catConfig.enabled_categories.includes(raw) ? 'primary' : raw
+      }
+    }
+    const prev = {
+      list: methods['email/list'],
+      get: methods['email/get'],
+      counts: methods['email/counts'],
+      catConfig: methods['email/category_config'],
+      catSet: methods['email/category_set'],
+      catSetBatch: methods['email/category_set_batch'],
+      catRules: methods['email/category_rules'],
+      guardConfig: methods['email/guard_config']
+    }
+    methods['email/list'] = ({ folder, category }) => {
+      recompute()
+      return catItems
+        .map(m => m.summary)
+        .filter(s => s.folder === folder && (folder !== 'inbox' || !category || s.effective_category === category))
+    }
+    methods['email/get'] = ({ email_id }) => {
+      recompute()
+      return catItems.find(m => m.summary.email_id === email_id) ?? null
+    }
+    methods['email/counts'] = () => {
+      recompute()
+      const inbox = catItems.filter(m => m.summary.folder === 'inbox')
+      const inbox_categories = {}
+      for (const cat of catConfig.enabled_categories) {
+        const rows = inbox.filter(m => m.summary.effective_category === cat)
+        inbox_categories[cat] = { total: rows.length, unread: rows.filter(m => !m.summary.read).length }
+      }
+      return {
+        inbox: inbox.length,
+        inbox_unread: inbox.filter(m => !m.summary.read).length,
+        screener: 0, sent: 0, archive: 0, trash: 0,
+        categories_enabled: catConfig.enabled,
+        enabled_categories: [...catConfig.enabled_categories],
+        category_rules_count: catConfig.rules.length,
+        inbox_categories
+      }
+    }
+    methods['email/category_config'] = ({ enabled, enabled_categories } = {}) => {
+      if (typeof enabled === 'boolean') catConfig.enabled = enabled
+      if (Array.isArray(enabled_categories)) {
+        catConfig.enabled_categories = catOrder.filter(c => c === 'primary' || enabled_categories.includes(c))
+      }
+      recompute()
+      return { ...catConfig, rules: [...catConfig.rules] }
+    }
+    methods['email/category_set'] = ({ email_id, category }) => {
+      const entry = catItems.find(m => m.summary.email_id === email_id)
+      if (!entry) throw { code: 'NOT_FOUND', message: 'missing' }
+      entry.summary.raw_category = category ?? entry.summary.mail_guard?.category?.category ?? 'primary'
+      entry.summary.category_source = category ? 'manual' : 'model'
+      recompute()
+      return entry.summary
+    }
+    methods['email/category_set_batch'] = ({ email_ids, category }) => {
+      const succeeded = []
+      for (const email_id of email_ids ?? []) {
+        const entry = catItems.find(m => m.summary.email_id === email_id)
+        if (!entry) continue
+        entry.summary.raw_category = category ?? entry.summary.mail_guard?.category?.category ?? 'primary'
+        entry.summary.category_source = category ? 'manual' : 'model'
+        succeeded.push(email_id)
+      }
+      recompute()
+      return { requested: (email_ids ?? []).length, succeeded, skipped: [], failed: [] }
+    }
+    methods['email/category_rules'] = ({ action, sender, category } = {}) => {
+      if (action === 'set' && sender && category) {
+        const norm = sender.trim().toLowerCase()
+        catConfig.rules = catConfig.rules.filter(r => r.sender !== norm)
+        catConfig.rules.push({ sender: norm, category, updated_at: Date.now() })
+      } else if (action === 'remove' && sender) {
+        const norm = sender.trim().toLowerCase()
+        catConfig.rules = catConfig.rules.filter(r => r.sender !== norm)
+      }
+      return { ...catConfig, rules: [...catConfig.rules] }
+    }
+    methods['email/guard_config'] = ({ fold_suspected_spam, reset_learned } = {}) => {
+      if (typeof fold_suspected_spam === 'boolean') guardCfg.fold_suspected_spam = fold_suspected_spam
+      if (reset_learned) {
+        guardCfg.learned_spam = 0
+        guardCfg.learned_ham = 0
+        guardCfg.learned_features = 0
+        guardCfg.reset_epoch += 1
+      }
+      return { ...guardCfg }
+    }
+    try {
+      await size(1180, 760)
+      await go('/contacts')
+      await go('/inbox')
+      await id('email-folder-inbox').click()
+      await id('email-category-bar').waitFor()
+      await id('email-row-cat-primary').waitFor()
+      await id('email-row-cat-updates').waitFor()
+      // Capture responsive/theme/locale/RTL screenshot matrix for Inbox category bar.
+      await main.evaluate(() => document.querySelectorAll('[role="status"][aria-live="polite"] button[aria-label]').forEach(button => button.click()))
+      await formMatrix(app, main, out, 'email-categories', '[data-testid="email-view"]', [
+        ['en', 'light', 1180, 760],
+        ['en', 'dark', 1180, 760],
+        ['zh', 'light', 1180, 760],
+        ['ar', 'dark', 1180, 760],
+        ['en', 'light', 760, 540]
+      ])
+      await size(1180, 760)
+
+      // Keyboard navigation across category tabs moves from All -> Primary -> Updates.
+      const allTab = id('email-category-all')
+      await allTab.focus()
+      await allTab.press('ArrowRight')
+      await id('email-category-primary').press('ArrowRight')
+      await waitFor(() => latest('email/list')?.category === 'updates')
+      await id('email-row-cat-updates').waitFor()
+      assert.equal(await id('email-row-cat-primary').count(), 0)
+
+      // Open message and recategorize via reader header dropdown; toast offers "Always for this sender".
+      await id('email-row-cat-updates').click()
+      await id('email-detail-category').waitFor()
+      await id('email-detail-category').click()
+      await main.getByRole('menuitem', { name: 'Primary', exact: true }).click()
+      await waitFor(() => latest('email/category_set')?.email_id === 'cat-updates' && latest('email/category_set')?.category === 'primary')
+      const alwaysBtn = main.locator('[role="status"]').getByRole('button', { name: 'Always for this sender', exact: true }).last()
+      await alwaysBtn.waitFor()
+      await alwaysBtn.click()
+      await waitFor(() => latest('email/category_rules')?.action === 'set' && latest('email/category_rules')?.sender === 'alerts@infra.example')
+
+      // Reset to All category and verify EmailSettings Inbox categories & Spam filtering sections.
+      await id('email-category-all').click()
+      await go('/settings/email')
+      await id('email-categories-section').waitFor()
+      await id('email-guard-section').waitFor()
+      await id('email-categories-section').scrollIntoViewIfNeeded()
+      await formMatrix(app, main, out, 'email-settings-categories', '[data-testid="email-settings-view"]', [
+        ['en', 'light', 1180, 760],
+        ['en', 'dark', 1180, 760],
+        ['zh', 'light', 1180, 760],
+        ['ar', 'dark', 1180, 760]
+      ])
+    } finally {
+      methods['email/list'] = prev.list
+      methods['email/get'] = prev.get
+      methods['email/counts'] = prev.counts
+      methods['email/category_config'] = prev.catConfig
+      methods['email/category_set'] = prev.catSet
+      methods['email/category_set_batch'] = prev.catSetBatch
+      methods['email/category_rules'] = prev.catRules
+      methods['email/guard_config'] = prev.guardConfig
     }
   }
   async function screenshot(name) { await main.screenshot({path:join(out, name + '.png'), animations:'disabled'}) }

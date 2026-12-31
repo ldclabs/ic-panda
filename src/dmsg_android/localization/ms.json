@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "Penghantar menggunakan nama seseorang yang anda kenali, yang menulis dari %1$s. Sahkan dengannya melalui cara lain.",
   "email_guard_mail_provider": "Penghantar mendakwa menguruskan peti mel anda, tetapi menulis dari %1$s.",
   "email_guard_disguised_word": "Beberapa huruf digantikan dengan aksara yang serupa, seperti dalam “%1$s”, untuk mengelak penapis spam.",
-  "email_guard_stored_page": "Satu pautan membuka halaman web dalam storan fail dalam talian (%1$s), bukan di laman web syarikat sendiri."
+  "email_guard_stored_page": "Satu pautan membuka halaman web dalam storan fail dalam talian (%1$s), bukan di laman web syarikat sendiri.",
+  "email_category_moved": "Dialihkan ke %1$s",
+  "email_category_rule_saved": "E-mel akan datang daripada penghantar ini akan masuk ke %1$s.",
+  "email_guard_learned_stats": "%1$d spam · %2$d sah dipelajari"
 }

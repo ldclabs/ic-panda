@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "Người gửi dùng tên của một người bạn quen, người đó viết từ %1$s. Hãy xác nhận với họ bằng cách khác.",
   "email_guard_mail_provider": "Người gửi tự nhận là quản lý hộp thư của bạn nhưng viết từ %1$s.",
   "email_guard_disguised_word": "Một số chữ cái được thay bằng ký tự trông giống, như trong “%1$s”, để vượt qua bộ lọc thư rác.",
-  "email_guard_stored_page": "Một liên kết mở trang web nằm trong dịch vụ lưu trữ tệp trực tuyến (%1$s), không phải trang web riêng của công ty."
+  "email_guard_stored_page": "Một liên kết mở trang web nằm trong dịch vụ lưu trữ tệp trực tuyến (%1$s), không phải trang web riêng của công ty.",
+  "email_category_moved": "Đã chuyển sang %1$s",
+  "email_category_rule_saved": "Các email sau từ người gửi này sẽ vào mục %1$s.",
+  "email_guard_learned_stats": "Đã học %1$d thư rác · %2$d hợp lệ"
 }

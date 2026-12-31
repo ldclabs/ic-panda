@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "Il mittente usa il nome di una persona che conosci e che scrive da %1$s. Verifica con lei in un altro modo.",
   "email_guard_mail_provider": "Il mittente dichiara di gestire la tua casella di posta, ma scrive da %1$s.",
   "email_guard_disguised_word": "Alcune lettere sono state sostituite con caratteri simili, come in “%1$s”, per aggirare i filtri antispam.",
-  "email_guard_stored_page": "Un link apre una pagina web in un archivio di file online (%1$s), non sul sito di un’azienda."
+  "email_guard_stored_page": "Un link apre una pagina web in un archivio di file online (%1$s), non sul sito di un’azienda.",
+  "email_category_moved": "Spostato in %1$s",
+  "email_category_rule_saved": "Le prossime email di questo mittente andranno in %1$s.",
+  "email_guard_learned_stats": "%1$d spam · %2$d legittime apprese"
 }

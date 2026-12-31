@@ -20,13 +20,19 @@
   import { toast } from '../components/toast.svelte'
   import { buttonClass } from '../components/ui'
   import MailAutomation from './email/MailAutomation.svelte'
-  import { t } from '../i18n/index.svelte'
+  import { OPTIONAL_EMAIL_CATEGORIES, type EmailCategory, type EmailCategoryConfig } from './email/actions'
+  import { t, type Label } from '../i18n/index.svelte'
   import { call, errorText, singleMode } from '../rpc'
 
   let { status }: { status: any; go?: (path: string) => void } = $props()
 
   let settings = $state<any>(null)
+  let categoryConfig = $state<EmailCategoryConfig | null>(null)
+  let guardConfig = $state<{ fold_suspected_spam: boolean; learned_spam: number; learned_ham: number } | null>(null)
+  let resetGuardOpen = $state(false)
   let busy = $state(false)
+  let categoryBusy = $state(false)
+  let guardBusy = $state(false)
   let width = $state(0)
   let dialogError = $state('')
   let rotateOpen = $state(false)
@@ -118,9 +124,119 @@
     return `${word}-${suffix}`
   }
 
+  const categoryLabels: Record<EmailCategory, Label> = {
+    primary: 'emailCategoryPrimary',
+    updates: 'emailCategoryUpdates',
+    purchases: 'emailCategoryPurchases',
+    promotions: 'emailCategoryPromotions',
+    social: 'emailCategorySocial',
+    forums: 'emailCategoryForums'
+  }
+  const categoryHints: Record<EmailCategory, Label> = {
+    primary: 'emailCategoryPrimaryHint',
+    updates: 'emailCategoryUpdatesHint',
+    purchases: 'emailCategoryPurchasesHint',
+    promotions: 'emailCategoryPromotionsHint',
+    social: 'emailCategorySocialHint',
+    forums: 'emailCategoryForumsHint'
+  }
+
+  async function loadLocalMailPrefs() {
+    if (!unlocked) return
+    try {
+      const [cat, guard] = await Promise.all([
+        call<EmailCategoryConfig>('email/category_config'),
+        call<{ fold_suspected_spam: boolean; learned_spam: number; learned_ham: number }>('email/guard_config')
+      ])
+      if (alive && unlocked) {
+        categoryConfig = cat
+        guardConfig = guard
+      }
+    } catch { /* Keep remote settings usable even if local prefs fail to read. */ }
+  }
+
+  async function toggleCategoriesEnabled(enabled: boolean) {
+    if (categoryBusy) return
+    categoryBusy = true
+    try {
+      const next = await call<EmailCategoryConfig>('email/category_config', { enabled })
+      if (alive) categoryConfig = next
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) categoryBusy = false
+    }
+  }
+
+  async function toggleOptionalCategory(cat: EmailCategory, enabled: boolean) {
+    if (!categoryConfig || categoryBusy) return
+    const current = new Set(categoryConfig.enabled_categories)
+    if (enabled) current.add(cat)
+    else current.delete(cat)
+    current.add('primary')
+    categoryBusy = true
+    try {
+      const next = await call<EmailCategoryConfig>('email/category_config', {
+        enabled_categories: [...current]
+      })
+      if (alive) categoryConfig = next
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) categoryBusy = false
+    }
+  }
+
+  async function removeCategoryRule(sender: string) {
+    if (categoryBusy) return
+    categoryBusy = true
+    try {
+      const next = await call<EmailCategoryConfig>('email/category_rules', { action: 'remove', sender })
+      if (alive) {
+        categoryConfig = next
+        toast(() => t('emailCategoryRuleRemoved'))
+      }
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) categoryBusy = false
+    }
+  }
+
+  async function toggleFoldSpam(enabled: boolean) {
+    if (guardBusy) return
+    guardBusy = true
+    try {
+      const next = await call<{ fold_suspected_spam: boolean; learned_spam: number; learned_ham: number }>('email/guard_config', {
+        fold_suspected_spam: enabled
+      })
+      if (alive) guardConfig = next
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) guardBusy = false
+    }
+  }
+
+  async function confirmResetGuard() {
+    guardBusy = true
+    try {
+      const next = await call<{ fold_suspected_spam: boolean; learned_spam: number; learned_ham: number }>('email/guard_config', {
+        reset_learned: true
+      })
+      if (alive) {
+        guardConfig = next
+        toast(() => t('emailGuardResetDone'))
+      }
+    } finally {
+      if (alive) guardBusy = false
+    }
+  }
+
   const refreshSettings = singleMode(async (mode: Mode = 'swr') => {
     if (!unlocked) return
     error = ''
+    void loadLocalMailPrefs()
     try {
       const result = await display('email/settings_get', {}, mode)
       if (alive && unlocked) settings = result
@@ -834,6 +950,101 @@
         </div>
       </Section>
     {/if}
+
+    {#if categoryConfig}
+      <Section title={t('emailCategoriesTitle')} description={t('emailCategoriesHint')} icon="filter" testid="email-categories-section">
+        <div class="grid gap-4">
+          <Switch
+            disabled={categoryBusy}
+            bind:checked={() => categoryConfig!.enabled, v => void toggleCategoriesEnabled(v)}
+            testid="email-categories-enable"
+          >
+            {t('emailCategoriesEnable')}
+          </Switch>
+
+          {#if categoryConfig.enabled}
+            <div class="grid gap-2.5 border-t border-line pt-3">
+              <div class="grid gap-0.5">
+                <Checkbox checked={true} disabled={true} testid="email-category-opt-primary">
+                  <span class="font-medium text-ink">{t('emailCategoryPrimary')}</span>
+                </Checkbox>
+                <p class="ps-6 text-caption text-muted">{t('emailCategoryPrimaryHint')}</p>
+              </div>
+              {#each OPTIONAL_EMAIL_CATEGORIES as cat (cat)}
+                {@const isChecked = categoryConfig.enabled_categories.includes(cat)}
+                <div class="grid gap-0.5">
+                  <Checkbox
+                    checked={isChecked}
+                    disabled={categoryBusy}
+                    onCheckedChange={(checked) => void toggleOptionalCategory(cat, checked)}
+                    testid={`email-category-opt-${cat}`}
+                  >
+                    <span class="font-medium text-ink">{t(categoryLabels[cat])}</span>
+                  </Checkbox>
+                  <p class="ps-6 text-caption text-muted">{t(categoryHints[cat])}</p>
+                </div>
+              {/each}
+            </div>
+
+            <div class="grid gap-2 border-t border-line pt-3" data-testid="email-category-rules">
+              <p class="text-callout font-medium text-ink">{t('emailCategoryRulesTitle')}</p>
+              {#if categoryConfig.rules.length === 0}
+                <p class="text-caption text-muted">{t('emailCategoryRulesEmpty')}</p>
+              {:else}
+                <div class="grid gap-1.5">
+                  {#each categoryConfig.rules as rule (rule.sender)}
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface-2/60 px-3 py-1.5">
+                      <div class="flex min-w-0 flex-wrap items-center gap-2">
+                        <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">{rule.sender}</bdi>
+                        <Pill tone="neutral">{t(categoryLabels[rule.category])}</Pill>
+                      </div>
+                      <button
+                        type="button"
+                        class={buttonClass('subtle', 'xs')}
+                        disabled={categoryBusy}
+                        onclick={() => removeCategoryRule(rule.sender)}
+                        data-testid={`email-category-rule-remove-${rule.sender}`}
+                      >
+                        {t('remove')}
+                      </button>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      </Section>
+    {/if}
+
+    {#if guardConfig}
+      <Section title={t('emailGuardSectionTitle')} description={t('emailGuardFoldSpamHint')} icon="security" testid="email-guard-section">
+        <div class="grid gap-3">
+          <Switch
+            disabled={guardBusy}
+            bind:checked={() => guardConfig!.fold_suspected_spam, v => void toggleFoldSpam(v)}
+            testid="email-guard-fold-spam"
+          >
+            {t('emailGuardFoldSpam')}
+          </Switch>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+            <span class="text-caption tabular-nums text-muted">
+              {t('emailGuardLearnedStats', { spam: guardConfig.learned_spam, ham: guardConfig.learned_ham })}
+            </span>
+            <button
+              type="button"
+              class={buttonClass('secondary', 'xs')}
+              disabled={guardBusy || (guardConfig.learned_spam === 0 && guardConfig.learned_ham === 0)}
+              onclick={() => (resetGuardOpen = true)}
+              data-testid="email-guard-reset-btn"
+            >
+              {t('emailGuardResetLearned')}
+            </button>
+          </div>
+        </div>
+      </Section>
+    {/if}
+
     {#if status.account_kind !== 'local'}{#key status.session}<MailAutomation {status} />{/key}{/if}
   </div>
 
@@ -1127,4 +1338,6 @@
   >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-body">{destroyAliasTarget + '@dmsg.net'}</bdi>{/snippet}</Confirm>
   <Confirm bind:open={rotateOpen} title={t('emailRotateKey')} description={t('emailKeyDescriptorHint')} confirm={t('emailRotateKey')} focusCancel tone="warn"
     onConfirm={async () => { await call('email/publish_key', {rotate: true}); if (alive) toast(() => t('emailKeyPublishedToast')) }} onReview={refreshSettings} />
+  <Confirm bind:open={resetGuardOpen} title={t('emailGuardResetConfirmTitle')} description={t('emailGuardResetConfirmBody')} confirm={t('emailGuardResetLearned')} focusCancel tone="danger"
+    onConfirm={confirmResetGuard} onReview={loadLocalMailPrefs} />
 {/if}

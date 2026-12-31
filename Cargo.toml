@@ -191,7 +191,7 @@ zeroize = "1"
 num-bigint = "0.5"
 num-traits = "0.2"
 mime = "0.3"
-mail_model = "0.2.1"
+mail_model = "1.0.0"
 pulldown-cmark = { version = "0.13", default-features = false }
 ic-agent = "0.51"
 ic-cdk = "0.20"

@@ -1189,5 +1189,8 @@
   "email_guard_known_name": "El remitente usa el nombre de alguien que usted conoce y que escribe desde %1$s. Confírmelo con esa persona por otro medio.",
   "email_guard_mail_provider": "El remitente dice administrar su buzón, pero escribe desde %1$s.",
   "email_guard_disguised_word": "Se han cambiado letras por otras parecidas, como en «%1$s», para eludir los filtros de spam.",
-  "email_guard_stored_page": "Un enlace abre una página web guardada en un almacenamiento de archivos en línea (%1$s), no en el sitio propio de una empresa."
+  "email_guard_stored_page": "Un enlace abre una página web guardada en un almacenamiento de archivos en línea (%1$s), no en el sitio propio de una empresa.",
+  "email_category_moved": "Movido a %1$s",
+  "email_category_rule_saved": "Los próximos correos de este remitente irán a %1$s.",
+  "email_guard_learned_stats": "%1$d spam · %2$d legítimos aprendidos"
 }

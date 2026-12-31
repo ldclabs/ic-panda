@@ -14,7 +14,7 @@ pub(crate) struct Header {
     pub(super) links: Vec<String>,
     /// Sent Cc/Bcc belong to the correspondence graph, never the list or search projection.
     sent_copies: Vec<String>,
-    sender_proven: bool,
+    pub(super) sender_proven: bool,
     /// Subject, sender, receiving address, recipients and snippet, prepared by
     /// the first search that reaches this row.
     texts: OnceLock<[PreparedText; 5]>,
@@ -464,7 +464,7 @@ impl Client {
         folder: Option<&str>,
         limit: usize,
     ) -> Result<Vec<EmailMessageSummary>> {
-        self.emails_list_including(folder, limit, None)
+        self.emails_list_filtered(folder, None, limit, None)
     }
 
     /// As [`Self::emails_list`], appending the reader's selected header if it
@@ -475,33 +475,74 @@ impl Client {
         limit: usize,
         selected: Option<&str>,
     ) -> Result<Vec<EmailMessageSummary>> {
+        self.emails_list_filtered(folder, None, limit, selected)
+    }
+
+    /// As [`Self::emails_list_including`], optionally filtering `inbox` messages by effective
+    /// Inbox category (`"all"` or `None` returns the full folder).
+    pub fn emails_list_filtered(
+        &self,
+        folder: Option<&str>,
+        category: Option<&str>,
+        limit: usize,
+        selected: Option<&str>,
+    ) -> Result<Vec<EmailMessageSummary>> {
+        let wanted_cat = categories::parse_category_filter(category)?;
+        let prefs = self.mail_category_prefs_or_default();
         let legacy = self.legacy_headers()?;
         self.with_headers(|rows| {
-            let mut found: Vec<&EmailMessageSummary> = rows
+            let mut found: Vec<(&EmailMessageSummary, bool)> = rows
                 .values()
-                .map(|row| &row.summary)
-                .chain(&legacy)
-                .filter(|s| folder.is_none_or(|f| s.folder == f))
+                .map(|row| (&row.summary, row.sender_proven))
+                .chain(legacy.iter().map(|s| (s, true)))
+                .filter(|(s, _)| folder.is_none_or(|f| s.folder == f))
+                .filter(|(s, proven)| {
+                    wanted_cat.is_none_or(|target| {
+                        s.folder == "inbox"
+                            && categories::resolve_category(s, *proven, &prefs).0 == target
+                    })
+                })
                 .collect();
             let mut extra = None;
             if limit < found.len() {
                 // Order only what is shown.
-                found.select_nth_unstable_by(limit, |a, b| by_date(a, b));
+                found.select_nth_unstable_by(limit, |(a, _), (b, _)| by_date(a, b));
                 if let Some(id) = selected {
-                    extra = found[limit..].iter().copied().find(|s| s.email_id == id);
+                    extra = found[limit..]
+                        .iter()
+                        .copied()
+                        .find(|(s, _)| s.email_id == id);
                 }
                 found.truncate(limit);
             }
-            found.sort_unstable_by(|a, b| by_date(a, b));
-            found.into_iter().chain(extra).cloned().collect()
+            found.sort_unstable_by(|(a, _), (b, _)| by_date(a, b));
+            found
+                .into_iter()
+                .chain(extra)
+                .map(|(s, proven)| {
+                    let mut out = s.clone();
+                    categories::decorate_summary(&mut out, proven, &prefs);
+                    out
+                })
+                .collect()
         })
     }
 
-    /// Return folder and unread counts across all local and migrated emails.
-    /// Excludes self-authored and blocked-account entries from `inbox_unread`.
+    /// Return folder, unread, and per-category Inbox counts across all local and migrated emails.
+    /// Excludes self-authored and blocked-account entries from unread counts.
     pub fn email_counts(&self) -> Result<EmailFolderCounts> {
+        let prefs = self.mail_category_prefs_or_default();
+        let enabled_categories = prefs.enabled_categories();
+        let mut inbox_categories = BTreeMap::new();
+        for &cat in &enabled_categories {
+            inbox_categories.insert(cat.as_str().to_owned(), EmailCategoryCount::default());
+        }
         let mut counts = EmailFolderCounts {
             automation: self.mail_automation()?,
+            categories_enabled: prefs.is_enabled(),
+            enabled_categories,
+            category_rules_count: prefs.active_sender_rule_count(),
+            inbox_categories,
             ..Default::default()
         };
         (counts.pending_marks, counts.conflicting_marks) = self.email_patch_counts()?;
@@ -509,11 +550,23 @@ impl Client {
         let blocked = self.blocked_account_set()?;
         let legacy = self.legacy_headers()?;
         self.with_headers(|rows| {
-            for item in rows.values().map(|row| &row.summary).chain(&legacy) {
+            for (item, proven) in rows
+                .values()
+                .map(|row| (&row.summary, row.sender_proven))
+                .chain(legacy.iter().map(|s| (s, true)))
+            {
                 match item.folder.as_str() {
                     "inbox" => {
+                        let unread = usize::from(item.is_inbox_unread(&me, &blocked));
                         counts.inbox += 1;
-                        counts.inbox_unread += usize::from(item.is_inbox_unread(&me, &blocked));
+                        counts.inbox_unread += unread;
+                        let (effective, _, _) = categories::resolve_category(item, proven, &prefs);
+                        let bucket = counts
+                            .inbox_categories
+                            .entry(effective.as_str().to_owned())
+                            .or_default();
+                        bucket.total += 1;
+                        bucket.unread += unread;
                     }
                     "screener" => counts.screener += 1,
                     "sent" => counts.sent += 1,
@@ -552,16 +605,25 @@ impl Client {
                 })
                 .collect());
         }
+        let prefs = self.mail_category_prefs_or_default();
         let legacy: Vec<Header> = self
             .legacy_headers()?
             .into_iter()
-            .map(|summary| Header::new(summary, Vec::new()))
+            .map(|summary| {
+                let mut h = Header::new(summary, Vec::new());
+                h.sender_proven = true;
+                h
+            })
             .collect();
         let mut hits: Vec<EmailSearchHit> = self.with_headers(|rows| {
             rows.values()
                 .chain(&legacy)
                 .filter(|row| folder.is_none_or(|f| row.summary.folder == f))
-                .filter_map(|row| row.matches(&query))
+                .filter_map(|row| {
+                    let mut hit = row.matches(&query)?;
+                    categories::decorate_summary(&mut hit.summary, row.sender_proven, &prefs);
+                    Some(hit)
+                })
                 .collect()
         })?;
         hits.sort_by(|a, b| {

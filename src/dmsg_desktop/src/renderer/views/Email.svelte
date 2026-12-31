@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { ContextMenu } from 'bits-ui'
+  import { ContextMenu, DropdownMenu } from 'bits-ui'
   import { onDestroy, onMount, tick, untrack } from 'svelte'
   import Avatar from '../components/Avatar.svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Confirm from '../components/Confirm.svelte'
+  import Count from '../components/Count.svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { focusListRow } from '../components/list-keys'
   import LinkedText from '../components/LinkedText.svelte'
@@ -14,6 +15,7 @@
   import { emailHtmlDocument } from './email/format'
   import HighlightText from '../components/HighlightText.svelte'
   import type { HighlightSpan } from '../components/highlight'
+  import type { Glyph } from '../components/glyphs'
   import Icon from '../components/Icon.svelte'
   import Empty from '../components/page/Empty.svelte'
   import Locked from '../components/page/Locked.svelte'
@@ -26,8 +28,9 @@
   import TextField from '../components/TextField.svelte'
   import Tooltip from '../components/Tooltip.svelte'
   import { toast } from '../components/toast.svelte'
-  import { buttonClass, cn, iconButtonClass, menuItemClass, modalOpen } from '../components/ui'
+  import { buttonClass, cn, iconButtonClass, menuContentClass, menuItemClass, modalOpen } from '../components/ui'
   import { locale, t, type Label } from '../i18n/index.svelte'
+  import { localeDir } from '../../shared/locales'
   import { ago, bridge, call, CallError, code, errorText, onChange, single, singleMode, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
   import { nameOf } from './channels/names.svelte'
@@ -43,11 +46,15 @@
   import {
     canArchive,
     canAutoMarkRead,
+    canCategorize,
     canGuardFeedback,
     canMarkRead,
     canStar,
     canTrash,
+    categorySenderKey,
     displayedEmailRows,
+    effectiveCategoryOf,
+    EMAIL_CATEGORY_ORDER,
     hasGuardPhishing,
     hasSecurityWarning,
     isRestoreFolder,
@@ -56,10 +63,15 @@
     isSuspectedSpam,
     MAX_EMAIL_BATCH,
     nextSelectionAfterRemoval,
+    rawCategoryOf,
     selectionRange,
+    shouldShowCategoryBar,
     summarizeSelection,
     undoFolderFor,
     type EmailBatchReport,
+    type EmailCategory,
+    type EmailCategoryCount,
+    type EmailCategoryFilter,
     type EmailFolder,
     type MailGuardReason
   } from './email/actions'
@@ -87,12 +99,27 @@
   } = $props()
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
+  let category = $state<EmailCategoryFilter>((remembered('email.category') as EmailCategoryFilter) ?? 'all')
   let items = $state.raw<any[]>([])
   let hoveredRow = $state<string | null>(null)
   let focusedRow = $state<string | null>(null)
   let spamExpanded = $state(false)
   let listedQuery = $state('')
-  let counts = $state({ automation: undefined as { send: boolean; fold_suspected_spam?: boolean } | undefined, pending_marks: 0, conflicting_marks: 0, inbox: 0, inbox_unread: 0, screener: 0, sent: 0, archive: 0, trash: 0 })
+  let counts = $state({
+    automation: undefined as { send: boolean; fold_suspected_spam?: boolean } | undefined,
+    pending_marks: 0,
+    conflicting_marks: 0,
+    inbox: 0,
+    inbox_unread: 0,
+    screener: 0,
+    sent: 0,
+    archive: 0,
+    trash: 0,
+    categories_enabled: true as boolean | undefined,
+    enabled_categories: undefined as EmailCategory[] | undefined,
+    category_rules_count: 0 as number | undefined,
+    inbox_categories: undefined as Record<string, EmailCategoryCount> | undefined
+  })
   let screenerPool = $state<any>(null)
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
@@ -114,6 +141,9 @@
   let folderSpace = $state(0)
   let tabsWidth = $state(0)
   const useFolderPicker = $derived(compact || tabsWidth > folderSpace)
+  let categorySpace = $state(0)
+  let categoryPillsWidth = $state(0)
+  const useCategoryPicker = $derived(compact || categoryPillsWidth > categorySpace)
   let reading = $state(false)
   let detailError = $state.raw<unknown>(null)
   let syncError = $state.raw<unknown>(null)
@@ -123,6 +153,7 @@
   const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let previousSearch = ''
   let previousFolder: Folder | null = null
+  let previousCategory: EmailCategoryFilter | null = null
   let savingAttachment = $state(false)
   let returnFromCompose: HTMLElement | null = null
   let composeFrom = $state('')
@@ -261,9 +292,52 @@
     inbox: 'emailFolderInbox', screener: 'emailFolderScreener', sent: 'emailFolderSent',
     archive: 'emailFolderArchive', trash: 'emailFolderTrash'
   }
+  const categoryLabels: Record<EmailCategoryFilter, Label> = {
+    all: 'emailCategoryAll',
+    primary: 'emailCategoryPrimary',
+    updates: 'emailCategoryUpdates',
+    purchases: 'emailCategoryPurchases',
+    promotions: 'emailCategoryPromotions',
+    social: 'emailCategorySocial',
+    forums: 'emailCategoryForums'
+  }
+  const categoryIcons: Record<EmailCategoryFilter, Glyph> = {
+    all: 'inbox',
+    primary: 'mail',
+    updates: 'bell',
+    purchases: 'purchases',
+    promotions: 'promotions',
+    social: 'members',
+    forums: 'channels'
+  }
   const folders = $derived(Object.entries(folderLabels).map(([value, label]) => ({
     value, label: t(label), count: value === 'inbox' ? counts.inbox_unread : value === 'screener' ? counts.screener : 0
   })))
+  const selecting = $derived(selectMode || chosen.size > 0)
+  const enabledCategories = $derived<EmailCategory[]>(
+    counts.enabled_categories?.length
+      ? EMAIL_CATEGORY_ORDER.filter((cat) => counts.enabled_categories!.includes(cat))
+      : [...EMAIL_CATEGORY_ORDER]
+  )
+  const showCategoryBar = $derived(
+    folder === 'inbox' && !selecting && !(compact && reading) && shouldShowCategoryBar(counts)
+  )
+  const activeCategory = $derived<EmailCategoryFilter>(
+    folder === 'inbox' && category !== 'all' && showCategoryBar && enabledCategories.includes(category)
+      ? category
+      : 'all'
+  )
+  const categoryOptions = $derived(
+    (['all', ...enabledCategories] as EmailCategoryFilter[]).map((value) => {
+      const unread = value === 'all' ? 0 : (counts.inbox_categories?.[value]?.unread ?? 0)
+      return {
+        value,
+        label: t(categoryLabels[value]),
+        icon: categoryIcons[value],
+        unread
+      }
+    })
+  )
 
   // Keep rows in place while typing, but never act on a previous search.
   const staleList = $derived(listedQuery !== query.trim())
@@ -285,9 +359,9 @@
   )
   $effect(() => {
     void folder
+    void activeCategory
     spamExpanded = false
   })
-  const selecting = $derived(selectMode || chosen.size > 0)
   const selectableItems = $derived(displayedItems.filter(isSelectable))
   const allSelectableChosen = $derived(
     selectableItems.length > 0 &&
@@ -413,6 +487,154 @@
     }
   }
 
+  function categorySourceLabel(item: any): string {
+    if (item?.category_source === 'manual') return t('emailCategorySourceManual')
+    if (item?.category_source === 'sender_rule') return t('emailCategorySourceRule')
+    const bps = item?.mail_guard?.category?.confidence_bps
+    if (typeof bps === 'number' && bps > 0) return `${t('emailCategorySourceModel')} · ${Math.round(bps / 100)}%`
+    return t('emailCategorySourceModel')
+  }
+
+  async function setSenderCategoryRule(sender: string, targetCategory: EmailCategory) {
+    if (!sender || busy) return
+    busy = true
+    try {
+      await call('email/category_rules', { action: 'set', sender, category: targetCategory })
+      if (!alive) return
+      await Promise.all([reloadLocal(), refreshCounts()])
+      if (readingId) await loadDetail(readingId, allowRemoteImages)
+      toast(() => t('emailCategoryRuleSaved', { category: t(categoryLabels[targetCategory]) }))
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) busy = false
+    }
+  }
+
+  async function setItemCategory(item: any, nextCategory: EmailCategory | null) {
+    const id = item?.email_id
+    if (!id || busy) return
+    const leaving = folder === 'inbox' && activeCategory !== 'all' && nextCategory !== null && nextCategory !== activeCategory
+    const nextFocus = leaving ? nextSelectionAfterRemoval(displayedItems, new Set([id]), selectedId) : selectedId
+    const stamp = sessionStamp()
+    busy = true
+    try {
+      const updated = await call<any>('email/category_set', { email_id: id, category: nextCategory })
+      if (!alive || sessionStamp() !== stamp) return
+      if (leaving && selectedId === id) {
+        resetThread()
+        selectedId = nextFocus
+        if (!nextFocus) {
+          detail = null
+          reading = false
+        }
+      } else if (detail?.summary?.email_id === id && updated) {
+        detail = { ...detail, summary: updated }
+      }
+      await Promise.all([reloadLocal(), refreshCounts()])
+      if (readingId === id && !leaving) await loadDetail(id, allowRemoteImages)
+      if (nextCategory) {
+        const senderKey = hasSecurityWarning(item) ? null : categorySenderKey(item)
+        toast(() => t('emailCategoryMoved', { category: t(categoryLabels[nextCategory]) }), {
+          ms: 6500,
+          action: senderKey
+            ? {
+                label: t('emailCategoryAlwaysSender'),
+                run: () => { void setSenderCategoryRule(senderKey, nextCategory) }
+              }
+            : undefined
+        })
+      } else {
+        toast(() => t('emailCategoryResetAuto'))
+      }
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) busy = false
+    }
+  }
+
+  async function runBatchCategory(ids: string[], nextCategory: EmailCategory | null) {
+    if (!ids.length || anyWorking) return
+    const box = folder, cat = activeCategory, term = query
+    const targetSet = new Set(ids)
+    const leaving = box === 'inbox' && cat !== 'all' && nextCategory !== null && nextCategory !== cat
+    const nextFocus = leaving ? nextSelectionAfterRemoval(displayedItems, targetSet, selectedId) : selectedId
+    batchBusy = true
+    try {
+      const report = await call<EmailBatchReport>('email/category_set_batch', {
+        email_ids: ids,
+        category: nextCategory
+      })
+      if (!alive) return
+      if (box !== folder || cat !== activeCategory || term !== query) {
+        await Promise.all([reloadLocal(), refreshCounts()])
+        notifyBatchOutcome(report)
+        return
+      }
+      const succeededSet = new Set(report.succeeded)
+      if (leaving && selectedId && succeededSet.has(selectedId)) {
+        resetThread()
+        selectedId = nextFocus
+        if (!nextFocus) {
+          detail = null
+          reading = false
+        }
+      }
+      if (report.failed.length > 0) {
+        chosen = new Set(report.failed.map(f => f.email_id))
+        selectMode = true
+      } else {
+        clearSelection()
+      }
+      await Promise.all([reloadLocal(), refreshCounts()])
+      if (readingId && succeededSet.has(readingId) && !leaving) {
+        await loadDetail(readingId, allowRemoteImages)
+      }
+      notifyBatchOutcome(report, {
+        singleLabel: nextCategory
+          ? t('emailCategoryMoved', { category: t(categoryLabels[nextCategory]) })
+          : t('emailCategoryResetAuto')
+      })
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) batchBusy = false
+    }
+  }
+
+  function selectCategory(next: EmailCategoryFilter) {
+    if (category === next && !query && !openingLink) return
+    clearSelection()
+    resetThread()
+    const same = activeCategory === next
+    openingLink = ''
+    reading = false
+    explicitRead = null
+    query = ''
+    category = next
+    remember('email.category', next)
+    selectedId = null
+    detail = null
+    allowRemoteImages = false
+    if (same) void reloadLocal()
+  }
+
+  function onCategoryKey(event: KeyboardEvent, index: number) {
+    const rtl = localeDir(locale()) === 'rtl'
+    let next = -1
+    if (event.key === 'ArrowRight') next = (index + (rtl ? -1 : 1) + categoryOptions.length) % categoryOptions.length
+    else if (event.key === 'ArrowLeft') next = (index + (rtl ? 1 : -1) + categoryOptions.length) % categoryOptions.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = categoryOptions.length - 1
+    if (next < 0) return
+    event.preventDefault()
+    const picked = categoryOptions[next]
+    if (!picked) return
+    selectCategory(picked.value)
+    void tick().then(() => document.getElementById(`email-cat-tab-${picked.value}`)?.focus())
+  }
+
   function displaySender(item: any): string {
     const name = displayPeer(item)
     return (item.folder === 'sent' || item.source === 'sent') && item.to?.[0] ? `${t('emailToPrefix')} ${name}` : name
@@ -476,14 +698,21 @@
 
   const reloadLocal = single(async () => {
     if (!alive || !unlocked) return
-    const box = folder, term = query.trim(), limit = pageSize, selected = selectedId
-    const current = () => alive && unlocked && folder === box && query.trim() === term
+    const box = folder, cat = activeCategory, term = query.trim(), limit = pageSize, selected = selectedId
+    const current = () => alive && unlocked && folder === box && activeCategory === cat && query.trim() === term
     loading = true
     error = null
     try {
       const hits = term ? await call<any[]>('email/search', { query: term, folder: box, limit: limit + 1 }) : null
       // A reminder can open mail older than this page. Keep its header until it moves or is deleted.
-      const rows = hits ? hits.map(hit => hit.summary) : await call<any[]>('email/list', { folder: box, limit: limit + 1, selected: selected ?? undefined })
+      const rows = hits
+        ? hits.map(hit => hit.summary)
+        : await call<any[]>('email/list', {
+            folder: box,
+            ...(box === 'inbox' && cat !== 'all' ? { category: cat } : {}),
+            limit: limit + 1,
+            selected: selected ?? undefined
+          })
       if (!current()) return
       subjectSpans = new Map(hits?.map(hit => [hit.summary.email_id, hit.subject_spans ?? []]))
       hasMore = rows.length > limit
@@ -1175,9 +1404,11 @@
   $effect(() => {
     if (!unlocked) {
       previousFolder = null
+      previousCategory = null
       return
     }
     const currentFolder = folder
+    const currentCategory = activeCategory
     const currentQuery = query
     let timer: ReturnType<typeof setTimeout> | undefined
     untrack(() => {
@@ -1185,15 +1416,17 @@
       const searchChanged = trimmedQuery !== previousSearch
       // Switching folders also clears the search: the old folder's rows never stay on screen.
       const folderChanged = currentFolder !== previousFolder
+      const categoryChanged = currentCategory !== previousCategory
       const returning = previousFolder === null && !trimmedQuery
       previousFolder = currentFolder
-      if (!searchChanged && !folderChanged) return
+      previousCategory = currentCategory
+      if (!searchChanged && !folderChanged && !categoryChanged) return
       // Coming back to the view keeps the folder and the message that were open.
       if (returning) return void reloadLocal()
       pageSize = PAGE
       hasMore = false
       error = null
-      if (!searchChanged || folderChanged) items = []
+      if (!searchChanged || folderChanged || categoryChanged) items = []
       if (searchChanged) {
         previousSearch = trimmedQuery
         clearSelection()
@@ -1372,6 +1605,52 @@
       </div>
     </header>
 
+    {#if showCategoryBar}
+      <div class="flex min-h-9 shrink-0 items-center border-b border-line bg-paper-dim/60 px-3 py-1" data-testid="email-category-bar">
+        <div class="relative min-w-0 flex-1" bind:clientWidth={categorySpace}>
+          <div class={useCategoryPicker ? 'invisible absolute inset-0 overflow-clip' : undefined} inert={useCategoryPicker}>
+            <div class="flex w-max items-center gap-1" role="tablist" aria-label={t('emailCategoriesTitle')} bind:clientWidth={categoryPillsWidth}>
+              {#each categoryOptions as opt, idx (opt.value)}
+                {@const selected = activeCategory === opt.value}
+                <button
+                  type="button"
+                  id={`email-cat-tab-${opt.value}`}
+                  role="tab"
+                  aria-selected={selected}
+                  tabindex={selected ? 0 : -1}
+                  class={cn(
+                    'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-callout outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-focus/35',
+                    selected ? 'bg-pale font-medium text-forest' : 'text-muted hover:bg-wash hover:text-ink'
+                  )}
+                  onclick={() => selectCategory(opt.value)}
+                  onkeydown={(e) => onCategoryKey(e, idx)}
+                  data-testid={`email-category-${opt.value}`}
+                >
+                  <Icon name={opt.icon} class={cn('size-3.5 shrink-0', selected ? 'text-forest' : 'text-faint')} />
+                  <span>{opt.label}</span>
+                  {#if opt.unread > 0}
+                    <span class="rounded-full bg-forest px-1.5 text-caption leading-4 text-on-forest tabular-nums"><Count value={opt.unread} /></span>
+                  {/if}
+                </button>
+              {/each}
+            </div>
+          </div>
+          {#if useCategoryPicker}
+            <Select
+              value={activeCategory}
+              options={categoryOptions.map(opt => ({
+                value: opt.value,
+                label: opt.unread > 0 ? `${opt.label} (${opt.unread})` : opt.label
+              }))}
+              label={t('emailCategoriesTitle')}
+              onChange={v => selectCategory(v as EmailCategoryFilter)}
+              testid="email-category-select"
+            />
+          {/if}
+        </div>
+      </div>
+    {/if}
+
     {#if checkpointError}
       <Notice tone="danger">{checkpointError}
         {#snippet action()}<button class={buttonClass('subtle','xs')} onclick={restoreEditor}>{t('retry')}</button>{/snippet}
@@ -1513,6 +1792,28 @@
                       </button>
                     {/snippet}
                   </Tooltip>
+                  {#if folder === 'inbox' && counts.categories_enabled !== false && selection.canCategorize}
+                    <DropdownMenu.Root dir={localeDir(locale())}>
+                      <DropdownMenu.Trigger
+                        class={buttonClass('secondary', 'xs')}
+                        disabled={anyWorking}
+                        data-testid="email-batch-category"
+                      >
+                        <Icon name="filter" />
+                        {t('emailCategoryLabel')}
+                        <Icon name="chevron-down" />
+                      </DropdownMenu.Trigger>
+                      <DropdownMenu.Portal>
+                        <DropdownMenu.Content class={menuContentClass}>
+                          {#each enabledCategories as cat (cat)}
+                            <DropdownMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchCategory(batchIds, cat)}>
+                              <span class="flex items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                            </DropdownMenu.Item>
+                          {/each}
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Portal>
+                    </DropdownMenu.Root>
+                  {/if}
                   {#if folder !== 'trash'}
                     <Tooltip content={t('moveToTrash')}>
                       {#snippet children(props)}
@@ -1614,6 +1915,21 @@
                   <span class="flex items-center gap-2"><Icon name="unarchive" class="text-faint" />{t('emailMoveToInbox')}</span>
                 </ContextMenu.Item>
               {/if}
+              {#if folder === 'inbox' && counts.categories_enabled !== false && selection.canCategorize}
+                <ContextMenu.Sub>
+                  <ContextMenu.SubTrigger class={menuItemClass} disabled={anyWorking}>
+                    <span class="flex flex-1 items-center gap-2"><Icon name="filter" class="text-faint" />{t('emailCategoryChange')}</span>
+                    <Icon name="chevron-end" class="size-3.5 text-faint" />
+                  </ContextMenu.SubTrigger>
+                  <ContextMenu.SubContent class={cn(menuContentClass, 'min-w-44')} sideOffset={4}>
+                    {#each enabledCategories as cat (cat)}
+                      <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchCategory(batchIds, cat)}>
+                        <span class="flex items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                      </ContextMenu.Item>
+                    {/each}
+                  </ContextMenu.SubContent>
+                </ContextMenu.Sub>
+              {/if}
               {#if selection.canTrash}
                 <ContextMenu.Separator class="my-1 h-px bg-line" />
                 <ContextMenu.Item class={cn(menuItemClass, 'text-danger')} disabled={anyWorking} onSelect={() => runBatchMark(batchIds, { folder: 'trash' })}>
@@ -1628,6 +1944,29 @@
             <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => decideScreener('allow', true, entry.email_id)}>
               <span class="flex items-center gap-2"><Icon name="check" class="text-faint" />{t('emailScreenerAllowAdd')}</span>
             </ContextMenu.Item>
+            {#if canCategorize(entry) && counts.categories_enabled !== false}
+              {@const currentCat = effectiveCategoryOf(entry)}
+              <ContextMenu.Sub>
+                <ContextMenu.SubTrigger class={menuItemClass} disabled={anyWorking} data-testid={`email-menu-category-${entry.email_id}`}>
+                  <span class="flex flex-1 items-center gap-2"><Icon name={categoryIcons[currentCat]} class="text-faint" />{t('emailCategoryChange')}</span>
+                  <Icon name="chevron-end" class="size-3.5 text-faint" />
+                </ContextMenu.SubTrigger>
+                <ContextMenu.SubContent class={cn(menuContentClass, 'min-w-44')} sideOffset={4}>
+                  {#each enabledCategories as cat (cat)}
+                    <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setItemCategory(entry, cat)}>
+                      <span class="flex flex-1 items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                      {#if currentCat === cat}<Icon name="check" class="size-3.5 text-forest" />{/if}
+                    </ContextMenu.Item>
+                  {/each}
+                  {#if entry.category_source === 'manual'}
+                    <ContextMenu.Separator class="my-1 h-px bg-line" />
+                    <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setItemCategory(entry, null)}>
+                      <span class="flex items-center gap-2"><Icon name="restore" class="text-faint" />{t('emailCategoryResetAuto')}</span>
+                    </ContextMenu.Item>
+                  {/if}
+                </ContextMenu.SubContent>
+              </ContextMenu.Sub>
+            {/if}
             {#if canGuardFeedback(entry)}
               {@const clearWarn = isSuspectedSpam(entry) || hasGuardPhishing(entry)}
               <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setGuardFeedback(entry.email_id, clearWarn ? 'not_spam' : 'spam')}>
@@ -1661,6 +2000,29 @@
             <ContextMenu.Item class={menuItemClass} onSelect={() => replyToRow(entry)}>
               <span class="flex items-center gap-2"><Icon name="reply" class="text-faint" />{t('reply')}</span>
             </ContextMenu.Item>
+            {#if canCategorize(entry) && counts.categories_enabled !== false}
+              {@const currentCat = effectiveCategoryOf(entry)}
+              <ContextMenu.Sub>
+                <ContextMenu.SubTrigger class={menuItemClass} disabled={anyWorking} data-testid={`email-menu-category-${entry.email_id}`}>
+                  <span class="flex flex-1 items-center gap-2"><Icon name={categoryIcons[currentCat]} class="text-faint" />{t('emailCategoryChange')}</span>
+                  <Icon name="chevron-end" class="size-3.5 text-faint" />
+                </ContextMenu.SubTrigger>
+                <ContextMenu.SubContent class={cn(menuContentClass, 'min-w-44')} sideOffset={4}>
+                  {#each enabledCategories as cat (cat)}
+                    <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setItemCategory(entry, cat)}>
+                      <span class="flex flex-1 items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                      {#if currentCat === cat}<Icon name="check" class="size-3.5 text-forest" />{/if}
+                    </ContextMenu.Item>
+                  {/each}
+                  {#if entry.category_source === 'manual'}
+                    <ContextMenu.Separator class="my-1 h-px bg-line" />
+                    <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setItemCategory(entry, null)}>
+                      <span class="flex items-center gap-2"><Icon name="restore" class="text-faint" />{t('emailCategoryResetAuto')}</span>
+                    </ContextMenu.Item>
+                  {/if}
+                </ContextMenu.SubContent>
+              </ContextMenu.Sub>
+            {/if}
             {#if canGuardFeedback(entry)}
               {@const clearWarn = isSuspectedSpam(entry) || hasGuardPhishing(entry)}
               <ContextMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => setGuardFeedback(entry.email_id, clearWarn ? 'not_spam' : 'spam')}>
@@ -1747,6 +2109,8 @@
                   </span>
                   {#if item.security_tier === 'legacy_letter'}
                     <Pill tone="neutral">{t('emailLegacyBadge')}</Pill>
+                  {:else if folder === 'inbox' && counts.categories_enabled !== false && (activeCategory === 'all' || !!listedQuery) && canCategorize(item) && effectiveCategoryOf(item) !== 'primary'}
+                    <Pill tone="neutral">{t(categoryLabels[effectiveCategoryOf(item)])}</Pill>
                   {/if}
                 </div>
 
@@ -1934,6 +2298,22 @@
                       <Icon name={selection.preferStar ? 'star' : 'starred'} />{batchStarLabel}
                     </button>
                   {/if}
+                  {#if folder === 'inbox' && counts.categories_enabled !== false && selection.canCategorize}
+                    <DropdownMenu.Root dir={localeDir(locale())}>
+                      <DropdownMenu.Trigger class={buttonClass('secondary', 'sm')} disabled={anyWorking}>
+                        <Icon name="filter" />{t('emailCategoryChange')}<Icon name="chevron-down" />
+                      </DropdownMenu.Trigger>
+                      <DropdownMenu.Portal>
+                        <DropdownMenu.Content class={menuContentClass}>
+                          {#each enabledCategories as cat (cat)}
+                            <DropdownMenu.Item class={menuItemClass} disabled={anyWorking} onSelect={() => runBatchCategory(batchIds, cat)}>
+                              <span class="flex items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                            </DropdownMenu.Item>
+                          {/each}
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Portal>
+                    </DropdownMenu.Root>
+                  {/if}
                   {#if selection.canTrash}
                     <button type="button" class={buttonClass('danger', 'sm')} disabled={anyWorking} onclick={() => runBatchMark(batchIds, { folder: 'trash' })}>
                       <Icon name="trash" />{t('moveToTrash')}
@@ -2009,8 +2389,9 @@
               </div>
             </header>
 
-            <!-- Single-line Security Status Bar + Collapsible Technical Details (EMAIL-D02 & PQMail/1) -->
-            <div class="min-w-0" data-testid="email-security-bar">
+            <!-- Single-line Security Status Bar + Category Picker + Collapsible Technical Details (EMAIL-D02 & PQMail/1) -->
+            <div class="flex min-w-0 items-start justify-between gap-2" data-testid="email-security-bar">
+              <div class="min-w-0 flex-1">
               <Collapsible>
                 {#snippet title()}
                   <span class="inline-flex flex-wrap items-center gap-2 text-callout">
@@ -2033,6 +2414,11 @@
                 {/snippet}
                 <div class="mt-2 grid gap-1 border-t border-line pt-2 text-caption text-muted">
                   <div>{t('emailDetailSignature')}: {s.signature_verified ? (s.post_quantum_signed ? 'Ed25519 + ML-DSA-65' : 'Ed25519') : t('emailDetailUnverified')}</div>
+                  {#if canCategorize(s)}
+                    <div>
+                      {t('emailCategoryLabel')}: {t(categoryLabels[rawCategoryOf(s)])} ({categorySourceLabel(s)})
+                    </div>
+                  {/if}
                   {#if s.wire_format}
                     <div>Format: <span class="font-mono">{s.wire_format}</span></div>
                   {/if}
@@ -2066,6 +2452,38 @@
                   {/if}
                 </div>
               </Collapsible>
+              </div>
+              {#if canCategorize(s) && counts.categories_enabled !== false}
+                {@const detailCat = effectiveCategoryOf(s)}
+                <DropdownMenu.Root dir={localeDir(locale())}>
+                  <DropdownMenu.Trigger
+                    class={buttonClass('subtle', 'xs', 'shrink-0')}
+                    disabled={busy}
+                    aria-label={t('emailCategoryChange')}
+                    data-testid="email-detail-category"
+                  >
+                    <Icon name={categoryIcons[detailCat]} class="size-3.5" />
+                    <span>{t(categoryLabels[detailCat])}</span>
+                    <Icon name="chevron-down" class="size-3.5 text-faint" />
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content class={cn(menuContentClass, 'min-w-44')}>
+                      {#each enabledCategories as cat (cat)}
+                        <DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => setItemCategory(s, cat)}>
+                          <span class="flex flex-1 items-center gap-2"><Icon name={categoryIcons[cat]} class="text-faint" />{t(categoryLabels[cat])}</span>
+                          {#if detailCat === cat}<Icon name="check" class="size-3.5 text-forest" />{/if}
+                        </DropdownMenu.Item>
+                      {/each}
+                      {#if s.category_source === 'manual'}
+                        <DropdownMenu.Separator class="my-1 h-px bg-line" />
+                        <DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => setItemCategory(s, null)}>
+                          <span class="flex items-center gap-2"><Icon name="restore" class="text-faint" />{t('emailCategoryResetAuto')}</span>
+                        </DropdownMenu.Item>
+                      {/if}
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              {/if}
             </div>
 
             <!-- Spoof / Phishing / PQMail Integrity Warnings -->

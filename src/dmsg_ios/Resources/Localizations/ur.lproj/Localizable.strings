@@ -22,6 +22,8 @@
 	<string>%lld میں سے %lld ڈیوائسز فعال</string>
 	<key>%lld selected</key>
 	<string>%lld منتخب</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>%lld سپیم · %lld درست سیکھے گئے</string>
 	<key>%lld updated</key>
 	<string>%lld اپ ڈیٹ ہوئیں</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>پہلے سے درآمد شدہ</string>
 	<key>Already present</key>
 	<string>پہلے سے موجود</string>
+	<key>Always for this sender</key>
+	<string>اس بھیجنے والے کے لیے ہمیشہ</string>
 	<key>Amount</key>
 	<string>رقم</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>آٹو فل سنیپ شاٹ اپ ڈیٹ ہو گیا</string>
 	<key>Automated sender</key>
 	<string>خودکار مرسل</string>
+	<key>Automatic</key>
+	<string>خودکار</string>
 	<key>Automatic foreground sync</key>
 	<string>خودکار پیش منظر کی مطابقت پذیری</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>کارڈ ہولڈر</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>زمرے اور قواعد</string>
+	<key>Categorize Inbox</key>
+	<string>ان باکس کی درجہ بندی کریں</string>
+	<key>Category</key>
+	<string>زمرہ</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>ڈیوائس کی خفیہ پالیسی کو تبدیل کریں</string>
 	<key>Change account security</key>
 	<string>اکاؤنٹ سیکیورٹی کو تبدیل کریں</string>
+	<key>Change category</key>
+	<string>زمرہ تبدیل کریں</string>
 	<key>Change device permissions</key>
 	<string>ڈیوائس کی اجازتیں تبدیل کریں</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>صاف کیا جا سکتا ہے</string>
 	<key>Cleared</key>
 	<string>صاف کیا گیا</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>مطابقت پذیر آلات پر آپ کی ذاتی سپیم فیڈبیک تاریخ صاف کرتا ہے۔ بلٹ ان فشنگ جانچ فعال رہے گی۔</string>
 	<key>Close</key>
 	<string>بند کریں</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>تاریخ</string>
 	<key>Days before removal</key>
 	<string>رکھنے کی مدت (دن)</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>آفرز، نیوز لیٹرز، کوپنز اور مصنوعات کے اعلانات۔</string>
 	<key>Decline</key>
 	<string>مسترد کریں</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>آلات</string>
 	<key>Different content · save a copy</key>
 	<string>مختلف مواد · نقل محفوظ کریں</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>براہ راست ذاتی اور دفتری خط و کتابت۔</string>
 	<key>Disabled</key>
 	<string>غیر فعال</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>پہلی ہم وقت سازی</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>مشتبہ سپیم سمیٹیں</string>
 	<key>Folder</key>
 	<string>فولڈرز</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>کلید بھلائیں اور عام ای میل بھیجیں</string>
 	<key>Format</key>
 	<string>فارمیٹ</string>
+	<key>Forums</key>
+	<string>فورمز</string>
 	<key>Freeze this wallet?</key>
 	<string>اس پرس کو منجمد کریں؟</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>بلاک %llu سے</string>
 	<key>Full</key>
 	<string>بھرا ہوا</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>اس بھیجنے والے کے آئندہ ای میلز %@ میں جائیں گے۔</string>
 	<key>Generate paper card</key>
 	<string>کاغذی کارڈ بنائیں</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>شروع کریں</string>
 	<key>Grant delegation</key>
 	<string>وفد کو اختیار دیں</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>مشتبہ سپیم کو ان باکس اور اسکرینر کے نیچے جمع کرتا ہے۔</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>ان باکس</string>
+	<key>Inbox categories</key>
+	<string>ان باکس زمرے</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>میلنگ لسٹس، گروپس اور مباحثے۔</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple سبسکرپشنز کا نظم کریں</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>سبسکرپشنز کا نظم کریں</string>
 	<key>Managed by dMsg</key>
 	<string>dMsg کے زیر انتظام</string>
+	<key>Manual</key>
+	<string>دستی</string>
 	<key>Mark as read</key>
 	<string>پڑھا ہوا نشان زد کریں</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>اس آلے پر منتقل کریں</string>
 	<key>Moved</key>
 	<string>منتقل ہو گیا</string>
+	<key>Moved to %@</key>
+	<string>%@ میں منتقل کر دیا گیا</string>
 	<key>Moved to Trash</key>
 	<string>ردی کی ٹوکری میں منتقل ہو گیا</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>کوئی اسناد نہیں</string>
+	<key>No custom sender rules yet.</key>
+	<string>ابھی تک کوئی حسب ضرورت بھیجنے والے کا قاعدہ نہیں ہے۔</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>اس ڈیوائس پر کوئی انحصار ریکارڈ نہیں کیا گیا ہے۔</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>اختیاری پاس ورڈ</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>اختیاری۔ صرف اس صورت میں جب دوسرا آلہ خود بخود نہ ملے، مثلاً 192.168.1.20:52000۔</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>آرڈرز، ترسیل کی ٹریکنگ اور خریداری کی رسیدیں۔</string>
 	<key>Original folder</key>
 	<string>اصل فولڈر</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>پہلے استعمال کیے گئے اکاؤنٹس</string>
 	<key>Price unavailable</key>
 	<string>قیمت دستیاب نہیں</string>
+	<key>Primary</key>
+	<string>بنیادی</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>پرائیویٹ ورک اسپیس پوشیدہ ہے</string>
 	<key>Promotional membership</key>
 	<string>تشہیری رکنیت</string>
+	<key>Promotions</key>
+	<string>تشہیر</string>
 	<key>Proposal</key>
 	<string>تجویز</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>چینل کی کلیدیں اپ ڈیٹ ہونے کے دوران اشاعت رکی ہوئی ہے۔</string>
 	<key>Purchased</key>
 	<string>خریدا گیا</string>
+	<key>Purchases</key>
+	<string>خریداری</string>
 	<key>Purchases are not currently available.</key>
 	<string>خریداریاں فی الحال دستیاب نہیں ہیں۔</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>اپ لوڈ کے لیے مختص</string>
 	<key>Reset content root</key>
 	<string>مواد کا روٹ ری سیٹ کریں</string>
+	<key>Reset learned filter</key>
+	<string>سیکھا گیا فلٹر ری سیٹ کریں</string>
+	<key>Reset learned spam filter?</key>
+	<string>سیکھا گیا سپیم فلٹر ری سیٹ کریں؟</string>
+	<key>Reset to automatic</key>
+	<string>خودکار پر بحال کریں</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>اس اکاؤنٹ کو حذف کرنے سے پہلے زیر التواء اکاؤنٹ آپریشن کو حل کریں۔</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>مرسل غیر متعلقہ ڈومین %2$@ سے %1$@ ہونے کا دعویٰ کر رہا ہے۔</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>مرسل کا ڈومین %1$@ آپ کے رابطے کے ڈومین %2$@ سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔</string>
+	<key>Sender rule</key>
+	<string>بھیجنے والے کا قاعدہ</string>
+	<key>Sender rule removed</key>
+	<string>بھیجنے والے کا قاعدہ ہٹا دیا گیا</string>
+	<key>Sender rules</key>
+	<string>بھیجنے والوں کے قواعد</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>یہ شرط پوری نہ کرنے والے ارسال کنندگان میل نہیں پہنچا سکیں گے۔</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>سنیپ شاٹ</string>
 	<key>Snapshot link</key>
 	<string>سنیپ شاٹ لنک</string>
+	<key>Social</key>
+	<string>سوشل</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>سوشل نیٹ ورکس، تذکرے اور کمیونٹی اطلاعات۔</string>
 	<key>Software</key>
 	<string>سافٹ ویئر</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>کچھ والٹس ابھی مکمل نہیں ہوئے۔ مکمل کرنے کے لیے مرحلہ دوبارہ چلائیں۔</string>
 	<key>Sort</key>
 	<string>چھانٹنا</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>مقامی ماڈل کے ذریعے اس ڈیوائس پر ان باکس میل کی درجہ بندی کرتا ہے۔ غیر منتخب زمرے بنیادی میں رہتے ہیں۔</string>
 	<key>Sort by</key>
 	<string>ترتیب دیں</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>ماخذ آلہ</string>
 	<key>Spam</key>
 	<string>سپیم</string>
+	<key>Spam filter reset</key>
+	<string>سپیم فلٹر ری سیٹ ہو گیا</string>
+	<key>Spam filtering</key>
+	<string>سپیم فلٹرنگ</string>
 	<key>Spendable now</key>
 	<string>ابھی قابل خرچ</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>%@ پر اپ ڈیٹ کریں</string>
 	<key>Updated</key>
 	<string>تازہ کاری</string>
+	<key>Updates</key>
+	<string>اپ ڈیٹس</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>مواد کے روٹ کو پوسٹ کوانٹم میں اپ گریڈ کریں</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>والٹ ٹولز</string>
 	<key>Verification code</key>
 	<string>تصدیقی کوڈ</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>تصدیقی کوڈز، سیکیورٹی الرٹس، بل اور خودکار اطلاعات۔</string>
 	<key>Verified</key>
 	<string>تصدیق شدہ</string>
 	<key>Verified attachment saved to Files.</key>

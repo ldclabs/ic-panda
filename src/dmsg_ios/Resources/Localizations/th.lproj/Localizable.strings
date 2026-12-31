@@ -22,6 +22,8 @@
 	<string>อุปกรณ์ที่ใช้งานอยู่ %lld จาก %lld เครื่อง</string>
 	<key>%lld selected</key>
 	<string>เลือกแล้ว %lld ฉบับ</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>เรียนรู้แล้ว %lld สแปม · %lld ปกติ</string>
 	<key>%lld updated</key>
 	<string>อัปเดตแล้ว %lld ฉบับ</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>นำเข้าแล้ว</string>
 	<key>Already present</key>
 	<string>อยู่แล้ว</string>
+	<key>Always for this sender</key>
+	<string>ใช้กับผู้ส่งนี้เสมอ</string>
 	<key>Amount</key>
 	<string>จำนวน</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>อัปเดตสแนปชอตการป้อนอัตโนมัติแล้ว</string>
 	<key>Automated sender</key>
 	<string>ผู้ส่งอัตโนมัติ</string>
+	<key>Automatic</key>
+	<string>อัตโนมัติ</string>
 	<key>Automatic foreground sync</key>
 	<string>การซิงค์เบื้องหน้าอัตโนมัติ</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>ผู้ถือบัตร</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>หมวดหมู่และกฎ</string>
+	<key>Categorize Inbox</key>
+	<string>จัดหมวดหมู่กล่องจดหมาย</string>
+	<key>Category</key>
+	<string>หมวดหมู่</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>เปลี่ยนนโยบายความลับของอุปกรณ์</string>
 	<key>Change account security</key>
 	<string>เปลี่ยนความปลอดภัยของบัญชี</string>
+	<key>Change category</key>
+	<string>เปลี่ยนหมวดหมู่</string>
 	<key>Change device permissions</key>
 	<string>เปลี่ยนการอนุญาตของอุปกรณ์</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>ล้างได้</string>
 	<key>Cleared</key>
 	<string>ล้างแล้ว</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>ล้างประวัติการให้คะแนนสแปมส่วนตัวบนอุปกรณ์ที่ซิงค์ทั้งหมด การตรวจจับฟิชชิงในตัวยังคงทำงาน</string>
 	<key>Close</key>
 	<string>ปิด</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>วันที่</string>
 	<key>Days before removal</key>
 	<string>จำนวนวันที่เก็บไว้</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>ข้อเสนอ จดหมายข่าว คูปอง และประกาศผลิตภัณฑ์</string>
 	<key>Decline</key>
 	<string>ปฏิเสธ</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>อุปกรณ์</string>
 	<key>Different content · save a copy</key>
 	<string>เนื้อหาต่างกัน · บันทึกสำเนา</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>จดหมายส่วนตัวและงานที่ติดต่อโดยตรง</string>
 	<key>Disabled</key>
 	<string>ปิดใช้งาน</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>ซิงค์ครั้งแรก</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>พับเก็บสแปมที่ต้องสงสัย</string>
 	<key>Folder</key>
 	<string>โฟลเดอร์</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>ลืมคีย์และส่งเป็นอีเมลปกติ</string>
 	<key>Format</key>
 	<string>รูปแบบ</string>
+	<key>Forums</key>
+	<string>ฟอรัม</string>
 	<key>Freeze this wallet?</key>
 	<string>แช่แข็งกระเป๋าเงินนี้เหรอ?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>ตั้งแต่บล็อก %llu</string>
 	<key>Full</key>
 	<string>เต็ม</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>อีเมลในอนาคตจากผู้ส่งนี้จะไปที่ %@</string>
 	<key>Generate paper card</key>
 	<string>สร้างการ์ดกระดาษ</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>เริ่มต้นใช้งาน</string>
 	<key>Grant delegation</key>
 	<string>อนุมัติการมอบหมาย</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>รวมสแปมที่ต้องสงสัยไว้ด้านล่างของกล่องจดหมายและตัวคัดกรอง</string>
 	<key>Groups</key>
 	<string>Groups</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>กล่องจดหมาย</string>
+	<key>Inbox categories</key>
+	<string>หมวดหมู่กล่องจดหมาย</string>
 	<key>Inbox policy</key>
 	<string>Inbox policy</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>รายชื่อส่งจดหมาย กลุ่ม และกระทู้สนทนา</string>
 	<key>Manage Apple subscriptions</key>
 	<string>จัดการการสมัครสมาชิก Apple</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>จัดการการสมัครสมาชิก</string>
 	<key>Managed by dMsg</key>
 	<string>จัดการโดย dMsg</string>
+	<key>Manual</key>
+	<string>กำหนดเอง</string>
 	<key>Mark as read</key>
 	<string>ทำเครื่องหมายว่าอ่านแล้ว</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>ย้ายมาที่อุปกรณ์นี้</string>
 	<key>Moved</key>
 	<string>ย้ายแล้ว</string>
+	<key>Moved to %@</key>
+	<string>ย้ายไปยัง %@ แล้ว</string>
 	<key>Moved to Trash</key>
 	<string>ย้ายไปถังขยะแล้ว</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>No contacts</string>
 	<key>No credentials</key>
 	<string>ไม่มีข้อมูลรับรอง</string>
+	<key>No custom sender rules yet.</key>
+	<string>ยังไม่มีกฎผู้ส่งที่กำหนดเอง</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>ไม่มีการบันทึกการอ้างอิงบนอุปกรณ์นี้</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>รหัสผ่านเพิ่มเติม</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>ไม่บังคับ ใช้เมื่อไม่พบอุปกรณ์อีกเครื่องโดยอัตโนมัติเท่านั้น เช่น 192.168.1.20:52000</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>คำสั่งซื้อ การติดตามพัสดุ และใบเสร็จการซื้อ</string>
 	<key>Original folder</key>
 	<string>โฟลเดอร์เดิม</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>บัญชีที่เคยใช้</string>
 	<key>Price unavailable</key>
 	<string>ไม่สามารถแสดงราคาได้</string>
+	<key>Primary</key>
+	<string>หลัก</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>พื้นที่ทำงานส่วนตัวถูกซ่อนไว้</string>
 	<key>Promotional membership</key>
 	<string>สมาชิกโปรโมชัน</string>
+	<key>Promotions</key>
+	<string>โปรโมชัน</string>
 	<key>Proposal</key>
 	<string>ข้อเสนอ</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>หยุดการเผยแพร่ชั่วคราวระหว่างอัปเดตคีย์ของช่อง</string>
 	<key>Purchased</key>
 	<string>ซื้อแล้ว</string>
+	<key>Purchases</key>
+	<string>การซื้อ</string>
 	<key>Purchases are not currently available.</key>
 	<string>ไม่สามารถซื้อได้ในขณะนี้</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>สำรองสำหรับการอัปโหลด</string>
 	<key>Reset content root</key>
 	<string>รีเซ็ตรากเนื้อหา</string>
+	<key>Reset learned filter</key>
+	<string>รีเซ็ตตัวกรองที่เรียนรู้ไว้</string>
+	<key>Reset learned spam filter?</key>
+	<string>รีเซ็ตตัวกรองสแปมที่เรียนรู้ไว้หรือไม่?</string>
+	<key>Reset to automatic</key>
+	<string>รีเซ็ตเป็นอัตโนมัติ</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>แก้ไขการดำเนินการบัญชีที่รอดำเนินการก่อนที่จะลบบัญชีนี้</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>ผู้ส่งอ้างว่าเป็น %1$@ จากโดเมนที่ไม่เกี่ยวข้อง %2$@</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>โดเมนผู้ส่ง %1$@ คล้ายกับโดเมนผู้ติดต่อ %2$@ ของคุณอย่างมาก (อาจเป็นการแอบอ้าง)</string>
+	<key>Sender rule</key>
+	<string>กฎผู้ส่ง</string>
+	<key>Sender rule removed</key>
+	<string>ลบกฎผู้ส่งแล้ว</string>
+	<key>Sender rules</key>
+	<string>กฎผู้ส่ง</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>สแนปชอต</string>
 	<key>Snapshot link</key>
 	<string>ลิงค์ภาพรวม</string>
+	<key>Social</key>
+	<string>โซเชียล</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>โซเชียลเน็ตเวิร์ก การกล่าวถึง และการแจ้งเตือนชุมชน</string>
 	<key>Software</key>
 	<string>ซอฟต์แวร์</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>กระเป๋าเงินบางรายการยังไม่เสร็จ เรียกใช้ขั้นตอนนี้อีกครั้งเพื่อให้เสร็จ</string>
 	<key>Sort</key>
 	<string>จัดเรียง</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>จัดหมวดหมู่จดหมายในกล่องขาเข้าบนอุปกรณ์นี้ด้วยโมเดลในเครื่อง หมวดที่ไม่ได้เลือกจะอยู่ในหลัก</string>
 	<key>Sort by</key>
 	<string>จัดเรียงตาม</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>อุปกรณ์ต้นทาง</string>
 	<key>Spam</key>
 	<string>สแปม</string>
+	<key>Spam filter reset</key>
+	<string>รีเซ็ตตัวกรองสแปมแล้ว</string>
+	<key>Spam filtering</key>
+	<string>การกรองสแปม</string>
 	<key>Spendable now</key>
 	<string>ใช้จ่ายได้ตอนนี้</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>อัปเดตเป็น %@</string>
 	<key>Updated</key>
 	<string>อัปเดตแล้ว</string>
+	<key>Updates</key>
+	<string>อัปเดต</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>อัปเกรดรากเนื้อหาเป็นหลังควอนตัม</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>เครื่องมือห้องนิรภัย</string>
 	<key>Verification code</key>
 	<string>รหัสยืนยัน</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>รหัสยืนยัน การแจ้งเตือนความปลอดภัย ใบแจ้งหนี้ และประกาศอัตโนมัติ</string>
 	<key>Verified</key>
 	<string>ตรวจสอบแล้ว</string>
 	<key>Verified attachment saved to Files.</key>

@@ -30,8 +30,26 @@ final class SessionModel {
     var canResetPasskeySessions: Bool { passkeySessionLimitCredential != nil }
     var showingJoinAccount = false
     var signingIntoAnotherAccount = false
-    var notice: String? { didSet { noticeRevision &+= 1 } }
+    struct NoticeAction {
+        let label: String
+        let perform: @MainActor () -> Void
+    }
+
+    var notice: String? {
+        didSet {
+            noticeAction = nil
+            noticeRevision &+= 1
+        }
+    }
+    var noticeAction: NoticeAction?
     private(set) var noticeRevision: UInt64 = 0
+
+    func showNotice(_ text: String, actionLabel: String? = nil, action: (@MainActor () -> Void)? = nil) {
+        notice = text
+        if let actionLabel, let action {
+            noticeAction = NoticeAction(label: actionLabel, perform: action)
+        }
+    }
     /// Visible screens form a presentation stack; only its last screen shows feedback.
     /// Held in a separate observable object so navigation/keyboard changes never invalidate `SessionModel`.
     let overlay = ScreenOverlayState()
@@ -740,7 +758,7 @@ final class SessionModel {
         drafts.reset(); dirtyDrafts = [:]
         vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false
         vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false
-        activeChannel = nil; channels = []; emailCounts = nil
+        activeChannel = nil; channels = []; emailCounts = nil; route.emailCategory = nil
         library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]
         approvals = []; search = ""
         clearCloudBackups()
@@ -979,6 +997,7 @@ enum MessagesMode: Hashable { case conversations, email }
 /// See `SessionModel.route`.
 struct WorkspaceRoute: Equatable {
     var emailFolder: EmailFolderKind = .inbox
+    var emailCategory: EmailCategoryKind? = nil
     var vaultItem: String?
     var messagesMode = MessagesMode.conversations {
         didSet {

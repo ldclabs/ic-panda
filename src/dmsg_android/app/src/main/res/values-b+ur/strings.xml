@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"پیغام کا متن صاف کر دیا گیا ہے۔ دوبارہ ڈاؤن لوڈ کرنے کے لیے رابطہ بحال کریں۔"</string>
     <string name="email_body_too_long" formatted="false">"مواد بہت طویل ہے۔"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"ان باکس کی درجہ بندی کریں"</string>
+    <string name="email_categories_hint" formatted="false">"مقامی ماڈل کے ذریعے اس ڈیوائس پر ان باکس میل کی درجہ بندی کرتا ہے۔ غیر منتخب زمرے بنیادی میں رہتے ہیں۔"</string>
+    <string name="email_categories_manage" formatted="false">"زمرے اور قواعد"</string>
+    <string name="email_categories_title" formatted="false">"ان باکس زمرے"</string>
+    <string name="email_category_all" formatted="false">"سب"</string>
+    <string name="email_category_always_sender" formatted="false">"اس بھیجنے والے کے لیے ہمیشہ"</string>
+    <string name="email_category_change" formatted="false">"زمرہ تبدیل کریں"</string>
+    <string name="email_category_forums" formatted="false">"فورمز"</string>
+    <string name="email_category_forums_hint" formatted="false">"میلنگ لسٹس، گروپس اور مباحثے۔"</string>
+    <string name="email_category_label" formatted="false">"زمرہ"</string>
+    <string name="email_category_moved" formatted="true">"%1$s میں منتقل کر دیا گیا"</string>
+    <string name="email_category_primary" formatted="false">"بنیادی"</string>
+    <string name="email_category_primary_hint" formatted="false">"براہ راست ذاتی اور دفتری خط و کتابت۔"</string>
+    <string name="email_category_promotions" formatted="false">"تشہیر"</string>
+    <string name="email_category_promotions_hint" formatted="false">"آفرز، نیوز لیٹرز، کوپنز اور مصنوعات کے اعلانات۔"</string>
+    <string name="email_category_purchases" formatted="false">"خریداری"</string>
+    <string name="email_category_purchases_hint" formatted="false">"آرڈرز، ترسیل کی ٹریکنگ اور خریداری کی رسیدیں۔"</string>
+    <string name="email_category_reset_auto" formatted="false">"خودکار پر بحال کریں"</string>
+    <string name="email_category_rule_removed" formatted="false">"بھیجنے والے کا قاعدہ ہٹا دیا گیا"</string>
+    <string name="email_category_rule_saved" formatted="true">"اس بھیجنے والے کے آئندہ ای میلز %1$s میں جائیں گے۔"</string>
+    <string name="email_category_rules_empty" formatted="false">"ابھی تک کوئی حسب ضرورت بھیجنے والے کا قاعدہ نہیں ہے۔"</string>
+    <string name="email_category_rules_title" formatted="false">"بھیجنے والوں کے قواعد"</string>
+    <string name="email_category_social" formatted="false">"سوشل"</string>
+    <string name="email_category_social_hint" formatted="false">"سوشل نیٹ ورکس، تذکرے اور کمیونٹی اطلاعات۔"</string>
+    <string name="email_category_source_manual" formatted="false">"دستی"</string>
+    <string name="email_category_source_model" formatted="false">"خودکار"</string>
+    <string name="email_category_source_rule" formatted="false">"بھیجنے والے کا قاعدہ"</string>
+    <string name="email_category_updates" formatted="false">"اپ ڈیٹس"</string>
+    <string name="email_category_updates_hint" formatted="false">"تصدیقی کوڈز، سیکیورٹی الرٹس، بل اور خودکار اطلاعات۔"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 دن"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"غیر متوقع ڈومین %2$s نے آپ کے مخصوص عرفی پتے %1$s پر ای میل بھیجی۔"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"مرسل غیر متعلقہ ڈومین %2$s سے %1$s ہونے کا دعویٰ کر رہا ہے۔"</string>
     <string name="email_guard_disguised_word" formatted="true">"اسپام فلٹر سے بچنے کے لیے کچھ حروف کو ملتے جلتے حروف سے بدلا گیا ہے، جیسے “%1$s” میں۔"</string>
+    <string name="email_guard_fold_spam" formatted="false">"مشتبہ سپیم سمیٹیں"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"مشتبہ سپیم کو ان باکس اور اسکرینر کے نیچے جمع کرتا ہے۔"</string>
     <string name="email_guard_known_name" formatted="true">"یہ مرسل آپ کے کسی جاننے والے کا نام استعمال کر رہا ہے، جو %1$s سے لکھتے ہیں۔ کسی اور ذریعے سے ان سے تصدیق کریں۔"</string>
+    <string name="email_guard_learned_stats" formatted="true">"%1$d سپیم · %2$d درست سیکھے گئے"</string>
     <string name="email_guard_link_mismatch" formatted="true">"ایک لنک %1$s دکھاتا ہے لیکن درحقیقت %2$s پر لے جاتا ہے۔"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"مرسل کا ڈومین %1$s آپ کے رابطے کے ڈومین %2$s سے بہت ملتا جلتا ہے (ممکنہ نقالی)۔"</string>
     <string name="email_guard_mail_provider" formatted="true">"مرسل آپ کا میل باکس چلانے کا دعویٰ کرتا ہے، لیکن %1$s سے لکھ رہا ہے۔"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"اس پیغام میں پاس ورڈ یا اسناد کا فارم شامل ہے۔"</string>
     <string name="email_guard_payment" formatted="false">"پیغام میں رقم، گفٹ کارڈ یا نئی بینک تفصیلات مانگی گئی ہیں۔ ادائیگی سے پہلے مل کر یا فون پر تصدیق کریں۔"</string>
     <string name="email_guard_phishing_banner" formatted="false">"مشکوک لنکس، فارم یا منسلکات کا پتہ چلا ہے۔ پاس ورڈ درج نہ کریں اور غیر معتبر فائلیں نہ کھولیں۔"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"مطابقت پذیر آلات پر آپ کی ذاتی سپیم فیڈبیک تاریخ صاف کرتا ہے۔ بلٹ ان فشنگ جانچ فعال رہے گی۔"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"سیکھا گیا سپیم فلٹر ری سیٹ کریں؟"</string>
+    <string name="email_guard_reset_done" formatted="false">"سپیم فلٹر ری سیٹ ہو گیا"</string>
+    <string name="email_guard_reset_learned" formatted="false">"سیکھا گیا فلٹر ری سیٹ کریں"</string>
     <string name="email_guard_risky_attachment" formatted="true">"خطرناک یا بھیس بدلی منسلکہ فائل ملی: %1$s۔"</string>
+    <string name="email_guard_section_title" formatted="false">"سپیم فلٹرنگ"</string>
     <string name="email_guard_stored_page" formatted="true">"ایک لنک کمپنی کی اپنی ویب سائٹ کے بجائے آن لائن فائل اسٹوریج (%1$s) میں رکھا ویب صفحہ کھولتا ہے۔"</string>
     <string name="email_guard_suspected_spam" formatted="false">"مشتبہ اسپام"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

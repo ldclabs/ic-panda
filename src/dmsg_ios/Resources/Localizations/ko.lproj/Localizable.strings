@@ -22,6 +22,8 @@
 	<string>활성 기기 %lld / %lld대</string>
 	<key>%lld selected</key>
 	<string>%lld건 선택됨</string>
+	<key>%lld spam · %lld legitimate learned</key>
+	<string>학습됨: 스팸 %lld건 · 정상 %lld건</string>
 	<key>%lld updated</key>
 	<string>%lld건 업데이트됨</string>
 	<key>%lld updated · %lld failed</key>
@@ -258,6 +260,8 @@
 	<string>이미 가져옴</string>
 	<key>Already present</key>
 	<string>이미 존재함</string>
+	<key>Always for this sender</key>
+	<string>이 보낸사람에 항상 적용</string>
 	<key>Amount</key>
 	<string>금액</string>
 	<key>Amount in base units</key>
@@ -416,6 +420,8 @@
 	<string>자동완성 스냅샷이 업데이트되었습니다.</string>
 	<key>Automated sender</key>
 	<string>자동 발신자</string>
+	<key>Automatic</key>
+	<string>자동</string>
 	<key>Automatic foreground sync</key>
 	<string>자동 포그라운드 동기화</string>
 	<key>Automatically clear email copies</key>
@@ -564,6 +570,12 @@
 	<string>카드홀더</string>
 	<key>Catch-all (*@domain)</key>
 	<string>Catch-all (*@domain)</string>
+	<key>Categories and rules</key>
+	<string>카테고리 및 규칙</string>
+	<key>Categorize Inbox</key>
+	<string>받은편지함 자동 분류</string>
+	<key>Category</key>
+	<string>카테고리</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -574,6 +586,8 @@
 	<string>장치 비밀 정책 변경</string>
 	<key>Change account security</key>
 	<string>계정 보안 변경</string>
+	<key>Change category</key>
+	<string>카테고리 변경</string>
 	<key>Change device permissions</key>
 	<string>장치 권한 변경</string>
 	<key>Change hardware approval policy</key>
@@ -720,6 +734,8 @@
 	<string>삭제 가능</string>
 	<key>Cleared</key>
 	<string>삭제됨</string>
+	<key>Clears your personal spam feedback history across synced devices. Built-in phishing checks stay active.</key>
+	<string>동기화된 기기의 개인 스팸 피드백 기록을 지웁니다. 기본 피싱 검사는 계속 활성화됩니다.</string>
 	<key>Close</key>
 	<string>닫기</string>
 	<key>Close invitation</key>
@@ -1054,6 +1070,8 @@
 	<string>날짜</string>
 	<key>Days before removal</key>
 	<string>보관 일수</string>
+	<key>Deals, newsletters, coupons and product announcements.</key>
+	<string>할인, 뉴스레터, 쿠폰 및 제품 소식.</string>
 	<key>Decline</key>
 	<string>거절</string>
 	<key>Delegated agent</key>
@@ -1170,6 +1188,8 @@
 	<string>장치</string>
 	<key>Different content · save a copy</key>
 	<string>내용이 다름 · 사본 저장</string>
+	<key>Direct personal and work correspondence.</key>
+	<string>개인 및 업무 관련 직접 메일.</string>
 	<key>Disabled</key>
 	<string>비활성화됨</string>
 	<key>Discard</key>
@@ -1466,6 +1486,8 @@
 	<string>첫 동기화</string>
 	<key>First-time external sender</key>
 	<string>First-time external sender</string>
+	<key>Fold suspected spam</key>
+	<string>의심되는 스팸 접기</string>
 	<key>Folder</key>
 	<string>폴더</string>
 	<key>Folder name</key>
@@ -1492,6 +1514,8 @@
 	<string>키 삭제 후 일반 이메일로 보내기</string>
 	<key>Format</key>
 	<string>형식</string>
+	<key>Forums</key>
+	<string>포럼</string>
 	<key>Freeze this wallet?</key>
 	<string>이 지갑을 동결하시겠습니까?</string>
 	<key>Freeze wallet</key>
@@ -1502,6 +1526,8 @@
 	<string>블록 %llu부터</string>
 	<key>Full</key>
 	<string>가득 참</string>
+	<key>Future emails from this sender will go to %@.</key>
+	<string>이 보낸사람의 향후 메일은 %@ 카테고리로 분류됩니다.</string>
 	<key>Generate paper card</key>
 	<string>종이 카드 생성</string>
 	<key>Generate password</key>
@@ -1510,6 +1536,8 @@
 	<string>시작하기</string>
 	<key>Grant delegation</key>
 	<string>위임 위임</string>
+	<key>Group suspected spam at the bottom of Inbox and Screener.</key>
+	<string>의심되는 스팸을 받은편지함과 선별함 하단에 모아 표시합니다.</string>
 	<key>Groups</key>
 	<string>그룹</string>
 	<key>Handle</key>
@@ -1650,6 +1678,8 @@
 	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>받은편지함</string>
+	<key>Inbox categories</key>
+	<string>받은편지함 카테고리</string>
 	<key>Inbox policy</key>
 	<string>수신 정책</string>
 	<key>Inbox settings</key>
@@ -1896,6 +1926,8 @@
 	<string>MX 10</string>
 	<key>MX 20</key>
 	<string>MX 20</string>
+	<key>Mailing lists, groups and discussion threads.</key>
+	<string>메일링 리스트, 그룹 및 토론 스레드.</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple 구독 관리</string>
 	<key>Manage event endpoints</key>
@@ -1908,6 +1940,8 @@
 	<string>구독 관리</string>
 	<key>Managed by dMsg</key>
 	<string>dMsg에서 관리하는 항목</string>
+	<key>Manual</key>
+	<string>수동</string>
 	<key>Mark as read</key>
 	<string>읽음으로 표시</string>
 	<key>Mark as spam</key>
@@ -1990,6 +2024,8 @@
 	<string>이 장치로 옮기기</string>
 	<key>Moved</key>
 	<string>옮김</string>
+	<key>Moved to %@</key>
+	<string>%@ 카테고리로 이동됨</string>
 	<key>Moved to Trash</key>
 	<string>휴지통으로 이동됨</string>
 	<key>Moves the file library to another device of this account on the same network, encrypted end to end. Keep both devices unlocked until it finishes.</key>
@@ -2104,6 +2140,8 @@
 	<string>연락처 없음</string>
 	<key>No credentials</key>
 	<string>자격 증명 없음</string>
+	<key>No custom sender rules yet.</key>
+	<string>아직 사용자 지정 보낸사람 규칙이 없습니다.</string>
 	<key>No dependencies recorded on this device.</key>
 	<string>이 장치에는 종속성이 기록되지 않았습니다.</string>
 	<key>No eligible administrator device was found.</key>
@@ -2350,6 +2388,8 @@
 	<string>선택적 비밀번호</string>
 	<key>Optional. Only when the other device is not found automatically, for example 192.168.1.20:52000.</key>
 	<string>선택 사항. 다른 장치를 자동으로 찾지 못할 때만 입력합니다(예: 192.168.1.20:52000).</string>
+	<key>Orders, shipping tracking and purchase receipts.</key>
+	<string>주문 내역, 배송 추적 및 구매 영수증.</string>
 	<key>Original folder</key>
 	<string>원래 폴더</string>
 	<key>Original outgoing body unavailable</key>
@@ -2550,6 +2590,8 @@
 	<string>이전에 사용한 계정</string>
 	<key>Price unavailable</key>
 	<string>가격을 불러올 수 없음</string>
+	<key>Primary</key>
+	<string>기본</string>
 	<key>Principal</key>
 	<string>Principal</string>
 	<key>Privacy</key>
@@ -2572,6 +2614,8 @@
 	<string>비공개 작업공간이 숨겨져 있습니다.</string>
 	<key>Promotional membership</key>
 	<string>프로모션 멤버십</string>
+	<key>Promotions</key>
+	<string>프로모션</string>
 	<key>Proposal</key>
 	<string>제안</string>
 	<key>Proposal %llu</key>
@@ -2638,6 +2682,8 @@
 	<string>채널 키를 업데이트하는 동안 게시가 일시 중지됩니다.</string>
 	<key>Purchased</key>
 	<string>구매함</string>
+	<key>Purchases</key>
+	<string>구매</string>
 	<key>Purchases are not currently available.</key>
 	<string>현재 구매가 불가능합니다.</string>
 	<key>Purpose</key>
@@ -2910,6 +2956,12 @@
 	<string>업로드 예약 용량</string>
 	<key>Reset content root</key>
 	<string>콘텐츠 루트 재설정</string>
+	<key>Reset learned filter</key>
+	<string>학습된 필터 초기화</string>
+	<key>Reset learned spam filter?</key>
+	<string>학습된 스팸 필터를 초기화할까요?</string>
+	<key>Reset to automatic</key>
+	<string>자동 분류로 복원</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>이 계정을 삭제하기 전에 보류 중인 계정 작업을 해결하세요.</string>
 	<key>Restore</key>
@@ -3342,6 +3394,12 @@
 	<string>발신자가 %1$@(으)로 사칭하지만 무관한 도메인 %2$@에서 발송되었습니다.</string>
 	<key>Sender domain %1$@ closely resembles your contact domain %2$@ (possible impersonation).</key>
 	<string>발신 도메인 %1$@이(가) 연락처 도메인 %2$@와(과) 매우 유사합니다(사칭 의심).</string>
+	<key>Sender rule</key>
+	<string>보낸사람 규칙</string>
+	<key>Sender rule removed</key>
+	<string>보낸사람 규칙이 삭제됨</string>
+	<key>Sender rules</key>
+	<string>보낸사람 규칙</string>
 	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
 	<string>이 요건을 충족하지 못하는 발신자는 메일을 전달할 수 없습니다.</string>
 	<key>Sending</key>
@@ -3490,6 +3548,10 @@
 	<string>스냅샷</string>
 	<key>Snapshot link</key>
 	<string>스냅샷 링크</string>
+	<key>Social</key>
+	<string>소셜</string>
+	<key>Social networks, mentions and community notifications.</key>
+	<string>소셜 네트워크, 멘션 및 커뮤니티 알림.</string>
 	<key>Software</key>
 	<string>소프트웨어</string>
 	<key>Software license</key>
@@ -3512,6 +3574,8 @@
 	<string>아직 끝나지 않은 지갑이 있습니다. 이 단계를 다시 실행하세요.</string>
 	<key>Sort</key>
 	<string>정렬</string>
+	<key>Sort Inbox mail on this device using the local model. Unchecked categories stay in Primary.</key>
+	<string>로컬 모델로 이 기기에서 받은편지함 메일을 자동 분류합니다. 해제한 카테고리는 기본에 남습니다.</string>
 	<key>Sort by</key>
 	<string>정렬 기준</string>
 	<key>Source</key>
@@ -3524,6 +3588,10 @@
 	<string>원본 기기</string>
 	<key>Spam</key>
 	<string>스팸</string>
+	<key>Spam filter reset</key>
+	<string>스팸 필터가 초기화됨</string>
+	<key>Spam filtering</key>
+	<string>스팸 필터링</string>
 	<key>Spendable now</key>
 	<string>지금 사용 가능</string>
 	<key>Spending approvals %u</key>
@@ -4110,6 +4178,8 @@
 	<string>%@ 버전으로 업데이트</string>
 	<key>Updated</key>
 	<string>업데이트됨</string>
+	<key>Updates</key>
+	<string>업데이트</string>
 	<key>Upgrade content root to post-quantum</key>
 	<string>콘텐츠 루트를 양자 내성으로 업그레이드</string>
 	<key>Upgrade hardware protection</key>
@@ -4192,6 +4262,8 @@
 	<string>Vault 도구</string>
 	<key>Verification code</key>
 	<string>확인 코드</string>
+	<key>Verification codes, security alerts, bills and automated notices.</key>
+	<string>인증 코드, 보안 알림, 청구서 및 자동 안내.</string>
 	<key>Verified</key>
 	<string>검증됨</string>
 	<key>Verified attachment saved to Files.</key>

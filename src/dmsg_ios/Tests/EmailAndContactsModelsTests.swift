@@ -158,6 +158,80 @@ final class EmailAndContactsModelsTests: XCTestCase {
         """
         let counts = try decoder.decode(EmailCountsData.self, from: Data(countsJson.utf8))
         XCTAssertEqual(counts.automation?.shouldFoldSuspectedSpam, false)
+        XCTAssertFalse(counts.shouldShowCategoryBar)
+
+        let categorizedJson = """
+        {
+          "email_id": "6666666666666666666666666666666666666666666666666666666666666666",
+          "folder": "inbox",
+          "source": "smtp_inbound",
+          "from": "Shop <receipts@shop.example>",
+          "mail_from": "receipts@shop.example",
+          "subject": "Order #123 shipped",
+          "effective_category": "purchases",
+          "raw_category": "purchases",
+          "category_source": "sender_rule",
+          "mail_guard": {
+            "v": 1,
+            "engine_rev": 9,
+            "body_evaluated": true,
+            "category": {"category": "purchases", "confidence_bps": 9400}
+          }
+        }
+        """
+        let categorized = try decoder.decode(EmailSummaryData.self, from: Data(categorizedJson.utf8))
+        XCTAssertEqual(categorized.effectiveCategory, .purchases)
+        XCTAssertEqual(categorized.rawCategory, .purchases)
+        XCTAssertEqual(categorized.categorySource, "sender_rule")
+        XCTAssertEqual(categorized.resolvedCategory, .purchases)
+        XCTAssertEqual(categorized.mailGuard?.category?.confidenceBps, 9400)
+        XCTAssertTrue(categorized.canCategorize)
+        XCTAssertEqual(categorized.categorySenderKey, "receipts@shop.example")
+
+        let countsWithCatsJson = """
+        {
+          "inbox": 3,
+          "inbox_unread": 2,
+          "screener": 0,
+          "sent": 0,
+          "archive": 0,
+          "trash": 0,
+          "categories_enabled": true,
+          "enabled_categories": ["primary", "updates", "purchases"],
+          "category_rules_count": 1,
+          "inbox_categories": {
+            "primary": {"total": 2, "unread": 1},
+            "purchases": {"total": 1, "unread": 1}
+          }
+        }
+        """
+        let countsWithCats = try decoder.decode(EmailCountsData.self, from: Data(countsWithCatsJson.utf8))
+        XCTAssertTrue(countsWithCats.shouldShowCategoryBar)
+        XCTAssertEqual(countsWithCats.activeCategories, [.primary, .updates, .purchases])
+        XCTAssertEqual(countsWithCats.unreadCount(for: .purchases), 1)
+        XCTAssertEqual(countsWithCats.unreadCount(for: .updates), 0)
+
+        let catConfigJson = """
+        {
+          "enabled": true,
+          "enabled_categories": ["primary", "updates", "forums"],
+          "rules": [{"sender": "news@list.example", "category": "forums", "updated_at": 1760000000000}]
+        }
+        """
+        let catConfig = try decoder.decode(EmailCategoryConfigData.self, from: Data(catConfigJson.utf8))
+        XCTAssertTrue(catConfig.enabled)
+        XCTAssertEqual(catConfig.enabledCategories, [.primary, .updates, .forums])
+        XCTAssertEqual(catConfig.rules.first?.sender, "news@list.example")
+        XCTAssertEqual(catConfig.rules.first?.category, .forums)
+
+        let guardConfigJson = """
+        {"fold_suspected_spam": false, "learned_spam": 5, "learned_ham": 9, "learned_features": 42, "reset_epoch": 2}
+        """
+        let guardConfig = try decoder.decode(EmailGuardConfigData.self, from: Data(guardConfigJson.utf8))
+        XCTAssertFalse(guardConfig.foldSuspectedSpam)
+        XCTAssertEqual(guardConfig.learnedSpam, 5)
+        XCTAssertEqual(guardConfig.learnedHam, 9)
+        XCTAssertEqual(guardConfig.resetEpoch, 2)
 
         let spamJson = """
         {

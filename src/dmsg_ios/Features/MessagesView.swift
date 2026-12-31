@@ -7,12 +7,28 @@ struct MessagesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var creating = false
     @State private var choosingEmailFolder = false
+    @State private var choosingEmailCategory = false
     @State private var markingEmails: Set<String> = []
     @State private var selectingEmails = false
     @State private var emailSelection: Set<String> = []
     @State private var batchWorking = false
     @State private var confirmingBatchDelete = false
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
+    private var enabledEmailCategories: [EmailCategoryKind] {
+        model.emailCounts?.activeCategories ?? EmailCategoryKind.allCases
+    }
+    private var showEmailCategoryBar: Bool {
+        mode == .email && emailFolder == .inbox && !searchingAll && trimmedQuery.isEmpty
+            && !selectingEmails && (model.emailCounts?.shouldShowCategoryBar == true)
+    }
+    private var activeEmailCategory: EmailCategoryKind? {
+        guard emailFolder == .inbox, showEmailCategoryBar, let selected = model.route.emailCategory else { return nil }
+        return enabledEmailCategories.contains(selected) ? selected : nil
+    }
+    private var showEmailCategoryBadges: Bool {
+        (model.emailCounts?.isCategoriesEnabled ?? true)
+            && ((emailFolder == .inbox && activeEmailCategory == nil) || !trimmedQuery.isEmpty)
+    }
     @State private var emails: [EmailSummaryData] = []
     @State private var queued: [PendingItem] = []
     @State private var showPaused = false
@@ -26,7 +42,14 @@ struct MessagesView: View {
     @State private var emailSyncFailed = false
     @State private var emptyingTrash = false
     private var emailListKey: EmailListKey {
-        EmailListKey(folder: emailFolder, query: trimmedQuery, epoch: model.epoch, revision: model.emailRevision, visible: mode == .email && !searchingAll && !model.concealed)
+        EmailListKey(
+            folder: emailFolder,
+            category: trimmedQuery.isEmpty ? activeEmailCategory : nil,
+            query: trimmedQuery,
+            epoch: model.epoch,
+            revision: model.emailRevision,
+            visible: mode == .email && !searchingAll && !model.concealed
+        )
     }
     @State private var loadingEmails = false
     @State private var emailFailed = false
@@ -87,6 +110,9 @@ struct MessagesView: View {
     private var canBatchRestore: Bool { chosenEmails.contains { $0.canArchive && ["archive", "trash"].contains($0.folder) } }
     private var canBatchTrash: Bool { chosenEmails.contains(where: \.canTrash) }
     private var canBatchStar: Bool { chosenEmails.contains(where: \.canStar) }
+    private var canBatchCategorize: Bool {
+        (model.emailCounts?.isCategoriesEnabled ?? true) && chosenEmails.contains(where: \.canCategorize)
+    }
     private var preferBatchStar: Bool { chosenEmails.contains { $0.canStar && !$0.starred } }
     private var selectionTitle: String {
         String(format: NSLocalizedString("%lld selected", comment: ""), emailSelection.count)
@@ -210,6 +236,7 @@ struct MessagesView: View {
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
         .onChange(of: emailFolder) { _, _ in showSuspectedSpam = false; clearEmailSelection() }
+        .onChange(of: activeEmailCategory) { _, _ in showSuspectedSpam = false; clearEmailSelection() }
         .onChange(of: model.epoch) { _, _ in clearEmailSelection() }
         .onChange(of: model.concealed) { _, hidden in if hidden { clearEmailSelection() } }
         .onChange(of: searchingAll) { _, _ in clearEmailSelection() }
@@ -248,6 +275,9 @@ struct MessagesView: View {
                 ])
                 if mode == .email { emailFolderMenu.padding(.trailing, 16) }
             }.font(.subheadline).padding(.bottom, 8)
+            if showEmailCategoryBar {
+                emailCategoryBar.font(.subheadline).padding(.bottom, 8)
+            }
             if mode == .conversations && (!trimmedQuery.isEmpty || hasFileOnly) {
                 HStack(spacing: 6) {
                     BrowseTab(selected: hasFileOnly) { hasFileOnly.toggle() } label: {
@@ -302,6 +332,97 @@ struct MessagesView: View {
             .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         }
 
+    }
+
+    @ViewBuilder private var emailCategoryBar: some View {
+        let categories = enabledEmailCategories
+        let selectedTitle: LocalizedStringKey = activeEmailCategory?.title ?? "All"
+        if dynamicTypeSize.isAccessibilitySize {
+            Button { choosingEmailCategory = true } label: {
+                HStack(spacing: 8) {
+                    Text(selectedTitle).fixedSize(horizontal: false, vertical: true)
+                    if let active = activeEmailCategory, let unread = model.emailCounts?.unreadCount(for: active), unread > 0 {
+                        let count = unread > 99 ? "99+" : unread.formatted()
+                        Text(verbatim: count).font(.caption2.bold().monospacedDigit()).foregroundStyle(Theme.paper)
+                            .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                            .background(Theme.forest, in: Capsule())
+                            .accessibilityHidden(true)
+                    }
+                    Image(systemName: "chevron.down").font(.callout).accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Category")
+            .accessibilityValue(Text(selectedTitle))
+            .accessibilityIdentifier("email.categories.menu")
+            .confirmationDialog("Category", isPresented: $choosingEmailCategory, titleVisibility: .visible) {
+                Button("All") {
+                    if model.route.emailCategory != nil {
+                        model.route.message = nil
+                        model.route.emailCategory = nil
+                    }
+                }
+                ForEach(categories) { cat in
+                    let unread = model.emailCounts?.unreadCount(for: cat) ?? 0
+                    Button {
+                        if model.route.emailCategory != cat {
+                            model.route.message = nil
+                            model.route.emailCategory = cat
+                        }
+                    } label: {
+                        if unread > 0 {
+                            Text(cat.title) + Text(verbatim: " (\(unread.formatted()))")
+                        } else {
+                            Text(cat.title)
+                        }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    BrowseTab(selected: activeEmailCategory == nil, sliding: true) {
+                        if model.route.emailCategory != nil {
+                            model.route.message = nil
+                            model.route.emailCategory = nil
+                        }
+                    } label: {
+                        Text("All")
+                    }
+                    .accessibilityIdentifier("email.category.all")
+
+                    ForEach(categories) { cat in
+                        let unread = model.emailCounts?.unreadCount(for: cat) ?? 0
+                        BrowseTab(selected: activeEmailCategory == cat, sliding: true) {
+                            if model.route.emailCategory != cat {
+                                model.route.message = nil
+                                model.route.emailCategory = cat
+                            }
+                        } label: {
+                            Image(systemName: cat.systemImage).accessibilityHidden(true)
+                            Text(cat.title)
+                            if unread > 0 {
+                                let count = unread > 99 ? "99+" : unread.formatted()
+                                Text(verbatim: count).font(.caption2.bold().monospacedDigit()).foregroundStyle(Theme.paper)
+                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                                    .background(Theme.forest, in: Capsule())
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityValue(unread > 0 ? unread.formatted() : "")
+                        .accessibilityIdentifier("email.category.\(cat.rawValue)")
+                    }
+                }
+                .slidingTabCapsule()
+                .motion(Motion.move, value: activeEmailCategory)
+                .padding(.horizontal, 16)
+            }
+            .accessibilityIdentifier("email.categories.bar")
+            .edgeFade()
+        }
     }
 
     @ViewBuilder private var channelRows: some View {
@@ -599,7 +720,7 @@ struct MessagesView: View {
                         Image(systemName: emailSelection.contains(item.id) ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(item.selectable ? Theme.forest : Color.secondary)
                             .accessibilityHidden(true)
-                        EmailRowView(item: item)
+                        EmailRowView(item: item, showCategoryBadge: showEmailCategoryBadges)
                     }
                     .contentShape(Rectangle())
                 }
@@ -609,7 +730,7 @@ struct MessagesView: View {
                 .accessibilityIdentifier("email.select.row.\(item.emailId)")
             } else {
                 NavigationLink(value: "email:\(item.emailId)") {
-                    EmailRowView(item: item)
+                    EmailRowView(item: item, showCategoryBadge: showEmailCategoryBadges)
                 }
                 .tag("email:" + item.emailId)
                 .accessibilityIdentifier("email.row.\(item.emailId)")
@@ -660,6 +781,27 @@ struct MessagesView: View {
                             Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
                         }
                     }
+                    if item.canCategorize && (model.emailCounts?.isCategoriesEnabled ?? true) {
+                        Menu("Category", systemImage: "tag") {
+                            ForEach(enabledEmailCategories) { cat in
+                                Button {
+                                    Task { await setEmailCategory(item, category: cat) }
+                                } label: {
+                                    if item.resolvedCategory == cat {
+                                        Label(cat.title, systemImage: "checkmark")
+                                    } else {
+                                        Label(cat.title, systemImage: cat.systemImage)
+                                    }
+                                }
+                            }
+                            if item.categorySource == "manual" {
+                                Divider()
+                                Button("Reset to automatic", systemImage: "arrow.counterclockwise") {
+                                    Task { await setEmailCategory(item, category: nil) }
+                                }
+                            }
+                        }
+                    }
                     if item.canGuardFeedback {
                         let clearWarn = item.hasPhishingWarning || item.isSuspectedSpam
                         Button(LocalizedStringKey(clearWarn ? "Not spam" : "Mark as spam"),
@@ -686,6 +828,64 @@ struct MessagesView: View {
             if epoch == model.epoch { await loadEmails() }
         } catch {
             if epoch == model.epoch { model.report(error) }
+        }
+    }
+
+    private func setEmailCategory(_ item: EmailSummaryData, category: EmailCategoryKind?) async {
+        guard let engine = model.mailContactsEngine else { return }
+        let epoch = model.epoch
+        let senderKey = item.categorySenderKey
+        do {
+            _ = try await engine.emailCategorySet(emailId: item.emailId, category: category?.rawValue)
+            guard epoch == model.epoch, !model.concealed else { return }
+            if let category {
+                let moved = String(format: NSLocalizedString("Moved to %@", comment: ""), category.localizedTitle)
+                if let senderKey {
+                    model.showNotice(moved, actionLabel: String(localized: "Always for this sender")) {
+                        Task {
+                            guard let currentEngine = model.mailContactsEngine, model.epoch == epoch else { return }
+                            do {
+                                _ = try await currentEngine.emailCategoryRuleSet(sender: senderKey, category: category.rawValue)
+                                model.notice = String(
+                                    format: NSLocalizedString("Future emails from this sender will go to %@.", comment: ""),
+                                    category.localizedTitle
+                                )
+                                await loadEmails()
+                            } catch {
+                                model.report(error)
+                            }
+                        }
+                    }
+                } else {
+                    model.notice = moved
+                }
+            } else {
+                model.notice = String(localized: "Reset to automatic")
+            }
+            await loadEmails()
+        } catch {
+            if epoch == model.epoch { model.report(error) }
+        }
+    }
+
+    private func runBatchCategory(_ category: EmailCategoryKind?) async {
+        let ids = chosenEmails.filter(\.canCategorize).map(\.id)
+        guard let engine = model.mailContactsEngine, !ids.isEmpty, !batchWorking else { return }
+        batchWorking = true
+        defer { batchWorking = false }
+        let scope = emailListKey
+        do {
+            let snap = try await engine.emailCategorySetBatch(emailIds: ids, category: category?.rawValue)
+            let report: EmailBatchReportData = try model.decode(snap)
+            guard scope.epoch == model.epoch, !model.concealed else { return }
+            let singleMsg = category.map {
+                String(format: NSLocalizedString("Moved to %@", comment: ""), $0.localizedTitle)
+            } ?? String(localized: "Reset to automatic")
+            let sameScope = scope.folder == emailFolder && scope.category == activeEmailCategory && scope.query == trimmedQuery && emailListKey.visible && selectingEmails
+            reportBatchOutcome(report, sameScope: sameScope, singleMessage: singleMsg)
+            await loadEmails()
+        } catch {
+            if model.epoch == scope.epoch, !model.concealed { model.report(error) }
         }
     }
 
@@ -762,12 +962,31 @@ struct MessagesView: View {
                         .accessibilityIdentifier("email.batch.trash")
                     }
 
-                    if canBatchStar {
+                    if canBatchStar || canBatchCategorize {
                         Spacer()
                         Menu {
-                            Button(LocalizedStringKey(preferBatchStar ? "Star" : "Remove star"),
-                                   systemImage: preferBatchStar ? "star" : "star.slash") {
-                                Task { await runBatchMark(starred: preferBatchStar) }
+                            if canBatchStar {
+                                Button(LocalizedStringKey(preferBatchStar ? "Star" : "Remove star"),
+                                       systemImage: preferBatchStar ? "star" : "star.slash") {
+                                    Task { await runBatchMark(starred: preferBatchStar) }
+                                }
+                            }
+                            if canBatchCategorize {
+                                Menu("Category", systemImage: "tag") {
+                                    ForEach(enabledEmailCategories) { cat in
+                                        Button {
+                                            Task { await runBatchCategory(cat) }
+                                        } label: {
+                                            Label(cat.title, systemImage: cat.systemImage)
+                                        }
+                                    }
+                                    if chosenEmails.contains(where: { $0.categorySource == "manual" }) {
+                                        Divider()
+                                        Button("Reset to automatic", systemImage: "arrow.counterclockwise") {
+                                            Task { await runBatchCategory(nil) }
+                                        }
+                                    }
+                                }
                             }
                         } label: {
                             Image(systemName: "ellipsis.circle")
@@ -941,7 +1160,7 @@ struct MessagesView: View {
     private func loadEmails() async {
         let key = emailListKey
         guard key.visible, let engine = model.mailContactsEngine else { return }
-        if let shown = loadedEmailKey, shown.folder != key.folder || shown.query != key.query || shown.epoch != key.epoch {
+        if let shown = loadedEmailKey, shown.folder != key.folder || shown.category != key.category || shown.query != key.query || shown.epoch != key.epoch {
             emailLimit = Self.emailPage
         }
         let limit = emailLimit
@@ -952,7 +1171,7 @@ struct MessagesView: View {
         do {
             let items: [EmailSummaryData]
             if key.query.isEmpty {
-                items = try await model.decodeInBackground(try await engine.emailsList(folder: key.folder.rawValue, limit: limit + 1))
+                items = try await model.decodeInBackground(try await engine.emailsListFiltered(folder: key.folder.rawValue, category: key.category?.rawValue, limit: limit + 1))
             } else {
                 let hits: [EmailSearchHitData] = try await model.decodeInBackground(
                     try await engine.emailsSearch(query: key.query, folder: key.folder.rawValue, limit: limit + 1))
@@ -1004,6 +1223,7 @@ struct MessagesView: View {
 /// not tick, so the list stays still.
 private struct EmailListKey: Equatable {
     let folder: EmailFolderKind
+    let category: EmailCategoryKind?
     let query: String
     let epoch: UInt64
     let revision: Int

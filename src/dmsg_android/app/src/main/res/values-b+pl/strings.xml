@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"Treść wiadomości usunięto. Połącz się, aby pobrać ją ponownie."</string>
     <string name="email_body_too_long" formatted="false">"Treść jest zbyt długa."</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"Kategoryzuj odebrane"</string>
+    <string name="email_categories_hint" formatted="false">"Sortuje odebrane wiadomości lokalnie na tym urządzeniu. Wyłączone kategorie pozostają w Głównych."</string>
+    <string name="email_categories_manage" formatted="false">"Kategorie i reguły"</string>
+    <string name="email_categories_title" formatted="false">"Kategorie odebranych"</string>
+    <string name="email_category_all" formatted="false">"Wszystkie"</string>
+    <string name="email_category_always_sender" formatted="false">"Zawsze dla tego nadawcy"</string>
+    <string name="email_category_change" formatted="false">"Zmień kategorię"</string>
+    <string name="email_category_forums" formatted="false">"Fora"</string>
+    <string name="email_category_forums_hint" formatted="false">"Listy dyskusyjne, grupy i wątki na forach."</string>
+    <string name="email_category_label" formatted="false">"Kategoria"</string>
+    <string name="email_category_moved" formatted="true">"Przeniesiono do: %1$s"</string>
+    <string name="email_category_primary" formatted="false">"Główne"</string>
+    <string name="email_category_primary_hint" formatted="false">"Bezpośrednia korespondencja osobista i służbowa."</string>
+    <string name="email_category_promotions" formatted="false">"Oferty"</string>
+    <string name="email_category_promotions_hint" formatted="false">"Okazje, newslettery, kupony i ogłoszenia produktowe."</string>
+    <string name="email_category_purchases" formatted="false">"Zakupy"</string>
+    <string name="email_category_purchases_hint" formatted="false">"Zamówienia, śledzenie przesyłek i potwierdzenia zakupów."</string>
+    <string name="email_category_reset_auto" formatted="false">"Przywróć automatyczną"</string>
+    <string name="email_category_rule_removed" formatted="false">"Usunięto regułę nadawcy"</string>
+    <string name="email_category_rule_saved" formatted="true">"Przyszłe wiadomości od tego nadawcy trafią do: %1$s."</string>
+    <string name="email_category_rules_empty" formatted="false">"Brak jeszcze własnych reguł nadawców."</string>
+    <string name="email_category_rules_title" formatted="false">"Reguły nadawców"</string>
+    <string name="email_category_social" formatted="false">"Społeczności"</string>
+    <string name="email_category_social_hint" formatted="false">"Sieci społecznościowe, wzmianki i powiadomienia społeczności."</string>
+    <string name="email_category_source_manual" formatted="false">"Ręcznie"</string>
+    <string name="email_category_source_model" formatted="false">"Automatycznie"</string>
+    <string name="email_category_source_rule" formatted="false">"Reguła nadawcy"</string>
+    <string name="email_category_updates" formatted="false">"Powiadomienia"</string>
+    <string name="email_category_updates_hint" formatted="false">"Kody weryfikacyjne, alerty bezpieczeństwa, rachunki i powiadomienia automatyczne."</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 dni"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"Nieoczekiwana domena %2$s wysłała wiadomość na Twój dedykowany alias %1$s."</string>
     <string name="email_guard_brand_impersonation" formatted="true">"Nadawca podaje się za %1$s z niepowiązanej domeny %2$s."</string>
     <string name="email_guard_disguised_word" formatted="true">"Litery zastąpiono podobnymi znakami, jak w „%1$s”, aby ominąć filtry spamu."</string>
+    <string name="email_guard_fold_spam" formatted="false">"Zwijaj podejrzany spam"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"Grupuje podejrzany spam na dole Odebranych i Selekcji."</string>
     <string name="email_guard_known_name" formatted="true">"Nadawca używa nazwiska osoby, którą znasz i która pisze z adresu %1$s. Potwierdź to z nią w inny sposób."</string>
+    <string name="email_guard_learned_stats" formatted="true">"Nauczono: %1$d spam · %2$d właściwych"</string>
     <string name="email_guard_link_mismatch" formatted="true">"Link wyświetla %1$s, ale w rzeczywistości prowadzi do %2$s."</string>
     <string name="email_guard_lookalike_contact" formatted="true">"Domena nadawcy %1$s łudząco przypomina domenę kontaktu %2$s (możliwe podszycie)."</string>
     <string name="email_guard_mail_provider" formatted="true">"Nadawca twierdzi, że zarządza Twoją skrzynką, ale pisze z domeny %1$s."</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"Ta wiadomość zawiera formularz hasła lub danych logowania."</string>
     <string name="email_guard_payment" formatted="false">"Wiadomość zawiera prośbę o pieniądze, karty podarunkowe lub zmianę danych bankowych. Przed zapłatą potwierdź to osobiście lub telefonicznie."</string>
     <string name="email_guard_phishing_banner" formatted="false">"Wykryto podejrzane linki, formularze lub załączniki. Nie wpisuj haseł i nie otwieraj niezaufanych plików."</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"Czyści osobistą historię zgłoszeń spamu na zsynchronizowanych urządzeniach. Wbudowana ochrona przed phishingiem pozostaje aktywna."</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"Zresetować wyuczony filtr spamu?"</string>
+    <string name="email_guard_reset_done" formatted="false">"Zresetowano filtr spamu"</string>
+    <string name="email_guard_reset_learned" formatted="false">"Zresetuj wyuczony filtr"</string>
     <string name="email_guard_risky_attachment" formatted="true">"Wykryto niebezpieczny lub zamaskowany załącznik: %1$s."</string>
+    <string name="email_guard_section_title" formatted="false">"Filtrowanie spamu"</string>
     <string name="email_guard_stored_page" formatted="true">"Jeden z linków otwiera stronę w internetowym magazynie plików (%1$s), a nie w witrynie firmy."</string>
     <string name="email_guard_suspected_spam" formatted="false">"Podejrzenie spamu"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>

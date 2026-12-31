@@ -118,17 +118,40 @@ struct TransientNotice: View {
     }
 
     private func noticeBar(_ notice: String, revision: UInt64) -> some View {
-        NoticeBar(text: notice)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.radius))
-            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-            .padding(12).allowsHitTesting(false)
-            .accessibilityElement(children: .ignore).accessibilityLabel(notice).accessibilityAddTraits(.isStaticText)
-            .accessibilityIdentifier("workspace.notice")
-            .onChange(of: revision, initial: true) { _, _ in UIAccessibility.post(notification: .announcement, argument: notice) }
-            .task(id: revision) {
-                // Long enough to read; bytes treat CJK text as the slower read it is.
-                try? await Task.sleep(for: .seconds(max(4, min(8, notice.utf8.count / 15))))
-                if !Task.isCancelled && model.noticeRevision == revision { model.notice = nil }
+        let action = model.noticeAction
+        return HStack(spacing: 12) {
+            Label(notice, systemImage: "info.circle")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let action {
+                Button(action.label) {
+                    let perform = action.perform
+                    model.notice = nil
+                    perform()
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.forest)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("workspace.notice.action")
             }
+        }
+        .padding(12)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+        .padding(12)
+        .allowsHitTesting(action != nil)
+        .accessibilityElement(children: action != nil ? .contain : .ignore)
+        .accessibilityLabel(notice)
+        .accessibilityAddTraits(action == nil ? .isStaticText : [])
+        .accessibilityIdentifier("workspace.notice")
+        .onChange(of: revision, initial: true) { _, _ in UIAccessibility.post(notification: .announcement, argument: notice) }
+        .task(id: revision) {
+            // Long enough to read; bytes treat CJK text as the slower read it is.
+            let base = max(4, min(8, notice.utf8.count / 15))
+            try? await Task.sleep(for: .seconds(action == nil ? base : max(base, 6)))
+            if !Task.isCancelled && model.noticeRevision == revision { model.notice = nil }
+        }
     }
 }

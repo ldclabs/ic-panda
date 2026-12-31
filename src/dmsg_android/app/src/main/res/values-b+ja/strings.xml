@@ -144,6 +144,35 @@
     <string name="email_body_evicted" formatted="false">"本文は削除されました。再接続してもう一度ダウンロードしてください。"</string>
     <string name="email_body_too_long" formatted="false">"内容が長すぎます。"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_categories_enable" formatted="false">"受信トレイを自動分類"</string>
+    <string name="email_categories_hint" formatted="false">"ローカルモデルを使ってこの端末上で受信トレイを自動分類します。オフにしたカテゴリは「メイン」に残ります。"</string>
+    <string name="email_categories_manage" formatted="false">"カテゴリとルール"</string>
+    <string name="email_categories_title" formatted="false">"受信トレイのカテゴリ"</string>
+    <string name="email_category_all" formatted="false">"すべて"</string>
+    <string name="email_category_always_sender" formatted="false">"この送信者に常時適用"</string>
+    <string name="email_category_change" formatted="false">"カテゴリを変更"</string>
+    <string name="email_category_forums" formatted="false">"フォーラム"</string>
+    <string name="email_category_forums_hint" formatted="false">"メーリングリスト、グループ、ディスカッション。"</string>
+    <string name="email_category_label" formatted="false">"カテゴリ"</string>
+    <string name="email_category_moved" formatted="true">"「%1$s」に移動しました"</string>
+    <string name="email_category_primary" formatted="false">"メイン"</string>
+    <string name="email_category_primary_hint" formatted="false">"個人や仕事の直接のやり取り。"</string>
+    <string name="email_category_promotions" formatted="false">"プロモーション"</string>
+    <string name="email_category_promotions_hint" formatted="false">"セール、ニュースレター、クーポン、新製品案内。"</string>
+    <string name="email_category_purchases" formatted="false">"購入"</string>
+    <string name="email_category_purchases_hint" formatted="false">"注文確認、配送状況、購入レシート。"</string>
+    <string name="email_category_reset_auto" formatted="false">"自動分類に戻す"</string>
+    <string name="email_category_rule_removed" formatted="false">"送信者ルールを削除しました"</string>
+    <string name="email_category_rule_saved" formatted="true">"この送信者からの今後のメールは「%1$s」に分類されます。"</string>
+    <string name="email_category_rules_empty" formatted="false">"カスタム送信者ルールはまだありません。"</string>
+    <string name="email_category_rules_title" formatted="false">"送信者ルール"</string>
+    <string name="email_category_social" formatted="false">"ソーシャル"</string>
+    <string name="email_category_social_hint" formatted="false">"SNS、メンション、コミュニティ通知。"</string>
+    <string name="email_category_source_manual" formatted="false">"手動"</string>
+    <string name="email_category_source_model" formatted="false">"自動"</string>
+    <string name="email_category_source_rule" formatted="false">"送信者ルール"</string>
+    <string name="email_category_updates" formatted="false">"新着"</string>
+    <string name="email_category_updates_hint" formatted="false">"確認コード、セキュリティ通知、請求書、自動通知。"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
     <string name="email_cloud_30_days" formatted="false">"30 日"</string>
@@ -202,7 +231,10 @@
     <string name="email_guard_alias_unexpected" formatted="true">"想定外のドメイン %2$s から専用エイリアス %1$s 宛てにメールが届きました。"</string>
     <string name="email_guard_brand_impersonation" formatted="true">"送信者は %1$s を名乗っていますが、無関係なドメイン %2$s から送信されています。"</string>
     <string name="email_guard_disguised_word" formatted="true">"迷惑メールフィルターを避けるため、「%1$s」のように文字が似た形の文字に置き換えられています。"</string>
+    <string name="email_guard_fold_spam" formatted="false">"迷惑メールの疑いを折りたたむ"</string>
+    <string name="email_guard_fold_spam_hint" formatted="false">"迷惑メールの疑いを受信トレイとスクリーナーの下部にまとめます。"</string>
     <string name="email_guard_known_name" formatted="true">"送信者はあなたの知人の名前を使っていますが、その人のアドレスは %1$s です。別の方法で本人に確認してください。"</string>
+    <string name="email_guard_learned_stats" formatted="true">"学習済み：迷惑 %1$d 件 · 通常 %2$d 件"</string>
     <string name="email_guard_link_mismatch" formatted="true">"リンクの表示は %1$s ですが、実際の遷移先は %2$s です。"</string>
     <string name="email_guard_lookalike_contact" formatted="true">"送信元ドメイン %1$s が連絡先ドメイン %2$s に酷似しています（なりすましの疑い）。"</string>
     <string name="email_guard_mail_provider" formatted="true">"送信者はあなたのメールボックスの管理者を名乗っていますが、%1$s から送信されています。"</string>
@@ -211,7 +243,12 @@
     <string name="email_guard_password_form" formatted="false">"このメールにはパスワードまたは認証情報の入力フォームが埋め込まれています。"</string>
     <string name="email_guard_payment" formatted="false">"このメールは送金、ギフトカード、または振込先の変更を求めています。支払う前に、対面か電話で確認してください。"</string>
     <string name="email_guard_phishing_banner" formatted="false">"不審なリンク、フォーム、または危険な添付ファイルが検出されました。パスワードの入力や不明なファイルの開封は避けてください。"</string>
+    <string name="email_guard_reset_confirm_body" formatted="false">"同期された端末の迷惑メール学習履歴を消去します。組み込みのフィッシング検知は有効なままです。"</string>
+    <string name="email_guard_reset_confirm_title" formatted="false">"学習済みの迷惑メールフィルタをリセットしますか？"</string>
+    <string name="email_guard_reset_done" formatted="false">"迷惑メールフィルタをリセットしました"</string>
+    <string name="email_guard_reset_learned" formatted="false">"学習済みフィルタをリセット"</string>
     <string name="email_guard_risky_attachment" formatted="true">"危険または偽装された添付ファイルが検出されました: %1$s。"</string>
+    <string name="email_guard_section_title" formatted="false">"迷惑メールフィルタ"</string>
     <string name="email_guard_stored_page" formatted="true">"リンクの1つは、企業自身のウェブサイトではなく、オンラインのファイル保存サービス（%1$s）に置かれたページを開きます。"</string>
     <string name="email_guard_suspected_spam" formatted="false">"迷惑メールの疑い"</string>
     <string name="email_inbound_only" formatted="false">"Inbound only"</string>
