@@ -270,6 +270,40 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(shown([spam, spam2], expanded: false, selected: spam2.emailId), [spam.emailId, spam2.emailId])
     }
 
+    @MainActor func testReadAheadSharesOneReadAndKeepsOnlyTheNeighbors() async throws {
+        func summary(_ id: String, bytes: UInt64 = 1) throws -> EmailSummaryData {
+            try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"\#(id)","bytes":\#(bytes)}"#.utf8))
+        }
+        let decoder = decoder, ahead = MailReadAhead()
+        var asked: [String] = [], offline = true
+        func prepare(_ neighbors: [EmailSummaryData]) {
+            ahead.prepare(neighbors) { id in
+                asked.append(id)
+                try await Task.sleep(for: .milliseconds(20))
+                if id == "c", offline { throw MobileError.Failure(code: "UNAVAILABLE") }
+                return try decoder.decode(EmailDetailData.self, from: Data(#"{"summary":{"email_id":"\#(id)"}}"#.utf8))
+            }
+        }
+        let (a, c) = (try summary("a"), try summary("c")), large = try summary("large", bytes: MailReadAhead.limit + 1)
+        prepare([c, a, large])
+        prepare([c, a, large])
+        XCTAssertNil(ahead.message("a"))
+        let first = await ahead.arriving("a")
+        XCTAssertEqual(first?.summary.id, "a")
+        XCTAssertEqual(ahead.message("a"), first)
+        let failed = await ahead.arriving("c")
+        XCTAssertNil(failed)
+        XCTAssertEqual(asked.sorted(), ["a", "c"])
+
+        offline = false
+        prepare([c])
+        let retried = await ahead.arriving("c")
+        XCTAssertEqual(retried?.summary.id, "c")
+        XCTAssertNil(ahead.message("a"))
+        ahead.clear()
+        XCTAssertNil(ahead.message("c"))
+    }
+
     func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {
         let empty = #"{"summary":{"email_id":"i"},"text":"Plain body","sanitized_html":"<div>&nbsp;<span></span></div>"}"#
         let detail = try decoder.decode(EmailDetailData.self, from: Data(empty.utf8))

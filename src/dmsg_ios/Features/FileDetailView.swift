@@ -26,7 +26,7 @@ struct FileDetailDestination: View {
                 } else { destination(details.file, historical: false) }
             } else {
                 List {
-                    if loading { ProgressView("Loading…") }
+                    if loading { LoadingRow() }
                     if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
                 }.privateScreen().navigationTitle("File")
             }
@@ -258,7 +258,7 @@ struct FileDetailView: View {
                         } message: { Text("The verified cloud backup and file record are kept. Download this version again to open it on this device.") }
                 }
             }.disabled(working)
-            if working { ProgressView("Loading…") }
+            if working { LoadingRow() }
             if let failure { Text(failure).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("files.action.failure") }
             if let download {
                 Section("File transfers") {

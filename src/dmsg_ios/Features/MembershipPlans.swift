@@ -150,7 +150,7 @@ struct MembershipComparisonView: View {
                         }
                     }
                     if catalogue.ordered.contains(where: { $0.tier != .free && available[$0.id] == nil }) {
-                        if model.purchases.loading { ProgressView("Loading…") }
+                        if model.purchases.loading { LoadingRow() }
                         else {
                             Text("Price unavailable").foregroundStyle(.secondary)
                             SettingsAction("Retry") { Task { await retry() } }.disabled(model.purchases.working)

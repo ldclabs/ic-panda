@@ -174,6 +174,19 @@ final class MailContactUITests: XCTestCase {
         XCTAssertTrue(app.buttons["email.row.mail-out"].waitForExistence(timeout: 6))
     }
 
+    func testNextEmailIsReadBeforeItIsOpened() {
+        let app = launch(extra: ["--ui-mail-batch", "--ui-mail-downloads"])
+        app.buttons["email.row.mail-in"].tap()
+        let loading = app.descendants(matching: .any)["email.reader.loading"].firstMatch
+        XCTAssertTrue(loading.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["email.reply"].waitForExistence(timeout: 10))
+        // The next one downloads while this one is read.
+        XCTAssertFalse(app.staticTexts["Release checklist"].waitForExistence(timeout: 5))
+        app.buttons["email.next"].tap()
+        XCTAssertTrue(app.staticTexts["Release checklist"].waitForExistence(timeout: 2.5))
+        XCTAssertFalse(loading.exists)
+    }
+
     func testThreadInDarkModeAndAtAccessibilitySize() {
         for (language, options, name) in [("zh-Hans", ["--ui-dark"], "thread-zh-dark"),
                                           ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "thread-ar-ax")] {

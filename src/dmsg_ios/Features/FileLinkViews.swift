@@ -127,7 +127,7 @@ struct FileLinksView: View {
                     }.padding(.vertical, 2)
                 }.accessibilityIdentifier("file.link.item.\(link.id)")
             }
-            if loading && shown.isEmpty { ProgressView("Loading…") }
+            if loading && shown.isEmpty { LoadingRow() }
             else if !loading && failure == nil && shown.isEmpty {
                 if case .snapshots = scope { ContentUnavailableView("No share links yet", systemImage: "link") }
                 else {
@@ -196,7 +196,7 @@ struct FileLinkDetailView: View {
                             Button("Revoke", role: .destructive) { Task { await revoke() } }
                         } message: { Text("Revoking stops new downloads through this link. Local files stay; downloads already started and downloaded copies cannot be recalled.") }
                 }
-                if working { ProgressView("Loading…") }
+                if working { LoadingRow() }
                 if let failure { Text(failure).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("files.action.failure") }
             }
         }.privateScreen().navigationTitle("Share link").navigationBarTitleDisplayMode(.inline)

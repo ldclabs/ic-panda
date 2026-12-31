@@ -167,7 +167,7 @@ struct EmailSettingsView: View {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await refresh() } }
             }
             if loading && settings == nil && !failed {
-                ProgressView("Loading…")
+                LoadingRow()
             } else if let settings {
                 if settings.excessAliases > 0 || settings.excessDomains > 0 {
                     Section {
@@ -423,7 +423,7 @@ struct EmailSettingsView: View {
             }
             Section {
                 if readingKey {
-                    ProgressView("Loading…")
+                    LoadingRow()
                 } else if let publication {
                     LabeledContent("Status") {
                         switch publication.status {

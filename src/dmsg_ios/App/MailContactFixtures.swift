@@ -73,6 +73,10 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
             return firstDetailRead
         }
 
+        private var downloaded: Set<String> = []
+        /// Whether this body still has to come from the relay.
+        func download(_ id: String) -> Bool { downloaded.insert(id).inserted }
+
         var inbox = "inbox"
         var inbox2 = "inbox"
         var legacyFolder = "inbox"
@@ -292,6 +296,9 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     override func emailReaderView(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
         if ProcessInfo.processInfo.arguments.contains("--ui-mail-slow-first-read"), await mailbox.beginDetailRead() {
             try await Task.sleep(for: .seconds(30))
+        }
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-downloads"), await mailbox.download(emailId) {
+            try await Task.sleep(for: .seconds(3))
         }
         guard var summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
         let hiddenCopy = ProcessInfo.processInfo.arguments.contains("--ui-mail-hidden-copy")

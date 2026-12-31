@@ -11,7 +11,7 @@ final class SessionModel {
     var engine: MobileEngine?
     private(set) var files: PrivateFiles?
     var session: SessionSnapshot?
-    var epoch: UInt64 = 0 { didSet { messageSending.reset(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); resetFilePresentation() } }
+    var epoch: UInt64 = 0 { didSet { messageSending.reset(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); mailAhead.clear(); resetFilePresentation() } }
     // Background invalidates reads through epoch while retaining this workspace's forms.
     var viewGeneration: UInt64 = 0 { didSet {
         domainSetupRecords.removeAll(); mailEditor.reset(); settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
@@ -117,6 +117,7 @@ final class SessionModel {
     /// When waiting mail and messages may go again.
     @ObservationIgnored let mailDue = DueTimer()
     @ObservationIgnored let messagesDue = DueTimer()
+    @ObservationIgnored let mailAhead = MailReadAhead()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
     let people = PeopleDirectory()

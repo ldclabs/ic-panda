@@ -18,7 +18,7 @@ struct FileBackupView: View {
         List {
             Section {
                 Text("The encrypted version will use cloud storage. Your local copy stays on this device.").font(.footnote).foregroundStyle(.secondary)
-                if loading { ProgressView("Loading…") }
+                if loading { LoadingRow() }
                 if let capacity {
                     if let limit = capacity.backupMaxFileBytes { LabeledContent("Cloud backup file limit", value: fileLimit(limit)) }
                     if let remaining = capacity.remaining { LabeledContent("Remaining", value: fileSize(remaining)) }
@@ -103,7 +103,7 @@ struct UnbackedVersionsView: View {
 
     var body: some View {
         List {
-            if loading { ProgressView("Loading…") }
+            if loading { LoadingRow() }
             if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
             if !loading && failure == nil && groups.isEmpty { ContentUnavailableView("All caught up", systemImage: "checkmark.icloud") }
             Section {} footer: {

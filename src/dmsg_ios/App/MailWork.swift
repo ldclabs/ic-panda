@@ -27,7 +27,49 @@ import Foundation
     }
 }
 
+/// Reads the mail on both sides of the open one, so that moving on shows it at once.
+@MainActor final class MailReadAhead {
+    /// Larger mail waits until the person opens it.
+    static let limit: UInt64 = 1024 * 1024
+    private var reads: [String: Task<Void, Never>] = [:]
+    private var ready: [String: EmailDetailData] = [:]
+
+    func message(_ id: String) -> EmailDetailData? { ready[id] }
+
+    /// As `message`, after a read that is already on its way: the same mail is not downloaded twice.
+    func arriving(_ id: String) async -> EmailDetailData? {
+        await reads[id]?.value
+        return ready[id]
+    }
+
+    /// Reads these and forgets the others. A failed read is left to the person's own.
+    func prepare(_ neighbors: [EmailSummaryData], read: @escaping @MainActor (String) async throws -> EmailDetailData) {
+        let wanted = Set(neighbors.map(\.id))
+        for (id, task) in reads where !wanted.contains(id) {
+            task.cancel()
+            reads[id] = nil; ready[id] = nil
+        }
+        for item in neighbors where item.bytes <= Self.limit && reads[item.id] == nil {
+            reads[item.id] = Task { [weak self] in
+                let detail = try? await read(item.id)
+                guard !Task.isCancelled, let self else { return }
+                if let detail { ready[item.id] = detail } else { reads[item.id] = nil }
+            }
+        }
+    }
+
+    func clear() {
+        reads.values.forEach { $0.cancel() }
+        reads = [:]; ready = [:]
+    }
+}
+
 extension SessionModel {
+    func readEmail(_ id: String, allowRemoteImages: Bool = false) async throws -> EmailDetailData {
+        guard let engine = mailContactsEngine else { throw MobileError.Failure(code: "UNAVAILABLE") }
+        return try await decodeInBackground(try await engine.emailReaderView(emailId: id, allowRemoteImages: allowRemoteImages))
+    }
+
     /// Receive every page. What one page brought shows before the next, also
     /// when a later one fails; then the mailbox's own work runs.
     @discardableResult

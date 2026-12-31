@@ -49,7 +49,7 @@ struct RemindersView: View {
             }
             if loading || failed || !visibleItems.isEmpty || pending.isEmpty {
                 Section {
-                    if loading && items.isEmpty { ProgressView("Loading…") }
+                    if loading && items.isEmpty { LoadingRow() }
                     if failed {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Connection unavailable. Your saved content stays on this device.").font(.subheadline)

@@ -18,7 +18,7 @@ struct LoginBindingRequestView: View {
                 CopyButton("Copy binding request", value: issued.token)
                 Button("Accept approved binding") { Task { await accept(issued.account) } }
             }
-            if working { ProgressView("Loading…") }
+            if working { LoadingRow() }
         }.disabled(working).privateScreen().navigationTitle("Join account")
             .onChange(of: account) { _, _ in issued = nil }
             .onChange(of: model.viewGeneration) { _, _ in issued = nil }

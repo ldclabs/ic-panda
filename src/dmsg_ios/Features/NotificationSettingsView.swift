@@ -126,7 +126,7 @@ struct NotificationSettingsView: View {
                 if !focusRegistration { registrationSection }
             } else {
                 Section {
-                    if loading { ProgressView("Loading…") }
+                    if loading { LoadingRow() }
                     else {
                         if failed { NoticeBar(text: String(localized: "Connection unavailable. Your saved content stays on this device.")) }
                         SettingsAction("Retry") { Task { await load() } }

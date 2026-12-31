@@ -1009,7 +1009,7 @@ private struct EmailDetailView: View {
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
             } else if detail == nil {
-                ProgressView("Loading…").accessibilityIdentifier("email.reader.loading")
+                if thread.count > 1 { LoadingRow().accessibilityIdentifier("email.reader.loading") }
             } else if let detail {
                 let summary = detail.summary
                 let sec = EmailSecurityDescriptor.forTier(summary.securityTier)
@@ -1296,6 +1296,12 @@ private struct EmailDetailView: View {
         .navigationTitle(Text(EmailFolderKind(rawValue: detail?.summary.folder ?? "")?.title ?? "Email"))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.detail")
+        .overlay {
+            // Beside the rest of its conversation the message loads in its own row.
+            if detail == nil, !failed, thread.count <= 1 {
+                ProgressView("Loading…").accessibilityIdentifier("email.reader.loading")
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Previous email", systemImage: "chevron.up") { openAdjacent(previous) }
@@ -1393,8 +1399,17 @@ private struct EmailDetailView: View {
                 }
             }
         }
+        .onAppear { if detail == nil { detail = model.mailAhead.message(emailId) } }
         .task(id: "\(emailId):\(model.epoch):\(model.concealed)") {
             await load()
+        }
+        .task(id: "\(detail == nil):\(next?.id ?? ""):\(previous?.id ?? ""):\(model.epoch):\(model.concealed)") {
+            let neighbors = [next, previous].compactMap { $0 }
+            guard detail != nil, !model.concealed, !neighbors.isEmpty else { return }
+            model.mailAhead.prepare(neighbors) { [weak model] id in
+                guard let model else { throw CancellationError() }
+                return try await model.readEmail(id)
+            }
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .data, defaultFilename: exportName) { result in
             document = nil
@@ -1638,9 +1653,11 @@ private struct EmailDetailView: View {
         let epoch = model.epoch
         failed = false
         do {
-            let loaded: EmailDetailData = try await model.decodeInBackground(
-                try await engine.emailReaderView(emailId: emailId, allowRemoteImages: allowRemoteImages)
-            )
+            // What was read ahead shows first; this read brings its current state.
+            if detail == nil, let ahead = await model.mailAhead.arriving(emailId), epoch == model.epoch, !model.concealed, !Task.isCancelled {
+                detail = ahead
+            }
+            let loaded = try await model.readEmail(emailId, allowRemoteImages: allowRemoteImages)
             guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
             let wanted = Array(Set(([loaded.summary.senderAccount].compactMap { $0 } + loaded.summary.to + loaded.cc + loaded.bcc)
@@ -2513,7 +2530,7 @@ private struct EmailContactPickerSheet: View {
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
             } else if loading && hits.isEmpty {
-                ProgressView("Loading…")
+                LoadingRow()
             } else if hits.isEmpty {
                 ContentUnavailableView {
                     Label("No matching contacts", glyph: .profile)

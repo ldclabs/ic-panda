@@ -172,7 +172,7 @@ struct FileFolderPicker: View {
     @State private var failure: String?
     var body: some View {
         List {
-            if loading { ProgressView("Loading…") }
+            if loading { LoadingRow() }
             if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
             if let listing, !loading {
                 if let parent = listing.folder { Button("Parent folder", systemImage: "arrow.up") { folder = parent.parent ?? "root" } }
@@ -206,7 +206,7 @@ struct FileVersionsView: View {
     @State private var failure: String?
     var body: some View {
         List {
-            if loading { ProgressView("Loading…") }
+            if loading { LoadingRow() }
             if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
             ForEach((details?.versions ?? []).reversed()) { version in
                 NavigationLink { FileDetailDestination(id: file.id, version: version.id) } label: {

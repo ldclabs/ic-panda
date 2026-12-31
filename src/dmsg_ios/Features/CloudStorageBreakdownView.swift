@@ -142,7 +142,7 @@ struct CloudStorageBreakdownDisclosure: View {
             }
 
             if loading && breakdown == nil {
-                ProgressView("Loading…")
+                LoadingRow()
                     .accessibilityIdentifier("\(idPrefix).loading")
             }
 

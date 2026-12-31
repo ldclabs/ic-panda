@@ -81,6 +81,7 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
   message right or any message left to archive or return it to Inbox, or reveal Delete
   on trailing swipe. The reader places the expandable address
   header above the subject and body. Up and down open adjacent messages in list order.
+  The messages on both sides are read ahead, up to 1 MiB each, so moving on shows no loading state.
   Filing, reply and more actions share one bottom toolbar group, with Compose at the trailing edge.
   The reader shows the expanded message's subject above chronological, expandable sender previews.
   Reply, attachments and message actions belong to the expanded message.
@@ -166,7 +167,9 @@ glide, make room, develop, count, refuse and point out. Curves come from `Motion
 - With Reduce Motion, movement and bounces become fades or nothing; `sensoryFeedback`
   follows the system's haptics setting on its own.
 - A first read shows `PlaceholderRows` in the shape of the list instead of a centred
-  spinner. Once rows are on screen, a refresh stays in the activity button.
+  spinner. Once rows are on screen, a refresh stays in the activity button. A single row or
+  form section waits with `LoadingRow`, centred in the row; a page with nothing else on it
+  centres its spinner on the page.
 
 ## App icon
 

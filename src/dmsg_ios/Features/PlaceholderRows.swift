@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// The wait for one row of a list or form, in the middle of it.
+struct LoadingRow: View {
+    var body: some View {
+        ProgressView("Loading…").frame(maxWidth: .infinity).padding(.vertical, 8)
+    }
+}
+
 /// A first read shows the shape of the rows to come instead of a centred spinner.
 /// VoiceOver hears one "Loading…" for the group.
 struct PlaceholderRows: View {

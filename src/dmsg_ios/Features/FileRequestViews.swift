@@ -40,7 +40,7 @@ struct FileRequestsView: View {
                     }.padding(.vertical, 2)
                 }.accessibilityIdentifier("file.request.item.\(link.id)")
             }
-            if loading && links.isEmpty { ProgressView("Loading…") }
+            if loading && links.isEmpty { LoadingRow() }
             else if !loading && failure == nil && links.isEmpty && allowed != 0 {
                 ContentUnavailableView("Collect files", systemImage: "tray.and.arrow.down",
                     description: Text("No links yet. Make one and send it to whoever should send you files."))
@@ -271,12 +271,12 @@ struct FileRequestDetailView: View {
                             Button("Close link", role: .destructive) { Task { await close() } }.accessibilityIdentifier("file.request.close.confirm")
                         } message: { Text("Nobody can send more files through it. Files already received stay.") }
                 }
-                if working && saving == nil { ProgressView("Loading…") }
+                if working && saving == nil { LoadingRow() }
                 if let failure { Text(failure).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("files.action.failure") }
             }
             Section("Files") {
                 ForEach(files) { file in row(file) }
-                if loading && files.isEmpty { ProgressView("Loading…") }
+                if loading && files.isEmpty { LoadingRow() }
                 else if !loading && files.isEmpty { Text("Nothing has arrived yet.").font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("file.request.empty") }
             }
         }.privateScreen().navigationTitle("Collect files").navigationBarTitleDisplayMode(.inline)

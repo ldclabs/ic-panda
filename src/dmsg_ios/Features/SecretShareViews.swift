@@ -99,7 +99,7 @@ struct SecretSnapshotComposer: View {
                 } else if !attachmentsReady {
                     Section("Select attachments to share") {
                         if attachmentReadFailed { Button("Retry") { attachmentAttempt += 1 } }
-                        else { ProgressView("Loading…") }
+                        else { LoadingRow() }
                     }
                 }
                 if destination == "nearby" {
@@ -393,7 +393,7 @@ struct SecretSnapshotItemPicker: View {
     @State private var opening: String?
     var body: some View {
         VaultItemPicker(search: search, kind: nil, limit: 100) {
-            if opening != nil { ProgressView("Loading…") }
+            if opening != nil { LoadingRow() }
         } row: { item in
             Button { opening = item.id } label: { VaultRow(item: item) }
                 .disabled(item.reserved || item.deleted || item.conflict || opening != nil).accessibilityIdentifier("secret.picker.\(item.id)")

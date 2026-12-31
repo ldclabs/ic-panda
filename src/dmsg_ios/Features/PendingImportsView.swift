@@ -10,7 +10,7 @@ struct PendingImportsView: View {
     var body: some View {
         List {
             TransferStatusView()
-            if loading { ProgressView("Loading…") }
+            if loading { LoadingRow() }
             if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
             ForEach(pending) { record in
                 VStack(alignment: .leading, spacing: 8) {

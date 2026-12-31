@@ -20,7 +20,7 @@ struct FileTrashView: View {
                     if !model.localAccount { Text("Cloud backups are kept. This only changes the copy on this device.").font(.footnote).foregroundStyle(.secondary) }
                 }
             }
-            if loading { ProgressView("Loading…") }
+            if loading { LoadingRow() }
             if let failure { FileInlineFailure(message: failure, working: loading) { Task { await load() } } }
             ForEach(listing.folders) { folder in restoreRow(folder.id, name: folder.name, mime: "inode/directory", time: folder.trashedAt, spans: folderMeta[folder.id]?.nameSpans) }
             ForEach(listing.files) { file in restoreRow(file.id, name: file.name, mime: file.mime, time: file.trashedAt, spans: fileMeta[file.id]?.nameSpans) }

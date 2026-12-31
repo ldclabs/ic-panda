@@ -107,13 +107,13 @@ struct IncomingSharesView: View {
             }
             if working {
                 if model.transfer.running { TransferStatusView() }
-                else { ProgressView("Loading…") }
+                else { LoadingRow() }
             }
             if failed {
                 FileInlineFailure(message: String(localized: "Shared items are unavailable. Open the app again after unlocking this device."), working: false) { Task { await load() } }
             } else if entries.isEmpty {
                 if loaded { ContentUnavailableView("No shared items waiting", systemImage: "tray") }
-                else { ProgressView("Loading…") }
+                else { LoadingRow() }
             }
         }.privateScreen().navigationTitle("Shared with dMsg")
             .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
