@@ -5,6 +5,47 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.4.1
+
+### Build 63 — 2026-12-31
+
+- Upgrade `mail_model` to 1.0.0 (`DMG6` + `MMC3`, `ENGINE_REV = 9`) and add
+  six-way on-device Inbox categorization (`Primary`, `Updates`, `Purchases`,
+  `Promotions`, `Social`, `Forums`) across `dmsg_client`, `dmsg_mobile` and
+  iOS:
+  - Sync category preferences, bounded sender rules (up to 256 authenticated
+    senders without spoof or phishing warnings) and bounded per-message
+    overrides (up to 512 entries) via a `VRK_g`-encrypted CRDT vault object
+    (`kind = "mail_categories"`) with offline local staging, master and
+    per-category toggles (folding disabled categories into `Primary` while
+    preserving provenance), and deletion-preserving sync.
+  - Keep `email-item:<id>` rollback-safe, incrementally backfill older engine
+    revisions locally in bounded 500-message batches without dropping verdicts
+    or categories for uncached bodies, load guard context once per header-index
+    page, and refresh the mail list when category changes sync from another
+    device.
+- Update the iOS email UI (`EmailView`, `MessagesView`, `EmailSettingsView`)
+  across all 23 locales: progressively disclose the Inbox category bar
+  (defaulting to `All` and remembering the last selection), display neutral
+  non-`Primary` category tags in `All` and search views, provide single, batch
+  and reader recategorization with an "Always for this sender" rule prompt, add
+  Inbox categories and Spam filtering settings, keep selection working inside a
+  category, and restore and scroll back to the active category after selecting
+  or unlocking.
+- Give phone lists the full screen while scrolling down in Vault, Messages and
+  Files: hide the toolbar, search field, scope tabs and tab bar on downward
+  scroll (leaving round buttons for the current tab and primary add action) and
+  restore them on slight upward scroll, while staying visible in short lists,
+  folders, searches, selections, wide screens, accessibility text sizes and
+  VoiceOver; match the compact Files scope menu height to the scope tabs and
+  keep scrolled list rows from showing through the workspace tabs and mail
+  category bar.
+- Read neighbouring visible emails ahead (up to 1 MiB each, sharing in-flight
+  reads, skipping collapsed suspected-spam rows and clearing when leaving
+  email, locking or backgrounding without marking mail as read) for smoother
+  reader navigation, and center loading spinners across the email reader and
+  waiting list or form rows (`LoadingRow`).
+
 ## 2.4.0
 
 ### Build 62 — 2026-12-30

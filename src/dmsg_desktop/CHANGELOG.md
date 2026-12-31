@@ -6,6 +6,43 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.4.1] - 2026-12-31
+
+- Upgrade `mail_model` to 1.0.0 (`DMG6` + `MMC3`, `ENGINE_REV = 9`) and add
+  six-way on-device Inbox categorization (`Primary`, `Updates`, `Purchases`,
+  `Promotions`, `Social`, `Forums`) across `dmsg_client`, `dmsg_cli` and
+  Desktop:
+  - Sync category preferences, sender rules and per-message overrides via a
+    `VRK_g`-encrypted CRDT vault object (`kind = "mail_categories"`,
+    `dmsg-mail-categories/1`) with offline local staging, master and
+    per-category toggles (folding disabled categories into `Primary` while
+    preserving `raw_category`), bounded sender rules (up to 256 authenticated
+    senders without spoof or phishing warnings) and bounded per-message
+    overrides (up to 512 entries), keeping recent deletions intact across sync.
+  - Resolve `effective_category`, `raw_category` and `category_source` at
+    runtime while keeping `email-item:<id>` rollback-safe, extend folder counts
+    with reconciled `inbox_categories`, incrementally backfill older engine
+    revisions locally in bounded 500-message batches without dropping verdicts
+    or categories for uncached bodies, and load guard context once per
+    header-index page.
+  - Expose `email/category_set`, `email/category_set_batch`,
+    `email/category_config`, `email/category_rules` and `email/list` `category`
+    filtering over daemon RPC (allowlisted in desktop policy), suppress
+    redundant change events on read-only settings queries, and reflect
+    `effective_category` in redacted Agent MCP `mail_guard` output.
+- Update the Desktop email workspace and Email Settings across all 23 locales:
+  progressively disclose the Inbox category bar (defaulting to `All` and
+  remembering the last selection), show neutral non-`Primary` category tags in
+  `All` and search views, provide single, batch and reader recategorization
+  with an "Always for this sender" rule prompt, and add Inbox categories and
+  Spam filtering sections in Email Settings.
+- Stabilize Desktop email reader and category state: keep the active category
+  while selecting or reading, leave an incompatible category when opening mail
+  from a notification, guard "Always for this sender" against session changes,
+  restore saved category toggles when saving fails, refresh on cross-device
+  category sync, preserve the selected search hit, and reset one-time
+  remote-image consent (`Show once`) whenever leaving a thread.
+
 ## [2.4.0] - 2026-12-30
 
 - Add client-side anti-phishing, BEC impersonation detection and personal spam
@@ -1630,6 +1667,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.4.1]: https://github.com/ldclabs/ic-panda/compare/2.4.0...2.4.1
 [2.4.0]: https://github.com/ldclabs/ic-panda/compare/2.3.0...2.4.0
 [2.3.0]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0
 [2.3.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.2.8...2.3.0-beta.1

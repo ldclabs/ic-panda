@@ -1,0 +1,3 @@
+- Add on-device Inbox categorization (Primary, Updates, Purchases, Promotions, Social, Forums) with encrypted cross-device synced toggles, sender rules, and recategorization in 23 locales.
+- Auto-hide the search and navigation bars while scrolling down in phone lists for more screen space, and keep Mail and Contacts scroll position on return.
+- Improve Inbox category switching, search and folder pagination, and incremental local backfill for older messages.

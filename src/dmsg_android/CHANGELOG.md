@@ -2,6 +2,40 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.4.1
+
+### Build 34 — 2026-12-31
+
+- Upgrade `mail_model` to 1.0.0 (`DMG6` + `MMC3`, `ENGINE_REV = 9`) and add
+  six-way on-device Inbox categorization (`Primary`, `Updates`, `Purchases`,
+  `Promotions`, `Social`, `Forums`) across `dmsg_client`, `dmsg_mobile` and
+  Android:
+  - Sync category preferences, bounded sender rules (up to 256 authenticated
+    senders without spoof or phishing warnings) and bounded per-message
+    overrides (up to 512 entries) via a `VRK_g`-encrypted CRDT vault object
+    (`kind = "mail_categories"`) with offline local staging, master and
+    per-category toggles (folding disabled categories into `Primary` while
+    preserving provenance), and deletion-preserving sync.
+  - Keep `email-item:<id>` rollback-safe, incrementally backfill older engine
+    revisions locally in bounded 500-message batches without dropping verdicts
+    or categories for uncached bodies, load guard context once per header-index
+    page, and refresh the mail list when category changes sync from another
+    device.
+- Update the Android email UI and Email Settings across all 23 locales:
+  progressively disclose the Inbox category bar (defaulting to `All` and
+  remembering the last selection), display neutral non-`Primary` category tags
+  in `All` and search views, provide single, batch and reader recategorization
+  with an "Always for this sender" rule prompt, add Inbox categories and Spam
+  filtering settings, restore folder and search pagination after choosing a
+  category, and prevent departing mail rows from drawing over the search field
+  during quick category switches.
+- Give phone lists the full screen while scrolling down: retreat the top search
+  bar and bottom navigation bar as a list scrolls down (keeping the floating
+  action button visible) and return them on upward scroll, while staying pinned
+  at the top, in short lists, during search or selection, on wide windows and
+  with TalkBack; preserve scroll position in Mail and Contacts lists when
+  returning from a detail view.
+
 ## 2.4.0
 
 ### Build 33 — 2026-12-30
