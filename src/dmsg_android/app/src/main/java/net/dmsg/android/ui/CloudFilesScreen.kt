@@ -57,8 +57,9 @@ import net.dmsg.android.core.*
     if (selected.isNotEmpty()) {
         ScreenBar(str(R.string.text_encrypted_backup_2ad5848)) { refresh() }
     }
+    val list = if (selected.isEmpty()) workspaceListState(client.navigation, "cloud-files:list") else rememberLazyListState()
     val content: @Composable (Boolean) -> Unit = { searching ->
-        LazyColumn(Modifier.fillMaxSize(), state = if (selected.isEmpty()) workspaceListState(client.navigation, "cloud-files:list") else rememberLazyListState(),
+        LazyColumn(Modifier.fillMaxSize(), state = list,
             contentPadding = pagePadding(top = if (selected.isEmpty()) 0.dp else pageMargin()),
             verticalArrangement = Arrangement.spacedBy(if (selected.isEmpty()) 0.dp else 16.dp)) {
             if (selected.isEmpty()) browseScopesItem(searching) {
@@ -212,7 +213,7 @@ import net.dmsg.android.core.*
         }
     }
     if (selected.isEmpty()) WorkspaceBrowser(str(R.string.text_cloud_backups_ab4daf1), query, { query = it },
-        str(R.string.text_search_name_or_path_55a6b79), actions = { refresh() }, content = content)
+        str(R.string.text_search_name_or_path_55a6b79), list, actions = { refresh() }, content = content)
     else content(false)
     if (choosing) FileFolderDialog(client, str(R.string.text_restore_destination_431edf6), { choosing = false }, initial = destination) {
         destination = it; choosing = false

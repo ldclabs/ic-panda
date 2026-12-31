@@ -219,7 +219,8 @@ import kotlinx.coroutines.launch
                             }
                         }) {
                             CompositionLocalProvider(
-                                LocalBrowseChrome provides BrowseChrome(if (bar) null else back, if (rootLike && !bar) activityButton else { {} }),
+                                LocalBrowseChrome provides BrowseChrome(if (bar) null else back, if (browsing) screenChrome.bars(page.page) else null,
+                                    if (rootLike && !bar) activityButton else { {} }),
                                 LocalPageBar provides pageBar,
                                 LocalPageActive provides current,
                             ) { content(pageScopeList) }
@@ -232,7 +233,10 @@ import kotlinx.coroutines.launch
                             modifier = Modifier.weight(1f).imePadding(),
                             containerColor = MaterialTheme.colorScheme.page,
                             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            bottomBar = { WorkspaceNavBarWithBadges(client, showNavigationBar, destinations, navigation.workspace.route, ::go) },
+                            bottomBar = {
+                                WorkspaceNavBarWithBadges(client, showNavigationBar, if (route in browseRoutes) screenChrome.bars(route) else null,
+                                    destinations, navigation.workspace.route, ::go)
+                            },
                             floatingActionButton = { screenChrome.fab?.invoke() },
                             snackbarHost = { if (!inConversation) SnackbarHost(snackbar) },
                         ) { padding ->
@@ -490,6 +494,7 @@ import kotlinx.coroutines.launch
 @Composable private fun WorkspaceNavBarWithBadges(
     client: ClientController,
     show: Boolean,
+    bars: RetreatingBars?,
     destinations: List<WorkspaceDestination>,
     current: String,
     onSelect: (String) -> Unit,
@@ -498,7 +503,7 @@ import kotlinx.coroutines.launch
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     val imeVisible by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
-    if (!imeVisible) WorkspaceNavigationBar(destinations, current, onSelect, rememberNavBadges(client))
+    if (!imeVisible) Box(Modifier.retreatsDown(bars, WindowInsets.navigationBars)) { WorkspaceNavigationBar(destinations, current, onSelect, rememberNavBadges(client)) }
 }
 
 @Composable private fun ConversationPageBarTitle(

@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.dp
  */
 @Stable internal class ScreenChrome {
     var fab by mutableStateOf<(@Composable () -> Unit)?>(null)
+    private val bars = mutableMapOf<String, RetreatingBars>()
+
+    /** The bars a phone list of the page [route] moves away as it scrolls. */
+    fun bars(route: String): RetreatingBars = bars.getOrPut(route, ::RetreatingBars)
 }
 
 /** Room below a list's last row for an extended FAB (56 dp) on its 16 dp margin, plus a 16 dp gap. */

@@ -165,9 +165,10 @@ explanations. Aim for at most four sizes on one screen.
 A 4 dp grid. `pagePadding()` gives the page margin on every side;
 `pagePadding(top = 0.dp)` sits under a browse header, and a list under a
 floating action button ends with `bottom = FabClearance` so its last row can
-scroll clear of the button. The navigation bar takes its own space; nothing
-scrolls beneath it. Bottom actions and sheet content use the page margin.
-Cards pad their content by 16 dp; rows inside a section bring their own padding.
+scroll clear of the button. The navigation bar takes its own space, which it
+gives to the list when it leaves; nothing scrolls beneath it. Bottom actions and
+sheet content use the page margin. Cards pad their content by 16 dp; rows inside
+a section bring their own padding.
 
 ## Shapes
 
@@ -227,6 +228,13 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   its own compact bar for them. Both frames lay the bar out with `BarredPage`,
   which composes the page before its bar; a plain `Column` can leave the bar
   with actions from before the page's data arrived.
+- **Bars leave while a list scrolls.** On phones the search bar of a
+  `WorkspaceBrowser` and the navigation bar follow the finger off the screen as
+  the list scrolls down and return as soon as it scrolls up (`RetreatingBars`);
+  the floating action button stays, as its icon. A move that stops half-way
+  finishes by itself. The bars stay at the top of a list, in lists shorter than
+  one and a half screens, while searching or selecting, on wide windows and
+  with TalkBack. A page passes its list state, and `busy` while it selects.
 - **The activity bell** sits on workspace roots and the scopes beside them
   (Email, Cloud backups), never on sub-pages.
 - Email and Cloud backups use the scope chips to switch back to Channels

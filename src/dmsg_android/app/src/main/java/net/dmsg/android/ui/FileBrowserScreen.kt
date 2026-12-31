@@ -124,7 +124,7 @@ import net.dmsg.android.core.*
     key(folder, trash) {
         WorkspaceBrowser(str(if (trash) R.string.text_trash_8af1079 else R.string.text_files_c79ddc2), preferences.query,
             { client.library.clearSelection(); update(preferences.copy(query = it, limit = 100, first = 0, offset = 0)) },
-            str(R.string.text_search_files_notes_and_tags_9013c74), actions = {
+            str(R.string.text_search_files_notes_and_tags_9013c74), scroll, busy = selection.isNotEmpty(), actions = {
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, str(R.string.text_more_file_actions_65e84ee)) }
                     DropdownMenu(menu, { menu = false }) {

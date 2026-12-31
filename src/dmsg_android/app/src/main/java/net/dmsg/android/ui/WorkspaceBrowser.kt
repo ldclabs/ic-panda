@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -27,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import net.dmsg.android.R
 import net.dmsg.android.platform.str
 
-/** The shell's part of a root header: Back when the page was pushed, and the activity bell. */
-internal class BrowseChrome(val back: (@Composable () -> Unit)?, val activity: @Composable () -> Unit)
+/** The shell's part of a root header: Back when the page was pushed, the activity bell, and the [bars] a phone list moves. */
+internal class BrowseChrome(val back: (@Composable () -> Unit)?, val bars: RetreatingBars? = null, val activity: @Composable () -> Unit)
 
 internal val LocalBrowseChrome = staticCompositionLocalOf { BrowseChrome(null) {} }
 
@@ -36,10 +37,11 @@ internal enum class BrowseSearchMode { Browse, Editing, Results }
 
 /**
  * A workspace root. Its search bar is the top bar, as in Gmail, Drive and Keep: while browsing
- * it also carries the activity bell and the page [actions]; searching adds Cancel.
+ * it also carries the activity bell and the page [actions]; searching adds Cancel. On phones it
+ * leaves with the navigation bar while [list] scrolls down, unless the page is [busy] selecting.
  */
 @Composable internal fun WorkspaceBrowser(
-    title: String, query: String, change: (String) -> Unit, prompt: String,
+    title: String, query: String, change: (String) -> Unit, prompt: String, list: LazyListState, busy: Boolean = false,
     actions: @Composable RowScope.() -> Unit, content: @Composable (searching: Boolean) -> Unit,
 ) {
     var mode by remember { mutableStateOf(if (query.isEmpty()) BrowseSearchMode.Browse else BrowseSearchMode.Results) }
@@ -48,8 +50,10 @@ internal enum class BrowseSearchMode { Browse, Editing, Results }
         if (previousQuery.isNotEmpty() && query.isEmpty() && mode == BrowseSearchMode.Results) mode = BrowseSearchMode.Browse
         previousQuery = query
     }
-    Column(Modifier.fillMaxSize().semantics { paneTitle = title }) {
-        BrowseSearchRow(query, change, prompt, mode, actions) { mode = it }
+    val bars = LocalBrowseChrome.current.bars
+    val page = Modifier.fillMaxSize().semantics { paneTitle = title }
+    Column(if (bars == null) page else page.moves(bars, list, enabled = mode == BrowseSearchMode.Browse && !busy)) {
+        Box(Modifier.retreatsUp(bars)) { BrowseSearchRow(query, change, prompt, mode, actions) { mode = it } }
         content(mode != BrowseSearchMode.Browse)
     }
 }

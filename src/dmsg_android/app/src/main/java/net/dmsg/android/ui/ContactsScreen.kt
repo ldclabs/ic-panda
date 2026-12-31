@@ -56,7 +56,10 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
     var searchAll by remember { mutableStateOf(false) }
     val global by client.search.global.state.collectAsStateWithLifecycle()
     LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
-    val listState = key(scope, activeGroup, query) { rememberLazyListState() }
+    // Saved keys never hold names or what someone typed, so only an ungrouped scope comes back where it was left.
+    val listState = key(scope, activeGroup, query) {
+        if (query.isEmpty() && activeGroup == null) workspaceListState(client.navigation, "contacts:list:${scope.key}") else rememberLazyListState()
+    }
 
     LaunchedEffect(state.epoch, scope, activeGroup, query) {
         client.contacts.browse(query = query, filterKind = scope.key, group = activeGroup)
@@ -94,6 +97,7 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
         query = query,
         change = { query = it },
         prompt = str(R.string.contacts_search),
+        list = listState,
         actions = {
             if (shortWindow) IconButton(onClick = { client.contacts.editor.value = ContactEditorDraft(null) }) {
                 Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_new))

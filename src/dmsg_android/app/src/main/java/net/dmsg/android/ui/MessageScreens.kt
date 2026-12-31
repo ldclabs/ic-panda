@@ -100,7 +100,7 @@ import net.dmsg.core.MessageItem
         if (it != search) scroll.requestScrollToItem(0)
         client.messages.editDirectoryQuery(it)
     },
-        str(R.string.text_search_messages_ee3eb59), actions = {
+        str(R.string.text_search_messages_ee3eb59), scroll, actions = {
             MessageMoreMenu(client)
         }) { searching ->
         LaunchedEffect(searching) { if (!searching) searchAll = false }

@@ -122,7 +122,10 @@ fun EmailScreen(
     val haptics = LocalHapticFeedback.current
     val global by client.search.global.state.collectAsStateWithLifecycle()
     LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
-    val listState = key(folder, activeCategory, query) { rememberLazyListState() }
+    // Saved keys never hold what someone typed, so only browsing comes back where it was left.
+    val listState = key(folder, activeCategory, query) {
+        if (query.isEmpty()) workspaceListState(client.navigation, "email:list:${folder.key}:${activeCategory.orEmpty()}") else rememberLazyListState()
+    }
     val unreadConversations = remember(channelsState) { unreadConversationCount(channelsState.valueOrNull().orEmpty()) }
 
     val syncError by client.email.syncError.collectAsStateWithLifecycle()
@@ -339,6 +342,8 @@ fun EmailScreen(
         query = query,
         change = { query = it },
         prompt = str(R.string.email_search) + " · " + str(folder.label),
+        list = listState,
+        busy = selecting,
         actions = {
             if (shortWindow && selectedId == null && !selecting) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
             Box {

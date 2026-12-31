@@ -63,7 +63,7 @@ fun vaultKindName(kind: String): String = when (kind) {
     BackHandler(enabled = LocalPageActive.current && query.trash, onBack = client.vault::toggleTrash)
     key(query.trash) {
         WorkspaceBrowser(str(if (query.trash) R.string.text_trash_8af1079 else R.string.text_vault_ede2a06),
-            query.text, { changeQuery(query.copy(text = it.take(1000))) }, str(R.string.text_search_vault_f6e42b2),
+            query.text, { changeQuery(query.copy(text = it.take(1000))) }, str(R.string.text_search_vault_f6e42b2), scroll,
             actions = {
                 if (query.trash) TextButton(onClick = client.vault::toggleTrash) { Text(str(R.string.text_vault_ede2a06)) }
                 else {
