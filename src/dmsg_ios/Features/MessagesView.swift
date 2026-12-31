@@ -17,12 +17,14 @@ struct MessagesView: View {
     private var enabledEmailCategories: [EmailCategoryKind] {
         model.emailCounts?.activeCategories ?? EmailCategoryKind.allCases
     }
-    private var showEmailCategoryBar: Bool {
+    private var hasEmailCategories: Bool {
         mode == .email && emailFolder == .inbox && !searchingAll && trimmedQuery.isEmpty
-            && !selectingEmails && (model.emailCounts?.shouldShowCategoryBar == true)
+            && (model.emailCounts?.shouldShowCategoryBar == true)
     }
+    /// Selecting hides the bar; the list keeps the category it shows.
+    private var showEmailCategoryBar: Bool { hasEmailCategories && !selectingEmails }
     private var activeEmailCategory: EmailCategoryKind? {
-        guard emailFolder == .inbox, showEmailCategoryBar, let selected = model.route.emailCategory else { return nil }
+        guard hasEmailCategories, let selected = model.route.emailCategory else { return nil }
         return enabledEmailCategories.contains(selected) ? selected : nil
     }
     private var showEmailCategoryBadges: Bool {
@@ -233,6 +235,10 @@ struct MessagesView: View {
             else { ContentUnavailableView("Select a channel", image: AppGlyph.channels.assetName) }
         }
         .task(id: emailListKey) { await loadEmails() }
+        // Category choices made on another device arrive with the content sync. The rows stay while they load.
+        .onChange(of: model.contentRevision) { _, _ in
+            if mode == .email { Task { await loadEmails() } }
+        }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
         .onChange(of: emailFolder) { _, _ in showSuspectedSpam = false; clearEmailSelection() }

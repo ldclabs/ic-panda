@@ -15,6 +15,7 @@ pub(crate) struct Header {
     /// Sent Cc/Bcc belong to the correspondence graph, never the list or search projection.
     sent_copies: Vec<String>,
     pub(super) sender_proven: bool,
+    pub(super) body_cached: bool,
     /// Subject, sender, receiving address, recipients and snippet, prepared by
     /// the first search that reaches this row.
     texts: OnceLock<[PreparedText; 5]>,
@@ -44,6 +45,7 @@ impl Header {
             links,
             sent_copies: Vec::new(),
             sender_proven: false,
+            body_cached: false,
             texts: OnceLock::new(),
         }
     }
@@ -51,6 +53,7 @@ impl Header {
     fn from_item(item: &CachedEmailItem) -> Self {
         let mut header = Self::new(item.summary.clone(), item.thread_links());
         header.sender_proven = guard::transport_auth(item).proves_author();
+        header.body_cached = item.body_cached;
         if header.summary.source == "sent" {
             header
                 .sent_copies

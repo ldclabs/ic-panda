@@ -499,55 +499,68 @@ impl Client {
         self.save_cached_email(item)
     }
 
-    /// Incrementally re-evaluate up to `max_items` cached Inbox messages whose `mail_guard`
-    /// is absent or produced by an older `mail_model::ENGINE_REV`.
-    /// Returns `(updated_count, has_more)`.
-    pub(crate) fn refresh_stale_mail_guard_batch(&self, max_items: usize) -> Result<(usize, bool)> {
-        if max_items == 0 {
-            return Ok((0, false));
-        }
-        let mut stale_ids: Vec<String> = self.with_headers(|rows| {
+    /// Inbox messages that an older engine judged and this one can judge again, at most `limit` of them.
+    /// A verdict reached from a body that is no longer here stands until the reader downloads it again.
+    pub(super) fn stale_mail_guards(&self, limit: usize) -> Result<Vec<String>> {
+        self.with_headers(|rows| {
             rows.values()
                 .filter(|row| {
                     let s = &row.summary;
                     s.folder == "inbox"
                         && is_received(s)
-                        && s.mail_guard
-                            .as_ref()
-                            .is_none_or(|g| g.engine_rev < mail_model::ENGINE_REV)
+                        && s.mail_guard.as_ref().is_none_or(|g| {
+                            g.engine_rev < mail_model::ENGINE_REV
+                                && (row.body_cached || !g.body_evaluated)
+                        })
                 })
+                .take(limit)
                 .map(|row| row.summary.email_id.clone())
-                .take(max_items + 1)
                 .collect()
-        })?;
-        let has_more = stale_ids.len() > max_items;
-        stale_ids.truncate(max_items);
-        if stale_ids.is_empty() {
-            return Ok((0, false));
-        }
-        let mut ctx = self.guard_context()?;
-        let mut updated = 0usize;
-        for id in &stale_ids {
-            let Some(mut item) = self.known_email(id)? else {
-                continue;
-            };
-            let body = if item.body_cached {
-                self.load_cached_email_body_selective(id, Some(false))
-                    .ok()
-                    .flatten()
-                    .map(|(b, _)| b)
-            } else {
-                None
-            };
-            let verdict = ctx.evaluate(&item, body.as_ref(), false);
-            if item.summary.mail_guard != verdict {
-                item.summary.mail_guard = verdict;
-                self.save_cached_email(&item)?;
-                updated += 1;
+        })
+    }
+
+    /// Judge these messages again in one commit. Returns whether any verdict changed.
+    pub(super) fn refresh_mail_guards(
+        &self,
+        ids: &[String],
+        guard: &mut Option<GuardContext>,
+    ) -> Result<bool> {
+        let ctx = match guard {
+            Some(ctx) => ctx,
+            None => guard.insert(self.guard_context()?),
+        };
+        self.workspace.store.atomic(|_| {
+            let mut changed = false;
+            for id in ids {
+                let Some(mut item) = self.known_email(id)? else {
+                    continue;
+                };
+                let body = if item.body_cached {
+                    self.load_cached_email_body_selective(id, Some(false))
+                        .ok()
+                        .flatten()
+                        .map(|(body, _)| body)
+                } else {
+                    None
+                };
+                let judged_by_body = item
+                    .summary
+                    .mail_guard
+                    .as_ref()
+                    .is_some_and(|g| g.body_evaluated);
+                if body.is_none() && judged_by_body {
+                    continue;
+                }
+                let verdict = ctx.evaluate(&item, body.as_ref(), false);
+                if item.summary.mail_guard != verdict {
+                    item.summary.mail_guard = verdict;
+                    self.save_cached_email(&item)?;
+                    changed = true;
+                }
             }
-        }
-        self.save_guard_context(&mut ctx);
-        Ok((updated, has_more))
+            self.save_guard_context(ctx);
+            Ok(changed)
+        })
     }
 
     /// Learn from a Screener decision that the relay has already carried out, and return the verdict to
@@ -819,6 +832,7 @@ pub(super) fn evaluate_for_item(
         && previous.body_evaluated
     {
         verdict.phishing.clone_from(&previous.phishing);
+        verdict.category = previous.category;
         verdict.body_evaluated = true;
         verdict.engine_rev = previous.engine_rev;
     }
@@ -1761,6 +1775,45 @@ mod tests {
             .unwrap();
         assert!(v.has_phishing_warning());
         assert_eq!(c.email_guard_config().unwrap()["learned_ham"], 0);
+    }
+
+    #[test]
+    fn an_evicted_body_keeps_its_verdict_and_never_holds_up_the_backfill() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let (evicted, unread) = ("a1".repeat(32), "a2".repeat(32));
+        let judged = GuardVerdict {
+            engine_rev: mail_model::ENGINE_REV - 1,
+            body_evaluated: true,
+            category: mail_model::CategoryAssessment {
+                category: mail_model::MailCategory::Purchases,
+                confidence_bps: 9_000,
+            },
+            ..GuardVerdict::default()
+        };
+        for (id, guard) in [(&evicted, Some(judged.clone())), (&unread, None)] {
+            let mut item = sample_email(&account, id, "inbox", false);
+            item.summary.source = "smtp_inbound".into();
+            item.summary.from = "Shop <orders@shop.example>".into();
+            item.summary.mail_guard = guard;
+            item.body_cached = false;
+            c.save_cached_email(&item).unwrap();
+        }
+
+        // The first row cannot be judged again, so it takes no place in the batch.
+        let stale = c.stale_mail_guards(1).unwrap();
+        assert_eq!(stale, [unread]);
+        assert!(c.refresh_mail_guards(&stale, &mut None).unwrap());
+        assert!(c.stale_mail_guards(1).unwrap().is_empty());
+        let kept = c.load_cached_email(&evicted).unwrap().unwrap();
+        assert_eq!(kept.summary.mail_guard, Some(judged.clone()));
+
+        // Feedback without the body changes the spam track alone.
+        for label in ["spam", "not_spam", "clear"] {
+            let verdict = c.email_guard_feedback(&evicted, label).unwrap();
+            assert_eq!(verdict.category, judged.category);
+        }
     }
 
     #[test]

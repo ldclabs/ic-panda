@@ -1007,9 +1007,10 @@ mod tests {
         });
         c.save_cached_email(&e3).unwrap();
 
-        let (updated, has_more) = c.refresh_stale_mail_guard_batch(64).unwrap();
-        assert_eq!(updated, 2);
-        assert!(!has_more);
+        let stale = c.stale_mail_guards(64).unwrap();
+        assert_eq!(stale, [id1.clone(), id2.clone()]);
+        assert!(c.refresh_mail_guards(&stale, &mut None).unwrap());
+        assert!(c.stale_mail_guards(64).unwrap().is_empty());
         let refreshed_e1 = c.load_cached_email(&id1).unwrap().unwrap();
         assert_eq!(
             refreshed_e1.summary.mail_guard.unwrap().engine_rev,

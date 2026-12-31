@@ -898,6 +898,10 @@ internal suspend fun receiveMail(core: net.dmsg.core.MobileEngine): Boolean {
     return changed
 }
 
+/** The category a list is limited to. Only the Inbox has one, and not while searching. */
+internal fun shownEmailCategory(folder: String, query: String, category: String?): String? =
+    category.takeIf { folder == "inbox" && query.isBlank() }
+
 class EmailCoordinator(private val client: ClientController, scope: CoroutineScope) {
     private val markTurn = kotlinx.coroutines.sync.Mutex()
     private val pending = MutableStateFlow<List<PendingWork>>(emptyList())
@@ -983,8 +987,9 @@ class EmailCoordinator(private val client: ClientController, scope: CoroutineSco
         requested: Boolean = false,
     ) {
         readPending()
-        val effectiveCategory = if (folder == "inbox" && query.isBlank()) category else null
-        val same = folder == lastFolder && query == lastQuery && effectiveCategory == lastCategory
+        val effectiveCategory = shownEmailCategory(folder, query, category)
+        val same = folder == lastFolder && query == lastQuery &&
+            effectiveCategory == shownEmailCategory(lastFolder, lastQuery, lastCategory)
         if (!same) pageSize = PAGE
         val limit = pageSize
         val request = emails.begin(keep = same)

@@ -5,6 +5,7 @@ import net.dmsg.android.ui.mailActionLabel
 import net.dmsg.android.ui.markMailActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -597,5 +598,13 @@ class EmailModelsTest {
         assertEquals(5, guardCfg.learnedSpam)
         assertEquals(9, guardCfg.learnedHam)
         assertEquals(2, guardCfg.resetEpoch)
+    }
+
+    @Test fun onlyTheInboxListIsLimitedToACategory() {
+        assertEquals("promotions", shownEmailCategory("inbox", "", "promotions"))
+        // The Inbox choice is remembered while another list shows, and that list has none.
+        assertNull(shownEmailCategory("sent", "", "promotions"))
+        assertNull(shownEmailCategory("inbox", "invoice", "promotions"))
+        assertNull(shownEmailCategory("inbox", "", null))
     }
 }

@@ -971,12 +971,10 @@
                 <p class="ps-6 text-caption text-muted">{t('emailCategoryPrimaryHint')}</p>
               </div>
               {#each OPTIONAL_EMAIL_CATEGORIES as cat (cat)}
-                {@const isChecked = categoryConfig.enabled_categories.includes(cat)}
                 <div class="grid gap-0.5">
                   <Checkbox
-                    checked={isChecked}
+                    bind:checked={() => categoryConfig!.enabled_categories.includes(cat), v => void toggleOptionalCategory(cat, v)}
                     disabled={categoryBusy}
-                    onCheckedChange={(checked) => void toggleOptionalCategory(cat, checked)}
                     testid={`email-category-opt-${cat}`}
                   >
                     <span class="font-medium text-ink">{t(categoryLabels[cat])}</span>

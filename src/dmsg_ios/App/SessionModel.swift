@@ -758,7 +758,7 @@ final class SessionModel {
         drafts.reset(); dirtyDrafts = [:]
         vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultHasMore = false
         vaultQuery = ""; vaultCountsQuery = ""; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false
-        activeChannel = nil; channels = []; emailCounts = nil; route.emailCategory = nil
+        activeChannel = nil; channels = []; emailCounts = nil
         library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]
         approvals = []; search = ""
         clearCloudBackups()

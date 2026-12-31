@@ -319,13 +319,11 @@
       ? EMAIL_CATEGORY_ORDER.filter((cat) => counts.enabled_categories!.includes(cat))
       : [...EMAIL_CATEGORY_ORDER]
   )
-  const showCategoryBar = $derived(
-    folder === 'inbox' && !selecting && !(compact && reading) && shouldShowCategoryBar(counts)
-  )
+  const hasCategories = $derived(folder === 'inbox' && shouldShowCategoryBar(counts))
+  // Selecting or reading hides the bar; the list keeps the category it shows.
+  const showCategoryBar = $derived(hasCategories && !selecting && !(compact && reading))
   const activeCategory = $derived<EmailCategoryFilter>(
-    folder === 'inbox' && category !== 'all' && showCategoryBar && enabledCategories.includes(category)
-      ? category
-      : 'all'
+    hasCategories && category !== 'all' && enabledCategories.includes(category) ? category : 'all'
   )
   const categoryOptions = $derived(
     (['all', ...enabledCategories] as EmailCategoryFilter[]).map((value) => {
@@ -495,12 +493,13 @@
     return t('emailCategorySourceModel')
   }
 
-  async function setSenderCategoryRule(sender: string, targetCategory: EmailCategory) {
-    if (!sender || busy) return
+  async function setSenderCategoryRule(sender: string, targetCategory: EmailCategory, stamp: string) {
+    // The notice outlives a lock or an account switch.
+    if (!alive || !unlocked || busy || sessionStamp() !== stamp) return
     busy = true
     try {
       await call('email/category_rules', { action: 'set', sender, category: targetCategory })
-      if (!alive) return
+      if (!alive || sessionStamp() !== stamp) return
       await Promise.all([reloadLocal(), refreshCounts()])
       if (readingId) await loadDetail(readingId, allowRemoteImages)
       toast(() => t('emailCategoryRuleSaved', { category: t(categoryLabels[targetCategory]) }))
@@ -540,7 +539,7 @@
           action: senderKey
             ? {
                 label: t('emailCategoryAlwaysSender'),
-                run: () => { void setSenderCategoryRule(senderKey, nextCategory) }
+                run: () => { void setSenderCategoryRule(senderKey, nextCategory, stamp) }
               }
             : undefined
         })
@@ -822,6 +821,10 @@
         openingLink = ''
         folder = res.summary.folder
         remember('email.folder', folder)
+        if (folder === 'inbox' && category !== 'all' && effectiveCategoryOf(res.summary) !== category) {
+          category = 'all'
+          remember('email.category', category)
+        }
       }
       // A thread lookup scans the mailbox. Navigating within the loaded thread
       // only needs the chosen body. Mailbox events refresh the headers.
@@ -1479,7 +1482,8 @@
     if (status.automatic_sync !== false) void syncRemote()
     const pool = (mode: Mode = 'swr') => display('email/screener_status', {}, mode).then(v => { if (alive) screenerPool = v }).catch(() => {})
     void pool()
-    const offList = onChange(['email/changed', 'inbox/changed'], () => {
+    // Category choices made on another device arrive with the content sync.
+    const offList = onChange(['email/changed', 'inbox/changed', 'sync/changed'], () => {
       void loadQueue()
       void reloadLocal()
       void refreshCounts()

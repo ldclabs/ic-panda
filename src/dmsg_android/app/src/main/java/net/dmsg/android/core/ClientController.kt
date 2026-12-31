@@ -211,6 +211,8 @@ class ClientController internal constructor(private val application: Application
                 vault.selected?.let(vault::select)
                 if (navigation.state.value.workspace == Workspace.FILES) refresh("files")
                 messages.reload()
+                // Category choices made on another device arrive with the content sync.
+                email.browse()
             }
         }
     }

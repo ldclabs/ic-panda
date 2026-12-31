@@ -2119,6 +2119,8 @@ async fn email_page<H: Hold>(h: &Unlocked<'_, H>, stream: &str, after: u64) -> R
 const PASS_PAGES: usize = 10;
 /// Rows applied in one client step and one commit.
 const PAGE_ROWS: usize = 10;
+/// Cached messages judged again in one pass after an engine upgrade.
+const STALE_ROWS: usize = 500;
 
 /// Read what the relay has for this mailbox: messages, the header indexes other
 /// devices wrote, then Sent copies. Each stream resumes from its last completed
@@ -2211,8 +2213,12 @@ pub async fn receive_mail<H: Hold>(raw_h: &H) -> Result<Json> {
                     .with(|c| {
                         c.workspace.store.atomic(|_| {
                             let mut count = 0;
+                            // Read once per page, not per row.
+                            let mut guard = None;
                             for entry in &page.entries {
-                                count += apply_stream_row(c, key, || apply_record(c, key, entry))?;
+                                count += apply_stream_row(c, key, || {
+                                    apply_record(c, key, entry, &mut guard)
+                                })?;
                             }
                             save_email_cursor(c, key, cursor, page.next_cursor)?;
                             Ok(count)
@@ -2251,16 +2257,31 @@ pub async fn receive_mail<H: Hold>(raw_h: &H) -> Result<Json> {
     if should_sync_legacy && let Ok(report) = crate::inbox::sync_all(&h).await {
         changed |= !report.changed.is_empty();
     }
-    if !more
-        && let Ok((updated, has_more)) = h.with(|c| c.refresh_stale_mail_guard_batch(64)).await
-        && updated > 0
-    {
-        changed = true;
-        more |= has_more;
+    if !more {
+        changed |= refresh_stale_guards(&h).await;
     }
     Ok(
         json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed, "more": more}),
     )
+}
+
+/// Judge Inbox mail again that an older engine judged. It is local work, so what one pass leaves
+/// waits for the next one, and a failure does not undo what was received.
+async fn refresh_stale_guards<H: Hold>(h: &Unlocked<'_, H>) -> bool {
+    let Ok(stale) = h.with(|c| c.stale_mail_guards(STALE_ROWS)).await else {
+        return false;
+    };
+    let mut changed = false;
+    for page in stale.chunks(100) {
+        let mut guard = None;
+        for ids in page.chunks(PAGE_ROWS) {
+            match h.with(|c| c.refresh_mail_guards(ids, &mut guard)).await {
+                Ok(updated) => changed |= updated,
+                Err(_) => return changed,
+            }
+        }
+    }
+    changed
 }
 
 /// This build, noted where it had to skip a record it could not read.
@@ -2302,7 +2323,12 @@ fn apply_stream_row(c: &Client, key: &str, apply: impl FnOnce() -> Result<bool>)
 }
 
 /// Apply one header index or Sent copy. Returns whether a message is new here.
-fn apply_record(c: &Client, key: &str, entry: &Json) -> Result<bool> {
+fn apply_record(
+    c: &Client,
+    key: &str,
+    entry: &Json,
+    guard: &mut Option<super::guard::GuardContext>,
+) -> Result<bool> {
     let id = entry["email_id"].as_str().ok_or(Error::IntegrityFailed)?;
     if key == EMAIL_SENT_CURSOR_KEY && entry["deleted"] == true {
         c.apply_email_deletion(id, true)?;
@@ -2328,7 +2354,7 @@ fn apply_record(c: &Client, key: &str, entry: &Json) -> Result<bool> {
         ensure(id == idx.email_id, Error::IntegrityFailed)?;
         // Another device wrote it; this one need not.
         c.workspace.delete_private(&format!("{INDEX_JOB}{id}"))?;
-        apply_header_index(c, idx)?;
+        apply_header_index(c, idx, guard)?;
         Ok(false)
     } else {
         let meta = c.open_vrk_email_record::<SentMeta>(VRK_EMAIL_SENT_DOMAIN, rg, ct)?;
@@ -2926,7 +2952,11 @@ pub(super) async fn write_index<H: Hold>(h: &Unlocked<'_, H>) -> Result<MailPass
     Ok(MailPass::default())
 }
 
-fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
+fn apply_header_index(
+    c: &Client,
+    idx: EmailHeaderIndex,
+    guard: &mut Option<super::guard::GuardContext>,
+) -> Result<()> {
     if let Some(mut existing) = c.known_email(&idx.email_id)?
         && !existing.body_cached
         && !c.body_evicted(&idx.email_id)?
@@ -2948,7 +2978,11 @@ fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
             .as_ref()
             .is_none_or(|g| !g.body_evaluated)
         {
-            existing.summary.mail_guard = c.evaluate_item_guard(&existing, None, false)?;
+            let ctx = match guard {
+                Some(ctx) => ctx,
+                None => guard.insert(c.guard_context()?),
+            };
+            existing.summary.mail_guard = ctx.evaluate(&existing, None, false);
         }
         c.save_cached_email(&existing)?;
     }

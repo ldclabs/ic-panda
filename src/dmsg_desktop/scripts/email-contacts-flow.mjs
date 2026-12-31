@@ -1580,6 +1580,33 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await id('email-row-cat-updates').waitFor()
       assert.equal(await id('email-row-cat-primary').count(), 0)
 
+      // Selecting hides the bar but not the category, so Select all reaches only what is shown.
+      await id('email-select-toggle').click()
+      await id('email-category-bar').waitFor({ state: 'detached' })
+      await id('email-select-all').click()
+      assert.equal(latest('email/list')?.category, 'updates')
+      assert.equal(await id('email-row-cat-updates').count(), 1)
+      assert.equal(await id('email-row-cat-primary').count(), 0)
+      await id('email-select-toggle').click()
+      await id('email-category-bar').waitFor()
+
+      // A choice made on another device arrives with the content sync and shows at once.
+      const synced = catItems.find(m => m.summary.email_id === 'cat-purchases').summary
+      synced.raw_category = 'updates'
+      emit('sync/changed')
+      await id('email-row-cat-purchases').waitFor()
+      synced.raw_category = 'purchases'
+      emit('sync/changed')
+      await id('email-row-cat-purchases').waitFor({ state: 'detached' })
+
+      // Mail opened from a notice stays open: the list leaves a category that does not hold it.
+      await go('/inbox?open=cat-primary')
+      await waitFor(() => latest('email/list')?.category === undefined)
+      await id('email-row-cat-primary').waitFor()
+      await main.getByTestId('email-reader-heading').filter({ hasText: 'Studio layout sign-off' }).waitFor()
+      await id('email-category-updates').click()
+      await id('email-row-cat-primary').waitFor({ state: 'detached' })
+
       // Open message and recategorize via reader header dropdown; toast offers "Always for this sender".
       await id('email-row-cat-updates').click()
       await id('email-detail-category').waitFor()
@@ -1603,6 +1630,22 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
         ['zh', 'light', 1180, 760],
         ['ar', 'dark', 1180, 760]
       ])
+
+      // A change that could not be saved leaves the box showing the setting.
+      const social = id('email-category-opt-social')
+      const save = methods['email/category_config']
+      let refused = 0
+      methods['email/category_config'] = params => {
+        if (!params?.enabled_categories) return save(params)
+        refused++
+        throw { code: 'UNAVAILABLE', message: 'offline' }
+      }
+      await social.click()
+      await waitFor(() => refused === 1)
+      await main.locator('[data-testid="email-category-opt-social"]:not([disabled])[aria-checked="true"]').waitFor()
+      methods['email/category_config'] = save
+      await social.click()
+      await main.locator('[data-testid="email-category-opt-social"]:not([disabled])[aria-checked="false"]').waitFor()
     } finally {
       methods['email/list'] = prev.list
       methods['email/get'] = prev.get
