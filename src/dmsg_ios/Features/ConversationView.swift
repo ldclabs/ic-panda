@@ -288,7 +288,7 @@ struct ConversationView: View {
         }.privateScreen(.plain, host: readHost).navigationTitle(channel.name).navigationBarTitleDisplayMode(.inline)
             .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
             .safeAreaInset(edge: .top, spacing: 0) { if searching { searchBar } }
-            .edgeBar(.bottom, fallback: .bar) {
+            .bottomBar {
                 ConversationComposer(channel: currentChannel, restriction: channelRestriction(currentChannel.status), receiving: receiving != nil,
                                      willQueue: { query = ""; searching = false; followLatest(); queuedAt = .now }, failed: { await load() })
             }

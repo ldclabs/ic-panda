@@ -2,7 +2,11 @@ import SwiftUI
 
 extension View {
     /// Puts a workspace's scope bar under the search field, with the list scrolling beneath it.
-    func scopeBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View { edgeBar(.top, fallback: Theme.paper, bar) }
+    /// The system's scroll edge effect ends at the search field, so the bar brings the page's
+    /// colour and carries it to the top of the screen, behind the search field and the toolbar.
+    func scopeBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { bar().background { Theme.paper.ignoresSafeArea(edges: .top) } }
+    }
 
     /// Fades a horizontally scrolling row at both ends, so a clipped tab reads as more to scroll.
     func edgeFade() -> some View {

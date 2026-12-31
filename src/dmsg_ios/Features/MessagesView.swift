@@ -388,46 +388,50 @@ struct MessagesView: View {
                 Button("Cancel", role: .cancel) {}
             }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    BrowseTab(selected: activeEmailCategory == nil, sliding: true) {
-                        if model.route.emailCategory != nil {
-                            model.route.message = nil
-                            model.route.emailCategory = nil
-                        }
-                    } label: {
-                        Text("All")
-                    }
-                    .accessibilityIdentifier("email.category.all")
-
-                    ForEach(categories) { cat in
-                        let unread = model.emailCounts?.unreadCount(for: cat) ?? 0
-                        BrowseTab(selected: activeEmailCategory == cat, sliding: true) {
-                            if model.route.emailCategory != cat {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        BrowseTab(selected: activeEmailCategory == nil, sliding: true) {
+                            if model.route.emailCategory != nil {
                                 model.route.message = nil
-                                model.route.emailCategory = cat
+                                model.route.emailCategory = nil
                             }
                         } label: {
-                            Image(systemName: cat.systemImage).accessibilityHidden(true)
-                            Text(cat.title)
-                            if unread > 0 {
-                                let count = unread > 99 ? "99+" : unread.formatted()
-                                Text(verbatim: count).font(.caption2.bold().monospacedDigit()).foregroundStyle(Theme.paper)
-                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                                    .background(Theme.forest, in: Capsule())
-                                    .accessibilityHidden(true)
-                            }
+                            Text("All")
                         }
-                        .accessibilityValue(unread > 0 ? unread.formatted() : "")
-                        .accessibilityIdentifier("email.category.\(cat.rawValue)")
+                        .accessibilityIdentifier("email.category.all")
+
+                        ForEach(categories) { cat in
+                            let unread = model.emailCounts?.unreadCount(for: cat) ?? 0
+                            BrowseTab(selected: activeEmailCategory == cat, sliding: true) {
+                                if model.route.emailCategory != cat {
+                                    model.route.message = nil
+                                    model.route.emailCategory = cat
+                                }
+                            } label: {
+                                Image(systemName: cat.systemImage).accessibilityHidden(true)
+                                Text(cat.title)
+                                if unread > 0 {
+                                    let count = unread > 99 ? "99+" : unread.formatted()
+                                    Text(verbatim: count).font(.caption2.bold().monospacedDigit()).foregroundStyle(Theme.paper)
+                                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                                        .background(Theme.forest, in: Capsule())
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .accessibilityValue(unread > 0 ? unread.formatted() : "")
+                            .accessibilityIdentifier("email.category.\(cat.rawValue)")
+                        }
                     }
+                    .slidingTabCapsule()
+                    .motion(Motion.move, value: activeEmailCategory)
+                    .padding(.horizontal, 16)
                 }
-                .slidingTabCapsule()
-                .motion(Motion.move, value: activeEmailCategory)
-                .padding(.horizontal, 16)
+                .accessibilityIdentifier("email.categories.bar")
+                .edgeFade()
+                // The bar comes back after selecting or unlocking; bring the chosen category into view.
+                .onAppear { if let active = activeEmailCategory { proxy.scrollTo(active.id, anchor: .center) } }
             }
-            .accessibilityIdentifier("email.categories.bar")
-            .edgeFade()
         }
     }
 
