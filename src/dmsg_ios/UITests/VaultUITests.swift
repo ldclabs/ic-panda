@@ -127,6 +127,45 @@ final class VaultUITests: XCTestCase {
         capture(app, "Edited vault item saved after app switch")
     }
 
+    func testBarsLeaveWhileTheListScrollsDownAndComeBack() {
+        let app = launch()
+        let scope = app.buttons["vault.scope.all"], show = app.buttons["bars.show"], add = app.buttons["bars.add"]
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let first = app.buttons["vault.item.fixture-github"]
+            for _ in 0..<3 where first.isHittable { app.collectionViews.firstMatch.swipeUp() }
+            XCTAssertFalse(first.isHittable)
+            XCTAssertFalse(show.waitForExistence(timeout: 2))
+            capture(app, "Vault keeps its bars on a wide screen")
+            // Rows under the tabs make them read as out of reach, so press one where it is drawn.
+            let login = app.buttons["vault.scope.login"]
+            login.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: login)
+            return XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed)
+        }
+        func expectBars(_ shown: Bool, line: UInt = #line) {
+            if shown {
+                XCTAssertTrue(show.waitForNonExistence(timeout: 5), line: line)
+                XCTAssertTrue(scope.waitForExistence(timeout: 5), line: line)
+                XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5), line: line)
+            } else {
+                XCTAssertTrue(show.waitForExistence(timeout: 5), line: line)
+                XCTAssertTrue(scope.waitForNonExistence(timeout: 5), line: line)
+                XCTAssertFalse(app.navigationBars.firstMatch.isHittable, line: line)
+            }
+        }
+        XCTAssertFalse(show.exists)
+        app.swipeUp(); expectBars(false)
+        capture(app, "Vault with its bars away")
+        app.swipeDown(velocity: .slow); expectBars(true)
+        app.swipeUp(); expectBars(false)
+        show.tap(); expectBars(true)
+        app.swipeUp(); expectBars(false)
+        add.tap()
+        let cancel = app.navigationBars.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5)); cancel.tap()
+        expectBars(false)
+    }
+
     private func launch(_ extra: [String] = [], language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-vault-rich", "-AppleLanguages", "(\(language))", "-AppleLocale", language] + extra

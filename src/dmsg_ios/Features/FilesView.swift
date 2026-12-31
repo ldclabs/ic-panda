@@ -193,7 +193,6 @@ struct FilesView: View {
                 }
                 await model.fileTransfers.load(model)
             }
-            .scopeBar { if !barInList && !searchingAll { browseBar(root: root) } }
             .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
             .dropDestination(for: URL.self) { urls, _ in
                 let files = urls.filter(\.isFileURL)
@@ -202,6 +201,10 @@ struct FilesView: View {
                 return true
             }
             .privateScreen(.plain).navigationTitle(root ? String(localized: "Files") : model.filesListings[id]?.folder?.name ?? "")
+            // A folder keeps its bars: the way back is among them.
+            .workspaceBars(.files, retreat: compact && root && !searchingAll && !selecting) {
+                if !barInList && !searchingAll { browseBar(root: root) }
+            } action: { importMenu.accessibilityIdentifier("bars.add") }
             .searchable(text: Binding(get: { model.filesSearches[id] ?? "" }, set: { model.setFileSearch($0, in: id) }),
                         placement: .navigationBarDrawer(displayMode: .always), prompt: root && model.filesScope == .cloud ? "Search cloud backups" : "Search files")
             .searchScopes($searchScope) {
@@ -351,15 +354,7 @@ struct FilesView: View {
     @ToolbarContentBuilder private func toolbar(root: Bool) -> some ToolbarContent {
         if root { ToolbarItem(placement: .topBarLeading) { ActivityButton() } }
         ToolbarItemGroup(placement: .primaryAction) {
-            Menu("Import", systemImage: "plus") {
-                Button("Import file", systemImage: "doc") { importing = true }
-                Button("Import photos or videos", systemImage: "photo.on.rectangle") { choosingPhotos = true }
-                if model.cameraAvailable {
-                    Button("Take photo or video", systemImage: "camera") { openingCamera = true }
-                }
-                Button("New folder", systemImage: "folder.badge.plus") { sheet = .create }
-            }.disabled(working || importingPhotos || model.transfer.running || !model.filesQueryIsCurrent)
-                .accessibilityIdentifier("files.add")
+            importMenu.accessibilityIdentifier("files.add")
             Menu("File tools", systemImage: "ellipsis.circle") {
                 if !root || model.filesScope == .local {
                     Section {
@@ -379,6 +374,17 @@ struct FilesView: View {
                 }
             }.accessibilityIdentifier("files.tools")
         }
+    }
+
+    private var importMenu: some View {
+        Menu("Import", systemImage: "plus") {
+            Button("Import file", systemImage: "doc") { importing = true }
+            Button("Import photos or videos", systemImage: "photo.on.rectangle") { choosingPhotos = true }
+            if model.cameraAvailable {
+                Button("Take photo or video", systemImage: "camera") { openingCamera = true }
+            }
+            Button("New folder", systemImage: "folder.badge.plus") { sheet = .create }
+        }.disabled(working || importingPhotos || model.transfer.running || !model.filesQueryIsCurrent)
     }
 
     private var selectionBar: some View {

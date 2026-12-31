@@ -73,6 +73,12 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 ## Screens
 
+- On a phone the Vault, Messages and Files lists take the whole screen while they scroll down:
+  `workspaceBars` sends the toolbar, search field, scope tabs and tab bar away and leaves two round
+  buttons, the current tab, which brings the bars back, and what the list adds. Scrolling up a
+  little brings them back as well. The bars stay in short lists, folders, searches and selections,
+  on wide screens, at accessibility text sizes and with VoiceOver. The scope tabs keep their
+  place while hidden, so the rows do not move under the finger.
 - Messages keeps Channels, Email and the active mailbox folder picker in one row under
   search. Contacts opens from Account and from matching global search results. The email
   composer offers its own contact picker.

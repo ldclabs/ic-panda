@@ -158,9 +158,11 @@ struct MessagesView: View {
                     if mode == .email { await synchronizeMail(everything: true) }
                     else { await model.synchronize() }
                 }
-                .scopeBar { if !barInList && !searchingAll { bars } }
                 .safeAreaInset(edge: .bottom) { if mode == .email && selectingEmails && !searchingAll { emailSelectionBar } }
                 .privateScreen(.plain).navigationTitle(Text(mode == .email ? emailFolder.title : "Messages"))
+                .workspaceBars(.messages, retreat: listSelection == nil && !searchingAll && !selectingEmails) {
+                    if !barInList && !searchingAll { bars }
+                } action: { addButton.accessibilityIdentifier("bars.add") }
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == .conversations ? "Search messages" : "Search email")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
@@ -184,10 +186,9 @@ struct MessagesView: View {
                     } else {
                         ToolbarItem(placement: .topBarLeading) { ActivityButton() }
                         ToolbarItemGroup(placement: .primaryAction) {
-                            if mode == .conversations { Button("New channel", systemImage: "plus") { creating = true } }
+                            if mode == .conversations { addButton }
                             else {
-                                Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }
-                                    .accessibilityIdentifier("email.compose")
+                                addButton.accessibilityIdentifier("email.compose")
                                 if !searchingAll {
                                     Button("Select emails", systemImage: "checkmark.circle") {
                                         selectingEmails = true
@@ -1141,6 +1142,11 @@ struct MessagesView: View {
                 model.report(error)
             }
         }
+    }
+
+    @ViewBuilder private var addButton: some View {
+        if mode == .conversations { Button("New channel", systemImage: "plus") { creating = true } }
+        else { Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) } }
     }
 
     private func synchronizeMail(everything: Bool = false) async {

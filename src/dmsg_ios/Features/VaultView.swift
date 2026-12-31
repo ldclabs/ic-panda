@@ -51,8 +51,10 @@ struct VaultView: View {
                 }.plainListRows(selectable: selection != nil)
             }.listStyle(.plain).refreshable { await model.synchronize() }
                 .globalSearch(store: globalSearch, query: model.search, active: searchingAll)
-                .scopeBar { if !searchingAll { VaultBrowseBar(filtering: $filtering) } }
                 .privateScreen(.plain).navigationTitle("Vault")
+                .workspaceBars(.vault, retreat: selection == nil && !searchingAll) {
+                    if !searchingAll { VaultBrowseBar(filtering: $filtering) }
+                } action: { Button("Add item", systemImage: "plus") { add() }.accessibilityIdentifier("bars.add") }
                 .searchable(text: $model.search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your vault")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)

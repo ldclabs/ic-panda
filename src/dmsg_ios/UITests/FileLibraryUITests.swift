@@ -94,8 +94,12 @@ final class FileLibraryUITests: FileLibraryTestCase {
     func testLargeTextScopeMenuSwitchesToCloud() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         chooseCloud(app)
-        XCTAssertTrue(app.buttons["backup.item.fixture-local-backup"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Refresh backup list"].waitForExistence(timeout: 5))
         capture(app, "Scope menu at maximum Dynamic Type")
+        // At this size the storage card fills the screen, and the lazy list creates its rows further down.
+        let backup = app.buttons["backup.item.fixture-local-backup"]
+        for _ in 0..<4 where !backup.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(backup.exists)
     }
 
     func testImportPhotosOpensThePickerFromTheAddMenu() {
