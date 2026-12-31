@@ -672,7 +672,9 @@ fun EmailScreen(
                         endActions = endActions,
                         endFullAction = archiveAction,
                         foregroundColor = rowBg,
-                        modifier = Modifier.animateItem(),
+                        // Another category brings back many of the same rows. A row that returns while it
+                        // fades out leaves its old layer drawn over the search field once the list scrolls.
+                        modifier = Modifier.animateItem(fadeOutSpec = null),
                     ) {
                         BrowseRow(
                             title = sender,

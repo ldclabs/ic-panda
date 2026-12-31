@@ -284,6 +284,8 @@ changes never do. `UiConventionsTest` rejects literal specs elsewhere.
 - **Lists** move inserted, removed and reordered rows with `animateItem()`;
   so do a conversation's messages, queued ones and the attachments above the
   composer.
+  Mail rows leave without a fade (`fadeOutSpec = null`): a row that returns with
+  another category while it fades out leaves a stale layer over the search field.
 
 The small motion follows the desktop's seven verbs
 (`src/dmsg_desktop/DESIGN.md`, Motion) with the kit in `ui/kit`:
