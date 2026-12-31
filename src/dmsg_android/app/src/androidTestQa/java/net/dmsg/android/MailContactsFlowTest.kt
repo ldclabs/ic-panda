@@ -277,7 +277,8 @@ class MailContactsFlowTest {
         fun show(selected: EmailSummary) {
             compose.waitForIdle()
             compose.waitUntil(15_000) { !client.isWorking("email:detail") }
-            compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = selected)) }
+            val replyTo = if (selected.source == "sent") selected.to else message.replyTo
+            compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = selected, replyTo = replyTo)) }
             compose.waitForIdle()
             compose.runOnIdle {
                 client.cancelOperation("email:thread")
@@ -507,7 +508,7 @@ class MailContactsFlowTest {
             // The real empty offline mailbox has finished its refresh. Supply both panes of the same remote snapshot.
             compose.runOnIdle {
                 presentMailbox(sent)
-                client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = sent))
+                client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = sent, replyTo = sent.to))
             }
             compose.runOnIdle { assertEquals(sent.emailId, client.navigation.state.value.current.id) }
             compose.onNodeWithTag("email-list").performScrollToNode(hasTestTag("email-row-" + sent.emailId))
