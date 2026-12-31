@@ -197,6 +197,9 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         rows = rows.map { row in
             var copy = row
             guard let id = copy["email_id"] as? String else { return copy }
+            if id == "mail-updates", ProcessInfo.processInfo.arguments.contains("--ui-mail-folded") {
+                copy["mail_guard"] = ["spam": ["flagged": true]]
+            }
             let raw = overrides[id] ?? (copy["raw_category"] as? String) ?? "primary"
             let eff = (!catsEnabled || !enabledCats.contains(raw)) ? "primary" : raw
             copy["raw_category"] = raw

@@ -51,6 +51,7 @@ import Foundation
         }
         for item in neighbors where item.bytes <= Self.limit && reads[item.id] == nil {
             reads[item.id] = Task { [weak self] in
+                guard !Task.isCancelled else { return }
                 let detail = try? await read(item.id)
                 guard !Task.isCancelled, let self else { return }
                 if let detail { ready[item.id] = detail } else { reads[item.id] = nil }

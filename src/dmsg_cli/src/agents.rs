@@ -2234,6 +2234,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(ok_cat["result"]["mail_guard"]["category"], "purchases");
+        daemon
+            .client()
+            .lock()
+            .await
+            .update_email_category_config(Some(false), None)
+            .unwrap();
+        let disabled = daemon
+            .call_agent(
+                &agent,
+                "mcp/call",
+                &json!({"tool": "dmsg_pqmail_structured_parts", "input": {"email_id": phish_id}}),
+            )
+            .await
+            .unwrap();
+        assert_eq!(disabled["result"]["mail_guard"]["category"], "primary");
 
         // 5. Pre-upgrade cached phishing email with `mail_guard == None` is still evaluated and blocked.
         let legacy_cache_id = "44".repeat(32);

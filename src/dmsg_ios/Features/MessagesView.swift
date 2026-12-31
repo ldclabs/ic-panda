@@ -227,7 +227,8 @@ struct MessagesView: View {
                 ContentUnavailableView(selectionTitle, systemImage: "checkmark.circle")
             } else if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
-                EmailThreadView(anchor: emailId, mailbox: visibleEmails) { await loadEmails() }.id(emailId)
+                // Read ahead in row order, skipping messages inside a collapsed spam group.
+                EmailThreadView(anchor: emailId, mailbox: partitionedEmails.displayed) { await loadEmails() }.id(emailId)
             } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
             } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
@@ -240,7 +241,10 @@ struct MessagesView: View {
         .onChange(of: model.contentRevision) { _, _ in
             if mode == .email { Task { await loadEmails() } }
         }
-        .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
+        .onChange(of: model.route.message) { _, value in
+            if value?.hasPrefix("email:") != true { model.mailAhead.clear() }
+            if value != nil { model.activity() }
+        }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; clearEmailSelection() }
         .onChange(of: emailFolder) { _, _ in showSuspectedSpam = false; clearEmailSelection() }
         .onChange(of: activeEmailCategory) { _, _ in showSuspectedSpam = false; clearEmailSelection() }

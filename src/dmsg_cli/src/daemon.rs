@@ -2515,7 +2515,7 @@ fn capability(name: &str) -> Result<dmsg_types::user::Capability> {
 
 /// The events a method's success announces; reads announce none, since
 /// windows reload on them.
-fn events_of(module: Module, method: &str) -> &'static [&'static str] {
+fn events_of(module: Module, method: &str, params: &Value) -> &'static [&'static str] {
     match module {
         Module::Daemon => match method {
             "session/logout" => &["session/changed", "approval/changed", "login/changed"],
@@ -2564,7 +2564,7 @@ fn events_of(module: Module, method: &str) -> &'static [&'static str] {
         Module::Wallet => crate::wallet_methods::events_of(method),
         Module::Vault => crate::vault_methods::events_of(method),
         Module::Contacts => crate::contacts_methods::events_of(method),
-        Module::Email => crate::email_methods::events_of(method),
+        Module::Email => crate::email_methods::events_of(method, params),
         Module::Secrets => match method {
             "secrets/packages/import" => &["vault/changed", "files/changed"],
             "secrets/shares/publish" | "secrets/shares/revoke" | "secrets/shares/reconcile" => {
@@ -2821,7 +2821,7 @@ impl Daemon {
                     true
                 };
                 if changed {
-                    for kind in events_of(module, method) {
+                    for kind in events_of(module, method, &request.params) {
                         self.emit(kind, json!({"method": method}));
                     }
                 }
@@ -3392,19 +3392,50 @@ mod tests {
             "secrets/policies/list",
             "secrets/uses/get",
             "secrets/uses/list",
+            "email/guard_config",
+            "email/category_config",
+            "email/category_rules",
         ] {
-            assert!(events_of(route(read).unwrap(), read).is_empty(), "{read}");
+            assert!(
+                events_of(route(read).unwrap(), read, &Value::Null).is_empty(),
+                "{read}"
+            );
         }
-        assert_eq!(events_of(Module::Vault, "vault/create"), ["vault/changed"]);
+        assert!(
+            events_of(
+                Module::Email,
+                "email/category_rules",
+                &json!({"action": "list"})
+            )
+            .is_empty()
+        );
+        for (method, params) in [
+            ("email/category_config", json!({"enabled": false})),
+            ("email/category_config", json!({"enabled_categories": []})),
+            ("email/category_rules", json!({"action": "set"})),
+            ("email/category_rules", json!({"action": "remove"})),
+        ] {
+            assert_eq!(
+                events_of(Module::Email, method, &params),
+                ["email/settings_changed", "email/changed"]
+            );
+        }
+        assert_eq!(
+            events_of(Module::Vault, "vault/create", &Value::Null),
+            ["vault/changed"]
+        );
         // A tool call announces only its audit entry, sent as it is made:
         // a polling agent has no window read the principal again.
-        assert!(events_of(Module::Agent, "mcp/call").is_empty());
-        assert!(events_of(Module::Agents, "ap/call").is_empty());
-        assert!(events_of(Module::Agents, "ap/read").is_empty());
-        assert_eq!(events_of(Module::Agents, "agent/remove"), ["agent/changed"]);
+        assert!(events_of(Module::Agent, "mcp/call", &Value::Null).is_empty());
+        assert!(events_of(Module::Agents, "ap/call", &Value::Null).is_empty());
+        assert!(events_of(Module::Agents, "ap/read", &Value::Null).is_empty());
+        assert_eq!(
+            events_of(Module::Agents, "agent/remove", &Value::Null),
+            ["agent/changed"]
+        );
         // The windows show whether fast unlock is on from the session status.
         assert_eq!(
-            events_of(Module::Daemon, "session/fast_unlock"),
+            events_of(Module::Daemon, "session/fast_unlock", &Value::Null),
             ["session/changed"]
         );
     }
@@ -3747,7 +3778,7 @@ mod tests {
         );
         assert_eq!(daemon.login.lock().expect("login state").revision, 8);
         assert_eq!(
-            events_of(Module::Daemon, "session/logout"),
+            events_of(Module::Daemon, "session/logout", &Value::Null),
             ["session/changed", "approval/changed", "login/changed"]
         );
     }
@@ -4893,7 +4924,7 @@ mod tests {
                 .is_err()
         );
         assert_eq!(
-            events_of(Module::Daemon, "local_import/commit"),
+            events_of(Module::Daemon, "local_import/commit", &Value::Null),
             ["vault/changed", "files/changed"]
         );
     }

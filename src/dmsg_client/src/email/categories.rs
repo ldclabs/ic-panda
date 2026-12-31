@@ -251,10 +251,12 @@ impl MailCategoryPrefsV1 {
     }
 
     fn set_message_override(&mut self, email_id: String, category: Option<MailCategory>, now: u64) {
-        let next_ts = self
-            .message_overrides
-            .get(&email_id)
-            .map_or(now, |cur| now.max(cur.updated_at.saturating_add(1)));
+        let previous = self.message_overrides.get(&email_id);
+        // A mixed selection can include messages that are already automatic.
+        if category.is_none() && previous.is_none_or(|entry| entry.category.is_none()) {
+            return;
+        }
+        let next_ts = previous.map_or(now, |cur| now.max(cur.updated_at.saturating_add(1)));
         self.message_overrides.insert(
             email_id,
             CategoryRuleEntry {
@@ -266,19 +268,19 @@ impl MailCategoryPrefsV1 {
     }
 }
 
-/// Deterministic pruning keeping active entries ahead of tombstones, then newest `updated_at`.
+/// Keep the newest writes, including deletions. Ranking by the same clock as merge
+/// prevents older offline copies from displacing a recent tombstone at capacity.
 fn prune_rule_map(map: &mut BTreeMap<String, CategoryRuleEntry>, max_entries: usize) {
     if map.len() <= max_entries {
         return;
     }
-    let mut ranked: Vec<(bool, u64, String)> = map
+    let mut ranked: Vec<_> = map
         .iter()
-        .map(|(k, v)| (v.category.is_some(), v.updated_at, k.clone()))
+        .map(|(key, entry)| (entry.updated_at, key.clone()))
         .collect();
-    // Sort victims first: tombstones before active, oldest before newest, deterministic key tie-break.
     ranked.sort_unstable();
     let drop_count = map.len() - max_entries;
-    for (_, _, key) in ranked.into_iter().take(drop_count) {
+    for (_, key) in ranked.into_iter().take(drop_count) {
         map.remove(&key);
     }
 }
@@ -435,7 +437,10 @@ pub(crate) fn resolve_category(
             .mail_guard
             .as_ref()
             .is_some_and(mail_model::GuardVerdict::has_phishing_warning);
-        let rule_allowed = sender_proven && !phishing && summary.spoof_warnings.is_empty();
+        let rule_allowed = !prefs.sender_rules.is_empty()
+            && sender_proven
+            && !phishing
+            && summary.spoof_warnings.is_empty();
         if rule_allowed
             && let Some(sender_key) = sender_key_for_summary(summary)
             && let Some(cat) = prefs
@@ -452,7 +457,7 @@ pub(crate) fn resolve_category(
             (model_cat, CategorySource::Model)
         }
     };
-    let effective = if prefs.is_category_enabled(raw) {
+    let effective = if prefs.is_enabled() && prefs.is_category_enabled(raw) {
         raw
     } else {
         MailCategory::Primary
@@ -859,6 +864,24 @@ mod tests {
         assert_eq!(updated.effective_category, MailCategory::Purchases);
         assert_eq!(updated.category_source, CategorySource::Manual);
 
+        // Turning off the account switch folds every category without losing its provenance.
+        c.update_email_category_config(Some(false), None).unwrap();
+        let primary = c
+            .emails_list_filtered(Some("inbox"), Some("primary"), 50, None)
+            .unwrap();
+        assert_eq!(primary.len(), 1);
+        assert_eq!(primary[0].raw_category, MailCategory::Purchases);
+        assert_eq!(primary[0].category_source, CategorySource::Manual);
+        let counts = c.email_counts().unwrap();
+        assert!(!counts.categories_enabled);
+        assert_eq!(counts.inbox_categories["primary"].unread, 1);
+        assert_eq!(counts.inbox_categories["purchases"].total, 0);
+        c.update_email_category_config(Some(true), None).unwrap();
+        assert_eq!(
+            c.emails_list(Some("inbox"), 1).unwrap()[0].effective_category,
+            MailCategory::Purchases
+        );
+
         // 5. Clearing manual override falls back to sender rule.
         let cleared = c.email_category_set(&id, None).unwrap();
         assert_eq!(cleared.effective_category, MailCategory::Updates);
@@ -929,6 +952,37 @@ mod tests {
             ab.sender_rules["news@digest.example"].category,
             Some(MailCategory::Promotions)
         );
+    }
+
+    #[test]
+    fn a_full_rule_map_keeps_recent_deletions_when_an_offline_device_returns() {
+        let mut prefs = MailCategoryPrefsV1::default();
+        for i in 0..MAX_CATEGORY_SENDER_RULES {
+            prefs.set_sender_rule(
+                format!("{i}@example.org"),
+                Some(MailCategory::Updates),
+                i as u64,
+            );
+        }
+        let mut offline = prefs.clone();
+        prefs.set_sender_rule("0@example.org".into(), None, 500);
+        prefs.set_sender_rule("new@example.org".into(), Some(MailCategory::Social), 501);
+        offline.set_sender_rule("0@example.org".into(), Some(MailCategory::Forums), 400);
+        prefs.merge_crdt(&offline);
+        assert_eq!(prefs.sender_rules.len(), MAX_CATEGORY_SENDER_RULES);
+        assert_eq!(prefs.sender_rules["0@example.org"].category, None);
+        assert!(!prefs.sender_rules.contains_key("1@example.org"));
+    }
+
+    #[test]
+    fn batch_reset_only_records_deletions_for_manual_categories() {
+        let mut prefs = MailCategoryPrefsV1::default();
+        prefs.set_message_override("manual".into(), Some(MailCategory::Social), 1);
+        for id in ["manual", "automatic"] {
+            prefs.set_message_override(id.into(), None, 2);
+        }
+        assert_eq!(prefs.message_overrides.len(), 1);
+        assert_eq!(prefs.message_overrides["manual"].category, None);
     }
 
     #[test]

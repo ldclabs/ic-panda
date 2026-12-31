@@ -300,8 +300,15 @@ final class EmailAndContactsModelsTests: XCTestCase {
         let retried = await ahead.arriving("c")
         XCTAssertEqual(retried?.summary.id, "c")
         XCTAssertNil(ahead.message("a"))
-        ahead.clear()
+        prepare([])
         XCTAssertNil(ahead.message("c"))
+
+        // Leaving before the queued task starts must not initiate another download.
+        prepare([a])
+        ahead.clear()
+        await Task.yield()
+        XCTAssertEqual(asked.sorted(), ["a", "c", "c"])
+        XCTAssertNil(ahead.message("a"))
     }
 
     func testReaderKeepsPlainAlternativeWhenSanitizationLeavesOnlySpacers() throws {

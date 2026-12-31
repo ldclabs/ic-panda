@@ -1405,7 +1405,7 @@ private struct EmailDetailView: View {
         }
         .task(id: "\(detail == nil):\(next?.id ?? ""):\(previous?.id ?? ""):\(model.epoch):\(model.concealed)") {
             let neighbors = [next, previous].compactMap { $0 }
-            guard detail != nil, !model.concealed, !neighbors.isEmpty else { return }
+            guard detail != nil, !model.concealed, !Task.isCancelled else { return }
             model.mailAhead.prepare(neighbors) { [weak model] id in
                 guard let model else { throw CancellationError() }
                 return try await model.readEmail(id)
@@ -1654,7 +1654,9 @@ private struct EmailDetailView: View {
         failed = false
         do {
             // What was read ahead shows first; this read brings its current state.
-            if detail == nil, let ahead = await model.mailAhead.arriving(emailId), epoch == model.epoch, !model.concealed, !Task.isCancelled {
+            if detail == nil {
+                let ahead = await model.mailAhead.arriving(emailId)
+                guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
                 detail = ahead
             }
             let loaded = try await model.readEmail(emailId, allowRemoteImages: allowRemoteImages)

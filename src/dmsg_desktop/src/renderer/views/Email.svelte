@@ -319,7 +319,8 @@
       ? EMAIL_CATEGORY_ORDER.filter((cat) => counts.enabled_categories!.includes(cat))
       : [...EMAIL_CATEGORY_ORDER]
   )
-  const hasCategories = $derived(folder === 'inbox' && shouldShowCategoryBar(counts))
+  // Search spans the whole folder. Keep the chosen category for when search closes.
+  const hasCategories = $derived(folder === 'inbox' && !query.trim() && shouldShowCategoryBar(counts))
   // Selecting or reading hides the bar; the list keeps the category it shows.
   const showCategoryBar = $derived(hasCategories && !selecting && !(compact && reading))
   const activeCategory = $derived<EmailCategoryFilter>(
@@ -513,13 +514,15 @@
   async function setItemCategory(item: any, nextCategory: EmailCategory | null) {
     const id = item?.email_id
     if (!id || busy) return
-    const leaving = folder === 'inbox' && activeCategory !== 'all' && nextCategory !== null && nextCategory !== activeCategory
-    const nextFocus = leaving ? nextSelectionAfterRemoval(displayedItems, new Set([id]), selectedId) : selectedId
+    const cat = activeCategory
+    const nextFocus = nextSelectionAfterRemoval(displayedItems, new Set([id]), selectedId)
     const stamp = sessionStamp()
     busy = true
     try {
       const updated = await call<any>('email/category_set', { email_id: id, category: nextCategory })
       if (!alive || sessionStamp() !== stamp) return
+      // Resetting to automatic can also move the message out of the current category.
+      const leaving = cat !== 'all' && activeCategory === cat && effectiveCategoryOf(updated) !== cat
       if (leaving && selectedId === id) {
         resetThread()
         selectedId = nextFocus
@@ -615,7 +618,6 @@
     remember('email.category', next)
     selectedId = null
     detail = null
-    allowRemoteImages = false
     if (same) void reloadLocal()
   }
 
@@ -729,7 +731,6 @@
         selectedId = displayedItems[0]?.email_id ?? null
         reading = false
         explicitRead = null
-        allowRemoteImages = false
       }
     } catch (e) {
       if (current()) {
@@ -787,6 +788,8 @@
   }
 
   function resetThread() {
+    // “Show once” ends here, including when a filing or category change opens the next row.
+    allowRemoteImages = false
     threadSeq++
     member = null
     thread = null
@@ -1353,7 +1356,6 @@
     remember('email.folder', next)
     selectedId = null
     detail = null
-    allowRemoteImages = false
     if (sameFolder) void reloadLocal()
   }
 
@@ -1438,7 +1440,6 @@
         detail = null
         selectedId = null
         explicitRead = null
-        allowRemoteImages = false
         reading = false
         if (trimmedQuery && !folderChanged) {
           timer = setTimeout(() => { if (alive && unlocked && folder === currentFolder && query.trim() === trimmedQuery) void reloadLocal() }, 150)

@@ -1467,6 +1467,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
     }
     const prev = {
       list: methods['email/list'],
+      search: methods['email/search'],
       get: methods['email/get'],
       counts: methods['email/counts'],
       catConfig: methods['email/category_config'],
@@ -1481,9 +1482,14 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
         .map(m => m.summary)
         .filter(s => s.folder === folder && (folder !== 'inbox' || !category || s.effective_category === category))
     }
-    methods['email/get'] = ({ email_id }) => {
+    methods['email/search'] = ({ folder, query }) => {
       recompute()
-      return catItems.find(m => m.summary.email_id === email_id) ?? null
+      return catItems.filter(({ summary }) => summary.folder === folder && summary.subject.toLowerCase().includes(query.toLowerCase()))
+    }
+    methods['email/get'] = ({ email_id, allow_remote_images }) => {
+      recompute()
+      const item = catItems.find(m => m.summary.email_id === email_id)
+      return item ? { ...item, blocked_remote_images: allow_remote_images || email_id === 'cat-primary' ? 0 : 1 } : null
     }
     methods['email/counts'] = () => {
       recompute()
@@ -1565,6 +1571,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await formMatrix(app, main, out, 'email-categories', '[data-testid="email-view"]', [
         ['en', 'light', 1180, 760],
         ['en', 'dark', 1180, 760],
+        ['de', 'light', 1180, 760],
         ['zh', 'light', 1180, 760],
         ['ar', 'dark', 1180, 760],
         ['en', 'light', 760, 540]
@@ -1599,6 +1606,21 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       emit('sync/changed')
       await id('email-row-cat-purchases').waitFor({ state: 'detached' })
 
+      // Search spans the whole folder. Recategorizing a hit keeps it open.
+      await search.fill('studio')
+      await id('email-row-cat-primary').waitFor()
+      await id('email-row-cat-updates').click()
+      await id('email-detail-category').click()
+      await main.getByRole('menuitem', { name: 'Forums', exact: true }).click()
+      await waitFor(() => latest('email/category_set')?.category === 'forums')
+      await id('email-detail-category').filter({ hasText: 'Forums' }).waitFor()
+      assert.equal(await id('email-row-cat-updates').getAttribute('aria-current'), 'true')
+      await id('email-detail-category').click()
+      await main.getByRole('menuitem', { name: 'Reset to automatic', exact: true }).click()
+      await waitFor(() => latest('email/category_set')?.category === null)
+      await search.fill('')
+      await id('email-row-cat-primary').waitFor({ state: 'detached' })
+
       // Mail opened from a notice stays open: the list leaves a category that does not hold it.
       await go('/inbox?open=cat-primary')
       await waitFor(() => latest('email/list')?.category === undefined)
@@ -1608,11 +1630,19 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await id('email-row-cat-primary').waitFor({ state: 'detached' })
 
       // Open message and recategorize via reader header dropdown; toast offers "Always for this sender".
+      synced.raw_category = 'updates'
+      emit('sync/changed')
+      await id('email-row-cat-purchases').waitFor()
       await id('email-row-cat-updates').click()
+      await id('email-load-remote-images').click()
+      await id('email-remote-images-notice').waitFor({ state: 'detached' })
       await id('email-detail-category').waitFor()
       await id('email-detail-category').click()
       await main.getByRole('menuitem', { name: 'Primary', exact: true }).click()
       await waitFor(() => latest('email/category_set')?.email_id === 'cat-updates' && latest('email/category_set')?.category === 'primary')
+      await waitFor(() => latest('email/get')?.email_id === 'cat-purchases')
+      assert.equal(latest('email/get').allow_remote_images, false)
+      await id('email-remote-images-notice').waitFor()
       const alwaysBtn = main.locator('[role="status"]').getByRole('button', { name: 'Always for this sender', exact: true }).last()
       await alwaysBtn.waitFor()
       await alwaysBtn.click()
@@ -1648,6 +1678,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
       await main.locator('[data-testid="email-category-opt-social"]:not([disabled])[aria-checked="false"]').waitFor()
     } finally {
       methods['email/list'] = prev.list
+      methods['email/search'] = prev.search
       methods['email/get'] = prev.get
       methods['email/counts'] = prev.counts
       methods['email/category_config'] = prev.catConfig

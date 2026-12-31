@@ -52,7 +52,7 @@ pub(crate) const METHODS: [&str; 31] = [
 ];
 
 /// The events a method's success announces to connected desktop windows.
-pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
+pub(crate) fn events_of(method: &str, params: &Value) -> &'static [&'static str] {
     match method {
         "email/send"
         | "email/mark"
@@ -69,8 +69,22 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/alias"
         | "email/domain"
         | "email/domain_member"
-        | "email/publish_key"
-        | "email/guard_config" => &["email/settings_changed"],
+        | "email/publish_key" => &["email/settings_changed"],
+        // These methods also serve reads. Opening Settings must not wake the mailbox.
+        "email/guard_config"
+            if !params["fold_suspected_spam"].is_boolean() && params["reset_learned"] != true =>
+        {
+            &[]
+        }
+        "email/category_config"
+            if params["enabled"].is_null() && params["enabled_categories"].is_null() =>
+        {
+            &[]
+        }
+        "email/category_rules" if !matches!(params["action"].as_str(), Some("set" | "remove")) => {
+            &[]
+        }
+        "email/guard_config" => &["email/settings_changed"],
         "email/category_config" | "email/category_rules" => {
             &["email/settings_changed", "email/changed"]
         }
@@ -338,7 +352,7 @@ impl Daemon {
                 .await
             }
             "email/category_config" => {
-                let enabled = params["enabled"].as_bool();
+                let enabled = optional(params, "enabled", parse::<bool>)?;
                 let enabled_categories = optional_string_vec(params, "enabled_categories")?;
                 if enabled.is_some() || enabled_categories.is_some() {
                     hold.with(|c| {

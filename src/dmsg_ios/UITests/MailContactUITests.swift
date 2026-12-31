@@ -174,6 +174,16 @@ final class MailContactUITests: XCTestCase {
         XCTAssertTrue(app.buttons["email.row.mail-out"].waitForExistence(timeout: 6))
     }
 
+    func testReaderSkipsCollapsedSpamWhenReadingAhead() {
+        let app = launch(extra: ["--ui-mail-categories", "--ui-mail-folded"])
+        XCTAssertTrue(app.buttons["email.row.mail-purchases"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["email.row.mail-updates"].exists)
+        app.buttons["email.row.mail-in"].tap()
+        XCTAssertTrue(app.buttons["email.reply"].waitForExistence(timeout: 8))
+        app.buttons["email.next"].tap()
+        XCTAssertTrue(app.staticTexts["Order #4821 shipped"].waitForExistence(timeout: 5))
+    }
+
     func testNextEmailIsReadBeforeItIsOpened() {
         let app = launch(extra: ["--ui-mail-batch", "--ui-mail-downloads"])
         app.buttons["email.row.mail-in"].tap()
